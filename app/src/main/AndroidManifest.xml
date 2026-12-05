@@ -68,6 +68,8 @@
         </intent>
         <!-- E o Chiron, que recebe o aviso do despertador e da missão viva -->
         <package android:name="io.github.luiz_nast.chiron.routine" />
+        <!-- E o Divo, pro broadcast explícito DESLIGUEI chegar nele (contrato da família) -->
+        <package android:name="io.github.luiz_nast.divo" />
     </queries>
 
     <application

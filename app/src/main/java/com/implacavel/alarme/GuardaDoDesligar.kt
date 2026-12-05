@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -18,7 +19,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 
 private const val ESPERA_MS = 400L // o cancelar/voltar precisa de um tempo pra fechar o menu; se ele segue ativo, vai o Home
-private const val SEM_MENU_MS = 5_000L // sem o menu na tela, a sobreposição sai depois disto
+private const val SEM_MENU_MS = 1_500L // sem ver o menu por este tempo, a sobreposição sai (com o menu na tela ela fica)
+private const val CONFERE_MS = 500L
 
 /**
  * O guarda do desligar (docs/PLANO_DIVO_DESLIGAR.md): com um alarme tocando e o menu de desligar do sistema na tela,
@@ -29,7 +31,14 @@ private const val SEM_MENU_MS = 5_000L // sem o menu na tela, a sobreposição s
 class GuardaDoDesligar : AccessibilityService() {
     private val principal = Handler(Looper.getMainLooper())
     private var sobreposicao: View? = null
-    private val tirar = Runnable { tirarSobreposicao() }
+    private var vistoEm = 0L
+    // Enquanto o menu seguir na tela a sobreposição fica (no S24 FE o Voltar não fecha o menu); sai depois de SEM_MENU_MS sem ele
+    private val tirar = object : Runnable {
+        override fun run() {
+            if (menuNaTela()) vistoEm = SystemClock.uptimeMillis()
+            if (SystemClock.uptimeMillis() - vistoEm >= SEM_MENU_MS) tirarSobreposicao() else principal.postDelayed(this, CONFERE_MS)
+        }
+    }
 
     override fun onServiceConnected() {
         Log.i(TAG, "guarda: ligado")
@@ -57,11 +66,8 @@ class GuardaDoDesligar : AccessibilityService() {
         val classe = (e.className ?: janela?.title)?.toString()
         // Só a tela do sistema é lida (o menu mora ali): o texto dos apps do dono não passa pelo guarda
         val rotulos = if (ehDoSistema(pacote)) mutableListOf<String>().also { coletar(raiz, it) } else emptyList()
-        if (!ehMenuDeDesligar(pacote, classe, rotulos)) {
-            if (sobreposicao != null) principal.postDelayed(tirar, SEM_MENU_MS)
-            return
-        }
-        principal.removeCallbacks(tirar)
+        if (!ehMenuDeDesligar(pacote, classe, rotulos)) return // com a sobreposição na tela, o `tirar` confere sozinho
+        vistoEm = SystemClock.uptimeMillis()
         Log.i(TAG, "guarda: menu de desligar com o alarme tocando")
         mostrarSobreposicao()
         fechar(raiz, e.windowId)
@@ -73,8 +79,17 @@ class GuardaDoDesligar : AccessibilityService() {
         sendBroadcast(
             Intent("io.github.luiz_nast.divo.DESLIGUEI")
                 .setComponent(ComponentName("io.github.luiz_nast.divo", "io.github.luiz_nast.divo.Recado"))
+                .putExtra("componente", ComponentName(this, javaClass).flattenToString()) // o Divo religa só o que estava ligado
         )
         disableSelf()
+    }
+
+    // Alguma janela ativa do sistema (fora a nossa) é o menu de desligar? Ativa: a sombra de notificações recolhida também tem rótulos "Turn off"
+    private fun menuNaTela() = windows.any { j ->
+        val raiz = j.takeIf { it.isActive }?.root
+        val pacote = raiz?.packageName?.toString()
+        pacote != packageName && ehDoSistema(pacote) &&
+            ehMenuDeDesligar(pacote, j.title?.toString(), mutableListOf<String>().also { coletar(raiz, it) })
     }
 
     // Os textos e descrições visíveis da janela, menos o que o dono digita (campo de texto ou senha)
@@ -113,7 +128,7 @@ class GuardaDoDesligar : AccessibilityService() {
         }
         val botao = Button(this).apply {
             text = "Back to the alarm"
-            setOnClickListener { abrirAlarme() }
+            setOnClickListener { abrirAlarme(); if (!menuNaTela()) tirarSobreposicao() }
         }
         val tela = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(120, 0, 0))
@@ -128,7 +143,7 @@ class GuardaDoDesligar : AccessibilityService() {
         )
         getSystemService(WindowManager::class.java).addView(tela, parametros)
         sobreposicao = tela
-        principal.postDelayed(tirar, SEM_MENU_MS) // sem novo evento do menu, sai sozinha
+        principal.postDelayed(tirar, CONFERE_MS)
     }
 
     private fun tirarSobreposicao() {

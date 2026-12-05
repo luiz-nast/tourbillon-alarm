@@ -22,4 +22,5 @@ internal fun ehMenuDeDesligar(pacote: String?, classe: String?, rotulos: List<St
 }
 
 /** O pacote é de um banco da família do Divo (o guarda se desliga antes dele abrir). */
-internal fun ehDeBanco(pacote: String?) = pacote in BANCOS
+// No debug o banco falso do Divo conta, pra provar o contrato no emulador; o release não muda
+internal fun ehDeBanco(pacote: String?) = pacote in BANCOS || (BuildConfig.DEBUG && pacote == "io.github.luiz_nast.divo.bancofalso")
