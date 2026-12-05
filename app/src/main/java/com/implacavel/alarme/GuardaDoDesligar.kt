@@ -32,6 +32,7 @@ class GuardaDoDesligar : AccessibilityService() {
     private val principal = Handler(Looper.getMainLooper())
     private var sobreposicao: View? = null
     private var vistoEm = 0L
+    private var fechando = false
     // Enquanto o menu seguir na tela a sobreposição fica (no S24 FE o Voltar não fecha o menu); sai depois de SEM_MENU_MS sem ele
     private val tirar = object : Runnable {
         override fun run() {
@@ -100,13 +101,19 @@ class GuardaDoDesligar : AccessibilityService() {
     }
 
     // Cancelar se o menu tem o botão; senão o voltar. Passada a espera, se a janela segue ativa o Home a tira; e a tela do alarme volta.
+    // No S24 FE: aberta junto com o Home, a tela ia pra trás do launcher; por isso ela abre uma espera depois do Home, com a
+    // sobreposição ainda na tela (logo depois de um Home, o Android só deixa abrir tela quem tem uma janela visível).
     private fun fechar(raiz: AccessibilityNodeInfo?, idDaJanela: Int) {
+        if (fechando) return // o mesmo menu chega em mais de um evento
+        fechando = true
         if (!cancelar(raiz)) performGlobalAction(GLOBAL_ACTION_BACK)
         principal.postDelayed({
-            runCatching {
-                if (windows.any { it.id == idDaJanela && it.isActive }) performGlobalAction(GLOBAL_ACTION_HOME)
-                abrirAlarme()
-            }.onFailure { Log.w(TAG, "guarda: ${it.message}") }
+            val home = runCatching { windows.any { it.id == idDaJanela && it.isActive } }.getOrDefault(true)
+            if (home) performGlobalAction(GLOBAL_ACTION_HOME)
+            principal.postDelayed({
+                fechando = false
+                runCatching { abrirAlarme() }.onFailure { Log.w(TAG, "guarda: ${it.message}") }
+            }, if (home) ESPERA_MS else 0)
         }, ESPERA_MS)
     }
 
