@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Tourbillon Alarm</string>
+    <string name="guarda_descricao">Only acts while an alarm rings: if the power-off menu opens, it covers the screen, closes the menu and brings the alarm back. Divo turns it off around banking apps, and the alarm rings the same without it.</string>
 </resources>

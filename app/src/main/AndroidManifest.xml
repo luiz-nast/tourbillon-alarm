@@ -119,6 +119,20 @@
                 android:value="Toca o alarme (som, vibração e tela cheia) até o usuário desligar" />
         </service>
 
+        <!-- O guarda do desligar (docs/PLANO_DIVO_DESLIGAR.md): opcional, o dono liga em Acessibilidade; o Divo o desliga ao redor dos bancos -->
+        <service
+            android:name=".GuardaDoDesligar"
+            android:exported="true"
+            android:label="Tourbillon power-off guard"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/guarda_do_desligar" />
+        </service>
+
         <!-- Teste da IA do celular, sem som: só pelo cabo (o adb tem a permissão DUMP; app comum, não). Veja TesteDaIa.kt -->
         <receiver
             android:name=".TesteDaIa"
