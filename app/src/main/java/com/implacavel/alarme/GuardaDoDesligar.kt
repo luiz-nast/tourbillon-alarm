@@ -23,7 +23,7 @@ private const val SEM_MENU_MS = 1_500L // sem ver o menu por este tempo, a sobre
 private const val CONFERE_MS = 500L
 
 /**
- * O guarda do desligar (docs/PLANO_DIVO_DESLIGAR.md): com um alarme tocando e o menu de desligar do sistema na tela,
+ * O guarda do desligar (README, "Power menu guard"): com um alarme tocando e o menu de desligar do sistema na tela,
  * cobre tudo com uma sobreposição que come os toques, tenta fechar o menu e traz a tela do alarme de volta. Sem alarme
  * tocando não faz nada nem lê a tela dos apps. O alarme não depende dele. Quando um banco vai pra frente, avisa o Divo e
  * se desliga (divo/docs/CONTRATO.md). Não filtra teclas: o reinício forçado é do hardware.

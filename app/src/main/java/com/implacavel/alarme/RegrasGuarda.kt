@@ -1,6 +1,6 @@
 package com.implacavel.alarme
 
-// O que o guarda reconhece (docs/PLANO_DIVO_DESLIGAR.md). Tudo sem acento e em minúsculas (veja [semAcento]).
+// O que o guarda reconhece (README, "Power menu guard"). Tudo sem acento e em minúsculas (veja [semAcento]).
 private val CLASSES_DO_MENU = listOf("globalactions", "shutdown", "power") // "power" já cobre PowerOff e PowerMenu
 private val ROTULOS_DO_MENU = listOf("desligar", "reiniciar", "power off", "restart", "turn off")
 internal val ROTULOS_DE_CANCELAR = listOf("cancelar", "cancel", "fechar", "close")

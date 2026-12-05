@@ -121,7 +121,7 @@
                 android:value="Toca o alarme (som, vibração e tela cheia) até o usuário desligar" />
         </service>
 
-        <!-- O guarda do desligar (docs/PLANO_DIVO_DESLIGAR.md): opcional, o dono liga em Acessibilidade; o Divo o desliga ao redor dos bancos -->
+        <!-- O guarda do desligar (README, "Power menu guard"): opcional, o dono liga em Acessibilidade; o Divo o desliga ao redor dos bancos -->
         <service
             android:name=".GuardaDoDesligar"
             android:exported="true"
