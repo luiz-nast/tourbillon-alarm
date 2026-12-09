@@ -27,10 +27,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +43,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
@@ -321,16 +320,16 @@ fun rememberSentidosDaCaminhada(): SentidosDaCaminhada {
 }
 
 /**
- * Etapa da caminhada, só a tela: o anel com o tempo andando ([andadoMs], somado pelo serviço com o [ContadorDaCaminhada]
- * sobre os [sentidos] dele) até [metaMs], com o que ainda está conferindo ([conferindoMs]) mais claro. Até [prazoAte]
- * (SystemClock.elapsedRealtime) é o prazo pra sair de casa: andar nele já conta, e a tela mostra quanto falta; depois,
- * parado, a escada de bipes (o pop-up dela é da tela do alarme).
- * Tudo o que decide (somar, bipar, concluir) é do serviço, que segue com a tela fechada: aqui só se desenha.
+ * O herói da etapa da caminhada, só a tela (o topo, o pop-up do degrau e o rodapé "6:12 left of 8 min" com a barra são da casca
+ * do alarme). Até [prazoAte] (SystemClock.elapsedRealtime) é o prazo pra sair de casa: "Leave in" e o tempo, os sapatos e,
+ * de borda a borda no pé, as ondas; andar nele já conta. Depois, o status do GPS logo abaixo do título, e os passos e os
+ * quilômetros lado a lado; parado, a escada de bipes (o pop-up dela também é da casca). Os [sentidos] contam, o serviço
+ * soma [andadoMs] com o [ContadorDaCaminhada] e decide tudo (somar, bipar, concluir), seguindo com a tela fechada: aqui só se desenha.
  *
  * Funciona sem internet: é o GPS puro, ouvindo os satélites. Sem sinal (dentro de casa), com a localização desligada
  * (botão pra ligar) ou sem a permissão dela (botão pra liberar), não conta: tem que ir pra rua. Com [detalhar] (o
- * TesteDoGps), sem prazo nem bipe. No prazo, o botão das ondas ([ondasMudas], [onOndas]): quem não quer ouvir o mar
- * emudece nesta manhã.
+ * TesteDoGps, sem casca), sem prazo nem bipe, e com o próprio rodapé ([andadoMs], [conferindoMs], [metaMs]). No prazo, o botão
+ * das ondas ([ondasMudas], [onOndas]): quem não quer ouvir o mar emudece nesta manhã.
  */
 @Composable
 fun EtapaCaminhada(
@@ -356,7 +355,7 @@ fun EtapaCaminhada(
         else -> retorno(recente(sentidos.leitura, agora))
     }
     val naPrazo = !detalhar && agora < prazoAte
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxSize()) {
         if (naPrazo) {
             Spacer(Modifier.height(Espaco.grupo))
             Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
@@ -368,16 +367,21 @@ fun EtapaCaminhada(
             // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
             if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, Modifier.offset(x = -Espaco.conteudo), Cores.tinta2)
         } else {
-            Spacer(Modifier.height(Espaco.medio))
-            Medida(sentidos.passos.toString(), "steps")
-            val metros = sentidos.distanciaM
-            if (metros < 1_000) Medida(metros.roundToInt().toString(), "m") else Medida(String.format(Locale.ROOT, "%.2f", metros / 1_000), "km")
-            Spacer(Modifier.height(Espaco.conteudo))
+            // Problema: o mesmo texto em Medium e na tinta; o accent fica só na barra do rodapé
             Text(
                 status, style = MaterialTheme.typography.bodyLarge.let { if (vaiBem) it else it.copy(fontWeight = FontWeight.Medium) },
-                color = if (vaiBem) Cores.tinta2 else Cores.destaque,
+                color = if (vaiBem) Cores.tinta2 else Cores.tinta,
             )
-            if (detalhar) Text("GPS test: no beeps", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
+            Spacer(Modifier.height(Espaco.bloco))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.bloco)) {
+                Medida(String.format(Locale.US, "%,d", sentidos.passos), "steps", Modifier.weight(1f))
+                Medida(String.format(Locale.US, "%.1f", sentidos.distanciaM / 1_000), "kilometers", Modifier.weight(1f))
+            }
+            if (detalhar) {
+                Text("GPS test: no beeps", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
+                Spacer(Modifier.height(Espaco.bloco))
+                Rodape(andadoMs, conferindoMs, metaMs)
+            }
         }
         // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
         if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
@@ -392,25 +396,28 @@ fun EtapaCaminhada(
             Spacer(Modifier.height(Espaco.bloco))
             BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
         }
-        Spacer(Modifier.height(Espaco.bloco))
-        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(ONDAS_ALTURA)) else Rodape(andadoMs, conferindoMs, metaMs)
+        // As ondas ficam com o que sobra do herói, coladas no pé: nunca empurram os controles
+        if (naPrazo) Ondas(Modifier.fillMaxWidth().weight(1f))
     }
 }
 
-/** Um número grande (num 48) e a unidade na mesma linha de base: "1,240 steps". */
+/** Um número grande (num 48) e a unidade embaixo ("1,284" e "steps"). */
 @Composable
-private fun Medida(numero: String, unidade: String) {
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+private fun Medida(numero: String, unidade: String, modifier: Modifier) {
+    Column(modifier) {
         Text(numero, style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
-        Text(unidade, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2, modifier = Modifier.padding(bottom = Espaco.pequeno))
+        Text(unidade, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
     }
 }
 
-/** O rodapé da caminhada: o que falta, "6:12 left of 8 min", e a barra de 4 dp (o já andado em destaque, o que está conferindo em contorno). */
+/** O rodapé do [detalhar] (o alarme tem o da casca): o que falta, "6:12 left of 8 min", e a barra de 4 dp (o já andado em destaque, o que está conferindo em contorno). */
 @Composable
 private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
     val meta = metaMs.coerceAtLeast(1)
-    Medida(tempoAndado(metaMs - andadoMs + 999), "left of ${(metaMs / 60_000f).roundToInt()} min")
+    Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+        Text(tempoAndado(metaMs - andadoMs + 999), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
+        Text("left of ${(metaMs / 60_000f).roundToInt()} min", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+    }
     Spacer(Modifier.height(Espaco.conteudo))
     Canvas(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)) {
         drawRect(Cores.linha)
@@ -419,18 +426,23 @@ private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
     }
 }
 
-private val ONDAS_ALTURA = 168.dp
-
-/** A faixa de ondas do prazo: quatro senoides de 2 dp na cor `anel`, 48 dp uma da outra, cada uma deslocada da vizinha. */
+/**
+ * A faixa de ondas do prazo: senoides de 2 dp na cor `anel`, 60 dp uma da outra e cada uma deslocada da vizinha, a de baixo
+ * a 40 dp do pé da faixa (a maquete: svg de 260 dp, as ondas em 40, 100, 160 e 220). Vai de borda a borda, sobre a margem de 24 dp
+ * da casca; as que não cabem na altura que sobrou ficam de fora.
+ */
 @Composable
 private fun Ondas(modifier: Modifier) {
     Canvas(modifier) {
+        val margem = Espaco.margem.toPx()
         for (i in 0 until 4) {
+            val centro = size.height - (40 + 60 * (3 - i)).dp.toPx()
+            if (centro < 14.dp.toPx()) continue
             val onda = Path()
-            var x = 0f
-            while (x <= size.width + 6.dp.toPx()) {
-                val y = (24 + 48 * i).dp.toPx() + 12.dp.toPx() * sin(2 * PI.toFloat() * x / 180.dp.toPx() + i * 1.1f)
-                if (x == 0f) onda.moveTo(x, y) else onda.lineTo(x, y)
+            var x = -margem
+            while (x <= size.width + margem + 6.dp.toPx()) {
+                val y = centro + 12.dp.toPx() * sin(2 * PI.toFloat() * x / 180.dp.toPx() + i * 1.1f)
+                if (x == -margem) onda.moveTo(x, y) else onda.lineTo(x, y)
                 x += 6.dp.toPx()
             }
             drawPath(onda, Cores.anel, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
