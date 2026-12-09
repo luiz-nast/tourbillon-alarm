@@ -1,32 +1,37 @@
-// A tela de sons: a biblioteca ([Sons]) com o escolhido marcado, e "Add sound", que copia um arquivo do celular pra dentro do app.
-// Serve às duas portas: o som de um alarme (vem do editor) e o som padrão (vem dos ajustes).
+// A tela de sons: a biblioteca ([Sons]) com o escolhido marcado, o play de cada um e "Add a sound from the phone", que copia um
+// arquivo do celular pra dentro do app. Serve às duas portas: o som de um alarme (vem do editor) e o som padrão (vem dos ajustes).
 package com.implacavel.alarme
 
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,29 +62,67 @@ fun TelaDeSons(escolhido: String?, onEscolher: (String?) -> Unit, paraUmAlarme: 
             else if (paraUmAlarme) onEscolher(novo.nome) // como no editor de antes: o som que ele acabou de pôr já fica marcado
         }
     }
+    // O play: um som por vez; [tocando] é a chave da linha ("" é a primeira) e o toque nela de novo para
+    val player = remember { MediaPlayer() }
+    var tocando by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+    fun tocar(chave: String, uri: Uri) {
+        player.reset()
+        if (tocando == chave) {
+            tocando = null
+            return
+        }
+        runCatching {
+            player.setDataSource(ctx, uri)
+            player.setOnCompletionListener { tocando = null }
+            player.setOnPreparedListener { it.start() }
+            player.prepareAsync()
+        }.onSuccess { tocando = chave }.onFailure {
+            tocando = null
+            Toast.makeText(ctx, "Could not play that sound.", Toast.LENGTH_LONG).show()
+        }
+    }
+    // O editor, que fica por baixo desta tela, também escuta o voltar do sistema (pra perguntar do "Discard changes?"): aqui o voltar é só este
+    BackHandler(onBack = onVoltar)
     val rolagem = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
-        BarraDoApp("Sounds", rolavel = rolagem, onVoltar = onVoltar)
-        Column(Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(horizontal = Espaco.margem)) {
-            Text(
-                "Each alarm picks its sound in the editor; the marked one plays when an alarm has none. Sounds are copied into the app: they keep playing even if the original file is gone.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+        BarraDoApp(if (paraUmAlarme) "Sound" else "Sound library", rolavel = rolagem, onVoltar = onVoltar)
+        Column(Modifier.verticalScroll(rolagem).navigationBarsPadding()) {
+            // A 1ª linha toca o que vale sem escolha: o padrão do app (num alarme) ou o toque do celular
+            val daPrimeira = (if (paraUmAlarme) Sons.achar(padrao.orEmpty()) else null)?.let { Uri.fromFile(it.arquivo) } ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            LinhaDoSom(
+                if (paraUmAlarme) "Default" else "Phone alarm ringtone", escolhido == null, tocando == "", { onEscolher(null) }, onRemover = null,
+                onTocar = { tocar("", daPrimeira) },
             )
-            LinhaDoSom(if (paraUmAlarme) "Default: ${rotuloDoPadrao(padrao, sons)}" else "Phone alarm ringtone", escolhido == null, { onEscolher(null) }, onRemover = null)
             sons.forEach { som ->
-                LinhaDoSom(som.nome, escolhido == som.nome, { onEscolher(som.nome) }, onRemover = if (paraUmAlarme) null else ({ Sons.remover(som.nome) }))
+                LinhaDoSom(
+                    som.nome, escolhido == som.nome, tocando == som.nome, { onEscolher(som.nome) },
+                    onRemover = if (paraUmAlarme) null else ({ Sons.remover(som.nome) }),
+                    onTocar = { tocar(som.nome, Uri.fromFile(som.arquivo)) },
+                )
             }
-            OutlinedButton(onClick = { adicionarSom.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Add sound") }
+            Linha(onClick = { adicionarSom.launch(arrayOf("audio/*")) }, divisor = false, fim = { Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = Cores.tinta) }) {
+                Text("Add a sound from the phone", style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }
 
 @Composable
-private fun LinhaDoSom(nome: String, escolhido: Boolean, onEscolher: () -> Unit, onRemover: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onEscolher), verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected = escolhido, onClick = onEscolher)
-        Text(nome, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (onRemover != null) TextButton(onClick = onRemover) { Text("Remove") }
+private fun LinhaDoSom(nome: String, escolhido: Boolean, tocando: Boolean, onEscolher: () -> Unit, onRemover: (() -> Unit)?, onTocar: () -> Unit) {
+    Linha(
+        onClick = onEscolher,
+        fim = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onRemover != null) BotaoDeTexto("Remove", onRemover, cor = Cores.destaque)
+                // 48 dp de alvo com o desenho de 24 em x=336
+                IconButton(onClick = onTocar, modifier = Modifier.offset(x = Espaco.conteudo)) {
+                    Icon(painterResource(if (tocando) R.drawable.ic_pausa else R.drawable.ic_play), contentDescription = if (tocando) "Stop $nome" else "Play $nome")
+                }
+            }
+        },
+    ) {
+        Text(nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (escolhido) Text("Selected", style = MaterialTheme.typography.labelMedium)
     }
 }
