@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -351,13 +352,13 @@ fun EtapaCaminhada(
         if (naPrazo) {
             Spacer(Modifier.height(Espaco.grupo))
             Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-            Text(tempoRestante(prazoAte - agora), style = MaterialTheme.typography.displayLarge, color = Cores.tinta)
+            Text(tempoAndado(prazoAte - agora + 999), style = MaterialTheme.typography.displayLarge, color = Cores.tinta)
             Spacer(Modifier.height(Espaco.conteudo))
             Text("Put on your shoes", style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
             Spacer(Modifier.height(Espaco.conteudo))
             Text(if (ondasMudas) "Sound of waves is muted" else "Sound of waves is playing", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
             // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
-            if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, cor = Cores.tinta2)
+            if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, Modifier.offset(x = -Espaco.conteudo), Cores.tinta2)
         } else {
             Spacer(Modifier.height(Espaco.medio))
             Medida(sentidos.passos.toString(), "steps")
@@ -374,7 +375,7 @@ fun EtapaCaminhada(
         if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
             Spacer(Modifier.height(Espaco.bloco))
             Text("Heavy rain outside. Prefer to stay in? Do the camera task instead.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
-            BotaoDeTexto("Switch to camera", onTrocarCamera)
+            BotaoDeTexto("Switch to camera", onTrocarCamera, Modifier.offset(x = -Espaco.conteudo))
         }
         if (!sentidos.permitida) {
             Spacer(Modifier.height(Espaco.bloco))
@@ -401,7 +402,7 @@ private fun Medida(numero: String, unidade: String) {
 @Composable
 private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
     val meta = metaMs.coerceAtLeast(1)
-    Medida(tempoRestante(metaMs - andadoMs), "left of ${(metaMs / 60_000f).roundToInt()} min")
+    Medida(tempoAndado(metaMs - andadoMs + 999), "left of ${(metaMs / 60_000f).roundToInt()} min")
     Spacer(Modifier.height(Espaco.conteudo))
     Canvas(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)) {
         drawRect(Cores.linha)
