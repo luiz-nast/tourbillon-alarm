@@ -21,6 +21,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -228,7 +230,7 @@ private fun TelaAlarme(alarme: Alarme) {
                     }
                 }
             }
-            partida != null -> partida?.let { EtapaJogo(it) }
+            partida != null -> partida?.let { key(etapa?.indice) { EtapaJogo(it) } } // uma view por etapa: duas Game seguidas não dividem as mortes
             naCamera -> EtapaOlhar(
                 metaMs = metaCamera,
                 onDefeito = { AlarmeService.encerrarSemMissao(ctx) },
@@ -240,6 +242,12 @@ private fun TelaAlarme(alarme: Alarme) {
             )
             // Entre uma etapa e outra (um instante): a saudação, sem texto de começo
             else -> pagina { EtapaSaudacao(agora.hour, null) }
+        }
+        // O jogo não tem página (e rodapé): num teste, os botões de etapa ficam no pé dele, entre o direcional e o tiro
+        if (partida != null) noTeste?.let { e ->
+            Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 300.dp).padding(bottom = 8.dp)) {
+                BotoesDoTeste(alarme.corrente, e.indice, Color.White, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) })
+            }
         }
         // O degrau da escada de bipes, por cima de qualquer atividade (a escada é do serviço)
         val degrau by AlarmeService.textoDaEscada.collectAsStateWithLifecycle()
