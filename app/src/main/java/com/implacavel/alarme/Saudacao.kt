@@ -1,6 +1,6 @@
 // Falas do alarme: a saudação depois do STOP ("Good morning! It's 5:05 AM. It's time for the activity
-// check."), o "Activity starting now.", os avisos de 10 em 10 min de câmera e as falas fixas da conversa da
-// manhã com a IA. Os textos são funções puras (testadas em MissaoTest); a Voz grava a fala do sintetizador do
+// check."), o "Activity starting now.", os avisos de 10 em 10 min de câmera e as falas fixas da conversa e da
+// caminhada. Os textos são funções puras (testadas em MissaoTest); a Voz grava a fala do sintetizador do
 // celular num arquivo pra Sirene tocar no alto-falante, como o resto do alarme. Quem decide a hora de cada fala
 // é o AlarmeService.
 package com.implacavel.alarme
@@ -32,20 +32,18 @@ const val FALA_INICIO = "Activity starting now."
 
 const val FALA_VERIFICAR = "Let's verify that you are awake. Repeat the following sentences after me."
 
-const val FALA_METADE = "Thank you very much for your effort, sir. You reached the middle of the activity."
-
 const val FALA_FIM = "Congratulations, sir! The activity is done. Have a good time getting back to your activities."
 
 fun falaDosMinutos(minutos: Int) = "$minutos minutes passed."
 
-// Despertador "conversa + caminhada": as falas que não vêm da IA, gravadas junto com as outras fixas (só nesse alarme)
+// Etapas Talk e Walk: as falas que não vêm da IA, gravadas junto com as outras fixas (só se a corrente tem uma delas)
 
 /** A conversa chegou na meta: em vez da IA, esta pergunta (a resposta passa por querContinuar). */
 const val FALA_CONTINUAR = "Good talk, sir. Want to keep talking a little more?"
 
 /**
  * Fim da conversa (ou, sem a IA, logo depois do bom dia): a caminhada em seguida, chova ou faça sol, com o prazo pra
- * sair dos ajustes ([prazoMs]; no teste, meio minuto; zero = já andando).
+ * sair ([prazoMs], [PRAZO_SAIR_MS]; no teste, meio minuto; zero = já andando).
  */
 fun falaDeSair(prazoMs: Long): String {
     val prazo = when {

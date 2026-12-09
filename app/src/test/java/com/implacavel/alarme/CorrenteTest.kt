@@ -103,4 +103,14 @@ class CorrenteTest {
         assertFalse(deveTrocar(minutos(10), outra)) // empate fica a atual
         assertFalse(deveTrocar(minutos(11), outra))
     }
+
+    @Test
+    fun repeatsSeguidasPegamFrasesSeguidas() {
+        val dia = java.time.LocalDate.of(2026, 10, 11)
+        val c = listOf(Etapa(Atividade.REPEAT, 2), Etapa(Atividade.CAMERA, 1), Etapa(Atividade.REPEAT, 3))
+        val todas = frasesDoDia(dia, 5)
+        assertEquals(todas.take(2), frasesDaEtapa(c, 0, teste = false, dia = dia))
+        assertEquals(todas.drop(2), frasesDaEtapa(c, 2, teste = false, dia = dia))
+        assertEquals(2, frasesDaEtapa(c, 0, teste = true, dia = dia).size) // no teste, o valor da etapa não conta
+    }
 }

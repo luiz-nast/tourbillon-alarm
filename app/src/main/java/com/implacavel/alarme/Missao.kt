@@ -1,9 +1,8 @@
-// Telas da missão pra desligar o alarme, mostradas pela AlarmeActivity: 1) FALAR: dizer "stop" (a
-// música para); entre as duas, a SAUDAÇÃO falada (Saudacao.kt); 2) OLHAR: olhar pra câmera de olhos abertos até fechar o anel, com o YouTube ao lado
-// (PaginaYoutube.kt) e a câmera numa bolinha por cima dele. Logo depois de o celular
-// reiniciar, antes do primeiro desbloqueio, vem antes a etapa DESBLOQUEAR. No despertador com conversa e
-// caminhada, depois da saudação vem a CONVERSA com a IA (e a caminhada, em Caminhada.kt). Os tempos e as regras
-// ficam em RegrasMissao.kt e RegrasConversa.kt; a vigia (bipes, zerar o anel, música de volta), no AlarmeService.
+// Telas do alarme, mostradas pela AlarmeActivity: FALAR: dizer "stop" (a música para); depois dela, a SAUDAÇÃO falada
+// (Saudacao.kt) e as etapas da corrente: OLHAR (a câmera de olhos abertos até fechar o anel, com o YouTube ao lado,
+// PaginaYoutube.kt, e a câmera numa bolinha por cima dele), a VERIFICAÇÃO das frases, a CONVERSA com a IA e a caminhada
+// (em Caminhada.kt). Logo depois de o celular reiniciar, antes do primeiro desbloqueio, vem antes a etapa DESBLOQUEAR. As
+// regras ficam em RegrasMissao.kt e RegrasConversa.kt; a vigia (bipes, zerar o anel, música de volta), no AlarmeService.
 package com.implacavel.alarme
 
 import android.app.Activity
@@ -176,7 +175,7 @@ fun EtapaFalar(metaMs: Long, onStop: () -> Unit) {
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
-        if (olhado > 0) {
+        if (olhado > 0 && metaMs > 0) {
             Spacer(Modifier.height(8.dp))
             Text("Ring saved: ${tempoRestante(metaMs - olhado)} left", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
@@ -188,7 +187,7 @@ fun EtapaFalar(metaMs: Long, onStop: () -> Unit) {
 }
 
 /**
- * Verificação do meio da atividade ([AlarmeService.verificacao]), só a tela: mostra a frase que a voz fala e, na vez
+ * A etapa Repeat ([AlarmeService.verificacao]), só a tela: mostra a frase que a voz fala e, na vez
  * da pessoa, o que o reconhecedor do serviço está ouvindo ([Verificacao.ouvido]), pintando de verde as palavras já
  * ditas ([palavrasDitas]). Quem escuta, conta o silêncio (apitos e zerar) e pula a verificação sem reconhecimento de
  * voz é o serviço: a verificação segue com a tela fechada.
@@ -200,11 +199,7 @@ fun EtapaVerificacao(passo: Verificacao) {
     val agora = relogioACada(250)
     val semResposta = agora - ultimaResposta
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val titulo = when {
-            passo.frase.isNotEmpty() -> "Repeat after me"
-            passo.numero < passo.total -> "Let's verify that you are awake"
-            else -> "Thank you! Now the camera gets stricter"
-        }
+        val titulo = if (passo.frase.isNotEmpty()) "Repeat after me" else "Let's verify that you are awake"
         Text(titulo, color = VinhoAlarme, fontSize = 20.sp, textAlign = TextAlign.Center)
         if (passo.frase.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
@@ -238,17 +233,23 @@ fun EtapaVerificacao(passo: Verificacao) {
 }
 
 /**
- * Entre o STOP e a câmera, enquanto a voz do celular dá bom dia ([AlarmeService.saudando]): a câmera
- * começa uns segundos depois que ela termina. [hora] escolhe entre bom dia, boa tarde e boa noite. No
- * despertador "conversa + caminhada" ([caminhada]), a tela fica aqui até a IA responder (uns segundos depois do bom dia).
+ * Entre o STOP e a primeira etapa, enquanto a voz do celular dá bom dia ([AlarmeService.saudando]): a etapa começa uns
+ * segundos depois que ela termina. [hora] escolhe entre bom dia, boa tarde e boa noite; [proxima] é a atividade que vem
+ * (null = entre duas etapas).
  */
 @Composable
-fun EtapaSaudacao(hora: Int, caminhada: Boolean = false) {
+fun EtapaSaudacao(hora: Int, proxima: Atividade?) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("${saudacao(hora)}!", color = VinhoAlarme, fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text("It's time for the activity check", color = VinhoAlarme, fontSize = 20.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        Text(if (caminhada) "Preparing the morning…" else "The camera starts soon", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 16.sp)
+        val aviso = when (proxima) {
+            Atividade.CAMERA -> "The camera starts soon"
+            Atividade.REPEAT -> "The phrases start soon"
+            Atividade.TALK, Atividade.WALK -> "Preparing the morning…"
+            else -> ""
+        }
+        Text(aviso, color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 16.sp)
     }
 }
 
@@ -265,14 +266,17 @@ fun EtapaConversa(conversa: Conversa) {
     val agora = relogioACada(250)
     val calado = agora - ultimaFala
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(ANEL_CONVERSA), contentAlignment = Alignment.Center) {
-            AnelProgresso((conversa.conversadoMs.toFloat() / conversa.metaMs.coerceAtLeast(1)).coerceIn(0f, 1f), VerdeCerto, Modifier.fillMaxSize())
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tempoAndado(conversa.conversadoMs), color = VinhoAlarme, fontSize = 44.sp, fontWeight = FontWeight.Black)
-                Text("of ${tempoAndado(conversa.metaMs)} of talk", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 15.sp)
+        // Sem meta (a fala de sair, antes da caminhada), sem anel
+        if (conversa.metaMs > 0) {
+            Box(Modifier.size(ANEL_CONVERSA), contentAlignment = Alignment.Center) {
+                AnelProgresso((conversa.conversadoMs.toFloat() / conversa.metaMs).coerceIn(0f, 1f), VerdeCerto, Modifier.fillMaxSize())
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(tempoAndado(conversa.conversadoMs), color = VinhoAlarme, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                    Text("of ${tempoAndado(conversa.metaMs)} of talk", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 15.sp)
+                }
             }
+            Spacer(Modifier.height(16.dp))
         }
-        Spacer(Modifier.height(16.dp))
         Text(
             conversa.falaDaIa.ifEmpty { "…" },
             color = VinhoAlarme,
@@ -357,8 +361,6 @@ fun EtapaOlhar(
     val agora = relogioACada(PASSO_DA_CAMERA_MS)
     val olhadoMs by AlarmeService.olhado.collectAsStateWithLifecycle()
     val ultimoOlhar by AlarmeService.ultimoOlhar.collectAsStateWithLifecycle()
-    // Depois da verificação do meio, a câmera fica mais exigente com os olhos
-    val metadeVerificada by AlarmeService.metadeVerificada.collectAsStateWithLifecycle()
     // Câmera travada vale como sem rosto: imagem velha não enche o anel (o serviço faz a mesma conta)
     val velha = agora - leituraDaCamera.quando > QUADRO_VELHO_MS
     val leitura = if (velha) Leitura.SEM_ROSTO else leituraDaCamera.leitura
@@ -398,7 +400,7 @@ fun EtapaOlhar(
                         Spacer(Modifier.height(16.dp))
                         Text(mensagem, color = cor, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         // A certeza do detector de que os olhos estão abertos (100% = certeza que sim), e o mínimo pra contar
-                        val minimo = porcento(minimoOlhoAberto(metadeVerificada))
+                        val minimo = porcento(LIMIAR_OLHO_ABERTO_CAMERA)
                         Text("Eye open: ${aberto?.let { "${porcento(it)}%" } ?: "—"} · minimum $minimo%", color = cor, fontSize = 16.sp)
                         Text("${tempoRestante(metaMs - olhadoMs)} more with your eyes open", color = VinhoAlarme, fontSize = 16.sp)
                         // Linha sempre presente (vazia enquanto olha), pra tela não pular quando a contagem aparece

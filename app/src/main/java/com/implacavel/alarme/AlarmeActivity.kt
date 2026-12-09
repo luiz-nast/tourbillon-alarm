@@ -76,7 +76,7 @@ private const val TRANSPARENTE = android.graphics.Color.TRANSPARENT
 /**
  * Tela do alarme tocando. Aberta pela notificação em tela cheia do [AlarmeService]; aparece por
  * cima da tela de bloqueio, acende a tela e fecha sozinha quando o alarme para.
- * Com a missão ligada, mostra as etapas de Missao.kt (e a da caminhada, de Caminhada.kt); sem ela, só o botão DESLIGAR.
+ * Mostra as etapas de Missao.kt (e a da caminhada, de Caminhada.kt); liberado por defeito ([AlarmeService.liberado]), só o botão DESLIGAR.
  */
 class AlarmeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,13 +132,14 @@ private fun TelaAlarme(alarme: Alarme) {
     val verificacao by AlarmeService.verificacao.collectAsStateWithLifecycle()
     val conversa by AlarmeService.conversa.collectAsStateWithLifecycle()
     val caminhada by AlarmeService.caminhada.collectAsStateWithLifecycle()
-    // Os tempos da foto do alarme, não os ajustes de agora: mexer nos ajustes com o alarme tocando não encurta a missão
-    val tempos by AlarmeService.temposDoAlarme.collectAsStateWithLifecycle()
     val ondasMudas by AlarmeService.ondasMudas.collectAsStateWithLifecycle()
     val chuvaForte by AlarmeService.chuvaForte.collectAsStateWithLifecycle()
-    val metaCamera = metaOlhar(alarme, tempos)
+    // A etapa da corrente que roda; a meta da câmera vem dela (a foto do alarme: mexer nos ajustes não encurta nada)
+    val etapa by AlarmeService.etapa.collectAsStateWithLifecycle()
+    val liberado by AlarmeService.liberado.collectAsStateWithLifecycle()
+    val naCamera = etapa?.etapa?.atividade == Atividade.CAMERA
+    val metaCamera = etapa?.takeIf { naCamera }?.let { meta(it.etapa, alarme.deTeste) } ?: 0L
     val comemorando by AlarmeService.comemorando.collectAsStateWithLifecycle()
-    val comCaminhada by AlarmeService.comCaminhada.collectAsStateWithLifecycle()
     val desbloqueado = celularDesbloqueado()
     val agora = agoraACada(1_000)
     // O GPS e o acelerômetro da caminhada são do serviço (ligados no STOP: durante a conversa o GPS já acerta a mira)
@@ -149,7 +150,7 @@ private fun TelaAlarme(alarme: Alarme) {
 
     // A tela do alarme fica no brilho máximo do começo ao fim; na etapa da câmera, também clara, pra iluminar o rosto no escuro
     BrilhoMaximo()
-    val claro = alarme.missao && silenciado
+    val claro = !liberado && silenciado
     BarrasDoSistema(iconesEscuros = claro)
     // A etapa da caminhada (com as ondas do prazo pra sair) em azul; o resto do dia claro em creme; a música, vermelho
     val naCaminhada = claro && caminhada != null
@@ -181,29 +182,28 @@ private fun TelaAlarme(alarme: Alarme) {
 
     // O YouTube da etapa da câmera vive enquanto esta tela estiver aberta; fora da etapa, pausado
     val youtube = rememberYoutubeDaMissao()
-    val etapaOlhar = alarme.missao && desbloqueado && silenciado && !saudando && !comemorando && verificacao == null && conversa == null && caminhada == null
+    val etapaOlhar = !liberado && desbloqueado && silenciado && !saudando && !comemorando && naCamera
     LaunchedEffect(etapaOlhar) { if (etapaOlhar) youtube.retomar() else youtube.pausar() }
 
-    // Num alarme de teste, os botões de fase ("Back", "Cancel test", "Forward") no pé das telas depois do bom dia. O
-    // prazo pra sair anda: a tela já recompõe a cada segundo (por [agora]), e [AlarmeService.faseAgora] relê o relógio
-    val fase = if (alarme.deTeste && alarme.missao) AlarmeService.faseAgora() else null
+    // Num alarme de teste, os botões de etapa ("Back", "Cancel test", "Next") no pé das telas depois do bom dia
+    val noTeste = if (alarme.deTeste && !liberado && silenciado && !saudando && !comemorando) etapa else null
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(fundo))) {
         val alturaMinima = maxHeight
         val deitado = maxWidth > maxHeight
-        val rodape: (@Composable () -> Unit)? = fase?.let { f ->
-            { BotoesDoTeste(f, comFrases = tempos.frases > 0, corTexto, onIr = { AlarmeService.irPraFase(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
+        val rodape: (@Composable () -> Unit)? = noTeste?.let { e ->
+            { BotoesDoTeste(alarme.corrente, e.indice, corTexto, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
         }
         val pagina: @Composable (@Composable () -> Unit) -> Unit = { conteudo ->
             PaginaAlarme(alturaMinima, deitado, rolagem, corTexto, pulso, hhmm(agora.toLocalTime()), alarme.nome, rodape, conteudo)
         }
         when {
             comemorando -> pagina { EtapaFim() }
-            !alarme.missao -> pagina { BotaoGrande("TURN OFF", { AlarmeService.desligar(ctx) }) }
+            liberado -> pagina { BotaoGrande("TURN OFF", { AlarmeService.desligar(ctx) }) }
             // Logo depois de o celular reiniciar, a voz do Google só roda depois do primeiro desbloqueio
             !desbloqueado -> pagina { EtapaDesbloquear() }
             !silenciado -> pagina { EtapaFalar(metaCamera, onStop = { AlarmeService.silenciar(ctx) }) }
-            saudando -> pagina { EtapaSaudacao(agora.hour, caminhada = comCaminhada) }
+            saudando -> pagina { EtapaSaudacao(agora.hour, etapa?.etapa?.atividade) }
             verificacao != null -> verificacao?.let { passo -> pagina { EtapaVerificacao(passo) } }
             conversa != null -> conversa?.let { c -> pagina { EtapaConversa(c) } }
             caminhada != null -> caminhada?.let { c ->
@@ -229,7 +229,7 @@ private fun TelaAlarme(alarme: Alarme) {
                     }
                 }
             }
-            else -> EtapaOlhar(
+            naCamera -> EtapaOlhar(
                 metaMs = metaCamera,
                 onDefeito = { AlarmeService.encerrarSemMissao(ctx) },
                 youtube = youtube,
@@ -238,6 +238,8 @@ private fun TelaAlarme(alarme: Alarme) {
                 camera = camera,
                 leituraDaCamera = leituraDaCamera,
             )
+            // Entre uma etapa e outra (um instante): a saudação, sem texto de começo
+            else -> pagina { EtapaSaudacao(agora.hour, null) }
         }
         // Os dois últimos degraus do bipe: a tela inteira vira o balanço, por cima da etapa (que segue no serviço)
         val balanca by balancaPraCalar.collectAsStateWithLifecycle()
@@ -361,13 +363,12 @@ private fun PaginaAlarme(
 }
 
 /**
- * Os botões de um alarme de teste, no pé da tela: "Back" e "Next" andam pelas fases do teste ([FaseDaManha]:
- * conversa, prazo e caminhada; ou câmera, frases (se há alguma, [comFrases]) e câmera exigente), e "Cancel" acaba o
- * teste, com uma confirmação (o segundo toque em 4 s). Em cima, as fases, com a atual marcada. Textos curtos e pouca
- * margem interna: três botões numa tela de 384 dp.
+ * Os botões de um alarme de teste, no pé da tela: "Back" e "Next" andam pelas etapas da [corrente] (o "Next" da última
+ * acaba o teste, com a comemoração), e "Cancel" acaba o teste, com uma confirmação (o segundo toque em 4 s). Em cima, as
+ * etapas, com a de [indice] marcada. Textos curtos e pouca margem interna: três botões numa tela de 384 dp.
  */
 @Composable
-private fun BotoesDoTeste(fase: FaseDaManha, comFrases: Boolean, cor: Color, onIr: (FaseDaManha) -> Unit, onCancelar: () -> Unit) {
+private fun BotoesDoTeste(corrente: List<Etapa>, indice: Int, cor: Color, onIr: (Int) -> Unit, onCancelar: () -> Unit) {
     var confirmando by remember { mutableStateOf(false) }
     LaunchedEffect(confirmando) {
         if (confirmando) {
@@ -375,12 +376,10 @@ private fun BotoesDoTeste(fase: FaseDaManha, comFrases: Boolean, cor: Color, onI
             confirmando = false
         }
     }
-    val anterior = fase.anterior(comFrases)
-    val proxima = fase.proxima(comFrases)
     val margem = PaddingValues(horizontal = 6.dp)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            "Test · " + fase.fases(comFrases).joinToString("  ›  ") { if (it == fase) "● ${it.rotulo}" else it.rotulo },
+            "Test · " + corrente.mapIndexed { i, e -> if (i == indice) "● ${e.atividade.rotulo}" else e.atividade.rotulo }.joinToString("  ›  "),
             color = cor.copy(alpha = 0.8f),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -390,8 +389,8 @@ private fun BotoesDoTeste(fase: FaseDaManha, comFrases: Boolean, cor: Color, onI
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val borda = BorderStroke(1.dp, cor.copy(alpha = 0.6f))
             OutlinedButton(
-                onClick = { anterior?.let(onIr) },
-                enabled = anterior != null,
+                onClick = { onIr(indice - 1) },
+                enabled = indice > 0,
                 modifier = Modifier.weight(1f),
                 contentPadding = margem,
                 border = borda,
@@ -407,8 +406,7 @@ private fun BotoesDoTeste(fase: FaseDaManha, comFrases: Boolean, cor: Color, onI
                 ),
             ) { Text(if (confirmando) "Tap again to end" else "✕ Cancel test", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp) }
             OutlinedButton(
-                onClick = { proxima?.let(onIr) },
-                enabled = proxima != null,
+                onClick = { onIr(indice + 1) },
                 modifier = Modifier.weight(1f),
                 contentPadding = margem,
                 border = borda,

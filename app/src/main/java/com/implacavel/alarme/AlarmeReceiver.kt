@@ -15,7 +15,7 @@ import android.util.Log
 class AlarmeReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         when (intent.action) {
-            // Sem id, nenhum alarme (o -1 é o teste da caminhada)
+            // Sem id, nenhum alarme
             Agendador.ACAO_DISPARAR -> disparar(ctx, intent.getIntExtra(Agendador.EXTRA_ID, Int.MIN_VALUE))
             Agendador.ACAO_RETOMAR -> {
                 val em = Ajustes.emAndamento ?: return // missão já cumprida: retomada velha
@@ -32,8 +32,7 @@ class AlarmeReceiver : BroadcastReceiver() {
     private fun disparar(ctx: Context, id: Int) {
         Log.i(TAG, "Disparo recebido: alarme $id")
         val alarme = when (id) {
-            Alarme.ID_TESTE -> Alarme.teste()
-            Alarme.ID_TESTE_CAMINHADA -> Alarme.teste(caminhada = true)
+            Alarme.ID_TESTE -> Alarme.teste(Ajustes.correnteDoTeste.value)
             else -> atualizarSalvo(ctx, id) ?: return
         }
         // Foto e rede de segurança antes do serviço: se o app cair daqui pra frente, o alarme volta.
@@ -42,7 +41,7 @@ class AlarmeReceiver : BroadcastReceiver() {
         val volume = Ajustes.volumeParaDevolver ?: ctx.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM)
         val agora = System.currentTimeMillis()
         val musica = Sons.uriDoAlarme(alarme)
-        Ajustes.emAndamento = Ajustes.emAndamento?.juntar(alarme, agora, musica) ?: EmAndamento(alarme, agora, musica, volume, Ajustes.tempos.value)
+        Ajustes.emAndamento = Ajustes.emAndamento?.juntar(alarme, agora, musica, Ajustes.progresso) ?: EmAndamento(alarme, agora, musica, volume, Ajustes.tempos.value)
         Agendador.agendarRetomada(ctx)
         AlarmeService.tocar(ctx)
     }

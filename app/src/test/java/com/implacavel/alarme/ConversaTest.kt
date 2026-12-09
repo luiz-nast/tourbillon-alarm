@@ -12,12 +12,11 @@ import java.time.LocalTime
 class ConversaTest {
 
     @Test
-    fun conversaPedeOsMinutosDosAjustesETeste3() {
-        assertEquals(10 * 60_000L, metaConversa(Alarme(1, 7, 0, caminhada = true), TEMPOS_PADRAO)) // de começo
-        assertEquals(25 * 60_000L, metaConversa(Alarme(1, 7, 0, caminhada = true), Tempos(conversaMin = 25)))
-        assertEquals(3 * 60_000L, metaConversa(Alarme.teste(caminhada = true), Tempos(conversaMin = 25))) // o teste não segue os ajustes
-        assertEquals(3 * 60_000L, extraDaConversa(Alarme(1, 7, 0, caminhada = true)))
-        assertEquals(20_000L, extraDaConversa(Alarme.teste(caminhada = true)))
+    fun conversaPedeOsMinutosDaEtapaETesteCurto() {
+        assertEquals(25 * 60_000L, meta(Etapa(Atividade.TALK, 25), teste = false))
+        assertEquals(CONVERSA_TESTE_MS, meta(Etapa(Atividade.TALK, 25), teste = true))
+        assertEquals(3 * 60_000L, extraDaConversa(teste = false))
+        assertEquals(20_000L, extraDaConversa(teste = true))
     }
 
     @Test

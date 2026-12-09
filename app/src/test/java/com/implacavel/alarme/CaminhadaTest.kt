@@ -471,19 +471,13 @@ class CaminhadaTest {
     }
 
     @Test
-    fun caminhadaEPrazoSeguemOsAjustesETeste3Minutos() {
-        val alarme = Alarme(1, 7, 0, caminhada = true)
-        val teste = Alarme.teste(caminhada = true)
-        // De começo: 10 min andando (era 16: o dono pediu 10 em 10-18) e 5 pra sair (eram 4: o dono pediu 5 em 10-28)
-        assertEquals(10 * 60_000L, metaCaminhada(alarme, TEMPOS_PADRAO))
-        assertEquals(5 * 60_000L, prazoSair(alarme, TEMPOS_PADRAO))
-        // O dono mexeu: 30 min andando, sem prazo (os bipes de parado contam já)
-        val tempos = Tempos(caminhadaMin = 30, prepararMin = 0)
-        assertEquals(30 * 60_000L, metaCaminhada(alarme, tempos))
-        assertEquals(0L, prazoSair(alarme, tempos))
-        // O teste não segue os ajustes
-        assertEquals(3 * 60_000L, metaCaminhada(teste, tempos))
-        assertEquals(30_000L, prazoSair(teste, tempos))
+    fun caminhadaPedeOsMinutosDaEtapaEOPrazoEFixo() {
+        val etapa = Etapa(Atividade.WALK, 30)
+        assertEquals(30 * 60_000L, meta(etapa, teste = false))
+        assertEquals(5 * 60_000L, prazoDeSair(teste = false))
+        // O teste não segue o valor da etapa
+        assertEquals(CAMINHADA_TESTE_MS, meta(etapa, teste = true))
+        assertEquals(30_000L, prazoDeSair(teste = true))
     }
 
     @Test

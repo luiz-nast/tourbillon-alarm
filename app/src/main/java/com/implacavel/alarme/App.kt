@@ -31,8 +31,8 @@ fun Handler.reagendar(r: Runnable, ms: Long) {
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        Ajustes.carregar(this) // antes dos alarmes: os tempos antigos migram os alarmes antigos
         Alarmes.carregar(this)
-        Ajustes.carregar(this)
         Sons.carregar(this)
         Notificacoes.criarCanal(this)
         // O processo morreu com um alarme tocando (celular desligado, app encerrado ou caído): ele volta na hora, e a

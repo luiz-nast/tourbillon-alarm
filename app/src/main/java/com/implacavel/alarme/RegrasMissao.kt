@@ -1,13 +1,10 @@
-// Regras da missão pra desligar o alarme (dizer STOP e olhar pra câmera). Funções puras, testadas em MissaoTest.
+// Regras das etapas da corrente que o serviço roda depois do STOP (a câmera, as frases, e os modos pro Mistral). Funções puras, testadas em MissaoTest.
 package com.implacavel.alarme
 
 import java.net.URI
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-
-/** No botão "Testar câmera + frases" a câmera pede só isto (metade fácil, metade exigente): teste tem que ser rápido. */
-const val META_OLHAR_TESTE_MS = 30_000L
 
 /**
  * Sem olhar pra câmera por esse tempo, aparece na tela quanto falta pra zerar e toca um bipe; depois,
@@ -27,33 +24,10 @@ val BIPES_ATE_ZERAR = ((DESISTENCIA_MS - 1) / AVISO_SEM_OLHAR_MS).toInt()
 /** O que a câmera está vendo agora. */
 enum class Leitura { SEM_CAMERA, SEM_ROSTO, OLHOS_FECHADOS, OLHANDO }
 
-/** Quanto tempo de olhos abertos a missão do [alarme] pede: o modo fácil mais o exigente dos [tempos] (de começo, 20 + 20 min). */
-fun metaOlhar(alarme: Alarme, tempos: Tempos): Long = if (alarme.deTeste) META_OLHAR_TESTE_MS else minutos(tempos.cameraMin)
-
-/**
- * Com quanto tempo de olhos abertos vem a verificação do meio (e, depois dela, o modo exigente): o modo fácil dos
- * [tempos] (de começo, 20 min); no teste, a metade.
- */
-fun verificacaoEm(alarme: Alarme, tempos: Tempos): Long = if (alarme.deTeste) META_OLHAR_TESTE_MS / 2 else minutos(tempos.cameraFacilMin)
-
 /** Aceita "stop" e jeitos de falar ou transcrever com sotaque ("estop", "istópi", "stopi"). */
 fun disseStop(texto: String): Boolean {
     return Regex("\\b[ei]?stop").containsMatchIn(semAcento(texto))
 }
-
-/**
- * Olho aberto pro ML Kit: a média dos dois olhos (probabilidade de aberto) acima disto. Olho fechado
- * dá perto de 0. Cada olho acima de 60% obrigava a arregalar; a média acima de 30% deixava passar
- * quem ainda estava dormindo (o dono voltou a dormir depois da missão); 45% ficou rude demais na
- * primeira metade, ainda acordando. 40% fica no meio.
- */
-private const val OLHO_ABERTO = 0.40f
-
-/** Na segunda metade da atividade, depois da verificação, um pouco mais: ainda sem arregalar (60% em cada olho). */
-private const val OLHO_ABERTO_EXIGENTE = 0.55f
-
-/** O mínimo de [olhoAberto] pra contar como olhando: [OLHO_ABERTO], ou [OLHO_ABERTO_EXIGENTE] se [exigente]. */
-fun minimoOlhoAberto(exigente: Boolean): Float = if (exigente) OLHO_ABERTO_EXIGENTE else OLHO_ABERTO
 
 /**
  * A certeza do ML Kit de que os olhos estão abertos, de 0 (fechados) a 1 (abertos): a média dos olhos
@@ -63,12 +37,12 @@ fun olhoAberto(olhoEsquerdo: Float?, olhoDireito: Float?): Float? =
     listOfNotNull(olhoEsquerdo, olhoDireito).takeIf { it.isNotEmpty() }?.average()?.toFloat()
 
 /**
- * Olhando = os olhos abertos acima do [minimoOlhoAberto], com o rosto em qualquer ângulo (não precisa
- * estar de frente: quem está acordando não fica reto). Sem informação de nenhum olho, conta como fechado.
+ * Olhando = a média dos olhos abertos acima do [LIMIAR_OLHO_ABERTO_CAMERA] (um só, fixo), com o rosto em qualquer ângulo
+ * (não precisa estar de frente: quem está acordando não fica reto). Sem informação de nenhum olho, conta como fechado.
  */
-fun classificarRosto(olhoEsquerdo: Float?, olhoDireito: Float?, exigente: Boolean = false): Leitura {
+fun classificarRosto(olhoEsquerdo: Float?, olhoDireito: Float?): Leitura {
     val aberto = olhoAberto(olhoEsquerdo, olhoDireito)
-    return if (aberto != null && aberto > minimoOlhoAberto(exigente)) Leitura.OLHANDO else Leitura.OLHOS_FECHADOS
+    return if (aberto != null && aberto > LIMIAR_OLHO_ABERTO_CAMERA) Leitura.OLHANDO else Leitura.OLHOS_FECHADOS
 }
 
 /**
@@ -82,62 +56,23 @@ const val MARCO_MS = 10 * 60_000L
 
 /**
  * Marco de [MARCO_MS] completado quando o anel passou de [antesMs] pra [depoisMs], em minutos (10, 30),
- * ou null. O ponto da verificação ([verificacaoMs]) não conta (aí vem ela), nem o fim (o alarme já desliga).
+ * ou null. O fim ([metaMs]) não conta: a etapa já acaba.
  */
-fun marcoCompletado(antesMs: Long, depoisMs: Long, metaMs: Long, verificacaoMs: Long = metaMs / 2): Int? {
+fun marcoCompletado(antesMs: Long, depoisMs: Long, metaMs: Long): Int? {
     val marco = depoisMs / MARCO_MS * MARCO_MS
-    return if (marco > antesMs && marco in 1 until metaMs && marco != verificacaoMs) (marco / 60_000).toInt() else null
+    return if (marco > antesMs && marco in 1 until metaMs) (marco / 60_000).toInt() else null
 }
 
 /**
- * As fases que os botões "Back", "Cancel test" e "Next" da tela do alarme percorrem, só nos alarmes dos botões
- * de teste: no "câmera + frases", câmera fácil, frases (se os ajustes pedem alguma) e câmera exigente; no "conversa +
- * caminhada", conversa, prazo pra sair e caminhada. O serviço muda de fase ([AlarmeService.irPraFase]); a tela só diz
- * em qual está ([faseDaManha]).
- */
-enum class FaseDaManha(val rotulo: String) {
-    CAMERA_FACIL("Camera"), FRASES("Phrases"), CAMERA_EXIGENTE("Camera 2"),
-    CONVERSA("Talk"), PREPARO("Wait"), CAMINHADA("Walk");
-
-    /** As fases do teste a que esta pertence, na ordem; sem frases nos ajustes ([comFrases] false), a câmera vai direto da fácil pra exigente. */
-    fun fases(comFrases: Boolean = true): List<FaseDaManha> = when {
-        this !in FASES_DA_CAMERA -> FASES_DA_CAMINHADA
-        comFrases -> FASES_DA_CAMERA
-        else -> FASES_DA_CAMERA - FRASES
-    }
-
-    fun anterior(comFrases: Boolean = true): FaseDaManha? = fases(comFrases).let { it.getOrNull(it.indexOf(this) - 1) }
-    fun proxima(comFrases: Boolean = true): FaseDaManha? = fases(comFrases).let { it.getOrNull(it.indexOf(this) + 1) }
-}
-
-val FASES_DA_CAMERA = listOf(FaseDaManha.CAMERA_FACIL, FaseDaManha.FRASES, FaseDaManha.CAMERA_EXIGENTE)
-val FASES_DA_CAMINHADA = listOf(FaseDaManha.CONVERSA, FaseDaManha.PREPARO, FaseDaManha.CAMINHADA)
-
-/**
- * Em que fase do teste a tela do alarme está, pelo que o serviço mostra: [conversa] e [caminhada] são as etapas da
- * manhã ([noPrazo] = ainda no prazo pra sair); [verificacao] e [metadeVerificada], as da câmera. Null fora das fases
- * (a música, o bom dia, a comemoração).
- */
-fun faseDaManha(conversa: Boolean, caminhada: Boolean, noPrazo: Boolean, verificacao: Boolean, metadeVerificada: Boolean, naCamera: Boolean): FaseDaManha? = when {
-    conversa -> FaseDaManha.CONVERSA
-    caminhada && noPrazo -> FaseDaManha.PREPARO
-    caminhada -> FaseDaManha.CAMINHADA
-    verificacao -> FaseDaManha.FRASES
-    naCamera && metadeVerificada -> FaseDaManha.CAMERA_EXIGENTE
-    naCamera -> FaseDaManha.CAMERA_FACIL
-    else -> null
-}
-
-/**
- * O modo da manhã que o Mistral lê ([FonteDoModo]), pela [fase] que a tela do alarme mostra ([faseDaManha]).
- * Decisão do dono: na caminhada (e no prazo pra sair), Instagram livre; na câmera (a etapa com o YouTube), YouTube livre;
- * qualquer outra etapa da atividade (a música, o bom dia, a conversa, as frases, a comemoração) é CONVERSA: tudo
+ * O modo da manhã que o Mistral lê ([FonteDoModo]), pela [atividade] da etapa que a tela do alarme mostra (null na música,
+ * no bom dia e na comemoração). Decisão do dono: na caminhada, Instagram livre; na câmera (a etapa com o YouTube), YouTube
+ * livre; qualquer outra etapa da atividade (a música, o bom dia, a conversa, as frases, a comemoração) é CONVERSA: tudo
  * trancado. Fora da atividade ([emAtividade]: um alarme com missão tocando), "nenhuma".
  */
-fun modoDaManha(emAtividade: Boolean, fase: FaseDaManha?): String = when {
+fun modoDaManha(emAtividade: Boolean, atividade: Atividade?): String = when {
     !emAtividade -> "nenhuma"
-    fase == FaseDaManha.PREPARO || fase == FaseDaManha.CAMINHADA -> "CAMINHADA"
-    fase == FaseDaManha.CAMERA_FACIL || fase == FaseDaManha.CAMERA_EXIGENTE -> "CAMERA"
+    atividade == Atividade.WALK -> "CAMINHADA"
+    atividade == Atividade.CAMERA -> "CAMERA"
     else -> "CONVERSA"
 }
 

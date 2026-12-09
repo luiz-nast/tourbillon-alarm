@@ -29,7 +29,10 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** Um passo da verificação do meio: a [frase] da vez ([numero] de [total]; vazia na fala de abertura e no agradecimento), se é a [suaVez] de repetir e o que o reconhecedor do serviço já [ouvido]. */
+/** A etapa da corrente que roda agora: a [etapa] e o [indice] dela na corrente do alarme (as telas leem isto). */
+data class EtapaAtual(val indice: Int, val etapa: Etapa)
+
+/** Um passo da etapa Repeat: a [frase] da vez ([numero] de [total]; vazia na fala de abertura), se é a [suaVez] de repetir e o que o reconhecedor do serviço já [ouvido]. */
 data class Verificacao(val frase: String, val numero: Int, val total: Int, val suaVez: Boolean, val ouvido: String = "")
 
 /**
@@ -60,14 +63,15 @@ private typealias PedidoDaIa = (aoResponder: (String?) -> Unit) -> Unit
 
 /**
  * Serviço em primeiro plano que toca o alarme em andamento ([Ajustes.emAndamento], gravado pelo [AlarmeReceiver])
- * até a missão ser cumprida, ou até o DESLIGAR, em alarme sem missão: esse é o único fim do alarme ([concluir]).
- * Controla a [Sirene] e a notificação que abre a [AlarmeActivity] em tela cheia, e não deixa ninguém fugir (o que
- * cada etapa faz está no README). A cada [RENOVAR_MS] empurra a retomada no AlarmManager: se o app cair, o alarme
- * volta sozinho; com [LIMITE_QUEDAS] quedas é defeito, não truque, e ele volta com o DESLIGAR.
+ * até a corrente dele ser cumprida (a música, o STOP, o bom dia, cada [Etapa] em ordem e a comemoração), ou até o
+ * DESLIGAR, num alarme liberado por defeito: esse é o único fim do alarme ([concluir]). Controla a [Sirene] e a
+ * notificação que abre a [AlarmeActivity] em tela cheia, e não deixa ninguém fugir (o que cada etapa faz está no
+ * README). A cada [RENOVAR_MS] empurra a retomada no AlarmManager: se o app cair, o alarme volta sozinho; com
+ * [LIMITE_QUEDAS] quedas é defeito, não truque, e ele é liberado ([liberado]): volta com o DESLIGAR.
  *
  * Comandos pela action do Intent, cada um com uma função no companion: tocar, encerrar sem missão (defeito ou cabo),
- * desligar, tela, silenciar, volume, dar tempo, ondas, fase, cancelar teste e trocar câmera; o reexibir
- * vem da notificação arrastada pro lado. A conversa (a [Escuta]), o GPS e os passos ([SentidosDaCaminhada],
+ * desligar, tela, silenciar, volume, dar tempo, ondas, etapa (os botões do teste), cancelar teste e trocar câmera; o
+ * reexibir vem da notificação arrastada pro lado. A conversa (a [Escuta]), o GPS e os passos ([SentidosDaCaminhada],
  * [ContadorDaCaminhada]) são daqui, e seguem com a tela fechada.
  */
 class AlarmeService : Service() {
@@ -82,13 +86,13 @@ class AlarmeService : Service() {
         private const val ACAO_VOLUME = "volume"
         private const val ACAO_DAR_TEMPO = "dar_tempo"
         private const val ACAO_ONDAS = "ondas"
-        private const val ACAO_FASE = "fase"
+        private const val ACAO_ETAPA = "etapa"
         private const val ACAO_CANCELAR_TESTE = "cancelar_teste"
         private const val ACAO_TROCAR_CAMERA = "trocar_camera"
         private const val EXTRA_VOLUME = "volume"
         private const val EXTRA_ABERTA = "aberta"
         private const val EXTRA_LIGADAS = "ligadas"
-        private const val EXTRA_FASE = "fase"
+        private const val EXTRA_ETAPA = "etapa"
 
         /**
          * Tela do alarme fechada no meio: tempo até a música voltar e a tela reabrir. O Android ainda leva
@@ -113,7 +117,7 @@ class AlarmeService : Service() {
         /** Entre a saudação falada e o "Activity starting now". */
         private const val PAUSA_DEPOIS_DA_SAUDACAO_MS = 1_500L
 
-        /** Entre o "Let's verify..." e a primeira frase da verificação. */
+        /** Entre o "Let's verify..." e a primeira frase da Repeat. */
         private const val PAUSA_ANTES_DAS_FRASES_MS = 1_000L
 
         /** Se os sons do fim travarem, o alarme termina assim mesmo depois disso. */
@@ -123,15 +127,15 @@ class AlarmeService : Service() {
         private const val SAUDACAO_MAX_MS = 20_000L
 
         /**
-         * Despertador "conversa + caminhada": depois do bom dia, o máximo de espera pela abertura da IA (as notícias
-         * vêm antes dela). Sem a abertura até lá, direto pra caminhada.
+         * Etapa Talk com a IA já preparada durante a música: o máximo de espera pela abertura dela depois do bom dia (as
+         * notícias vêm antes). Sem a abertura até lá, a etapa vira caminhada.
          */
         private const val PREPARO_MAX_MS = 20_000L
 
         /** Na conversa, se a voz travar gravando a fala da IA, ela vai só na tela depois disso e a vez passa pra pessoa. */
         private const val VOZ_DA_IA_MAX_MS = 10_000L
 
-        /** No teste, "Back" pra conversa carrega o modelo de novo, lê a instrução e abre: cabe tudo nisso, mesmo com as anotações ainda em curso. */
+        /** Etapa Talk sem a IA preparada (no meio da corrente, ou "Back" no teste): carrega o modelo, lê a instrução e abre, mesmo com as anotações ainda em curso. */
         private const val VOLTA_MAX_MS = 60_000L
 
         /** O bipe do silêncio na conversa demora isso pra começar a sair (o MediaPlayer): a escuta fica surda também. */
@@ -140,20 +144,24 @@ class AlarmeService : Service() {
         /** O reconhecedor fecha a frase até isso depois de a IA começar a pensar, às vezes com uma palavra a mais: não é fala nova. */
         private const val FRASE_ATRASADA_MS = 1_000L
 
-        /** Falas fixas, gravadas assim que a voz fica pronta: o início e os avisos de 10 em 10 min (a câmera vai até 60 min: avisos de 10 a 50). */
+        /** Falas fixas, gravadas assim que a voz fica pronta: o início e o fim, e o aviso das frases. */
         private const val FALA_DO_INICIO = "inicio"
         private const val FALA_DO_FIM = "fim"
         private const val FALA_DE_VERIFICAR = "verificar"
-        private const val FALA_DA_METADE = "metade"
-        private val FALAS_FIXAS = mapOf(FALA_DO_INICIO to FALA_INICIO, FALA_DO_FIM to FALA_FIM, FALA_DE_VERIFICAR to FALA_VERIFICAR, FALA_DA_METADE to FALA_METADE) +
-            (1 until MINUTOS_DA_CAMERA.last * 2 / 10).associate { "minutos_${it * 10}" to falaDosMinutos(it * 10) }
+        private val FALAS_FIXAS = mapOf(FALA_DO_INICIO to FALA_INICIO, FALA_DO_FIM to FALA_FIM, FALA_DE_VERIFICAR to FALA_VERIFICAR)
 
-        /** As falas fixas da conversa e da caminhada: gravadas só no despertador "conversa + caminhada" (o outro fica igual). */
+        /** As frases da Repeat gravadas já com as falas fixas (as outras, de uma Repeat grande, gravam na vez delas). */
+        private const val FRASES_GRAVADAS = 10
+
+        /** As falas fixas da conversa e da caminhada: gravadas só se a corrente tem Talk ou Walk. */
         private const val FALA_DE_CONTINUAR = "continuar"
         private const val FALA_DE_SAIR = "sair"
         private const val FALA_DE_NAO_NEGOCIAR = "nao_negocia"
         private const val FALA_DE_PROCURAR = "procurar"
         private const val FALA_DE_NAO_ENTENDER = "nao_entendi"
+
+        /** O id da gravação da [frase]: pelo texto, que vale em qualquer corrente. */
+        private fun idDaFrase(frase: String) = "frase_${frase.hashCode()}"
 
         private val _tocando = MutableStateFlow<Alarme?>(null)
 
@@ -162,13 +170,21 @@ class AlarmeService : Service() {
 
         private val _silenciado = MutableStateFlow(false)
 
-        /** true = a pessoa já disse "stop" e a música está calada: a tela do alarme mostra a etapa da câmera. */
+        /** true = a pessoa já disse "stop" e a música está calada: a tela do alarme mostra a etapa de agora. */
         val silenciado: StateFlow<Boolean> = _silenciado.asStateFlow()
 
-        private val _comCaminhada = MutableStateFlow(false)
+        private val _liberado = MutableStateFlow(false)
 
-        /** Esta manhã é a do "conversa + caminhada" (a tela do bom dia diz "Preparando a manhã…", não "A câmera já vai começar"). */
-        val comCaminhada: StateFlow<Boolean> = _comCaminhada.asStateFlow()
+        /** O alarme foi liberado por defeito (o app caiu [LIMITE_QUEDAS] vezes): sem STOP nem etapas, só o DESLIGAR. */
+        val liberado: StateFlow<Boolean> = _liberado.asStateFlow()
+
+        private val _etapa = MutableStateFlow<EtapaAtual?>(null)
+
+        /**
+         * A etapa da corrente em que o alarme está (null = a corrente acabou, ou é vazia): fica na mesma durante a música, o
+         * STOP e o bom dia (as telas só a mostram depois deles). Não muda sozinha com a música de volta: a etapa e o progresso dela ficam.
+         */
+        val etapa: StateFlow<EtapaAtual?> = _etapa.asStateFlow()
 
         private val _saudando = MutableStateFlow(false)
 
@@ -182,17 +198,12 @@ class AlarmeService : Service() {
 
         private val _verificacao = MutableStateFlow<Verificacao?>(null)
 
-        /** A verificação do meio em andamento (null = fora dela): a tela mostra a frase e, na vez da pessoa, o que o reconhecedor do serviço ouve. */
+        /** A etapa Repeat em andamento (null = fora dela): a tela mostra a frase e, na vez da pessoa, o que o reconhecedor do serviço ouve. */
         val verificacao: StateFlow<Verificacao?> = _verificacao.asStateFlow()
-
-        private val _metadeVerificada = MutableStateFlow(false)
-
-        /** A verificação desta rodada já foi feita: o anel passa da metade e a câmera fica mais exigente. */
-        val metadeVerificada: StateFlow<Boolean> = _metadeVerificada.asStateFlow()
 
         private val _ultimaResposta = MutableStateFlow(0L)
 
-        /** Quando (SystemClock.elapsedRealtime) chegou a vez ou a última fala da pessoa na verificação: a tela conta daqui o tempo pra zerar. */
+        /** Quando (SystemClock.elapsedRealtime) chegou a vez ou a última fala da pessoa na Repeat: a tela conta daqui o tempo pra zerar. */
         val ultimaResposta: StateFlow<Long> = _ultimaResposta.asStateFlow()
 
         private val _ultimoOlhar = MutableStateFlow(0L)
@@ -206,8 +217,8 @@ class AlarmeService : Service() {
         private val _olhado = MutableStateFlow(0L)
 
         /**
-         * Tempo de olhos abertos já somado no anel da câmera, em ms. Só sobe com a música calada e só
-         * zera nos [DESISTENCIA_MS] sem olhar (e no fim do alarme). Sair da tela traz a música de
+         * Tempo de olhos abertos já somado no anel da etapa Camera de agora, em ms. Só sobe com a música calada e só
+         * zera nos [DESISTENCIA_MS] sem olhar (e no fim da etapa). Sair da tela traz a música de
          * volta, mas o anel fica: depois do "stop", a câmera continua daqui, e a tela recriada no meio também.
          */
         val olhado: StateFlow<Long> = _olhado.asStateFlow()
@@ -244,7 +255,7 @@ class AlarmeService : Service() {
 
         private val _camera = MutableStateFlow<CameraDaMissao?>(null)
 
-        /** A câmera frontal da missão, do serviço (aberta depois do bom dia no "câmera + frases"; null fora disso): a tela liga o visor nela. */
+        /** A câmera frontal da missão, do serviço (aberta na etapa Camera; null fora dela): a tela liga o visor nela. */
         val camera: StateFlow<CameraDaMissao?> = _camera.asStateFlow()
 
         private val _leituraDaCamera = MutableStateFlow(LeituraDaCamera(Leitura.SEM_ROSTO, null, 0L))
@@ -255,27 +266,14 @@ class AlarmeService : Service() {
         private val _sentidos = MutableStateFlow<SentidosDaCaminhada?>(null)
 
         /**
-         * O GPS, os satélites e o acelerômetro da manhã com caminhada, do serviço (ligados no STOP, pra o GPS acertar a
-         * mira durante a conversa; null fora dela): a tela da caminhada desenha a leitura e a trilha daqui. No serviço, e
+         * O GPS, os satélites e o acelerômetro das etapas Talk e Walk, do serviço (ligados no STOP, se uma delas abre a corrente, pra o GPS acertar a
+         * mira durante a conversa; null fora delas): a tela da caminhada desenha a leitura e a trilha daqui. No serviço, e
          * não na tela, pra caminhada seguir com a tela fechada ou o celular no bolso (serviço com o tipo "location").
          */
         val sentidos: StateFlow<SentidosDaCaminhada?> = _sentidos.asStateFlow()
 
-        private val _temposDoAlarme = MutableStateFlow(TEMPOS_PADRAO)
-
-        /**
-         * Os tempos do alarme tocando: a foto dos ajustes na hora em que ele tocou ([EmAndamento.tempos]), não os ajustes
-         * de agora. A tela do alarme mede a câmera por aqui; mexer nos ajustes com o alarme tocando não muda a missão.
-         */
-        val temposDoAlarme: StateFlow<Tempos> = _temposDoAlarme.asStateFlow()
-
-        /** A fase do teste que a tela do alarme mostra em [agora] ([faseDaManha]), pelo que o serviço publica; null na música, no bom dia e na comemoração. */
-        fun faseAgora(agora: Long = SystemClock.elapsedRealtime()): FaseDaManha? =
-            if (!silenciado.value || saudando.value || comemorando.value) null
-            else faseDaManha(
-                conversa = conversa.value != null, caminhada = caminhada.value != null, noPrazo = caminhada.value?.let { agora < it.prazoAte } == true,
-                verificacao = verificacao.value != null, metadeVerificada = metadeVerificada.value, naCamera = !comCaminhada.value,
-            )
+        /** A atividade da etapa que a tela do alarme mostra agora ([modoDaManha]); null na música, no bom dia e na comemoração. */
+        fun atividadeAgora(): Atividade? = if (!silenciado.value || saudando.value || comemorando.value) null else etapa.value?.etapa?.atividade
 
         /** Toca o alarme em andamento (ou atualiza o que já toca). */
         fun tocar(ctx: Context) {
@@ -291,7 +289,7 @@ class AlarmeService : Service() {
          */
         fun encerrarSemMissao(ctx: Context) { ctx.startService(comando(ctx, ACAO_ENCERRAR_SEM_MISSAO)) }
 
-        /** Botão DESLIGAR. Só vale pra alarme sem missão (ou liberado por defeito). */
+        /** Botão DESLIGAR. Só vale pra alarme liberado por defeito ([liberado]). */
         fun desligar(ctx: Context) { ctx.startService(comando(ctx, ACAO_DESLIGAR)) }
 
         /** A tela do alarme apareceu ou sumiu (a AlarmeActivity avisa em onStart e onStop). */
@@ -311,10 +309,10 @@ class AlarmeService : Service() {
         /** O botão das ondas na tela da caminhada: [ligadas] ou mudas, nesta manhã. */
         fun ondas(ctx: Context, ligadas: Boolean) { ctx.startService(comando(ctx, ACAO_ONDAS).putExtra(EXTRA_LIGADAS, ligadas)) }
 
-        /** Os botões "Back" e "Forward" de um alarme de teste: a manhã pula pra [fase] ([FaseDaManha]). Num alarme de verdade, nada. */
-        fun irPraFase(ctx: Context, fase: FaseDaManha) { ctx.startService(comando(ctx, ACAO_FASE).putExtra(EXTRA_FASE, fase.name)) }
+        /** Os botões "Back" e "Next" de um alarme de teste: a corrente pula pra etapa [indice] (a que passa da última acaba o teste). Num alarme de verdade, nada. */
+        fun irPraEtapa(ctx: Context, indice: Int) { ctx.startService(comando(ctx, ACAO_ETAPA).putExtra(EXTRA_ETAPA, indice)) }
 
-        /** O botão "switch to camera" da tela da caminhada (só na chuva forte): a caminhada na rua vira a missão da câmera. */
+        /** O botão "switch to camera" da tela da caminhada (só na chuva forte): a etapa Walk vira uma Camera com os minutos que faltam. */
         fun trocarParaCamera(ctx: Context) { ctx.startService(comando(ctx, ACAO_TROCAR_CAMERA)) }
 
         /** O botão "Cancel test" (depois da confirmação): o alarme de teste acaba agora, sem comemoração. Num alarme de verdade, nada. */
@@ -332,22 +330,25 @@ class AlarmeService : Service() {
     private var foraAte = 0L // SystemClock.elapsedRealtime
     private var bipes = 0 // da vigia, desde o último sinal de "olhando"
     private var cumprido = false // depois disso, só a comemoração: nada traz a música de volta
-    private val frasesDeHoje by lazy { frasesDoDia(LocalDate.now(), tempos().frases) } // lido na primeira vez, já com os tempos do alarme
-    private var apitos = 0 // da verificação, desde a última fala da pessoa
+    private var posicao = 0 // o índice da etapa de agora na corrente do alarme ([etapa] a publica)
+    private var frases = emptyList<String>() // as frases da etapa Repeat de agora
+    private var frasesFeitas = 0 // das [frases], as já repetidas
+    private var apitos = 0 // da Repeat, desde a última fala da pessoa
     private var vezComecou = 0L // SystemClock.elapsedRealtime em que começou a vez da pessoa na frase atual
     private var rodadaVerificacao = 0 // muda ao começar ou cancelar: sons atrasados de uma rodada velha não avançam a nova
     private var volumeAoFim: Int? = null // o volume de antes do alarme cumprido, devolvido ao fechar
     private val handler = Handler(Looper.getMainLooper())
 
-    // Despertador "conversa + caminhada" ([naConversaECaminhada]). O caminho (com a etapa) e o progresso ficam quando a música
-    // volta, como o anel da câmera; só um alarme novo começa do zero ([esquecerManha])
-    private var caminho: CaminhoDaManha? = null // decidido depois do primeiro bom dia; a etapa, dali em diante
+    // As etapas Talk e Walk. A posição na corrente e o progresso ficam quando a música volta, como o anel da câmera; só um
+    // alarme novo começa do zero ([esquecerManha])
+    private var talkComecou = false // a conversa da etapa Talk já abriu (a música voltou depois disso: a IA retoma, com o histórico)
+    private var aberturaPedida = false // a abertura da IA desta etapa Talk já foi pedida ([pedirAbertura])
+    private var esperandoAbertura = false // a etapa Talk já começou e espera a abertura chegar
     private var motor: ModeloLocal? = null // a IA da conversa, com o histórico
     private var iaBloqueada = false // o app já caiu neste alarme: a IA do celular (que pesa) fica de fora
     private var abertura: String? = null // a primeira fala da IA (null = não veio)
     private var aberturaChegou = false
-    private var saudacaoTerminou = false // o bom dia deste STOP já acabou
-    private var rodadaConversa = 0 // muda ao pausar ou acabar: notícias, IA e voz atrasados não avançam a manhã
+    private var rodadaConversa = 0 // muda ao pausar ou acabar: notícias, IA e voz atrasados não avançam a etapa
     private var conversadoMs = 0L // tempo de conversa pura
     private var extras = 0 // vezes que a pessoa quis conversar mais (só uma)
     private var falhas = 0 // vezes seguidas sem resposta da IA
@@ -367,11 +368,11 @@ class AlarmeService : Service() {
     private var bipesDaConversa = 0 // do silêncio, desde a última fala
     private var falasDaIa = 0 // cada fala da IA grava num arquivo seu
     private var ultimoTique = 0L
-    private var andado = 0L // tempo andando na caminhada
+    private var andado = 0L // tempo andando na etapa Walk
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
     private var bipesParado = 0 // da vigia da caminhada, desde o último sinal de "andando"
     private var cameraDoServico: CameraDaMissao? = null // a câmera frontal da missão (o mesmo objeto que [camera] mostra)
-    private var ouvinteDaFrase: Ouvinte? = null // o reconhecedor da verificação do meio, na vez da pessoa
+    private var ouvinteDaFrase: Ouvinte? = null // o reconhecedor da Repeat, na vez da pessoa
     private var ultimoTiqueDaCamera = 0L // do relógio da câmera ([tiqueDaCamera])
     private var ultimoAvisoDaCamera = 0L
     private var olhadoNoUltimoAviso = 0L
@@ -388,8 +389,16 @@ class AlarmeService : Service() {
     private var ultimaFalaEntendida = "" // a última fala de verdade da IA: a que ela repete depois do bipe do não entendi
     private val transcricao = mutableListOf<Turno>() // a conversa de hoje, pras anotações da IA no fim ([ModeloLocal.anotar])
 
-    /** Os tempos deste alarme ([Tempos]): a foto dos ajustes de quando ele tocou ([EmAndamento.tempos]), lida em [onCreate] e [iniciar]. */
-    private fun tempos(): Tempos = _temposDoAlarme.value
+    private fun corrente(): List<Etapa> = _tocando.value?.corrente.orEmpty()
+
+    private fun deTeste() = _tocando.value?.deTeste == true
+
+    private fun atividade(): Atividade? = _etapa.value?.etapa?.atividade
+
+    /** Publica a etapa da [posicao] (null passada a última). */
+    private fun publicarEtapa() {
+        _etapa.value = corrente().getOrNull(posicao)?.let { EtapaAtual(posicao, it) }
+    }
 
     /** O motor da IA e o modelo fora da memória (a manhã não vai mais ter conversa). */
     private fun soltarIa() {
@@ -422,14 +431,14 @@ class AlarmeService : Service() {
     /** O último [Progresso] gravado: só grava de novo quando muda. */
     private var progressoGravado: Progresso? = null
 
-    /** Grava onde a missão está ([Ajustes.progresso]): se o app morrer ou o celular desligar, o alarme volta daqui. */
+    /** Grava onde a corrente está ([Ajustes.progresso]): se o app morrer ou o celular desligar, o alarme volta daqui. */
     private fun salvarProgresso() {
         val em = Ajustes.emAndamento ?: return
         val p = Progresso(
             desde = em.desde,
+            etapa = posicao,
             olhadoMs = _olhado.value,
-            metadeVerificada = _metadeVerificada.value,
-            caminho = caminho?.name,
+            frasesFeitas = frasesFeitas,
             conversadoMs = conversadoMs,
             extras = extras,
             andadoMs = andado,
@@ -442,14 +451,15 @@ class AlarmeService : Service() {
     }
 
     /**
-     * O app voltou no meio deste alarme (morreu, ou o celular desligou): a missão continua de onde estava, depois do
-     * STOP de novo. A conversa com a IA não volta (o modelo pode ter sido o motivo): vai direto pra caminhada.
+     * O app voltou no meio deste alarme (morreu, ou o celular desligou): a corrente continua de onde estava, depois do
+     * STOP de novo. A conversa com a IA não volta (o modelo pode ter sido o motivo): a etapa Talk vira uma caminhada.
      */
     private fun retomarProgresso(p: Progresso) {
-        Log.i(TAG, "Serviço: continuando de onde parou (anel ${p.olhadoMs / 1000} s, caminho ${p.caminho}, ${p.conversadoMs / 1000} s de conversa, ${p.andadoMs / 1000} s andados)")
+        Log.i(TAG, "Serviço: continuando de onde parou (etapa ${p.etapa + 1}, anel ${p.olhadoMs / 1000} s, ${p.frasesFeitas} frases, ${p.conversadoMs / 1000} s de conversa, ${p.andadoMs / 1000} s andados)")
+        posicao = p.etapa.coerceAtMost(corrente().size)
+        publicarEtapa()
         _olhado.value = p.olhadoMs
-        _metadeVerificada.value = p.metadeVerificada
-        caminho = p.caminho?.let(CaminhoDaManha::deNome)
+        frasesFeitas = p.frasesFeitas
         conversadoMs = p.conversadoMs
         extras = p.extras
         andado = p.andadoMs
@@ -478,7 +488,7 @@ class AlarmeService : Service() {
 
     /**
      * A tela do alarme sumiu e não voltou: música de volta e tela reaberta por uma nova notificação em
-     * tela cheia. O anel da câmera fica onde estava (com 40 min, uma ligação custaria tudo).
+     * tela cheia. A etapa e o progresso dela ficam onde estavam (com 40 min de câmera, uma ligação custaria tudo).
      */
     private val chamarDeVolta = Runnable {
         val alarme = _tocando.value ?: return@Runnable
@@ -492,8 +502,6 @@ class AlarmeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        // Os tempos do alarme antes de tudo: as frases de hoje (gravadas pela voz logo abaixo) seguem a foto dele
-        Ajustes.emAndamento?.let { _temposDoAlarme.value = it.tempos }
         sirene = Sirene(this)
         prepararVoz()
         processador = getSystemService(PowerManager::class.java)
@@ -523,16 +531,17 @@ class AlarmeService : Service() {
     }
 
     /**
-     * As falas fixas mais as frases de hoje da verificação; no despertador "conversa + caminhada", também as da
-     * conversa e da caminhada (a de sair diz o prazo dos ajustes). Se um desses juntar depois, as falas dela não
-     * estão gravadas: vão só na tela.
+     * As falas fixas mais as primeiras frases de hoje das etapas Repeat; se a corrente tem Talk ou Walk, também as da
+     * conversa e da caminhada. Se outro alarme tomar o lugar, as falas dele que faltam não estão gravadas: vão só na tela.
      */
     private fun falasFixas(): Map<String, String> {
         val alarme = Ajustes.emAndamento?.alarme
-        val daConversa = if (alarme != null && comConversaECaminhada(alarme)) {
+        val corrente = alarme?.corrente.orEmpty()
+        val teste = alarme?.deTeste == true
+        val daConversa = if (corrente.any { it.atividade == Atividade.TALK || it.atividade == Atividade.WALK }) {
             mapOf(
                 FALA_DE_CONTINUAR to FALA_CONTINUAR,
-                FALA_DE_SAIR to falaDeSair(prazoSair(alarme, tempos())),
+                FALA_DE_SAIR to falaDeSair(prazoDeSair(teste)),
                 FALA_DE_NAO_NEGOCIAR to FALA_NAO_NEGOCIA,
                 FALA_DE_PROCURAR to FALA_PROCURAR,
                 FALA_DE_NAO_ENTENDER to FALA_NAO_ENTENDI,
@@ -540,7 +549,8 @@ class AlarmeService : Service() {
         } else {
             emptyMap()
         }
-        return FALAS_FIXAS + daConversa + frasesDeHoje.mapIndexed { i, frase -> "frase_$i" to frase }
+        val quantasFrases = corrente.filter { it.atividade == Atividade.REPEAT }.sumOf { meta(it, teste).toInt() }.coerceAtMost(FRASES_GRAVADAS)
+        return FALAS_FIXAS + daConversa + frasesDoDia(LocalDate.now(), quantasFrases).associateBy { idDaFrase(it) }
     }
 
     /**
@@ -574,8 +584,8 @@ class AlarmeService : Service() {
             // logo atrás (o App voltando um alarme interrompido), o serviço fica pra ele
             alarme == null -> pararServico(startId)
             acao == ACAO_ENCERRAR_SEM_MISSAO -> concluir(comemorar = false)
-            // Nem repetindo o DESLIGAR de outro alarme (a notificação sempre traz o mesmo) dá pra fugir da missão
-            acao == ACAO_DESLIGAR -> if (!alarme.missao) concluir()
+            // Nem repetindo o DESLIGAR de outro alarme (a notificação sempre traz o mesmo) dá pra fugir da corrente
+            acao == ACAO_DESLIGAR -> if (_liberado.value) concluir()
             // Desde o Android 14 dá pra arrastar a notificação pro lado; ela volta enquanto o alarme durar
             acao == ACAO_REEXIBIR -> mostrarNotificacao(alarme)
             acao == ACAO_TELA -> telaMudou(intent.getBooleanExtra(EXTRA_ABERTA, true))
@@ -585,8 +595,8 @@ class AlarmeService : Service() {
             acao == ACAO_DAR_TEMPO -> foraAte = SystemClock.elapsedRealtime() + TEMPO_FORA_MS
             acao == ACAO_ONDAS -> ondas(intent.getBooleanExtra(EXTRA_LIGADAS, true))
             acao == ACAO_TROCAR_CAMERA -> trocarParaCamera()
-            // Os botões de fase e de cancelar só existem na tela de um alarme de teste; um comando atrasado não mexe num alarme de verdade
-            acao == ACAO_FASE -> if (alarme.deTeste) intent.getStringExtra(EXTRA_FASE)?.let { nome -> FaseDaManha.entries.firstOrNull { it.name == nome } }?.let(::irPraFase)
+            // Os botões de etapa e de cancelar só existem na tela de um alarme de teste; um comando atrasado não mexe num alarme de verdade
+            acao == ACAO_ETAPA -> if (alarme.deTeste) irPraEtapa(intent.getIntExtra(EXTRA_ETAPA, -1))
             acao == ACAO_CANCELAR_TESTE -> if (alarme.deTeste && !cumprido) {
                 Log.i(TAG, "Teste: cancelado pelo botão")
                 concluir(comemorar = false)
@@ -616,12 +626,12 @@ class AlarmeService : Service() {
         _saudando.value = false
         _comemorando.value = false
         _verificacao.value = null
-        _metadeVerificada.value = false
         _olhado.value = 0
         _conversa.value = null
         _caminhada.value = null
         _tocando.value = null
-        _comCaminhada.value = false
+        _etapa.value = null
+        _liberado.value = false
         _chuvaForte.value = false
         if (processador.isHeld) processador.release()
         // Um instante pras últimas linhas chegarem no arquivo
@@ -634,69 +644,70 @@ class AlarmeService : Service() {
         // Comemorando um alarme cumprido: um comando atrasado ou outro alarme que disparou agora não
         // corta a comemoração; o outro alarme toca logo depois dela ([encerrar])
         if (cumprido) {
-            mostrarNotificacao(_tocando.value ?: Alarme.teste())
+            mostrarNotificacao(_tocando.value ?: Alarme.teste(emptyList()))
             return
         }
         if (em == null) {
             // Missão cumprida enquanto o comando chegava. Depois de startForegroundService o Android
             // exige mostrar a notificação, mesmo pra parar em seguida
-            mostrarNotificacao(Alarme.teste())
+            mostrarNotificacao(Alarme.teste(emptyList()))
             pararServico()
             return
         }
         val quedas = quedasDesde(em.desde)
-        val alarme = if (quedas >= LIMITE_QUEDAS) em.alarme.copy(missao = false) else em.alarme
+        val alarme = em.alarme
+        _liberado.value = quedas >= LIMITE_QUEDAS
         val jaTocava = _tocando.value != null
-        // Alarme novo: nada da conversa e da caminhada de antes
-        if (!jaTocava) esquecerManha()
+        // Outro alarme tomou o lugar no meio ([EmAndamento.juntar]): a corrente dele começa do começo
+        val trocou = jaTocava && _tocando.value?.id != alarme.id
         _tocando.value = alarme
-        _temposDoAlarme.value = em.tempos
+        if (!jaTocava || trocou) esquecerManha()
         mostrarNotificacao(alarme)
         sirene.preparar(em, comeco = !jaTocava)
-        // Retomada à toa, ou outro alarme disparou no meio (a foto já juntou os dois): segue de onde está.
-        // Se a meta subiu (alarme de verdade no lugar do teste), a verificação da metade vale de novo
+        // Retomada à toa, ou outro alarme disparou no meio (a foto já juntou os dois): segue de onde está
         if (jaTocava) {
-            ajustarManha(alarme)
-            // O alarme que juntou é o "câmera + frases": a IA preparada durante a música (motor e modelo) não vai servir
-            if (!comConversaECaminhada(alarme)) soltarIa() else if (caminho == null) prepararIa(alarme, em)
-            if (_olhado.value < verificacaoEm(alarme, tempos())) _metadeVerificada.value = false
+            if (trocou) {
+                Log.i(TAG, "Serviço: a corrente de \"${alarme.nome}\" tomou o lugar da que tocava, a música volta e ela começa do começo")
+                religarMusica()
+                Ajustes.progresso = null
+                progressoGravado = null
+                prepararIa(em)
+            }
             return
         }
         gravarDiagnostico()
-        Log.i(TAG, "Serviço: tocando \"${alarme.nome}\" (missão=${alarme.missao}, remédio=${alarme.remedio}, caminhada=${alarme.caminhada}, quedas=$quedas)")
+        Log.i(TAG, "Serviço: tocando \"${alarme.nome}\" (${alarme.corrente.size} etapas, liberado=${_liberado.value}, quedas=$quedas)")
         telaAberta = true
         _silenciado.value = false
         _saudando.value = false
         _verificacao.value = null
-        _metadeVerificada.value = false
         _conversa.value = null
         _caminhada.value = null
-        // Voltando no meio deste mesmo alarme: de onde parou, o anel e a verificação por cima dos zeros de cima. Alarme novo: progresso nenhum
+        // Voltando no meio deste mesmo alarme: de onde parou, a etapa e o progresso por cima dos zeros de cima. Alarme novo: progresso nenhum
         val salvo = Ajustes.progresso
         if (salvo?.desde == em.desde) retomarProgresso(salvo) else if (salvo != null) Ajustes.progresso = null
-        // O modelo começa a carregar já, com a música, pra estar pronto no fim do bom dia (só se a manhã ainda não
-        // decidiu o caminho). Se o app já saiu sozinho neste alarme (queda, travamento ou falta de memória), pode ter
-        // sido ele: a manhã vai sem a conversa
+        // O modelo começa a carregar já, com a música, pra estar pronto no fim do bom dia (se a etapa de agora é a Talk). Se o app
+        // já saiu sozinho neste alarme (queda, travamento ou falta de memória), pode ter sido ele: a Talk vira caminhada
         iaBloqueada = saiuSozinhoDesde(em.desde) || Ajustes.iaTentadaEm == em.desde
-        if (caminho == null) prepararIa(alarme, em)
+        prepararIa(em)
         sirene.tocar()
         handler.post(renovar)
     }
 
     /**
-     * Começa a carregar o modelo da IA (o despertador "conversa + caminhada", sem a IA bloqueada) e grava que
-     * ela foi tentada neste alarme ([Ajustes.iaTentadaEm]). Já carregado ou carregando, não faz nada de novo. Ainda
-     * com a música, também busca as notícias e deixa a IA lendo a instrução ([ModeloLocal.aquecer], uns 9 s): no
-     * fim do bom dia, só falta a abertura (uns 3 s). Sem o motor pronto no STOP, [prepararManha] faz tudo de novo.
+     * Começa a carregar o modelo da IA (se a etapa de agora é a Talk e a IA não está bloqueada) e grava que ela foi
+     * tentada neste alarme ([Ajustes.iaTentadaEm]). Já carregado ou carregando, não faz nada de novo. Ainda com a música,
+     * também busca as notícias e deixa a IA lendo a instrução ([ModeloLocal.aquecer], uns 9 s): no fim do bom dia, só
+     * falta a abertura (uns 3 s). Sem o motor pronto no STOP, [pedirAbertura] faz tudo de novo.
      */
-    private fun prepararIa(alarme: Alarme, em: EmAndamento) {
-        if (!comConversaECaminhada(alarme) || iaBloqueada || !ModeloLocal.disponivel(this)) return
+    private fun prepararIa(em: EmAndamento) {
+        if (atividade() != Atividade.TALK || iaBloqueada || !ModeloLocal.disponivel(this)) return
         Ajustes.iaTentadaEm = em.desde
         ModeloLocal.preparar(this)
         if (motor != null) return
         val rodada = rodadaConversa
         Noticias.buscar { manchetes, metas ->
-            if (rodada != rodadaConversa || caminho != null || motor != null || cumprido || _silenciado.value) return@buscar
+            if (rodada != rodadaConversa || motor != null || cumprido || _silenciado.value) return@buscar
             criarMotor(manchetes, metas)?.aquecer()
         }
     }
@@ -742,17 +753,16 @@ class AlarmeService : Service() {
     }
 
     /**
-     * A etapa de agora vive no serviço e segue com a tela fechada: depois do bom dia, a câmera e a verificação do
-     * "câmera + frases", e a conversa e a caminhada do "conversa + caminhada". A música e o bom dia ainda chamam a tela.
+     * A etapa de agora vive no serviço e segue com a tela fechada: depois do bom dia, a câmera, as frases, a conversa e a
+     * caminhada. A música e o bom dia ainda chamam a tela.
      */
-    private fun emSegundoPlano(): Boolean =
-        _silenciado.value && !_saudando.value && !cumprido && (!naConversaECaminhada() || _conversa.value != null || _caminhada.value != null)
+    private fun emSegundoPlano(): Boolean = _silenciado.value && !_saudando.value && !cumprido
 
     /**
      * A pessoa disse "stop": a música para e a voz dá bom dia ([textoDaSaudacao]); [PAUSA_DEPOIS_DA_SAUDACAO_MS]
-     * depois que ela termina, diz [FALA_INICIO], toca o bipe positivo e aí começa a câmera e a vigia.
-     * Sem voz, só a pausa e o bipe. No despertador "conversa + caminhada", o fim do bom dia vai pra
-     * [saudacaoFeita], e enquanto a voz fala chegam as notícias e a abertura da IA ([prepararManha]).
+     * depois que ela termina, [anunciarInicio] e a etapa de agora ([comecarEtapa]). Sem voz, só a pausa e o bipe. Se a
+     * etapa é a Talk, enquanto a voz fala chegam as notícias e a abertura da IA ([pedirAbertura]); se é a Talk ou a
+     * Walk, o GPS já acerta a mira.
      */
     private fun silenciarMusica() {
         if (cumprido) return
@@ -760,22 +770,14 @@ class AlarmeService : Service() {
         sirene.calar()
         _silenciado.value = true
         _saudando.value = true
-        // Missão de 40 min já começada: um "conversa + caminhada" que juntar depois não muda o caminho
-        if (naConversaECaminhada()) {
-            prepararManha()
-            ligarSentidos() // o GPS acerta a mira durante a conversa
-            // A chuva de agora, 100% assíncrona (thread própria + callback no main): nunca trava o toque. Só o botão de trocar pela câmera depende dela; sem dado, segue a rua.
-            Clima.chuva(this) { _chuvaForte.value = it }
-        } else if (caminho == null) {
-            caminho = CaminhoDaManha.CAMERA
-            soltarIa() // uma IA preparada durante a música não vai servir
-        }
-        _comCaminhada.value = naConversaECaminhada()
+        val atividade = atividade()
+        if (atividade == Atividade.TALK) pedirAbertura()
+        if (atividade == Atividade.TALK || atividade == Atividade.WALK) ligarSentidos()
         // Com a tela do alarme na frente, o serviço ganha os tipos "location" e "microphone": é agora que o Android
         // deixa, e com eles a conversa e a caminhada seguem com a tela fechada
         _tocando.value?.let { mostrarNotificacao(it) }
         // Do bom dia ao fim da conversa, o alto-falante não dorme: a fala depois de um silêncio começaria baixinha
-        if (naConversaECaminhada() && caminho != CaminhoDaManha.CAMINHADA) sirene.manterAcordado(true)
+        if (atividade == Atividade.TALK) sirene.manterAcordado(true)
         handler.postDelayed(comecarAtividade, SAUDACAO_MAX_MS)
         val falar: (File?) -> Unit = { arquivo ->
             if (_saudando.value) sirene.falar(arquivo) { handler.postDelayed(anunciarInicio, PAUSA_DEPOIS_DA_SAUDACAO_MS) }
@@ -790,62 +792,97 @@ class AlarmeService : Service() {
         _saudando.value = false
     }
 
-    /** Ainda no bom dia do "câmera + frases"; no "conversa + caminhada", o fim dele vai pra [saudacaoFeita] (e aqui, false). */
-    private fun saudacaoDaCamera(): Boolean {
-        if (!_saudando.value) return false
-        if (!naConversaECaminhada()) return true
-        saudacaoFeita()
-        return false
-    }
-
-    /** "Activity starting now", o bipe positivo e a câmera. No despertador "conversa + caminhada", [saudacaoFeita] no lugar. */
+    /** Fim da pausa depois do bom dia: se a etapa é a Camera, "Activity starting now" e o bipe positivo; senão, a etapa começa já. */
     private val anunciarInicio: Runnable = Runnable {
-        if (!saudacaoDaCamera()) return@Runnable
+        if (!_saudando.value) return@Runnable
+        if (atividade() != Atividade.CAMERA) return@Runnable comecarAtividade.run()
         sirene.falar(voz?.fixa(FALA_DO_INICIO)) {
             if (_saudando.value) sirene.positivo { comecarAtividade.run() }
         }
     }
 
-    /** Fim da saudação: a tela passa pra câmera e a vigia começa a contar. No despertador "conversa + caminhada", [saudacaoFeita] no lugar. */
+    /** Fim da saudação: a tela passa pra etapa de agora. Também é o prazo ([SAUDACAO_MAX_MS]) se a voz travar. */
     private val comecarAtividade: Runnable = Runnable {
-        if (!saudacaoDaCamera()) return@Runnable // no "conversa + caminhada", a voz travou: o prazo vale como o fim do bom dia
-        Log.i(TAG, "Missão: saudação feita, começa a câmera")
-        sirene.manterAcordado(false) // a manhã virou a missão de 40 min antes de decidir (outro alarme juntou no bom dia)
+        if (!_saudando.value) return@Runnable
+        Log.i(TAG, "Corrente: saudação feita, começa a etapa ${posicao + 1} de ${corrente().size}")
         fimDaSaudacao()
-        adiarVigia()
-        comecarCamera()
+        comecarEtapa()
+    }
+
+    /** Começa a etapa de agora ([etapa]); passada a última (ou numa corrente vazia), a comemoração. */
+    private fun comecarEtapa() {
+        val atual = _etapa.value ?: return concluir(comemorar = true)
+        Log.i(TAG, "Corrente: etapa ${atual.indice + 1} de ${corrente().size}, ${atual.etapa.atividade} ${atual.etapa.valor}")
+        if (atual.etapa.atividade != Atividade.WALK) sirene.manterAcordado(atual.etapa.atividade == Atividade.TALK)
+        when (atual.etapa.atividade) {
+            Atividade.CAMERA -> {
+                adiarVigia()
+                comecarCamera()
+            }
+            Atividade.REPEAT -> iniciarVerificacao()
+            Atividade.TALK -> iniciarTalk()
+            Atividade.WALK -> irPraCaminhada()
+            // O jogo é de outra fatia: por agora a etapa vale por cumprida
+            Atividade.GAME -> {
+                Log.w(TAG, "Corrente: o jogo ainda não está ligado, a etapa vale por cumprida")
+                proximaEtapa()
+            }
+        }
+    }
+
+    /** A etapa de agora está cumprida: ela para e a próxima começa do zero. */
+    private fun proximaEtapa() {
+        if (cumprido) return
+        // O GPS segue ligado se vem outra Talk ou Walk (a mira já está acertada)
+        val proxima = corrente().getOrNull(posicao + 1)?.atividade
+        pausarEtapa(desligarGps = proxima != Atividade.TALK && proxima != Atividade.WALK)
+        posicao++
+        zerarProgresso()
+        publicarEtapa()
+        salvarProgresso()
+        comecarEtapa()
     }
 
     /**
-     * O relógio da câmera, a cada [PASSO_DA_CAMERA_MS], com a música calada e fora da verificação: vale o quadro atual
-     * da câmera do serviço ([leituraDaCamera]; um quadro velho, câmera travada, é sem rosto); o anel ([olhado]) sobe só
-     * olhando e, antes da verificação, para no fim do modo fácil; a cada [AVISO_OLHANDO_MS] olhando, e no instante em
-     * que parou, [olhou] (a vigia recomeça, os avisos de 10 min, a verificação); com a meta, o alarme desliga. Era o
-     * laço da tela da câmera: foi pro serviço pra câmera seguir com a tela fechada.
+     * A etapa de agora vira [nova] (a Talk sem a IA, ou a Walk que a chuva trocou): a corrente do alarme em andamento muda,
+     * também na foto gravada, e o progresso da etapa zera.
+     */
+    private fun substituirEtapa(nova: Etapa) {
+        val alarme = _tocando.value ?: return
+        val novo = alarme.copy(corrente = alarme.corrente.toMutableList().also { it[posicao] = nova })
+        Ajustes.emAndamento = Ajustes.emAndamento?.copy(alarme = novo)
+        _tocando.value = novo
+        zerarProgresso()
+        publicarEtapa()
+        salvarProgresso() // persiste a troca já: se o app morrer, a retomada volta na etapa nova
+    }
+
+    /**
+     * O relógio da etapa Camera, a cada [PASSO_DA_CAMERA_MS], com a música calada: vale o quadro atual da câmera do serviço
+     * ([leituraDaCamera]; um quadro velho, câmera travada, é sem rosto); o anel ([olhado]) sobe só olhando; a cada
+     * [AVISO_OLHANDO_MS] olhando, e no instante em que parou, [olhou] (a vigia recomeça, os avisos de 10 min); com a meta,
+     * a etapa acaba. Era o laço da tela da câmera: foi pro serviço pra câmera seguir com a tela fechada.
      */
     private val tiqueDaCamera = object : Runnable {
         override fun run() {
             handler.postDelayed(this, PASSO_DA_CAMERA_MS)
-            val alarme = _tocando.value ?: return
+            val etapa = _etapa.value ?: return
             val agora = SystemClock.elapsedRealtime()
             val passo = agora - ultimoTiqueDaCamera
             ultimoTiqueDaCamera = agora
-            if (!_silenciado.value || _saudando.value || _verificacao.value != null || naConversaECaminhada() || cumprido) return
+            if (!_silenciado.value || _saudando.value || etapa.etapa.atividade != Atividade.CAMERA || cumprido) return
             val l = _leituraDaCamera.value
             val velha = agora - l.quando > QUADRO_VELHO_MS
             val leitura = if (velha) Leitura.SEM_ROSTO else l.leitura
             // Vale o quadro atual: tirou o rosto ou fechou os olhos, o anel para na hora
             val olhando = leitura == Leitura.OLHANDO
-            val meta = metaOlhar(alarme, tempos())
-            val verificacao = verificacaoEm(alarme, tempos())
+            val meta = meta(etapa.etapa, deTeste())
             val antes = _olhado.value
             if (olhando != olhavaAntes) {
                 val olho = if (velha) "" else l.olhoAberto?.let { ", olho ${porcento(it)}%" }.orEmpty()
                 Log.i(TAG, "Câmera: ${if (olhando) "olhando" else "parou de olhar ($leitura)"}$olho, anel ${antes * 100 / meta}%")
             }
-            // Antes da verificação do meio, o anel para no fim do modo fácil
-            val limite = if (_metadeVerificada.value) meta else verificacao
-            val depois = minOf(avancarOlhar(antes, olhando, passo), maxOf(limite, antes))
+            val depois = minOf(avancarOlhar(antes, olhando, passo), maxOf(meta, antes))
             _olhado.value = depois
             // A cada segundo olhando, e no instante em que parou: a contagem pra zerar começa daí
             if (olhando && agora - ultimoAvisoDaCamera >= AVISO_OLHANDO_MS || olhavaAntes && !olhando) {
@@ -854,31 +891,28 @@ class AlarmeService : Service() {
                 ultimoAvisoDaCamera = agora
             }
             olhavaAntes = olhando
-            if (depois >= meta && _verificacao.value == null) {
-                Log.i(TAG, "Missão: anel completo, alarme desligado")
-                concluir(comemorar = true)
+            if (depois >= meta) {
+                Log.i(TAG, "Câmera: anel completo, etapa cumprida")
+                proximaEtapa()
             }
         }
     }
 
     /**
-     * Sinal de "olhando" do relógio da câmera, com o anel de [antes] pra [depois]: a contagem da vigia recomeça; a cada
-     * 10 min completos ([marcoCompletado]), a voz avisa ("10 minutes passed"); no fim do modo fácil, a verificação.
+     * Sinal de "olhando" do relógio da câmera, com o anel de [antes] pra [depois]: a contagem da vigia recomeça e, a cada
+     * 10 min completos ([marcoCompletado]), a voz avisa ("10 minutes passed").
      */
     private fun olhou(antes: Long, depois: Long) {
-        if (!_silenciado.value || _saudando.value || _verificacao.value != null || _conversa.value != null || _caminhada.value != null || cumprido) return
-        val alarme = _tocando.value ?: return
-        val meta = metaOlhar(alarme, tempos())
-        val verificacao = verificacaoEm(alarme, tempos())
-        if (!_metadeVerificada.value && depois >= verificacao) return iniciarVerificacao()
-        marcoCompletado(antes, depois, meta, verificacao)?.let { minutos ->
-            Log.i(TAG, "Missão: $minutos min de câmera")
-            sirene.falarDepoisDeAcordar(voz?.fixa("minutos_$minutos"))
+        val etapa = _etapa.value?.etapa ?: return
+        if (!_silenciado.value || _saudando.value || etapa.atividade != Atividade.CAMERA || cumprido) return
+        marcoCompletado(antes, depois, meta(etapa, deTeste()))?.let { minutos ->
+            Log.i(TAG, "Câmera: $minutos min")
+            voz?.gravar("minutos_${++rodadas}", falaDosMinutos(minutos)) { sirene.falarDepoisDeAcordar(it) }
         }
         adiarVigia()
     }
 
-    /** A câmera da missão e o relógio dela começam (o bom dia acabou, no "câmera + frases"). */
+    /** A câmera da etapa e o relógio dela começam. */
     private fun comecarCamera() {
         handler.removeCallbacks(tiqueDaCamera)
         ultimoTiqueDaCamera = SystemClock.elapsedRealtime()
@@ -900,7 +934,7 @@ class AlarmeService : Service() {
             handler.postDelayed(relerCamera, RELER_LOCALIZACAO_MS)
             return
         }
-        val c = CameraDaMissao(this, exigente = { _metadeVerificada.value }) { leitura, aberto ->
+        val c = CameraDaMissao(this) { leitura, aberto ->
             _leituraDaCamera.value = LeituraDaCamera(leitura, aberto, SystemClock.elapsedRealtime())
         }
         cameraDoServico = c
@@ -908,9 +942,9 @@ class AlarmeService : Service() {
         c.ligar()
     }
 
-    private val relerCamera = Runnable { if (_silenciado.value && !naConversaECaminhada()) ligarCamera() }
+    private val relerCamera = Runnable { if (_silenciado.value && atividade() == Atividade.CAMERA) ligarCamera() }
 
-    /** Fecha a câmera do serviço e para o relógio dela (a música voltou, ou o alarme acabou). */
+    /** Fecha a câmera do serviço e para o relógio dela (a música voltou, a etapa acabou, ou o alarme acabou). */
     private fun desligarCamera() {
         handler.removeCallbacks(relerCamera)
         handler.removeCallbacks(tiqueDaCamera)
@@ -920,37 +954,40 @@ class AlarmeService : Service() {
         _leituraDaCamera.value = LeituraDaCamera(Leitura.SEM_ROSTO, null, 0L)
     }
 
-    /** O reconhecedor da verificação, se estava ouvindo, para. */
+    /** O reconhecedor das frases, se estava ouvindo, para. */
     private fun pararOuvinteDaFrase() {
         ouvinteDaFrase?.parar()
         ouvinteDaFrase = null
     }
 
-    /** O anel zerou (sem olhar, ou sem responder na verificação): a verificação da metade vale de novo. */
-    private fun zerarAnel() {
+    /** O anel (ou as frases) zerou, sem olhar ou sem responder: a etapa de agora recomeça do zero. */
+    private fun zerarEtapaDeVigia() {
         _olhado.value = 0
         olhadoNoUltimoAviso = 0
-        _metadeVerificada.value = false
+        frasesFeitas = 0
     }
 
-    /** Sem sinal até o fim (da [vigia] ou do [silencio]): o anel zera, a música volta e a notificação alerta de novo. */
+    /** Sem sinal até o fim (da [vigia] ou do [silencio]): o progresso da etapa zera, a música volta e a notificação alerta de novo. */
     private fun desistir() {
-        zerarAnel()
+        zerarEtapaDeVigia()
         religarMusica()
         _tocando.value?.let { mostrarNotificacao(it) }
     }
 
     /**
-     * Fim do modo fácil da câmera: o anel para (a tela da câmera sai), toca o bipe leve, a voz diz [FALA_VERIFICAR]
-     * e, [PAUSA_ANTES_DAS_FRASES_MS] depois, começam as frases. Com zero frases nos ajustes, só o agradecimento e o
-     * modo exigente ([agradecer]).
+     * Começa a etapa Repeat: o bipe leve, a voz diz [FALA_VERIFICAR] e, [PAUSA_ANTES_DAS_FRASES_MS] depois, começam as
+     * frases (as que as Repeat de antes não pegaram, [frasesDaEtapa]). Voltando depois da música, continua da frase em
+     * que parou ([frasesFeitas]), sem o aviso.
      */
     private fun iniciarVerificacao() {
-        Log.i(TAG, "Missão: fim do modo fácil da câmera, verificação com ${frasesDeHoje.size} frases")
+        val atual = _etapa.value ?: return
+        frases = frasesDaEtapa(corrente(), atual.indice, deTeste(), LocalDate.now())
+        Log.i(TAG, "Frases: ${frases.size}, a partir da ${frasesFeitas + 1}")
         handler.removeCallbacks(vigia)
         val rodada = ++rodadaVerificacao
-        if (frasesDeHoje.isEmpty()) return agradecer()
-        _verificacao.value = Verificacao(frase = "", numero = 0, total = frasesDeHoje.size, suaVez = false)
+        if (frasesFeitas >= frases.size) return proximaEtapa()
+        _verificacao.value = Verificacao(frase = "", numero = frasesFeitas, total = frases.size, suaVez = false)
+        if (frasesFeitas > 0) return falarFrase(frasesFeitas)
         sirene.leve {
             sirene.falar(voz?.fixa(FALA_DE_VERIFICAR)) {
                 if (rodada == rodadaVerificacao) handler.postDelayed({ if (rodada == rodadaVerificacao) falarFrase(0) }, PAUSA_ANTES_DAS_FRASES_MS)
@@ -961,21 +998,28 @@ class AlarmeService : Service() {
     /** A voz fala a frase [i] (a tela também mostra); quando termina, é a vez da pessoa repetir. */
     private fun falarFrase(i: Int) {
         val rodada = rodadaVerificacao
-        _verificacao.value = Verificacao(frasesDeHoje[i], numero = i + 1, total = frasesDeHoje.size, suaVez = false)
-        sirene.falar(voz?.fixa("frase_$i")) {
-            if (rodada != rodadaVerificacao) return@falar
-            _verificacao.value = _verificacao.value?.copy(suaVez = true)
-            vezComecou = SystemClock.elapsedRealtime()
-            esperarResposta()
-            ouvirFrase(frasesDeHoje[i], rodada)
+        val frase = frases[i]
+        _verificacao.value = Verificacao(frase, numero = i + 1, total = frases.size, suaVez = false)
+        val dita: (File?) -> Unit = { arquivo ->
+            if (rodada == rodadaVerificacao) {
+                sirene.falar(arquivo) {
+                    if (rodada != rodadaVerificacao) return@falar
+                    _verificacao.value = _verificacao.value?.copy(suaVez = true)
+                    vezComecou = SystemClock.elapsedRealtime()
+                    esperarResposta()
+                    ouvirFrase(frase, rodada)
+                }
+            }
         }
+        // As primeiras já estão gravadas; as de uma Repeat grande gravam na vez delas
+        voz?.fixa(idDaFrase(frase))?.let(dita) ?: voz?.gravar("${idDaFrase(frase)}_${++rodadas}", frase, dita) ?: dita(null)
     }
 
     /**
      * A vez da pessoa repetir a [frase]: o reconhecedor do serviço escuta em inglês até ela repetir ([repetiu]); a tela
      * mostra o que ele ouve ([Verificacao.ouvido]). Fala que não acerta a frase só segura a contagem do silêncio até o
-     * prazo da frase. Sem reconhecimento de voz (ex.: inglês sem internet), a verificação é pulada. Era da tela: foi pro
-     * serviço pra verificação seguir com a tela fechada.
+     * prazo da frase. Sem reconhecimento de voz (ex.: inglês sem internet), a etapa é pulada. Era da tela: foi pro
+     * serviço pra Repeat seguir com a tela fechada.
      */
     private fun ouvirFrase(frase: String, rodada: Int) {
         pararOuvinteDaFrase()
@@ -990,10 +1034,10 @@ class AlarmeService : Service() {
             onAceito = { if (rodada == rodadaVerificacao) repetiuFrase() },
             onIndisponivel = {
                 if (rodada == rodadaVerificacao && _verificacao.value != null && !cumprido) {
-                    Log.w(TAG, "Missão: sem reconhecimento de voz, a verificação é pulada")
+                    Log.w(TAG, "Frases: sem reconhecimento de voz, a etapa é pulada")
                     handler.removeCallbacks(silencio)
                     pararOuvinteDaFrase()
-                    agradecer()
+                    proximaEtapa()
                 }
             },
             idioma = "en-US", juntar = true,
@@ -1008,46 +1052,33 @@ class AlarmeService : Service() {
         handler.reagendar(silencio, SILENCIO_APITO_MS)
     }
 
-    /** Sem resposta na verificação: um apito alto a cada [SILENCIO_APITO_MS] e, em [SILENCIO_ZERA_MS], zera como a vigia. */
+    /** Sem resposta nas frases: um apito alto a cada [SILENCIO_APITO_MS] e, em [SILENCIO_ZERA_MS], zera como a vigia. */
     private val silencio = object : Runnable {
         override fun run() {
             if (apitos < (SILENCIO_ZERA_MS / SILENCIO_APITO_MS).toInt() - 1) {
                 apitos++
-                Log.i(TAG, "Missão: ${apitos * SILENCIO_APITO_MS / 1000} s sem responder na verificação, apito $apitos")
+                Log.i(TAG, "Frases: ${apitos * SILENCIO_APITO_MS / 1000} s sem responder, apito $apitos")
                 sirene.apito(apitos)
                 handler.postDelayed(this, SILENCIO_APITO_MS)
                 return
             }
-            Log.i(TAG, "Missão: ${SILENCIO_ZERA_MS / 1000} s sem responder na verificação, anel zera e a música volta")
+            Log.i(TAG, "Frases: ${SILENCIO_ZERA_MS / 1000} s sem responder, a etapa zera e a música volta")
             desistir()
         }
     }
 
-    /** A pessoa repetiu a frase da vez: o "plim" e a próxima frase, ou o agradecimento depois da última. */
+    /** A pessoa repetiu a frase da vez: o "plim" e a próxima frase, ou o fim da etapa depois da última. */
     private fun repetiuFrase() {
         val v = _verificacao.value?.takeIf { it.suaVez } ?: return
-        Log.i(TAG, "Missão: frase ${v.numero} de ${frasesDeHoje.size} repetida")
+        Log.i(TAG, "Frases: ${v.numero} de ${frases.size} repetida")
         pararOuvinteDaFrase()
         handler.removeCallbacks(silencio)
+        frasesFeitas = v.numero
         _verificacao.value = v.copy(suaVez = false)
         val rodada = rodadaVerificacao
         sirene.acerto {
             if (rodada != rodadaVerificacao) return@acerto
-            if (v.numero < frasesDeHoje.size) falarFrase(v.numero) else agradecer()
-        }
-    }
-
-    /** Fim da verificação: a voz agradece ([FALA_METADE]) e a câmera volta, agora mais exigente. */
-    private fun agradecer() {
-        val rodada = rodadaVerificacao
-        _verificacao.value = Verificacao(frase = "", numero = frasesDeHoje.size, total = frasesDeHoje.size, suaVez = false)
-        sirene.falar(voz?.fixa(FALA_DA_METADE)) {
-            if (rodada != rodadaVerificacao) return@falar
-            Log.i(TAG, "Missão: verificação feita, a câmera agora é mais exigente com os olhos")
-            _verificacao.value = null
-            // A meta pode ter subido no meio (alarme de verdade tomou o lugar do teste): aí o modo fácil ainda não acabou
-            _metadeVerificada.value = _olhado.value >= (_tocando.value?.let { verificacaoEm(it, tempos()) } ?: 0L)
-            adiarVigia()
+            if (v.numero < frases.size) falarFrase(v.numero) else proximaEtapa()
         }
     }
 
@@ -1059,21 +1090,14 @@ class AlarmeService : Service() {
         handler.reagendar(vigia, AVISO_SEM_OLHAR_MS)
     }
 
-    /** Música de volta no volume cheio; se estava calada, a missão volta pra etapa de falar. O anel não muda aqui. */
+    /** Música de volta no volume cheio; se estava calada, a corrente volta pra etapa de falar. A etapa e o progresso dela não mudam aqui. */
     private fun religarMusica() {
         if (cumprido) return
-        handler.removeCallbacks(vigia)
-        // No meio da saudação: ela para (a música cala a fala) e a câmera não começa
+        // No meio da saudação: ela para (a música cala a fala) e a etapa não começa
         fimDaSaudacao()
-        voz?.cancelar()
-        // No meio da verificação: ela para; volta do começo na próxima vez que o anel chegar na metade
-        rodadaVerificacao++
-        pararOuvinteDaFrase()
-        handler.removeCallbacks(silencio)
-        _verificacao.value = null
-        desligarCamera()
-        // Na conversa ou na caminhada: a etapa para; o caminho e o progresso ficam pra depois do STOP
-        pausarManha()
+        // A etapa para; a posição e o progresso ficam pra depois do STOP
+        pausarEtapa()
+        sirene.manterAcordado(false)
         if (_silenciado.value) {
             _silenciado.value = false
             sirene.tocar()
@@ -1085,52 +1109,48 @@ class AlarmeService : Service() {
     }
 
     // ---------------------------------------------------------------------------------------------------------
-    // Despertador "conversa + caminhada": depois do bom dia, a conversa com a IA ([Tempos.conversaMin] de conversa
-    // pura, 10 por padrão) e a caminhada ([Tempos.prepararMin] pra sair e [Tempos.caminhadaMin] andando: 5 e 10 por
-    // padrão), chova ou faça sol. Tudo pelos relógios daqui: a IA só produz o
-    // texto das falas e nunca encurta, pausa ou acaba nada.
-
-    /** O [alarme] é o despertador "conversa + caminhada" (só vale com missão). */
-    private fun comConversaECaminhada(alarme: Alarme) = alarme.missao && alarme.caminhada
-
-    /** O alarme tocando é o despertador "conversa + caminhada", e esta manhã não virou a missão de 40 min. */
-    private fun naConversaECaminhada(): Boolean = _tocando.value?.let { comConversaECaminhada(it) } == true && caminho != CaminhoDaManha.CAMERA
+    // As etapas Talk e Walk: a conversa com a IA (o valor da Talk em minutos de conversa pura) e a caminhada (o prazo pra
+    // sair, [PRAZO_SAIR_MS], e o valor da Walk em minutos andando), chova ou faça sol. Tudo pelos relógios daqui: a IA só
+    // produz o texto das falas e nunca encurta, pausa ou acaba nada.
 
     /**
-     * No STOP, enquanto a voz dá bom dia: na primeira vez, pede a abertura da IA (o motor já pronto desde a música,
-     * [prepararIa], ou, sem ele, busca as notícias e as metas e cria um). Sem a IA ([ModeloLocal.disponivel]),
-     * não busca nada: a manhã vai direto pra caminhada. Com o caminho já decidido (a música voltou no meio), também não.
+     * No STOP (ou, no meio da corrente, na hora): pede a abertura da IA (o motor já pronto desde a música, [prepararIa], ou,
+     * sem ele, busca as notícias e as metas e cria um). Sem a IA ([ModeloLocal.disponivel]), não busca nada: a etapa Talk
+     * vira caminhada ([decidirTalk]). Com a conversa já aberta (a música voltou no meio), também não.
      */
-    private fun prepararManha() {
-        saudacaoTerminou = false
-        if (caminho != null) return
+    private fun pedirAbertura() {
+        if (talkComecou || aberturaPedida) return
+        aberturaPedida = true
         abertura = null
         aberturaChegou = false
         if (iaBloqueada || !ModeloLocal.disponivel(this)) {
-            Log.i(TAG, "Conversa: ${if (iaBloqueada) "o app já caiu neste alarme" else "sem a IA no celular"}, direto pra caminhada")
+            Log.i(TAG, "Conversa: ${if (iaBloqueada) "o app já caiu neste alarme" else "sem a IA no celular"}, a etapa vira caminhada")
             soltarIa()
-            aberturaChegou = true // sem abertura: o [decidir] escolhe só a caminhada
+            aberturaChegou = true // sem abertura: o [decidirTalk] escolhe a caminhada
             return
         }
         Ajustes.emAndamento?.let { Ajustes.iaTentadaEm = it.desde }
         val rodada = rodadaConversa
-        val pedirAbertura = { ia: ModeloLocal ->
+        val pedir = { ia: ModeloLocal ->
             ia.abrir { fala ->
-                if (rodada != rodadaConversa) return@abrir
-                abertura = fala
-                aberturaChegou = true
-                decidir()
+                if (rodada == rodadaConversa) {
+                    abertura = fala
+                    aberturaChegou = true
+                    if (esperandoAbertura) decidirTalk()
+                }
             }
         }
-        motor?.let { return pedirAbertura(it) }
+        motor?.let { return pedir(it) }
+        ModeloLocal.preparar(this)
         Noticias.buscar { manchetes, metas ->
             if (rodada != rodadaConversa) return@buscar
             val ia = criarMotor(manchetes, metas)
             if (ia == null) { // o motor não abriu: sem abertura, só a caminhada
                 aberturaChegou = true
-                return@buscar decidir()
+                if (esperandoAbertura) decidirTalk()
+                return@buscar
             }
-            pedirAbertura(ia)
+            pedir(ia)
         }
     }
 
@@ -1158,72 +1178,60 @@ class AlarmeService : Service() {
     }
 
     /**
-     * Fim do bom dia (e da pausa depois dele). Na primeira vez, decide o caminho assim que a abertura da IA chegar
-     * (até [PREPARO_MAX_MS]; a tela segue no bom dia); depois de a música voltar, a manhã continua de onde estava.
+     * Começa a etapa Talk (depois do bom dia): a conversa já aberta (a música voltou no meio) retoma; senão a tela mostra "Thinking…"
+     * até a abertura da IA chegar, o máximo de [PREPARO_MAX_MS] com o motor preparado, ou [VOLTA_MAX_MS] sem ele (carrega o
+     * modelo agora). Sem a abertura até lá, a etapa vira caminhada.
      */
-    private fun saudacaoFeita() {
-        if (saudacaoTerminou) return // o fim do bom dia e o prazo dele chegando os dois
-        saudacaoTerminou = true
-        if (caminho != null) return continuarManha()
-        handler.postDelayed(esperaDaDecisao, PREPARO_MAX_MS)
-        decidir()
+    private fun iniciarTalk() {
+        if (talkComecou) return abrirConversa(null)
+        pedirAbertura()
+        _conversa.value = Conversa(falaDaIa = "", suaVez = false, pensando = true, conversadoMs = conversadoMs, metaMs = metaDaConversa())
+        if (aberturaChegou) return decidirTalk()
+        esperandoAbertura = true
+        handler.postDelayed(esperaDaDecisao, if (motor == null) VOLTA_MAX_MS else PREPARO_MAX_MS)
     }
 
-    /** A abertura da IA não chegou a tempo: a manhã vai sem a conversa, direto pra caminhada. */
+    /** A abertura da IA não chegou a tempo: a etapa vira caminhada. */
     private val esperaDaDecisao = Runnable {
-        if (caminho != null) return@Runnable
-        Log.w(TAG, "Conversa: a abertura da IA não chegou em ${PREPARO_MAX_MS / 1000} s")
+        if (!esperandoAbertura) return@Runnable
+        Log.w(TAG, "Conversa: a abertura da IA não chegou a tempo")
         rodadaConversa++ // o que chegar atrasado não vale mais
         aberturaChegou = true
         abertura = null
-        decidir()
+        decidirTalk()
     }
 
-    /**
-     * Bom dia feito e a abertura da IA na mão (ou a certeza de que ela não vem): o caminho da manhã. Com a abertura,
-     * a conversa e depois a caminhada; sem, direto pra caminhada. Um "câmera + frases" que tomou o lugar do teste
-     * (EmAndamento.juntar) vira a missão dele, de 40 min.
-     */
-    private fun decidir() {
-        if (!saudacaoTerminou || caminho != null || !aberturaChegou) return
-        val alarme = _tocando.value ?: return
+    /** A etapa Talk começou e a abertura da IA está na mão (ou a certeza de que ela não vem): a conversa abre, ou a etapa vira caminhada. */
+    private fun decidirTalk() {
         handler.removeCallbacks(esperaDaDecisao)
-        val primeira = abertura
-        val escolhido = when {
-            !comConversaECaminhada(alarme) -> CaminhoDaManha.CAMERA
-            primeira != null -> CaminhoDaManha.CONVERSA
-            else -> CaminhoDaManha.CAMINHADA
-        }
-        caminho = escolhido
-        _comCaminhada.value = naConversaECaminhada()
-        Log.i(TAG, "Conversa: caminho da manhã $escolhido")
-        if (escolhido == CaminhoDaManha.CONVERSA) return continuarManha(primeira)
+        esperandoAbertura = false
+        val primeira = abertura ?: return semIa()
+        talkComecou = true
+        abrirConversa(primeira)
+    }
+
+    /** Sem a IA (não abriu, não chegou a tempo, o app caiu): a etapa Talk vira uma Walk com os mesmos minutos. */
+    private fun semIa() {
+        val atual = _etapa.value ?: return
+        Log.i(TAG, "Conversa: sem a IA, a Talk de ${atual.etapa.valor} min vira Walk")
+        rodadaConversa++
         soltarIa()
-        if (escolhido == CaminhoDaManha.CAMINHADA) return irPraCaminhada()
-        // A missão de 40 min, com o mesmo prazo se a voz travar (e o alto-falante como no alarme de sempre)
-        sirene.manterAcordado(false)
-        handler.reagendar(comecarAtividade, SAUDACAO_MAX_MS)
-        anunciarInicio.run()
+        _conversa.value = null
+        substituirEtapa(Etapa(Atividade.WALK, atual.etapa.valor))
+        comecarEtapa()
     }
 
-    /** A etapa da manhã começa, ou volta depois do STOP e do bom dia: a conversa (com a [primeira] fala da IA, ou a IA retomando) ou a caminhada. */
-    private fun continuarManha(primeira: String? = null) {
-        fimDaSaudacao()
-        if (caminho == CaminhoDaManha.CONVERSA) abrirConversa(primeira) else comecarCaminhada()
-    }
-
-    /** Quanto de conversa a manhã pede agora: a meta do [alarme] (pelos ajustes), mais o tempo extra se a pessoa quis continuar. */
-    private fun metaDaConversa(alarme: Alarme) = metaConversa(alarme, tempos()) + extras * extraDaConversa(alarme)
+    /** Quanto de conversa a etapa Talk pede agora: a meta dela, mais o tempo extra se a pessoa quis continuar. */
+    private fun metaDaConversa() = (_etapa.value?.let { meta(it.etapa, deTeste()) } ?: 0L) + extras * extraDaConversa(deTeste())
 
     /**
      * A conversa começa com a [primeira] fala da IA ou, sem ela, volta depois da música, com a IA retomando
      * ([ModeloLocal.retomar]). A [escuta] liga já, e fica ligada até a conversa acabar ou a música voltar.
      */
     private fun abrirConversa(primeira: String?) {
-        val alarme = _tocando.value ?: return
-        Log.i(TAG, "Conversa: ${if (primeira != null) "começa" else "volta"}, ${conversadoMs / 1000} s de ${metaDaConversa(alarme) / 1000}")
+        Log.i(TAG, "Conversa: ${if (primeira != null) "começa" else "volta"}, ${conversadoMs / 1000} s de ${metaDaConversa() / 1000}")
         falhas = 0
-        _conversa.value = Conversa(falaDaIa = "", suaVez = false, pensando = true, conversadoMs = conversadoMs, metaMs = metaDaConversa(alarme))
+        _conversa.value = Conversa(falaDaIa = "", suaVez = false, pensando = true, conversadoMs = conversadoMs, metaMs = metaDaConversa())
         if (Build.VERSION.SDK_INT < 33) return terminarConversa("o reconhecimento de voz da conversa pede o Android 13")
         val rodada = rodadaConversa
         escuta?.parar()
@@ -1539,7 +1547,7 @@ class AlarmeService : Service() {
      * quer continuar (uma vez só); na pergunta, a resposta decide; depois do tempo extra, acaba.
      */
     private val fimDaVez = Runnable {
-        val c = _conversa.value?.takeIf { (it.suaVez || provisoria?.segurada == true) && caminho == CaminhoDaManha.CONVERSA } ?: return@Runnable
+        val c = _conversa.value?.takeIf { (it.suaVez || provisoria?.segurada == true) && atividade() == Atividade.TALK } ?: return@Runnable
         val texto = textoDaVez
         if (fazendoSom || texto.isBlank()) return@Runnable
         _conversa.value = c.copy(suaVez = false, pensando = true)
@@ -1575,21 +1583,20 @@ class AlarmeService : Service() {
 
     /** A resposta ao "quer continuar?": sim ([querContinuar]), a meta sobe e a IA responde as duas falas; não, ou sem entender, acaba. */
     private fun respondeuSeContinua(resposta: String) {
-        val alarme = _tocando.value ?: return
         if (querContinuar(resposta) != true) return terminarConversa("ele não quis continuar")
         extras++
-        Log.i(TAG, "Conversa: ele quis continuar, mais ${extraDaConversa(alarme) / 1000} s")
-        _conversa.value = _conversa.value?.copy(perguntandoSeContinua = false, metaMs = metaDaConversa(alarme))
+        Log.i(TAG, "Conversa: ele quis continuar, mais ${extraDaConversa(deTeste()) / 1000} s")
+        _conversa.value = _conversa.value?.copy(perguntandoSeContinua = false, metaMs = metaDaConversa())
         responderNaIa(pedidoDeContinuar(respostaSemRetorno, resposta))
     }
 
     /**
      * Fim da conversa (meta cumprida, a pessoa não quis mais, ou a IA ou o reconhecimento de voz falharam): a IA
      * anota o que soube dele pra manhã seguinte ([ModeloLocal.anotar], se ele falou alguma coisa), o modelo sai da
-     * memória e vem a caminhada ([irPraCaminhada]). As anotações ficam prontas em segundo plano, já na caminhada.
+     * memória e vem a próxima etapa. As anotações ficam prontas em segundo plano, já nela.
      */
     private fun terminarConversa(motivo: String) {
-        if (caminho != CaminhoDaManha.CONVERSA) return
+        if (atividade() != Atividade.TALK) return
         Log.i(TAG, "Conversa: fim ($motivo), ${conversadoMs / 1000} s de conversa")
         handler.removeCallbacks(tiqueDaConversa)
         handler.removeCallbacks(fimDaVez)
@@ -1600,40 +1607,38 @@ class AlarmeService : Service() {
                 if (novas.isNullOrBlank()) Log.w(TAG, "Conversa: a IA não deixou anotações") else Ajustes.guardarMemoriaDaIa(novas)
             }
         }
-        soltarIa() // antes da caminhada: menos memória e menos calor (depois das anotações, na fila do modelo)
+        soltarIa() // antes da próxima etapa: menos memória e menos calor (depois das anotações, na fila do modelo)
         iaFalando = false
-        _conversa.value = _conversa.value?.copy(falaDaIa = falaDeSair(prazoSairDaquiAte()), suaVez = false, pensando = false, perguntandoSeContinua = false, procurando = "")
-        irPraCaminhada()
+        proximaEtapa()
     }
 
-    /** O prazo pra sair que vem agora: o que já estava marcado (a música voltou, ou os botões do teste mexeram), ou o do alarme pelos ajustes. */
-    private fun prazoSairDaquiAte(): Long {
-        val alarme = _tocando.value ?: return 0L
-        return if (prazoAte == 0L) prazoSair(alarme, tempos()) else (prazoAte - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-    }
+    /** O prazo pra sair que vem agora: o que já estava marcado (a música voltou, ou os botões do teste mexeram), ou o inteiro. */
+    private fun prazoSairDaquiAte(): Long =
+        if (prazoAte == 0L) prazoDeSair(deTeste()) else (prazoAte - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
 
     /**
-     * A caminhada vem agora (fim da conversa ou, sem a IA, logo depois do bom dia): a voz fala a de sair ([falaDeSair]) e ela começa.
-     * Um bom dia que ainda estava gravando (voz lenta, e o prazo dele já passou) não toca mais: por cima da fala, ela
-     * nunca terminaria e a manhã ficaria parada. E se a fala travar, a caminhada começa assim mesmo em [SAUDACAO_MAX_MS].
+     * A etapa Walk começa: a voz fala a de sair ([falaDeSair]) e a caminhada começa ([comecarCaminhada]). Voltando depois da
+     * música com o prazo já marcado, começa direto. Um bom dia que ainda estava gravando (voz lenta, e o prazo dele já
+     * passou) não toca mais: por cima da fala, ela nunca terminaria e a manhã ficaria parada. E se a fala travar, a
+     * caminhada começa assim mesmo em [SAUDACAO_MAX_MS].
      */
     private fun irPraCaminhada() {
-        val alarme = _tocando.value ?: return
+        if (prazoAte != 0L) return comecarCaminhada()
         val rodada = ++rodadaConversa // nada que estava pendente (IA, voz, fala da pessoa) vale mais
-        caminho = CaminhoDaManha.CAMINHADA
         voz?.cancelar()
-        // O bom dia acabou (sem a IA, a fala de sair vem logo depois dele): a tela mostra a fala no cartão da conversa e
-        // pode fechar nesse meio tempo, como na conversa (emSegundoPlano)
+        // A chuva de agora, 100% assíncrona (thread própria + callback no main): nunca trava o toque. Só o botão de trocar pela câmera depende dela; sem dado, segue a rua.
+        Clima.chuva(this) { _chuvaForte.value = it }
+        // O bom dia acabou (ou a conversa): a tela mostra a fala no cartão da conversa e pode fechar nesse meio tempo (emSegundoPlano)
         fimDaSaudacao()
         if (_conversa.value == null) {
-            _conversa.value = Conversa(falaDaIa = falaDeSair(prazoSairDaquiAte()), suaVez = false, pensando = false, conversadoMs = conversadoMs, metaMs = metaDaConversa(alarme))
+            _conversa.value = Conversa(falaDaIa = falaDeSair(prazoSairDaquiAte()), suaVez = false, pensando = false, conversadoMs = 0, metaMs = 0)
         }
         var foi = false
         val seguir = {
             if (rodada == rodadaConversa && !foi) {
                 foi = true
                 _conversa.value = null
-                continuarManha()
+                comecarCaminhada()
             }
         }
         handler.postDelayed({ seguir() }, SAUDACAO_MAX_MS)
@@ -1645,11 +1650,12 @@ class AlarmeService : Service() {
      * prazo): o [ContadorDaCaminhada] soma o tempo andando pelo GPS e pelos passos, e a vigia bipa quem fica parado depois do prazo.
      */
     private fun comecarCaminhada() {
-        val alarme = _tocando.value ?: return
+        val etapa = _etapa.value?.etapa ?: return
+        val meta = meta(etapa, deTeste())
         val agora = SystemClock.elapsedRealtime()
-        if (prazoAte == 0L) prazoAte = agora + prazoSair(alarme, tempos())
-        Log.i(TAG, "Caminhada: ${andado / 1000} s andados de ${metaCaminhada(alarme, tempos()) / 1000}, ${maxOf(0L, prazoAte - agora) / 1000} s de prazo pra sair")
-        _caminhada.value = Caminhada(andadoMs = andado, metaMs = metaCaminhada(alarme, tempos()), prazoAte = prazoAte)
+        if (prazoAte == 0L) prazoAte = agora + prazoDeSair(deTeste())
+        Log.i(TAG, "Caminhada: ${andado / 1000} s andados de ${meta / 1000}, ${maxOf(0L, prazoAte - agora) / 1000} s de prazo pra sair")
+        _caminhada.value = Caminhada(andadoMs = andado, metaMs = meta, prazoAte = prazoAte)
         // No prazo pra se vestir e sair, o som de ondas (se o dono não emudeceu); ele mesmo deixa o alto-falante ligado
         ondasNoPrazo()
         sirene.manterAcordado(false)
@@ -1659,13 +1665,13 @@ class AlarmeService : Service() {
         val s = ligarSentidos()
         contador = ContadorDaCaminhada(
             this, s, andado,
-            metaMs = { _tocando.value?.let { metaCaminhada(it, tempos()) } ?: metaCaminhada(alarme, tempos()) },
+            metaMs = { meta },
             aoSomar = { somado, conferindo ->
                 andado = maxOf(andado, somado)
                 _caminhada.value = _caminhada.value?.copy(andadoMs = andado, conferindoMs = conferindo)
             },
             aoViver = ::andou,
-            aoConcluir = { concluir(comemorar = true) },
+            aoConcluir = { proximaEtapa() },
             aoDefeito = {
                 Log.w(TAG, "Caminhada: o celular não tem GPS, defeito: o alarme desliga")
                 concluir(comemorar = false)
@@ -1697,7 +1703,7 @@ class AlarmeService : Service() {
         }
     }
 
-    /** A caminhada para: avisos de parado, ondas e o GPS com [desligarGps] (a volta pra conversa, nos testes, segue com ele). */
+    /** A caminhada para: avisos de parado, ondas e o GPS com [desligarGps] (seguindo pra uma Talk ou Walk, ele segue ligado). */
     private fun pararCaminhada(desligarGps: Boolean) {
         handler.removeCallbacks(fimDasOndas)
         handler.removeCallbacks(vigiaDaCaminhada)
@@ -1739,120 +1745,39 @@ class AlarmeService : Service() {
     }
 
     /**
-     * Os botões "Back" e "Forward" de um alarme de teste: a manhã (ou a câmera) pula pra [fase]. Só muda o que a fase
-     * pede; o resto (tempo andado, anel) fica. Voltar pra conversa zera o tempo de conversa (senão a IA só perguntaria
-     * se ele quer continuar) e, se o modelo já saiu da memória, carrega de novo ([voltarPraConversa]).
+     * Os botões "Back" e "Next" de um alarme de teste: a corrente pula pra etapa [destino] (uma a mais que a última acaba o
+     * teste), a começar do zero. Da Talk que já abriu pra frente, a conversa termina como sempre ([terminarConversa]: as
+     * anotações da IA ficam). Voltar pra uma Talk carrega o modelo de novo ([iniciarTalk]).
      */
-    private fun irPraFase(fase: FaseDaManha) {
-        val alarme = _tocando.value ?: return
-        if (!_silenciado.value || _saudando.value || cumprido) return
-        val agora = SystemClock.elapsedRealtime()
-        val atual = faseAgora(agora)
-        if (atual == null || atual == fase || fase !in atual.fases(comFrases = frasesDeHoje.isNotEmpty())) return
-        Log.i(TAG, "Teste: de $atual pra $fase pelos botões")
-        when (fase) {
-            FaseDaManha.CONVERSA -> voltarPraConversa()
-            FaseDaManha.PREPARO, FaseDaManha.CAMINHADA -> {
-                // PREPARO: o prazo começa de novo, inteiro. CAMINHADA: prazo já vencido, sem ondas, e os bipes de parado contam daqui
-                prazoAte = if (fase == FaseDaManha.PREPARO) 0L else agora
-                if (atual == FaseDaManha.CONVERSA) saltarConversa() else comecarCaminhada()
-            }
-            FaseDaManha.CAMERA_FACIL -> {
-                cancelarVerificacao()
-                zerarAnel()
-                adiarVigia()
-            }
-            FaseDaManha.FRASES -> {
-                cancelarVerificacao()
-                _olhado.value = verificacaoEm(alarme, tempos())
-                _metadeVerificada.value = false
-                iniciarVerificacao()
-            }
-            FaseDaManha.CAMERA_EXIGENTE -> {
-                cancelarVerificacao()
-                _olhado.value = maxOf(_olhado.value, verificacaoEm(alarme, tempos()))
-                _metadeVerificada.value = true
-                adiarVigia()
-            }
-        }
+    private fun irPraEtapa(destino: Int) {
+        val atual = _etapa.value
+        if (!_silenciado.value || _saudando.value || cumprido || destino !in 0..corrente().size || destino == posicao) return
+        Log.i(TAG, "Teste: da etapa ${posicao + 1} pra ${destino + 1} pelos botões")
+        if (destino > posicao && atual?.etapa?.atividade == Atividade.TALK && talkComecou) return terminarConversa("avançou no teste")
+        pausarEtapa()
+        posicao = destino
+        zerarProgresso()
+        publicarEtapa()
+        salvarProgresso()
+        comecarEtapa()
     }
 
     /**
-     * Dos botões do teste, da conversa pra caminhada: no meio da conversa, ela termina ([terminarConversa]). Com a fala
-     * de sair já tocando (a conversa acabou; a tela ainda mostra o cartão dela), a caminhada vem já, sem esperar a fala.
-     */
-    private fun saltarConversa() {
-        if (caminho == CaminhoDaManha.CONVERSA) return terminarConversa("avançou no teste")
-        rodadaConversa++ // o "seguir" da fala de sair não vale mais: a caminhada começa aqui
-        _conversa.value = null
-        continuarManha()
-    }
-
-    /** A verificação em curso para (sem zerar nada): os sons e as frases atrasados não valem mais. */
-    private fun cancelarVerificacao() {
-        rodadaVerificacao++
-        pararOuvinteDaFrase()
-        handler.removeCallbacks(silencio)
-        handler.removeCallbacks(vigia)
-        _verificacao.value = null
-    }
-
-    /**
-     * Do prazo ou da caminhada de volta pra conversa (só nos testes): a caminhada para, o tempo de conversa zera e a
-     * IA recomeça. O modelo já saiu da memória no fim da conversa (e pode ainda estar anotando, uns 10 s): carrega de
-     * novo, lê a instrução de novo (uns 9 s) e abre; isso passa dos 20 s de uma fala comum ([RESPOSTA_IA_MAX_MS]),
-     * então a abertura tem o prazo dela, [VOLTA_MAX_MS]. Enquanto isso, a tela mostra "Thinking…"; sem a abertura no
-     * prazo, a caminhada de novo.
-     */
-    private fun voltarPraConversa() {
-        val alarme = _tocando.value ?: return
-        pararCaminhada(desligarGps = false)
-        prazoAte = 0L
-        conversadoMs = 0
-        extras = 0
-        falhas = 0
-        transcricao.clear()
-        caminho = CaminhoDaManha.CONVERSA
-        sirene.manterAcordado(true)
-        if (motor != null) return abrirConversa(null)
-        _conversa.value = Conversa(falaDaIa = "", suaVez = false, pensando = true, conversadoMs = 0, metaMs = metaDaConversa(alarme))
-        if (iaBloqueada || !ModeloLocal.disponivel(this)) return terminarConversa("sem a IA pra voltar")
-        ModeloLocal.preparar(this)
-        val rodada = rodadaConversa
-        var foi = false // a abertura e o prazo dela chegando os dois: só o primeiro vale
-        val chegou: (String?) -> Unit = { fala ->
-            if (rodada == rodadaConversa && caminho == CaminhoDaManha.CONVERSA && !foi) {
-                foi = true
-                if (fala == null) terminarConversa("a IA não voltou em ${VOLTA_MAX_MS / 1000} s") else abrirConversa(fala)
-            }
-        }
-        handler.postDelayed({ chegou(null) }, VOLTA_MAX_MS)
-        Noticias.buscar { manchetes, metas ->
-            if (rodada != rodadaConversa || caminho != CaminhoDaManha.CONVERSA || foi) return@buscar
-            val ia = criarMotor(manchetes, metas) ?: return@buscar chegou(null)
-            ia.abrir(chegou)
-        }
-    }
-
-    /**
-     * O botão "switch to camera" da chuva forte: derruba a caminhada na rua inteira e entra na missão da câmera, que
-     * também dispensa o alarme ([EtapaOlhar]: meta ou defeito). A câmera só anda com [naConversaECaminhada] falsa, e forçar
-     * [CaminhoDaManha.CAMERA] é o que a torna falsa ([naConversaECaminhada]) e herda a dispensa provada do "câmera + frases". Só de ida
-     * (não há voltar pra caminhada), e só com a câmera já liberada: sem permissão, a troca poderia prender, então nem
-     * oferece. Fora da caminhada (já trocou, ou nem está nela): nada. Idempotente contra comando repetido.
+     * O botão "switch to camera" da chuva forte: derruba a caminhada na rua inteira e a etapa Walk vira uma Camera, com os
+     * minutos que faltam andar. Só de ida (não há voltar pra caminhada), e só com a câmera já liberada: sem permissão, a
+     * troca poderia prender, então nem oferece. Fora da caminhada (já trocou, ou nem está nela): nada. Idempotente contra comando repetido.
      */
     private fun trocarParaCamera() {
-        if (!_silenciado.value || _saudando.value || cumprido || _caminhada.value == null) return
-        if (!Poder.CAMERA.liberado(this)) return // sem câmera não há como dispensar nela: fica na caminhada (o botão nem aparece)
-        Log.i(TAG, "Chuva: troca a caminhada na rua pela câmera")
+        val atual = _etapa.value
+        if (!_silenciado.value || _saudando.value || cumprido || _caminhada.value == null || atual == null) return
+        if (!Poder.CAMERA.liberado(this)) return // sem câmera não há como cumprir: fica na caminhada (o botão nem aparece)
+        val faltaMs = (meta(atual.etapa, deTeste()) - andado).coerceAtLeast(0L)
+        val minutosQueFaltam = ((faltaMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
+        Log.i(TAG, "Chuva: troca a caminhada na rua por $minutosQueFaltam min de câmera")
         // Derruba a caminhada por inteiro: sem isso o ContadorDaCaminhada concluiria por baixo da câmera, e os bipes e as ondas de parado seguiriam
-        pararCaminhada(desligarGps = true)
-        _comCaminhada.value = false
-        caminho = CaminhoDaManha.CAMERA // destrava a câmera (naConversaECaminhada fica falsa) e herda a dispensa do "câmera + frases"
-        zerarAnel()
-        adiarVigia()
-        comecarCamera()
-        salvarProgresso() // persiste a troca já: se o app morrer no pico de memória da câmera, a retomada volta na câmera, não na caminhada
+        pausarEtapa()
+        substituirEtapa(Etapa(Atividade.CAMERA, minutosQueFaltam))
+        comecarEtapa()
     }
 
     /** Sinal de vida do relógio da caminhada ([ContadorDaCaminhada]): guarda o tempo andado e a contagem pro bipe recomeça. */
@@ -1887,25 +1812,35 @@ class AlarmeService : Service() {
         }
     }
 
-    /** A música voltou: a etapa da manhã para (o que chegar depois de antes não vale), e o caminho e o progresso ficam. */
-    private fun pausarManha() {
+    /**
+     * A etapa de agora para (a música voltou, a próxima vai começar, ou os botões do teste pularam): o que chegar depois
+     * (IA, voz, sons, frases) não vale, e a posição na corrente e o progresso ficam. Com [desligarGps] falso, o GPS segue ligado.
+     */
+    private fun pausarEtapa(desligarGps: Boolean = true) {
         rodadaConversa++
-        pararCaminhada(desligarGps = true)
-        sirene.manterAcordado(false)
+        rodadaVerificacao++
+        handler.removeCallbacks(vigia)
+        handler.removeCallbacks(silencio)
         handler.removeCallbacks(tiqueDaConversa)
         handler.removeCallbacks(fimDaVez)
         handler.removeCallbacks(esperaDaDecisao)
+        voz?.cancelar()
+        pararOuvinteDaFrase()
+        desligarCamera()
+        pararCaminhada(desligarGps)
         descartarResposta() // uma resposta que já tinha chegado e não foi dita: a IA fica sabendo
         pararEscuta()
         iaFalando = false
-        saudacaoTerminou = false
+        aberturaPedida = false
+        esperandoAbertura = false
+        _verificacao.value = null
         _conversa.value = null
-        if (caminho == null) {
-            // Ainda decidindo: no próximo STOP, tudo de novo
+        if (talkComecou) {
+            motor?.cancelar() // a conversa fica, com o histórico
+        } else {
+            // Ainda esperando a abertura: no próximo STOP, tudo de novo
             motor?.desligar()
             motor = null
-        } else {
-            motor?.cancelar() // a conversa fica, com o histórico
         }
     }
 
@@ -1918,11 +1853,12 @@ class AlarmeService : Service() {
         provisoria = null
     }
 
-    /** Alarme novo (ou um que não é mais "conversa + caminhada"): a manhã começa do zero. */
-    private fun esquecerManha() {
-        rodadaConversa++
-        soltarIa()
-        caminho = null
+    /** O progresso da etapa de agora zera: a etapa vai começar de novo, ou outra vai. */
+    private fun zerarProgresso() {
+        _olhado.value = 0
+        olhadoNoUltimoAviso = 0
+        frasesFeitas = 0
+        talkComecou = false
         conversadoMs = 0
         extras = 0
         falhas = 0
@@ -1933,26 +1869,20 @@ class AlarmeService : Service() {
         respostasVagas = 0
         bipeAntesDe = null
         ultimaFalaEntendida = ""
+    }
+
+    /** Alarme novo (ou o que tomou o lugar de outro): a corrente começa do zero, da etapa 0. */
+    private fun esquecerManha() {
+        rodadaConversa++
+        soltarIa()
+        posicao = 0
+        zerarProgresso()
+        publicarEtapa()
         _ondasMudas.value = false
         _chuvaForte.value = false
     }
 
-    /**
-     * Outro alarme juntou no meio ([EmAndamento.juntar]): os tempos seguem o alarme novo (o teste pede bem
-     * menos). Se ele é o "câmera + frases", a manhã nova para e a música volta: depois do STOP, a missão de 40 min.
-     */
-    private fun ajustarManha(alarme: Alarme) {
-        if (caminho == null || caminho == CaminhoDaManha.CAMERA) return
-        if (!comConversaECaminhada(alarme)) {
-            Log.i(TAG, "Serviço: o alarme novo é o câmera + frases, a música volta e depois vem a missão de 40 min")
-            religarMusica()
-            esquecerManha()
-        }
-        _conversa.value = _conversa.value?.copy(metaMs = metaDaConversa(alarme))
-        _caminhada.value = _caminhada.value?.copy(metaMs = metaCaminhada(alarme, tempos()))
-    }
-
-    /** Missão cumprida (ou DESLIGAR, em alarme sem missão): o único fim do alarme. A limpeza acontece em [onDestroy]. */
+    /** Corrente cumprida (ou DESLIGAR, num alarme liberado por defeito): o único fim do alarme. A limpeza acontece em [onDestroy]. */
     private fun concluir(comemorar: Boolean = false) {
         if (cumprido) return
         cumprido = true
@@ -2048,15 +1978,17 @@ class AlarmeService : Service() {
 
     /**
      * Os tipos do serviço em primeiro plano: o de sempre ([comum]) e, depois do STOP, os de localização (o GPS da
-     * caminhada), câmera (a missão de olhar) e microfone (a conversa e as frases), que no Android 14+
+     * caminhada), câmera (a etapa de olhar) e microfone (a conversa e as frases), que no Android 14+
      * são o que deixa o app seguir usando GPS, câmera e microfone com a tela fechada. Só com as permissões dadas: sem
      * elas, o Android recusa.
      */
     private fun tipoDoServico(comum: Int): Int {
         if (Build.VERSION.SDK_INT < 29 || !_silenciado.value) return comum
         var tipo = comum
-        if (naConversaECaminhada() && Poder.LOCALIZACAO.liberado(this)) tipo = tipo or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        if (!naConversaECaminhada() && Build.VERSION.SDK_INT >= 30 && Poder.CAMERA.liberado(this)) tipo = tipo or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        // Pela corrente inteira, do STOP em diante: o Android só deixa juntar um tipo com a tela na frente
+        val atividades = corrente().map { it.atividade }
+        if ((Atividade.TALK in atividades || Atividade.WALK in atividades) && Poder.LOCALIZACAO.liberado(this)) tipo = tipo or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        if (Atividade.CAMERA in atividades && Build.VERSION.SDK_INT >= 30 && Poder.CAMERA.liberado(this)) tipo = tipo or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
         if (Build.VERSION.SDK_INT >= 30 && Poder.MICROFONE.liberado(this)) tipo = tipo or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         return tipo
     }
@@ -2078,14 +2010,15 @@ class AlarmeService : Service() {
         val k = _caminhada.value
         val relogio = SystemClock.elapsedRealtime()
         return when {
-            !alarme.missao -> "$agora · ringing"
+            _liberado.value -> "$agora · ringing"
             c != null -> "Talking with the AI · ${tempoAndado(c.conversadoMs)} of ${tempoAndado(c.metaMs)} · tap to come back"
             k != null && relogio < k.prazoAte -> "Time to go out: ${tempoRestante(k.prazoAte - relogio)} · walked ${tempoAndado(k.andadoMs)} of ${tempoAndado(k.metaMs)}"
             k != null -> "Walking · ${tempoAndado(k.andadoMs)} of ${tempoAndado(k.metaMs)} · tap to come back"
             _verificacao.value != null -> "Repeat the phrases · tap to come back"
-            _silenciado.value -> "Look at the camera · ${tempoRestante(metaOlhar(alarme, tempos()) - _olhado.value)} left · tap to come back"
-            alarme.caminhada -> "$agora · say STOP: talk + walk"
-            else -> "$agora · say STOP and look at the camera"
+            _silenciado.value && atividade() == Atividade.CAMERA -> "Look at the camera · ${tempoRestante(meta(_etapa.value!!.etapa, alarme.deTeste) - _olhado.value)} left · tap to come back"
+            _silenciado.value -> "Step ${posicao + 1} of ${alarme.corrente.size} · tap to come back"
+            alarme.corrente.isEmpty() -> "$agora · say STOP"
+            else -> "$agora · say STOP: ${alarme.corrente.size} steps"
         }
     }
 
@@ -2095,8 +2028,8 @@ class AlarmeService : Service() {
             Intent(this, AlarmeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        // Com a missão ligada, "Desligar" abre a tela da missão em vez de desligar direto
-        val desligar = if (alarme.missao) telaCheia else comandoPendente(1, ACAO_DESLIGAR)
+        // Com a corrente ligada, "Desligar" abre a tela do alarme em vez de desligar direto; liberado por defeito, desliga
+        val desligar = if (!_liberado.value) telaCheia else comandoPendente(1, ACAO_DESLIGAR)
         return NotificationCompat.Builder(this, Notificacoes.CANAL_ALARME)
             .setSmallIcon(R.drawable.ic_alarme)
             .setContentTitle(alarme.nome)

@@ -1,4 +1,4 @@
-// Blocos da tela principal: cabeçalho, permissões, sons, testes, ajustes e a IA (que abrem e fecham) e o cartão de cada alarme.
+// Blocos da tela principal: cabeçalho, permissões, sons, teste, ajustes e a IA (que abrem e fecham) e o cartão de cada alarme.
 package com.implacavel.alarme
 
 import android.os.Build
@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -133,28 +134,24 @@ fun CartaoPoderes(poderes: Map<Poder, Boolean>, onLiberar: (Poder) -> Unit) {
 }
 
 /**
- * Os botões de teste (tocam em 10 s, com cada etapa bem mais curta), recolhidos: os dois despertadores, "câmera +
- * frases" (com as [frases] dos ajustes) e "conversa + caminhada", e se a IA do celular está pronta ([iaPronta]: o
- * modelo copiado pro celular e memória livre).
+ * O teste, recolhido: o dono monta uma corrente qualquer ([corrente], o mesmo editor dos alarmes; [onCorrente] grava) e o
+ * botão toca em 10 s, com cada etapa bem mais curta; e se a IA do celular está pronta ([iaPronta]: o modelo copiado pro
+ * celular e memória livre).
  */
 @Composable
-fun SecaoTestes(iaPronta: Boolean, frases: Int, onTestar: () -> Unit, onTestarCaminhada: () -> Unit) {
-    SecaoRecolhivel("Tests", "Ring in 10 s, to check the alarm", alerta = false) {
-        OutlinedButton(onClick = onTestar, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test camera + phrases") }
-        OutlinedButton(onClick = onTestarCaminhada, modifier = Modifier.fillMaxWidth()) { Text("Test talk + walk") }
-        val meio = when (frases) {
-            0 -> "no phrases (as set)"
-            1 -> "1 phrase in the middle"
-            else -> "$frases phrases in the middle"
-        }
+fun SecaoTestes(iaPronta: Boolean, corrente: List<Etapa>, onCorrente: (List<Etapa>) -> Unit, onTestar: () -> Unit) {
+    SecaoRecolhivel("Test", "Ring in 10 s with the activities you pick, to check the alarm", alerta = false) {
+        Spacer(Modifier.height(8.dp))
+        EditorDaCorrente(corrente, onCorrente)
+        Button(onClick = onTestar, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Run the test") }
         Text(
-            "Camera + phrases: 30 s of camera, $meio. Talk + walk: 3 min of talk, 30 s to go out and 3 min of walking. Test beeps are quiet, at the default volume. " +
-                "On the test screen, Back, Cancel test and Next move between the phases.",
+            "Test times are short: camera 30 s, repeat 2 phrases, talk 3 min, walk 30 s to go out and 3 min of walking. Test beeps are quiet, at the default volume. " +
+                "On the test screen, Back, Cancel test and Next move between the activities.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
         Text(
-            if (iaPronta) "Phone AI ready (Gemma 4 E2B, no internet)" else "Phone AI without the model: the test goes straight to the walk",
+            if (iaPronta) "Phone AI ready (Gemma 4 E2B, no internet)" else "Phone AI without the model: a talk turns into a walk",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
@@ -163,17 +160,14 @@ fun SecaoTestes(iaPronta: Boolean, frases: Int, onTestar: () -> Unit, onTestarCa
 
 /**
  * Os ajustes, recolhidos: o volume da voz do app (o bom dia, as frases e a IA), de 10% a 100% do volume de alarme, de
- * 5 em 5 ([volumeDaVoz]; de começo, [VOLUME_DA_VOZ]; vale da próxima fala em diante, até no alarme tocando); e os
- * [tempos] dos despertadores ([Tempos]): o começo e o fim da subida da música (um controle de duas pontas), a câmera
- * fácil, as frases e a câmera exigente do "câmera + frases", e a conversa, o prazo pra sair e a caminhada do
- * "conversa + caminhada". Cada um vale do próximo alarme em diante.
+ * 5 em 5 ([volumeDaVoz]; de começo, [VOLUME_DA_VOZ]; vale da próxima fala em diante, até no alarme tocando); e o volume da
+ * música dos despertadores ([Tempos]): o começo e o fim da subida (um controle de duas pontas). Vale do próximo alarme em diante.
  */
 @Composable
 fun SecaoAjustes(volumeDaVoz: Float, onVolumeDaVoz: (Float) -> Unit, tempos: Tempos, onTempos: (Tempos) -> Unit) {
     var arrastando by remember(volumeDaVoz) { mutableFloatStateOf(volumeDaVoz) }
     var faixa by remember(tempos.volumeInicio, tempos.volumeFim) { mutableStateOf(tempos.volumeInicio..tempos.volumeFim) }
-    val resumo = "Voice ${porcento(volumeDaVoz)}% · music ${porcento(tempos.volumeInicio)}–${porcento(tempos.volumeFim)}% · " +
-        "camera ${tempos.cameraMin} min · talk + walk ${tempos.manhaMin} min"
+    val resumo = "Voice ${porcento(volumeDaVoz)}% · music ${porcento(tempos.volumeInicio)}–${porcento(tempos.volumeFim)}%"
     SecaoRecolhivel("Settings", resumo, alerta = false) {
         TituloDoAjuste("Voice volume: ${porcento(arrastando)}%")
         Slider(
@@ -193,21 +187,9 @@ fun SecaoAjustes(volumeDaVoz: Float, onVolumeDaVoz: (Float) -> Unit, tempos: Tem
             valueRange = VOLUME_DA_MUSICA,
             steps = ((VOLUME_DA_MUSICA.endInclusive - VOLUME_DA_MUSICA.start) / PASSO_DO_VOLUME).roundToInt() - 1,
         )
-        Text("The alarm music starts at the first value and rises to the second in 30 s (the phone's alarm volume). The medicine reminder has its own.", style = MaterialTheme.typography.bodySmall)
-
-        SubtituloDoAjuste("Camera + phrases")
-        AjusteDeMinutos("Easy camera (eyes open above 40%)", tempos.cameraFacilMin, MINUTOS_DA_CAMERA) { onTempos(tempos.copy(cameraFacilMin = it)) }
-        AjusteDeInteiro("Phrases to repeat after it", tempos.frases, FRASES_DA_VERIFICACAO, if (tempos.frases == 1) "phrase" else "phrases") { onTempos(tempos.copy(frases = it)) }
-        AjusteDeMinutos("Strict camera (eyes open above 55%)", tempos.cameraDificilMin, MINUTOS_DA_CAMERA) { onTempos(tempos.copy(cameraDificilMin = it)) }
-
-        SubtituloDoAjuste("Talk + walk")
-        AjusteDeMinutos("Talk with the AI", tempos.conversaMin, MINUTOS_DA_CONVERSA) { onTempos(tempos.copy(conversaMin = it)) }
-        AjusteDeMinutos("Time to get ready and go out (with the waves)", tempos.prepararMin, MINUTOS_PRA_SAIR) { onTempos(tempos.copy(prepararMin = it)) }
-        AjusteDeMinutos("Walking outside", tempos.caminhadaMin, MINUTOS_DA_CAMINHADA) { onTempos(tempos.copy(caminhadaMin = it)) }
         Text(
-            "Each change applies from the next alarm on: an alarm that is already ringing keeps the times it rang with. Tests keep their own short times (30 s of camera; 3 min of talk, 30 s to go out, 3 min of walking) and the default 10% → 40% music volume.",
+            "The alarm music starts at the first value and rises to the second in 30 s (the phone's alarm volume), from the next alarm on. Tests always use the default 10% → 40%.",
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -218,35 +200,6 @@ private fun passoDoVolume(valor: Float): Float = (valor / PASSO_DO_VOLUME).round
 @Composable
 private fun TituloDoAjuste(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-}
-
-@Composable
-private fun SubtituloDoAjuste(texto: String) {
-    Text(texto, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 24.dp))
-}
-
-/** Um ajuste em minutos, de [faixa].first a [faixa].last, de 1 em 1: o título com o valor e o controle. [onMudar] só ao soltar. */
-@Composable
-private fun AjusteDeMinutos(titulo: String, valor: Int, faixa: IntRange, onMudar: (Int) -> Unit) =
-    AjusteDeInteiro(titulo, valor, faixa, "min", onMudar)
-
-@Composable
-private fun AjusteDeInteiro(titulo: String, valor: Int, faixa: IntRange, unidade: String, onMudar: (Int) -> Unit) {
-    var arrastando by remember(valor) { mutableFloatStateOf(valor.toFloat()) }
-    val mostrado = arrastando.roundToInt()
-    Text(
-        "$titulo: ${if (mostrado == 0 && unidade != "min") "none" else "$mostrado $unidade"}",
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 12.dp),
-    )
-    Slider(
-        value = arrastando,
-        onValueChange = { arrastando = it },
-        onValueChangeFinished = { onMudar(arrastando.roundToInt().coerceIn(faixa)) },
-        valueRange = faixa.first.toFloat()..faixa.last.toFloat(),
-        steps = (faixa.last - faixa.first - 1).coerceAtLeast(0),
-    )
 }
 
 /**
@@ -386,7 +339,7 @@ private fun LinhaDoSom(nome: String, padrao: Boolean, onPadrao: () -> Unit, onRe
 }
 
 @Composable
-fun CartaoAlarme(alarme: Alarme, agora: ZonedDateTime, tempos: Tempos, onLigar: (Boolean) -> Unit, onClick: () -> Unit) {
+fun CartaoAlarme(alarme: Alarme, agora: ZonedDateTime, onLigar: (Boolean) -> Unit, onClick: () -> Unit) {
     val corHorario = if (alarme.ativo) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -400,11 +353,7 @@ fun CartaoAlarme(alarme: Alarme, agora: ZonedDateTime, tempos: Tempos, onLigar: 
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    when {
-                        alarme.remedio -> "reminder: gentle tone"
-                        alarme.caminhada -> "talk + walk: ${tempos.conversaMin} min of AI and ${tempos.caminhadaMin} min of walking"
-                        else -> "camera + phrases: ${tempos.cameraMin} min of camera"
-                    },
+                    alarme.corrente.joinToString(" › ") { "${it.atividade.rotulo} ${it.valor} ${it.atividade.unidade}" }.ifEmpty { "no activities: STOP only" },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

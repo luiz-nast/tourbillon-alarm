@@ -163,11 +163,8 @@ class Sirene(private val ctx: Context) {
      * com o celular mais alto, e um app que caiu no meio de um bipe não deixa o alarme preso no degrau dele.
      */
     fun preparar(em: EmAndamento, comeco: Boolean) {
-        val trocouSom = foto != null && foto?.alarme?.remedio != em.alarme.remedio
         foto = em
         if (comeco) runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, piso(), 0) }
-        // Outro alarme juntou no meio e trocou o som (música ↔ toque de remédio): troca já, se está tocando
-        if (trocouSom && player != null) recomecarMusica()
         handler.removeCallbacks(travarVolume)
         handler.post(travarVolume)
     }
@@ -458,13 +455,13 @@ class Sirene(private val ctx: Context) {
     }
 
     /**
-     * A música da foto do alarme (no remédio, o toque suave do app; a da biblioteca, [Sons], se lê já antes do primeiro
+     * A música da foto do alarme (a da biblioteca, [Sons], se lê já antes do primeiro
      * desbloqueio); senão o toque de alarme do celular; se nada puder ser lido (ex.: um toque fora da biblioteca antes do
      * primeiro desbloqueio), os bipes do app.
      */
     private fun tocarSom() {
         val candidatos = listOfNotNull(
-            if (foto?.alarme?.remedio == true) somDoApp(R.raw.lembrete) else foto?.musica?.toUri(),
+            foto?.musica?.toUri(),
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
             somDoApp(R.raw.alarme_reserva),

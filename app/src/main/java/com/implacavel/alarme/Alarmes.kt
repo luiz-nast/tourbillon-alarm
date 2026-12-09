@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Lista de alarmes salvos, fonte única da verdade: a tela observa [lista]; receivers e serviço
@@ -19,10 +20,20 @@ object Alarmes {
     private val _lista = MutableStateFlow<List<Alarme>>(emptyList())
     val lista: StateFlow<List<Alarme>> = _lista.asStateFlow()
 
-    /** Chamado uma vez em [App.onCreate], antes de qualquer outro uso. */
+    /**
+     * Chamado uma vez em [App.onCreate], depois do [Ajustes.carregar] (os tempos antigos migram os alarmes antigos). Uma
+     * lista no formato antigo é migrada ([lerAlarmes]) e regravada no novo; os lembretes de remédio saem dela e vão pros
+     * avisos ([Ajustes.avisosDeRemedio]), gravados antes de a lista mudar.
+     */
     fun carregar(ctx: Context) {
         prefs = ctx.prefsProtegidas("alarmes")
-        _lista.value = lerAlarmes(prefs.getString("lista", null)) { Log.e(TAG, "Alarmes: entrada ilegível, ignorada", it) }
+        val lido = lerAlarmes(prefs.getString("lista", null), Ajustes.temposAntigos()) { Log.e(TAG, "Alarmes: entrada ilegível, ignorada", it) }
+        _lista.value = lido.alarmes
+        if (!lido.migrou) return
+        lido.avisos.forEach { Log.i(TAG, "Alarmes: lembrete de remédio saiu da lista: ${hhmm(it.hora, it.minuto)}, dias ${it.dias.sorted()}, \"${it.rotulo}\"") }
+        Log.i(TAG, "Alarmes: ${lido.alarmes.size} migrados pra corrente, ${lido.avisos.size} lembretes de remédio")
+        Ajustes.guardarAvisosDeRemedio(lido.avisos)
+        gravar(lido.alarmes)
     }
 
     fun buscar(id: Int): Alarme? = _lista.value.firstOrNull { it.id == id }
@@ -42,14 +53,27 @@ object Alarmes {
     }
 }
 
+/** O que a lista gravada tinha: os [alarmes], os [avisos] dos lembretes de remédio que ficaram de fora e se algo era de antes da corrente ([migrou]: a lista tem que ser regravada). */
+internal class Lido(val alarmes: List<Alarme>, val avisos: List<AvisoDeRemedio>, val migrou: Boolean)
+
 /**
- * Os alarmes do JSON salvo em [texto]. Entrada ilegível (ou o JSON todo) fica de fora, avisando [falhou]: uma só não
- * pode derrubar o [App] a cada partida, porque aí nenhum alarme tocaria. Quem lê não regrava, então nada se perde até o próximo salvar.
+ * Os alarmes do JSON salvo em [texto], migrando os de antes da corrente pros [temposAntigos] ([Alarme.deJson]). Entrada
+ * ilegível (ou o JSON todo) fica de fora, avisando [falhou]: uma só não pode derrubar o [App] a cada partida, porque aí
+ * nenhum alarme tocaria. Quem lê não regrava (quem regrava é o [Alarmes.carregar], se migrou).
  */
-internal fun lerAlarmes(texto: String?, falhou: (Throwable) -> Unit = {}): List<Alarme> {
-    val json = runCatching { JSONArray(texto ?: "[]") }.getOrElse { falhou(it); return emptyList() }
-    // Um tipo só por alarme (versões antigas deixavam missão e remédio juntos, ou nenhum); a caminhada só vale com missão
-    return (0 until json.length()).mapNotNull { i ->
-        runCatching { Alarme.deJson(json.getJSONObject(i)).normalizado() }.onFailure(falhou).getOrNull()
+internal fun lerAlarmes(texto: String?, temposAntigos: JSONObject? = null, falhou: (Throwable) -> Unit = {}): Lido {
+    val json = runCatching { JSONArray(texto ?: "[]") }.getOrElse { falhou(it); return Lido(emptyList(), emptyList(), false) }
+    val avisos = mutableListOf<AvisoDeRemedio>()
+    var migrou = false
+    val alarmes = (0 until json.length()).mapNotNull { i ->
+        runCatching {
+            val o = json.getJSONObject(i)
+            if (!o.has("corrente")) {
+                migrou = true
+                migrar(o, temposAntigos).aviso?.let { avisos += it; return@runCatching null }
+            }
+            Alarme.deJson(o, temposAntigos)
+        }.onFailure(falhou).getOrNull()
     }
+    return Lido(alarmes, avisos, migrou)
 }

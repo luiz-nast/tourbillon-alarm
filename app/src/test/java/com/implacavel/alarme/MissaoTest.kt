@@ -27,14 +27,10 @@ class MissaoTest {
 
     @Test
     fun olhoMeioAbertoDeQuemEstaAcordandoJaConta() {
-        assertEquals(Leitura.OLHANDO, classificarRosto(0.9f, 0.8f))
-        assertEquals(Leitura.OLHANDO, classificarRosto(0.5f, 0.45f)) // sonolento, sem arregalar
+        assertEquals(Leitura.OLHANDO, classificarRosto(0.55f, 0.45f)) // sonolento, sem arregalar
         assertEquals(Leitura.OLHANDO, classificarRosto(null, 0.5f)) // um olho só visível
-        assertEquals(Leitura.OLHANDO, classificarRosto(0.45f, 0.4f)) // ainda acordando, na primeira metade passa
-        assertEquals(Leitura.OLHOS_FECHADOS, classificarRosto(0.4f, 0.35f)) // quase dormindo: não conta
-        // Na segunda metade, um pouco mais exigente (sem chegar a 60% em cada olho)
-        assertEquals(Leitura.OLHOS_FECHADOS, classificarRosto(0.5f, 0.5f, exigente = true))
-        assertEquals(Leitura.OLHANDO, classificarRosto(0.6f, 0.55f, exigente = true))
+        assertEquals(Leitura.OLHANDO, classificarRosto(0.5f, 0.46f)) // média de 48%: logo acima do limiar fixo
+        assertEquals(Leitura.OLHOS_FECHADOS, classificarRosto(0.45f, 0.4f)) // quase dormindo: não conta
     }
 
     @Test
@@ -49,8 +45,6 @@ class MissaoTest {
         assertEquals(0.7f, olhoAberto(0.9f, 0.5f)!!, 0.001f)
         assertEquals(0.6f, olhoAberto(null, 0.6f)!!, 0.001f)
         assertNull(olhoAberto(null, null))
-        assertEquals(0.40f, minimoOlhoAberto(exigente = false), 0.001f)
-        assertEquals(0.55f, minimoOlhoAberto(exigente = true), 0.001f)
     }
 
     @Test
@@ -66,17 +60,9 @@ class MissaoTest {
     }
 
     @Test
-    fun cameraPedeOsMinutosDosAjustesETeste30Segundos() {
-        // De começo, 20 min fáceis + 20 exigentes, com a verificação aos 20
-        assertEquals(40 * 60_000L, metaOlhar(Alarme(1, 7, 0), TEMPOS_PADRAO))
-        assertEquals(20 * 60_000L, verificacaoEm(Alarme(1, 7, 0), TEMPOS_PADRAO))
-        // O dono mexeu: 5 fáceis + 30 exigentes
-        val tempos = Tempos(cameraFacilMin = 5, cameraDificilMin = 30)
-        assertEquals(35 * 60_000L, metaOlhar(Alarme(1, 7, 0), tempos))
-        assertEquals(5 * 60_000L, verificacaoEm(Alarme(1, 7, 0), tempos))
-        // O teste não segue os ajustes: 30 s, metade fácil, metade exigente
-        assertEquals(30_000L, metaOlhar(Alarme.teste(), tempos))
-        assertEquals(15_000L, verificacaoEm(Alarme.teste(), tempos))
+    fun cameraPedeOsMinutosDaEtapaETeste30Segundos() {
+        assertEquals(35 * 60_000L, meta(Etapa(Atividade.CAMERA, 35), teste = false))
+        assertEquals(30_000L, meta(Etapa(Atividade.CAMERA, 35), teste = true))
     }
 
     @Test
@@ -132,12 +118,9 @@ class MissaoTest {
         assertEquals(10, marcoCompletado(9 * 60_000L + 59_500, 10 * 60_000L + 300, meta))
         assertNull(marcoCompletado(10 * 60_000L + 300, 10 * 60_000L + 1_300, meta)) // já avisou
         assertEquals(30, marcoCompletado(29 * 60_000L + 59_000, 30 * 60_000L, meta))
-        assertNull(marcoCompletado(19 * 60_000L + 59_000, 20 * 60_000L, meta)) // na metade vem a verificação
+        assertEquals(20, marcoCompletado(19 * 60_000L + 59_000, 20 * 60_000L, meta))
         assertNull(marcoCompletado(39 * 60_000L + 59_000, 40 * 60_000L, meta)) // nos 40 o alarme já desliga
         assertNull(marcoCompletado(29_000, 30_000, 30_000)) // teste: nenhum aviso
-        // Com a verificação aos 10 min (ajustes), os 10 não avisam e os 20 avisam
-        assertNull(marcoCompletado(9 * 60_000L + 59_000, 10 * 60_000L, 35 * 60_000L, verificacaoMs = 10 * 60_000L))
-        assertEquals(20, marcoCompletado(19 * 60_000L + 59_000, 20 * 60_000L, 35 * 60_000L, verificacaoMs = 10 * 60_000L))
         assertEquals("20 minutes passed.", falaDosMinutos(20))
     }
 
@@ -165,12 +148,12 @@ class MissaoTest {
 
     @Test
     fun frasesDiferentesPorDiaQuantasODonoPediu() {
-        val hoje = frasesDoDia(LocalDate.of(2026, 10, 11), TEMPOS_PADRAO.frases)
-        assertEquals(5, hoje.toSet().size) // de começo, 5
-        assertEquals(hoje, frasesDoDia(LocalDate.of(2026, 10, 11), TEMPOS_PADRAO.frases)) // as mesmas no mesmo dia
-        assertTrue(hoje != frasesDoDia(LocalDate.of(2026, 10, 12), TEMPOS_PADRAO.frases))
+        val hoje = frasesDoDia(LocalDate.of(2026, 10, 11), 5)
+        assertEquals(5, hoje.toSet().size)
+        assertEquals(hoje, frasesDoDia(LocalDate.of(2026, 10, 11), 5)) // as mesmas no mesmo dia
+        assertTrue(hoje != frasesDoDia(LocalDate.of(2026, 10, 12), 5))
         assertEquals(10, frasesDoDia(LocalDate.of(2026, 10, 11), quantas = 10).toSet().size)
-        assertTrue(frasesDoDia(LocalDate.of(2026, 10, 11), quantas = 0).isEmpty()) // zero: sem verificação
+        assertTrue(frasesDoDia(LocalDate.of(2026, 10, 11), quantas = 0).isEmpty())
         assertEquals(hoje, frasesDoDia(LocalDate.of(2026, 10, 11), quantas = 10).take(5)) // o mesmo sorteio, só mais frases
         // Curtas, mas não tanto quanto "I want to be rich"
         assertTrue(FRASES_MOTIVACIONAIS.all { it.split(" ").size in 6..12 })
@@ -179,16 +162,14 @@ class MissaoTest {
     @Test
     fun modoDaManhaProMistral() {
         // Na caminhada (e no prazo pra sair), Instagram livre; na câmera, YouTube livre; o resto da atividade, trancado
-        assertEquals("CAMINHADA", modoDaManha(emAtividade = true, fase = FaseDaManha.PREPARO))
-        assertEquals("CAMINHADA", modoDaManha(emAtividade = true, fase = FaseDaManha.CAMINHADA))
-        assertEquals("CAMERA", modoDaManha(emAtividade = true, fase = FaseDaManha.CAMERA_FACIL))
-        assertEquals("CAMERA", modoDaManha(emAtividade = true, fase = FaseDaManha.CAMERA_EXIGENTE))
-        assertEquals("CONVERSA", modoDaManha(emAtividade = true, fase = FaseDaManha.CONVERSA))
-        assertEquals("CONVERSA", modoDaManha(emAtividade = true, fase = FaseDaManha.FRASES))
-        assertEquals("CONVERSA", modoDaManha(emAtividade = true, fase = null)) // a música, o bom dia, a comemoração
-        // Fora da atividade: nenhuma, seja qual for a fase
-        assertEquals("nenhuma", modoDaManha(emAtividade = false, fase = null))
-        assertEquals("nenhuma", modoDaManha(emAtividade = false, fase = FaseDaManha.CAMINHADA))
+        assertEquals("CAMINHADA", modoDaManha(emAtividade = true, atividade = Atividade.WALK))
+        assertEquals("CAMERA", modoDaManha(emAtividade = true, atividade = Atividade.CAMERA))
+        assertEquals("CONVERSA", modoDaManha(emAtividade = true, atividade = Atividade.TALK))
+        assertEquals("CONVERSA", modoDaManha(emAtividade = true, atividade = Atividade.REPEAT))
+        assertEquals("CONVERSA", modoDaManha(emAtividade = true, atividade = null)) // a música, o bom dia, a comemoração
+        // Fora da atividade: nenhuma, seja qual for a etapa
+        assertEquals("nenhuma", modoDaManha(emAtividade = false, atividade = null))
+        assertEquals("nenhuma", modoDaManha(emAtividade = false, atividade = Atividade.WALK))
     }
 
     @Test
@@ -197,33 +178,5 @@ class MissaoTest {
         assertEquals(agora + 90_000, modoValeAte("CAMINHADA", agora))
         assertEquals(agora + 90_000, modoValeAte("CONVERSA", agora))
         assertEquals(0L, modoValeAte("nenhuma", agora))
-    }
-
-    @Test
-    fun fasesDosBotoesDoTeste() {
-        // Conversa + caminhada: conversa › prazo › caminhada
-        assertEquals(FaseDaManha.CONVERSA, faseDaManha(conversa = true, caminhada = false, noPrazo = false, verificacao = false, metadeVerificada = false, naCamera = false))
-        assertEquals(FaseDaManha.PREPARO, faseDaManha(conversa = false, caminhada = true, noPrazo = true, verificacao = false, metadeVerificada = false, naCamera = false))
-        assertEquals(FaseDaManha.CAMINHADA, faseDaManha(conversa = false, caminhada = true, noPrazo = false, verificacao = false, metadeVerificada = false, naCamera = false))
-        // Câmera + frases: câmera fácil › frases › câmera exigente
-        assertEquals(FaseDaManha.CAMERA_FACIL, faseDaManha(conversa = false, caminhada = false, noPrazo = false, verificacao = false, metadeVerificada = false, naCamera = true))
-        assertEquals(FaseDaManha.FRASES, faseDaManha(conversa = false, caminhada = false, noPrazo = false, verificacao = true, metadeVerificada = false, naCamera = true))
-        assertEquals(FaseDaManha.CAMERA_EXIGENTE, faseDaManha(conversa = false, caminhada = false, noPrazo = false, verificacao = false, metadeVerificada = true, naCamera = true))
-        // Entre uma etapa e outra (a música, o bom dia, a espera da IA): nenhuma
-        assertNull(faseDaManha(conversa = false, caminhada = false, noPrazo = false, verificacao = false, metadeVerificada = false, naCamera = false))
-        // Voltar e avançar, nas pontas não
-        assertNull(FaseDaManha.CONVERSA.anterior())
-        assertEquals(FaseDaManha.PREPARO, FaseDaManha.CONVERSA.proxima())
-        assertEquals(FaseDaManha.PREPARO, FaseDaManha.CAMINHADA.anterior())
-        assertNull(FaseDaManha.CAMINHADA.proxima())
-        assertEquals(FaseDaManha.FRASES, FaseDaManha.CAMERA_EXIGENTE.anterior())
-        assertNull(FaseDaManha.CAMERA_EXIGENTE.proxima())
-        assertEquals(FASES_DA_CAMERA, FaseDaManha.FRASES.fases())
-        assertEquals(FASES_DA_CAMINHADA, FaseDaManha.PREPARO.fases())
-        // Sem frases nos ajustes, a câmera vai da fácil direto pra exigente
-        assertEquals(listOf(FaseDaManha.CAMERA_FACIL, FaseDaManha.CAMERA_EXIGENTE), FaseDaManha.CAMERA_FACIL.fases(comFrases = false))
-        assertEquals(FaseDaManha.CAMERA_EXIGENTE, FaseDaManha.CAMERA_FACIL.proxima(comFrases = false))
-        assertEquals(FaseDaManha.CAMERA_FACIL, FaseDaManha.CAMERA_EXIGENTE.anterior(comFrases = false))
-        assertEquals(FASES_DA_CAMINHADA, FaseDaManha.CONVERSA.fases(comFrases = false))
     }
 }

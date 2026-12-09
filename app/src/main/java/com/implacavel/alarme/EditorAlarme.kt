@@ -63,13 +63,12 @@ fun EditorAlarme(
     val relogio = rememberTimePickerState(initialHour = inicial.hora, initialMinute = inicial.minuto, is24Hour = true)
     var rotulo by remember { mutableStateOf(inicial.rotulo) }
     var dias by remember { mutableStateOf(inicial.dias) }
-    // Um tipo só: "câmera + frases", "conversa + caminhada" (os dois com missão) ou lembrete de remédio
-    var tipo by remember { mutableStateOf(tipoDe(inicial)) }
+    // A corrente de atividades: nasce vazia; o dono monta, em qualquer ordem e repetindo
+    var corrente by remember { mutableStateOf(inicial.corrente) }
     // O som deste alarme, da biblioteca (null = o padrão); "Add new sound…" copia um arquivo pra biblioteca e já o escolhe
     var som by remember { mutableStateOf(inicial.som) }
     val sons by Sons.lista.collectAsStateWithLifecycle()
     val padrao by Sons.padrao.collectAsStateWithLifecycle()
-    val tempos by Ajustes.tempos.collectAsStateWithLifecycle()
     val escopo = rememberCoroutineScope()
     val adicionarSom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) escopo.launch {
@@ -94,7 +93,7 @@ fun EditorAlarme(
                 OutlinedTextField(
                     value = rotulo,
                     onValueChange = { rotulo = it.take(40) },
-                    label = { Text("Name (e.g. Medicine)") },
+                    label = { Text("Name (e.g. Wake up)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -109,36 +108,13 @@ fun EditorAlarme(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("TYPE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline, modifier = Modifier.fillMaxWidth())
-                // Os tempos são os dos ajustes (página "More" › Settings), iguais pra todos os alarmes
-                OpcaoTipo(
-                    "Camera + phrases - ${tempos.cameraMin} min",
-                    "The music, saying STOP and ${tempos.cameraMin} min of camera with your eyes open" +
-                        when (tempos.frases) {
-                            0 -> ""
-                            1 -> ", with 1 phrase to repeat after ${tempos.cameraFacilMin} min"
-                            else -> ", with ${tempos.frases} phrases to repeat after ${tempos.cameraFacilMin} min"
-                        },
-                    tipo == TipoDeAlarme.ATIVIDADE,
-                ) { tipo = TipoDeAlarme.ATIVIDADE }
-                OpcaoTipo(
-                    "Talk + walk - ${tempos.manhaMin} min",
-                    "The music, saying STOP, ${tempos.conversaMin} min of talk with the AI, ${tempos.prepararMin} min to go out and ${tempos.caminhadaMin} min of walking outside, rain or shine",
-                    tipo == TipoDeAlarme.CONVERSA_E_CAMINHADA,
-                ) { tipo = TipoDeAlarme.CONVERSA_E_CAMINHADA }
-                OpcaoTipo(
-                    "Medicine reminder",
-                    "A gentle tone, from 15% to 75% volume in 2 min, and a TURN OFF button",
-                    tipo == TipoDeAlarme.REMEDIO,
-                ) { tipo = TipoDeAlarme.REMEDIO }
-                // O remédio toca o toque suave do app: sem escolha de som
-                if (tipo != TipoDeAlarme.REMEDIO) {
-                    Spacer(Modifier.height(8.dp))
-                    Text("SOUND", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline, modifier = Modifier.fillMaxWidth())
-                    OpcaoSom("Default: ${rotuloDoPadrao(padrao, sons)}", som == null) { som = null }
-                    sons.forEach { s -> OpcaoSom(s.nome, som == s.nome) { som = s.nome } }
-                    TextButton(onClick = { adicionarSom.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Add new sound…") }
-                }
+                Text("ACTIVITIES (after STOP, in order)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline, modifier = Modifier.fillMaxWidth())
+                EditorDaCorrente(corrente) { corrente = it }
+                Spacer(Modifier.height(8.dp))
+                Text("SOUND", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline, modifier = Modifier.fillMaxWidth())
+                OpcaoSom("Default: ${rotuloDoPadrao(padrao, sons)}", som == null) { som = null }
+                sons.forEach { s -> OpcaoSom(s.nome, som == s.nome) { som = s.nome } }
+                TextButton(onClick = { adicionarSom.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Add new sound…") }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (!novo) {
@@ -156,10 +132,8 @@ fun EditorAlarme(
                                 minuto = relogio.minute,
                                 rotulo = rotulo.trim(),
                                 dias = dias,
-                                missao = tipo != TipoDeAlarme.REMEDIO,
-                                remedio = tipo == TipoDeAlarme.REMEDIO,
-                                caminhada = tipo == TipoDeAlarme.CONVERSA_E_CAMINHADA,
-                                som = if (tipo == TipoDeAlarme.REMEDIO) null else som,
+                                som = som,
+                                corrente = corrente,
                                 ativo = true,
                             )
                             onSalvar(alarme)
@@ -169,15 +143,6 @@ fun EditorAlarme(
             }
         }
     }
-}
-
-/** Os tipos de alarme do editor, um só por alarme. */
-private enum class TipoDeAlarme { ATIVIDADE, CONVERSA_E_CAMINHADA, REMEDIO }
-
-private fun tipoDe(alarme: Alarme): TipoDeAlarme = when {
-    alarme.remedio -> TipoDeAlarme.REMEDIO
-    alarme.caminhada -> TipoDeAlarme.CONVERSA_E_CAMINHADA
-    else -> TipoDeAlarme.ATIVIDADE
 }
 
 /** Sete bolinhas (D S T Q Q S S) que ligam e desligam cada dia da semana. */
@@ -213,19 +178,5 @@ private fun OpcaoSom(nome: String, escolhido: Boolean, onEscolher: () -> Unit) {
     ) {
         RadioButton(selected = escolhido, onClick = onEscolher)
         Text(nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun OpcaoTipo(titulo: String, descricao: String, escolhida: Boolean, onEscolher: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onEscolher).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = escolhida, onClick = onEscolher)
-        Column(Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge)
-            Text(descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

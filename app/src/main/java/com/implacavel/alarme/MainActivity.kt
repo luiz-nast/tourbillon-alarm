@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -31,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +77,8 @@ private fun TelaPrincipal() {
     val somPadrao by Sons.padrao.collectAsStateWithLifecycle()
     val volumeDaVoz by Ajustes.volumeDaVoz.collectAsStateWithLifecycle()
     val tempos by Ajustes.tempos.collectAsStateWithLifecycle()
+    val correnteDoTeste by Ajustes.correnteDoTeste.collectAsStateWithLifecycle()
+    val avisosDeRemedio by Ajustes.avisosDeRemedio.collectAsStateWithLifecycle()
     val sobreMim by Ajustes.sobreMim.collectAsStateWithLifecycle()
     val palavras by Ajustes.palavras.collectAsStateWithLifecycle()
     val memoriaDaIa by Ajustes.memoriaDaIa.collectAsStateWithLifecycle()
@@ -150,7 +154,6 @@ private fun TelaPrincipal() {
                             CartaoAlarme(
                                 alarme = alarme,
                                 agora = agora,
-                                tempos = tempos,
                                 onLigar = { ligado -> salvarEAgendar(ctx, alarme.copy(ativo = ligado)) },
                                 onClick = { editando = alarme },
                             )
@@ -180,21 +183,17 @@ private fun TelaPrincipal() {
                         item {
                             SecaoTestes(
                                 iaPronta = iaPronta,
-                                frases = tempos.frases,
+                                corrente = correnteDoTeste,
+                                onCorrente = Ajustes::escolherCorrenteDoTeste,
                                 onTestar = {
-                                    Agendador.agendarTeste(ctx, 10)
-                                    Toast.makeText(ctx, "Rings in 10 seconds. Lock the screen to see the full effect.", Toast.LENGTH_LONG).show()
-                                },
-                                onTestarCaminhada = {
                                     // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações;
                                     // a tela da caminhada também tem o botão de liberar)
-                                    val comIa = ModeloLocal.disponivel(ctx)
-                                    val semLocalizacao = Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
+                                    val andando = correnteDoTeste.any { it.atividade == Atividade.WALK || it.atividade == Atividade.TALK }
+                                    val semLocalizacao = andando && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
                                     if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
-                                    Agendador.agendarTeste(ctx, 10, caminhada = true)
+                                    Agendador.agendarTeste(ctx, 10)
                                     val aviso = when {
                                         semLocalizacao -> "Allow location in the prompt: without it, the walk does not count."
-                                        !comIa -> "The phone AI is not ready: it goes straight to the walk."
                                         else -> "Lock the screen to see the full effect."
                                     }
                                     Toast.makeText(ctx, "Rings in 10 seconds. $aviso", Toast.LENGTH_LONG).show()
@@ -207,6 +206,24 @@ private fun TelaPrincipal() {
                 }
             }
         }
+    }
+
+    // Os lembretes de remédio que saíram da lista na migração: uma vez só, até o OK
+    if (avisosDeRemedio.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Medicine reminders removed") },
+            text = {
+                Column {
+                    Text("This app no longer has medicine reminders. These alarms were removed:")
+                    avisosDeRemedio.forEach {
+                        Text("${hhmm(it.hora, it.minuto)} · ${resumoDias(it.dias)}${if (it.rotulo.isBlank()) "" else " · ${it.rotulo}"}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    Text("Recreate them in Chiron.", modifier = Modifier.padding(top = 12.dp))
+                }
+            },
+            confirmButton = { TextButton(onClick = Ajustes::descartarAvisosDeRemedio) { Text("OK") } },
+        )
     }
 
     editando?.let { alarme ->

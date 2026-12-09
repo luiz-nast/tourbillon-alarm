@@ -6,9 +6,13 @@ package com.implacavel.alarme
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 /** O prazo pra sair de casa com as ondas, na caminhada (era ajuste, agora é fixo). */
 const val PRAZO_SAIR_MS = 5 * 60_000L
+
+/** O prazo pra sair da caminhada: o fixo, ou o curto do teste. */
+fun prazoDeSair(teste: Boolean): Long = if (teste) PRAZO_SAIR_TESTE_MS else PRAZO_SAIR_MS
 
 /** Olhos abertos acima disto contam como olhando na câmera única: a média do fácil (0.40) e do exigente (0.55) de antes. */
 const val LIMIAR_OLHO_ABERTO_CAMERA = 0.475f
@@ -22,6 +26,9 @@ const val MS_POR_MORTE = 5_000L
 private const val CAMERA_TESTE_MS = 30_000L
 private const val FRASES_TESTE = 2L
 private const val MORTES_TESTE = 3L
+
+/** A corrente do botão de teste de quem ainda não montou a sua: uma de cada. */
+val CORRENTE_DO_TESTE_PADRAO = listOf(Atividade.CAMERA, Atividade.REPEAT, Atividade.TALK, Atividade.WALK).map { Etapa(it, it.padrao) }
 
 /** O que cada etapa pede: [padrao] e [rotulo] (a interface é em inglês). O valor é minutos, frases ou mortes ([unidade]). */
 enum class Atividade(val padrao: Int, val rotulo: String, val unidade: String) {
@@ -55,28 +62,36 @@ fun correnteDeJson(a: JSONArray?): List<Etapa> =
     if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(Etapa::deJson) }
 
 /** O lembrete de remédio de um alarme antigo: não vira corrente, a tela avisa o dono. */
-data class AvisoDeRemedio(val hora: Int, val minuto: Int, val dias: Set<Int>, val rotulo: String)
+data class AvisoDeRemedio(val hora: Int, val minuto: Int, val dias: Set<Int>, val rotulo: String) {
+    fun paraJson(): JSONObject = JSONObject().put("hora", hora).put("minuto", minuto).put("dias", JSONArray(dias.sorted())).put("rotulo", rotulo)
+
+    companion object {
+        fun deJson(o: JSONObject) = AvisoDeRemedio(o.getInt("hora"), o.getInt("minuto"), diasDeJson(o.optJSONArray("dias")), o.optString("rotulo"))
+    }
+}
+
+/** Os dias gravados num JSON (DayOfWeek.value, 1 = segunda … 7 = domingo); sem eles, nenhum. */
+fun diasDeJson(a: JSONArray?): Set<Int> = if (a == null) emptySet() else (0 until a.length()).map { a.getInt(it) }.toSet()
 
 /** O que sobra de um alarme antigo: a [corrente] nova, ou (corrente vazia) o [aviso] de remédio. */
 data class Migrado(val corrente: List<Etapa>, val aviso: AvisoDeRemedio? = null)
 
 /**
- * Migra o [alarme] antigo (JSON com missao, remedio, caminhada) pros [tempos] antigos gravados (null = [TEMPOS_PADRAO]).
- * Sem missão é remédio, como [Alarme.normalizado] já decidia.
+ * Migra o [alarme] antigo (JSON com missao, remedio, caminhada) pros [tempos] antigos gravados (as chaves de antes dos
+ * ajustes, como as prefs as guardavam; null = os de começo). Só aqui as chaves antigas são lidas. Sem missão é remédio.
  */
 fun migrar(alarme: JSONObject, tempos: JSONObject?): Migrado {
-    val t = tempos?.let(Tempos::deJson) ?: TEMPOS_PADRAO
     if (!alarme.optBoolean("missao", true)) {
-        val dias = alarme.optJSONArray("dias")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty()
-        return Migrado(emptyList(), AvisoDeRemedio(alarme.optInt("hora"), alarme.optInt("minuto"), dias, alarme.optString("rotulo")))
+        return Migrado(emptyList(), AvisoDeRemedio(alarme.optInt("hora"), alarme.optInt("minuto"), diasDeJson(alarme.optJSONArray("dias")), alarme.optString("rotulo")))
     }
+    fun antigo(chave: String, padrao: Int) = (tempos?.optInt(chave, padrao) ?: padrao).coerceIn(FAIXA_DA_ETAPA)
     val corrente = if (alarme.optBoolean("caminhada", false)) {
-        listOf(Etapa(Atividade.TALK, t.conversaMin), Etapa(Atividade.WALK, t.caminhadaMin))
+        listOf(Etapa(Atividade.TALK, antigo("conversaMin", 10)), Etapa(Atividade.WALK, antigo("caminhadaMin", 10)))
     } else {
         listOfNotNull(
-            Etapa(Atividade.CAMERA, t.cameraFacilMin),
-            if (t.frases > 0) Etapa(Atividade.REPEAT, t.frases) else null,
-            Etapa(Atividade.CAMERA, t.cameraDificilMin),
+            Etapa(Atividade.CAMERA, antigo("cameraFacilMin", 20)),
+            (tempos?.optInt("frases", 5) ?: 5).takeIf { it > 0 }?.let { Etapa(Atividade.REPEAT, it.coerceIn(FAIXA_DA_ETAPA)) },
+            Etapa(Atividade.CAMERA, antigo("cameraDificilMin", 20)),
         )
     }
     return Migrado(corrente)
@@ -99,6 +114,15 @@ fun duracaoEstimadaMs(etapas: List<Etapa>): Long = etapas.sumOf {
         Atividade.REPEAT -> it.valor * MS_POR_FRASE
         Atividade.GAME -> it.valor * MS_POR_MORTE
     }
+}
+
+/**
+ * As frases da etapa [indice] da [corrente] (uma Repeat): as que as Repeat de antes não pegaram, em sequência, do sorteio do [dia].
+ * [teste] pede o tanto curto do teste.
+ */
+fun frasesDaEtapa(corrente: List<Etapa>, indice: Int, teste: Boolean, dia: LocalDate): List<String> {
+    val antes = corrente.take(indice).filter { it.atividade == Atividade.REPEAT }.sumOf { meta(it, teste).toInt() }
+    return frasesDoDia(dia, antes + meta(corrente[indice], teste).toInt()).drop(antes)
 }
 
 /** Dois alarmes juntos: troca pra [outra] (do começo) só se ela pede mais que o [restanteAtualMs]; empate fica a atual. */

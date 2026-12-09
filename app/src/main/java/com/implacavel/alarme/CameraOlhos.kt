@@ -70,11 +70,10 @@ data class LeituraDaCamera(val leitura: Leitura, val olhoAberto: Float?, val qua
 /**
  * A câmera frontal com a detecção de rosto, fora da tela: vive no serviço, com um ciclo de vida só dela (o CameraX
  * pede um; [ligar] e [desligar]). A cada quadro analisado ([ANALISE_A_CADA_MS]) informa [onLeitura] com uma [Leitura] e
- * o [olhoAberto] (null sem rosto), lendo [exigente] na hora (depois da verificação do meio, os olhos têm que estar
- * mais abertos). Com defeito (não abre, erro grave da câmera ou o detector falhando em todo quadro), informa
+ * o [olhoAberto] (null sem rosto). Com defeito (não abre, erro grave da câmera ou o detector falhando em todo quadro), informa
  * [Leitura.SEM_CAMERA]. A imagem vai pra tela pelo [preview]: [CameraOlhos] liga o visor nele quando aparece.
  */
-class CameraDaMissao(private val ctx: Context, private val exigente: () -> Boolean, private val onLeitura: (Leitura, olhoAberto: Float?) -> Unit) : LifecycleOwner {
+class CameraDaMissao(private val ctx: Context, private val onLeitura: (Leitura, olhoAberto: Float?) -> Unit) : LifecycleOwner {
     private val registro = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = registro
 
@@ -103,7 +102,7 @@ class CameraDaMissao(private val ctx: Context, private val exigente: () -> Boole
                     }
                     ultimaAnalise = agora
                     analisar(
-                        quadro, detector, exigente,
+                        quadro, detector,
                         onLeitura = { leitura, aberto ->
                             falhasSeguidas = 0
                             onLeitura(leitura, aberto)
@@ -182,24 +181,24 @@ private fun tratarErro(erro: CameraState.StateError, onLeitura: (Leitura, Float?
 }
 
 @OptIn(ExperimentalGetImage::class)
-private fun analisar(quadro: ImageProxy, detector: FaceDetector, exigente: () -> Boolean, onLeitura: (Leitura, Float?) -> Unit, onFalha: () -> Unit) {
+private fun analisar(quadro: ImageProxy, detector: FaceDetector, onLeitura: (Leitura, Float?) -> Unit, onFalha: () -> Unit) {
     val imagem = quadro.image
     if (imagem == null) {
         quadro.close()
         return
     }
     detector.process(InputImage.fromMediaImage(imagem, quadro.imageInfo.rotationDegrees))
-        .addOnSuccessListener { rostos -> lerRosto(rostos, exigente(), onLeitura) }
+        .addOnSuccessListener { rostos -> lerRosto(rostos, onLeitura) }
         .addOnFailureListener { onFalha() }
         .addOnCompleteListener { quadro.close() }
 }
 
 /** Considera só o maior rosto (o mais perto da câmera). */
-private fun lerRosto(rostos: List<Face>, exigente: Boolean, onLeitura: (Leitura, Float?) -> Unit) {
+private fun lerRosto(rostos: List<Face>, onLeitura: (Leitura, Float?) -> Unit) {
     val rosto = rostos.maxByOrNull { it.boundingBox.width() } ?: return onLeitura(Leitura.SEM_ROSTO, null)
     val esquerdo = rosto.leftEyeOpenProbability
     val direito = rosto.rightEyeOpenProbability
-    onLeitura(classificarRosto(esquerdo, direito, exigente), olhoAberto(esquerdo, direito))
+    onLeitura(classificarRosto(esquerdo, direito), olhoAberto(esquerdo, direito))
 }
 
 /**
