@@ -100,7 +100,7 @@ internal fun LinhaDoChiron(l: LembreteDoChiron) {
     Card(
         onClick = { LembretesDoChiron.abrir(ctx) },
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ChironAzul, contentColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = Cores.chiron, contentColor = Color.White),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(l.hora, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(88.dp))

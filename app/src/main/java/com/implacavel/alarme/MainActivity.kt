@@ -59,9 +59,9 @@ class MainActivity : ComponentActivity() {
         // abrir, não ao recriar a tela (girar o celular): reagendar um alarme segundos depois da hora
         // em que ele deveria tocar o joga pro dia seguinte.
         if (savedInstanceState == null) Agendador.reagendarTodos(this)
-        // A tela principal é escura (a Noite de Tema.kt): ícones claros nas barras do sistema
-        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        setContent { TemaImplacavel(escuro = true) { TelaPrincipal() } }
+        // O app é claro: ícones escuros nas barras do sistema
+        enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
+        setContent { TemaImplacavel { TelaPrincipal() } }
     }
 }
 
