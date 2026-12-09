@@ -35,12 +35,14 @@ fun TelaDaIa(onVoltar: () -> Unit) {
     val sobreMim by Ajustes.sobreMim.collectAsStateWithLifecycle()
     val palavras by Ajustes.palavras.collectAsStateWithLifecycle()
     val memoria by Ajustes.memoriaDaIa.collectAsStateWithLifecycle()
+    val memoriaEm by Ajustes.memoriaEm.collectAsStateWithLifecycle()
     var texto by remember(sobreMim) { mutableStateOf(sobreMim) }
     var suas by remember(palavras) { mutableStateOf(palavras) }
-    var lembrado by remember(memoria) { mutableStateOf(memoria) }
+    var lembrado by remember { mutableStateOf(memoria) }
     Grava(texto, sobreMim, Ajustes::escreverSobreMim)
     Grava(suas, palavras, Ajustes::escreverPalavras)
-    Grava(limparAnotacoes(lembrado), memoria) { Ajustes.guardarMemoriaDaIa(it) }
+    // Editar não renova a validade: as notas velhas seguem velhas (o 0 fica para o texto vazio)
+    Grava(limparAnotacoes(lembrado), memoria) { Ajustes.guardarMemoriaDaIa(it, memoriaEm.takeIf { it > 0 } ?: System.currentTimeMillis()) }
     Column(Modifier.fillMaxSize().imePadding()) {
         val rolagem = rememberScrollState()
         BarraDoApp("What the AI knows", rolavel = rolagem, onVoltar = onVoltar)
@@ -50,7 +52,10 @@ fun TelaDaIa(onVoltar: () -> Unit) {
         ) {
             CampoDaIa("About you", texto, { texto = it.take(SOBRE_MIM_MAX_LETRAS) }, altura = 96.dp, dica = "I'm …, I work with… I want to learn electronics…")
             CampoDaIa("Your words", suas, { suas = it.take(PALAVRAS_MAX_LETRAS) }, altura = 72.dp, dica = "Arduino, breadboard, Opala, Nubank…")
-            CampoDaIa("What the AI remembers", lembrado, { lembrado = it }, altura = 96.dp, dica = "Nothing yet.")
+            CampoDaIa("What the AI remembers", lembrado, { lembrado = it.take(MEMORIA_MAX_LETRAS) }, altura = 96.dp, dica = "Nothing yet.")
+            if (memoria.isNotEmpty() && !memoriaVale(memoriaEm, System.currentTimeMillis())) {
+                Text("These notes are too old: the AI does not use them anymore.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+            }
             Text("Saved when you go back.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
         }
     }
