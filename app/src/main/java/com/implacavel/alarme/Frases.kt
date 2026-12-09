@@ -1,4 +1,4 @@
-// Frases motivacionais da verificação do meio da atividade: a voz fala uma, a pessoa repete. Curtas, mas
+// Frases motivacionais da etapa Repeat: a voz fala uma, a pessoa repete. Curtas, mas
 // não tanto quanto "I want to be rich"; sem contrações ("I am", não "I'm"), pro reconhecedor conferir
 // melhor. Pra mudar, é só mexer na lista: todo dia o app sorteia dela quantas o dono pediu (frasesDoDia; de começo, 5).
 package com.implacavel.alarme

@@ -384,10 +384,10 @@ class Sirene(private val ctx: Context) {
      */
     fun apito(n: Int) = bipe(BIPES_ATE_ZERAR - 3 + n, som = R.raw.bipe_final)
 
-    /** O "plim" de uma frase repetida certa, na verificação do meio. */
+    /** O "plim" de uma frase repetida certa, na etapa Repeat. */
     fun acerto(aoTerminar: () -> Unit) = tocarUmaVez(somDoApp(R.raw.acerto), volumeDosAvisos(), aoTerminar)
 
-    /** O bipe leve antes da fala de parabéns, no fim da atividade (e antes da verificação do meio). */
+    /** O bipe leve antes da fala de parabéns, no fim da atividade (e antes da etapa Repeat). */
     fun leve(aoTerminar: () -> Unit) = tocarUmaVez(somDoApp(R.raw.leve), volumeDosAvisos(), aoTerminar)
 
     /** O estouro de comemoração, depois da fala de parabéns. */

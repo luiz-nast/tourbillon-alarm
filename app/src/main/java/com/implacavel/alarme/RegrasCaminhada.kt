@@ -1,4 +1,4 @@
-// Regras da caminhada da manhã (despertador "conversa + caminhada"): só conta o tempo andando a pé, na rua,
+// Regras da caminhada da manhã (etapa Walk da corrente): só conta o tempo andando a pé, na rua,
 // com GPS de verdade. Chova ou faça sol, com ou sem internet (o GPS ouve os satélites direto), não tem plano B:
 // parado, os bipes não param. Funções e classes puras (sem o Android), testadas em CaminhadaTest.
 //

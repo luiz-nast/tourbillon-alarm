@@ -1,7 +1,6 @@
-// Tela da caminhada da manhã (despertador "conversa + caminhada"), mostrada pela AlarmeActivity depois da
-// conversa: o prazo pra sair de casa e a caminhada contada pelo GPS e pelos passos, num anel. Sem plano B: dentro de
-// casa, sem sinal, com a localização desligada ou sem a permissão dela, o tempo não anda e os bipes não param. As
-// regras e os tempos ficam em RegrasCaminhada.kt; a vigia (bipes de parado), no AlarmeService.
+// Tela da etapa Walk da corrente, mostrada pela AlarmeActivity: o prazo pra sair de casa e a caminhada contada pelo
+// GPS e pelos passos, num anel. Sem plano B: dentro de casa, sem sinal, com a localização desligada ou sem a permissão dela, o tempo
+// não anda e os bipes não param. As regras e os tempos ficam em RegrasCaminhada.kt; a escada de bipes de quem fica parado, no AlarmeService.
 package com.implacavel.alarme
 
 import android.annotation.SuppressLint

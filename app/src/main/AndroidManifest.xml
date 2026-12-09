@@ -35,8 +35,8 @@
     <!-- Missão pra desligar: ouvir "stop" e ver os olhos abertos pela câmera frontal -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- O YouTube ao lado da câmera, na etapa da câmera (PaginaYoutube.kt), e no "conversa + caminhada":
-         as notícias e as metas (a IA roda no celular) -->
+    <!-- O YouTube ao lado da câmera, na etapa da câmera (PaginaYoutube.kt), e na etapa Talk:
+         as notícias e as metas (a IA roda no celular; sem ela, a Talk vira Walk) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Caminhada da manhã pelo GPS (só isso). Pedida no botão "Liberar" das permissões (Poder.LOCALIZACAO);
          no Android 12+, a precisa (FINE) tem que ser pedida junto com a aproximada (COARSE) -->

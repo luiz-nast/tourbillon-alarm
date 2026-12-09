@@ -1,4 +1,4 @@
-// Regras da conversa da manhã com a IA (despertador "conversa + caminhada"): quanto dura, quando o relógio
+// Regras da conversa da manhã com a IA (etapa Talk da corrente): quanto dura, quando o relógio
 // anda, os bipes do silêncio, quando a vez passa pra IA ([DetectorDeSom], [pausaPraPensar]), a resposta do "quer
 // continuar?", o filtro do que a IA fala, a instrução dela ([instrucaoDoTreinador]), a busca na internet que ela pode
 // pedir ([consultaDaBusca]), as anotações que ela guarda de uma manhã pra outra ([pedidoDeAnotacoes]) e o caminho da
