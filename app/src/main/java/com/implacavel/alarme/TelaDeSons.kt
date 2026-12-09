@@ -122,7 +122,7 @@ private fun LinhaDoSom(nome: String, escolhido: Boolean, tocando: Boolean, onEsc
             }
         },
     ) {
-        Text(nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(nome.substringBeforeLast('.'), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (escolhido) Text("Selected", style = MaterialTheme.typography.labelMedium)
     }
 }
