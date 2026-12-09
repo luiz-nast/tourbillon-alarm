@@ -38,7 +38,8 @@ fun TelaDaIa(onVoltar: () -> Unit) {
     val memoriaEm by Ajustes.memoriaEm.collectAsStateWithLifecycle()
     var texto by remember(sobreMim) { mutableStateOf(sobreMim) }
     var suas by remember(palavras) { mutableStateOf(palavras) }
-    var lembrado by remember { mutableStateOf(memoria) }
+    // Chave memoriaEm: as notas novas da IA (conversa que terminou com a tela aberta) entram no campo e não são regravadas por cima
+    var lembrado by remember(memoriaEm) { mutableStateOf(memoria) }
     Grava(texto, sobreMim, Ajustes::escreverSobreMim)
     Grava(suas, palavras, Ajustes::escreverPalavras)
     // Editar não renova a validade: as notas velhas seguem velhas (o 0 fica para o texto vazio)
