@@ -31,6 +31,9 @@ val VinhoAlarme = Color(0xFF2A0D08)
 val AzulCaminhada = Color(0xFF0D47A1)
 val FundoCaminhada = listOf(Color(0xFFF3F9FF), Color(0xFFBBDEFB))
 
+/** A cor do Chiron, o outro app do dono: fundo dos lembretes dele (texto branco em cima, contraste 7,3:1; sobre o fundo escuro do app ela sozinha não dá AA pra texto). */
+val ChironAzul = Color(0xFF245A87)
+
 /** O verde do que está certo (andando, olhando, sua vez) e o vermelho dos avisos, nas etapas da missão. */
 val VerdeCerto = Color(0xFF2E7D32)
 val VermelhoAviso = Color(0xFFC62828)

@@ -85,6 +85,7 @@ private fun TelaPrincipal() {
     val memoriaEm by Ajustes.memoriaEm.collectAsStateWithLifecycle()
     lidoAoVoltar { Sons.reler() } // um som pode ter chegado pelo cabo
     val agora = agoraACada(15_000) // pros textos "rings in 9 h 12 min"
+    val doChironHoje = lembretesDoChiron().filter { it.dia == agora.toLocalDate() }
     var editando by remember { mutableStateOf<Alarme?>(null) }
     val paginas = rememberPagerState { PAGINAS.size }
     val escopo = rememberCoroutineScope()
@@ -150,6 +151,7 @@ private fun TelaPrincipal() {
                 if (pagina == 0) {
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = margensDaLista, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item { Cabecalho(alarmes, agora) }
+                        items(doChironHoje, key = { "chiron-${it.id}-${it.dia}" }) { LinhaDoChiron(it) }
                         items(alarmes, key = { it.id }) { alarme ->
                             CartaoAlarme(
                                 alarme = alarme,
