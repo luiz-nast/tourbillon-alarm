@@ -12,6 +12,12 @@
         android:name="com.implacavel.alarme.permission.IA"
         android:protectionLevel="signature" />
 
+    <!-- A ponte com o Chiron: cada app expõe a agenda dele só pra quem tem a mesma chave (README, "Chiron bridge"). O Chiron declara a mesma permissão -->
+    <permission
+        android:name="io.github.luiz_nast.ponte.permission.AGENDA"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.luiz_nast.ponte.permission.AGENDA" />
+
     <!-- O receiver do Chiron exige esta permissão de quem lhe conta o despertador (AvisoAoChiron) -->
     <uses-permission android:name="com.implacavel.alarme.permission.IA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -66,7 +72,7 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
-        <!-- E o Chiron, que recebe o aviso do despertador e da missão viva -->
+        <!-- E o Chiron, que recebe o aviso do despertador e da missão viva, e tem a agenda que a tela principal lê -->
         <package android:name="io.github.luiz_nast.chiron.routine" />
         <!-- E o Divo, pro broadcast explícito DESLIGUEI chegar nele (contrato da família) -->
         <package android:name="io.github.luiz_nast.divo" />
@@ -204,5 +210,12 @@
             android:exported="true"
             android:readPermission="com.implacavel.alarme.permission.SONS"
             android:writePermission="com.implacavel.alarme.permission.SONS" />
+
+        <!-- Os alarmes pro Chiron (FonteDosAlarmes): só leitura, com a permissão da ponte -->
+        <provider
+            android:name=".FonteDosAlarmes"
+            android:authorities="com.implacavel.alarme.alarmes"
+            android:exported="true"
+            android:permission="io.github.luiz_nast.ponte.permission.AGENDA" />
     </application>
 </manifest>

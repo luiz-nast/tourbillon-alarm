@@ -265,6 +265,17 @@ Other files:
 | `RECEIVE_BOOT_COMPLETED` | `BootReceiver` | Automatic |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | "Unrestricted battery" button | System dialog |
 
+## Chiron bridge
+
+Tourbillon Alarm and Chiron Routine (same phone, same signing key) show each other's agenda, read-only, through two content providers. Both require the signature permission `io.github.luiz_nast.ponte.permission.AGENDA`, declared and used in both manifests. Without the other app installed nothing shows up and nothing breaks.
+
+| Side | URI | Columns |
+|---|---|---|
+| Tourbillon (`com.implacavel.alarme`) | `content://com.implacavel.alarme.alarmes/alarmes` | `id` (int), `hora` ("HH:MM"), `dias` ("1,2,3", 1 = Monday ... 7 = Sunday; empty = rings once), `rotulo` (label, may be empty), `ativo` (0/1), `corrente` (the chain as text, e.g. "Talk 8 min, Walk 8 min"; "No activities" if empty), `proximo` (next ring, epoch ms; null when off) |
+| Chiron (`io.github.luiz_nast.chiron.routine`) | `content://io.github.luiz_nast.chiron.routine.agenda/semana` | `id` (text), `quando` (epoch ms), `dia` ("YYYY-MM-DD"), `hora` ("HH:MM"), `titulo` (text), `feito` (0/1) |
+
+Each provider only reads: writing does nothing, and each app calls `notifyChange` on its URI when its data changes. The main screen shows Chiron's reminders for today in Chiron's color, with "Chiron" written on each row; tapping one opens Chiron. Whoever rings does not change: Tourbillon rings its alarms.
+
 ## Known limitations
 
 - "Force stop" (also `am force-stop`) clears the app's AlarmManager alarms: nothing rings until the app is opened again. Then the alarm in progress comes back (the snapshot is still saved) and `MainActivity` reschedules the others. Clearing the data or uninstalling the app are exits that Android does not let an app block either.
