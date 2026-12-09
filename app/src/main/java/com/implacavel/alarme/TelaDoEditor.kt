@@ -111,22 +111,22 @@ private fun CorpoDoEditor(
             SeletorDias(dias, Modifier.padding(top = Espaco.bloco)) { dias = it }
             Spacer(Modifier.height(FOLGA_DOS_DIAS))
             Linha(onClick = { tirarFoco.clearFocus(); onSons(som) { som = it } }, fim = { Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Cores.tinta3) }) {
-                Text("Sound", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
-                Text(som?.let { nomeDoSom(it, biblioteca.map(Sons.Som::nome)) } ?: "Default", style = MaterialTheme.typography.bodyLarge)
+                Text("Sound", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
+                Text(som?.let { nomeDoSom(it, biblioteca.map(Sons.Som::nome)) } ?: "Default", style = tipo(MaterialTheme.typography.bodyLarge))
             }
             Linha(onClick = { foco.requestFocus() }, divisor = false) {
-                Text("Label", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+                Text("Label", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
                 BasicTextField(
                     value = rotulo,
                     onValueChange = { rotulo = it.take(40) },
                     modifier = Modifier.fillMaxWidth().focusRequester(foco),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta),
+                    textStyle = tipo(MaterialTheme.typography.bodyLarge).copy(color = Cores.tinta),
                     cursorBrush = SolidColor(Cores.tinta),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { tirarFoco.clearFocus() }),
                     decorationBox = { campo ->
-                        if (rotulo.isEmpty()) Text("No label", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta3)
+                        if (rotulo.isEmpty()) Text("No label", style = tipo(MaterialTheme.typography.bodyLarge), color = Cores.tinta3)
                         campo()
                     },
                 )
@@ -194,8 +194,8 @@ private fun CampoDaHora(hora: String, modifier: Modifier, onClick: () -> Unit) {
             .clickable(onClickLabel = "Change the time", onClick = onClick).padding(top = Espaco.pequeno),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(hora, style = MaterialTheme.typography.displayMedium)
-        Text("Tap to change", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2, modifier = Modifier.padding(top = Espaco.minimo))
+        Text(hora, style = tipo(MaterialTheme.typography.displayMedium))
+        Text("Tap to change", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2, modifier = Modifier.padding(top = Espaco.minimo))
     }
 }
 
@@ -237,7 +237,7 @@ private fun SeletorDias(dias: Set<Int>, modifier: Modifier, onMudar: (Set<Int>) 
                 }
                 Text(
                     NOME_CURTO_DIA.getValue(dia).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = tipo(MaterialTheme.typography.labelSmall),
                     fontWeight = if (marcado) FontWeight.Bold else FontWeight.Normal,
                     color = if (marcado) Cores.tinta else Cores.tinta3,
                     modifier = Modifier.padding(top = Espaco.minimo),
@@ -273,7 +273,7 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rolagem).padding(bottom = Espaco.bloco)) {
             Text(
                 "Nothing is saved.",
-                style = MaterialTheme.typography.bodyLarge,
+                style = tipo(MaterialTheme.typography.bodyLarge),
                 color = Cores.tinta2,
                 modifier = Modifier.padding(start = Espaco.margem, top = Espaco.conteudo, end = Espaco.margem),
             )
@@ -281,7 +281,7 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
             if (!iaPronta) {
                 Text(
                     "Without the phone AI, Talk becomes Walk.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = tipo(MaterialTheme.typography.bodySmall),
                     color = Cores.tinta3,
                     modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem),
                 )

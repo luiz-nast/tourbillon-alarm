@@ -68,7 +68,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     // A 1ª linha tem folga própria: o cabeçalho cede parte do espaço dele pra ela, como na maquete
     Text(
         "Chain",
-        style = MaterialTheme.typography.titleMedium,
+        style = tipo(MaterialTheme.typography.titleMedium),
         modifier = Modifier.padding(start = Espaco.margem, top = antes).layout { medida, restricoes ->
             val texto = medida.measure(restricoes)
             layout(texto.width, texto.height - FOLGA_DA_LINHA.roundToPx()) { texto.place(0, 0) }
@@ -77,7 +77,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     if (corrente.isEmpty()) {
         Text(
             "No activities. Add one below.",
-            style = MaterialTheme.typography.bodyLarge,
+            style = tipo(MaterialTheme.typography.bodyLarge),
             color = Cores.tinta2,
             modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem, bottom = Espaco.medio - FOLGA_DO_ADD),
         )
@@ -118,9 +118,9 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                     ) { Icon(painterResource(R.drawable.ic_alca), contentDescription = "Drag to reorder", tint = Cores.tinta3) }
                 },
             ) {
-                Text(etapa.atividade.rotulo, style = MaterialTheme.typography.bodyLarge)
+                Text(etapa.atividade.rotulo, style = tipo(MaterialTheme.typography.bodyLarge))
                 // aberta, o número está no campo: a linha fica só com a unidade, como na maquete
-                Text(descricao(etapa, teste).let { if (aberta == i && !teste) it.substringAfter(' ') else it }, style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+                Text(descricao(etapa, teste).let { if (aberta == i && !teste) it.substringAfter(' ') else it }, style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
             }
             if (aberta == i) {
                 Linha(divisor = !ultima) {
@@ -143,7 +143,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
         }
     }
     Column(Modifier.padding(start = Espaco.margem, top = FOLGA_DO_ADD, end = Espaco.margem)) {
-        Text("Add a step", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+        Text("Add a step", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
         Spacer(Modifier.height(Espaco.conteudo))
         // Três colunas iguais, como na maquete
         Atividade.entries.chunked(3).forEachIndexed { r, grupo ->
@@ -172,7 +172,7 @@ private fun CampoDoValor(valor: Int, onValor: (Int) -> Unit) {
             texto.toIntOrNull()?.let { onValor(it.coerceIn(FAIXA_DA_ETAPA)) }
         },
         modifier = Modifier.size(56.dp, 48.dp).clip(forma).background(Cores.superficie).border(1.dp, Cores.contorno, forma),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+        textStyle = tipo(MaterialTheme.typography.bodyLarge).copy(color = Cores.tinta, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(Cores.tinta),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

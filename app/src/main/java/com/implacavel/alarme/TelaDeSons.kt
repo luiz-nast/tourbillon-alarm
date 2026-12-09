@@ -102,7 +102,7 @@ private fun CorpoDosSons(escolhido: String?, onEscolher: (String?) -> Unit, para
                 )
             }
             Linha(onClick = { adicionarSom.launch(arrayOf("audio/*")) }, divisor = false, fim = { Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = Cores.tinta) }) {
-                Text("Add a sound from the phone", style = MaterialTheme.typography.bodyLarge)
+                Text("Add a sound from the phone", style = tipo(MaterialTheme.typography.bodyLarge))
             }
         }
     }
@@ -122,7 +122,7 @@ private fun LinhaDoSom(nome: String, escolhido: Boolean, tocando: Boolean, onEsc
             }
         },
     ) {
-        Text(nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (escolhido) Text("Selected", style = MaterialTheme.typography.labelMedium)
+        Text(nome, style = tipo(MaterialTheme.typography.bodyLarge), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (escolhido) Text("Selected", style = tipo(MaterialTheme.typography.labelMedium))
     }
 }

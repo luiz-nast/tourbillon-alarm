@@ -37,6 +37,7 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -130,6 +131,10 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) = ComLinhaI
 internal fun ComLinhaInteira(conteudo: @Composable () -> Unit) =
     ProvideTextStyle(EstiloDeTexto(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)), conteudo)
 
+/** [base] por cima do estilo em vigor: um `style =` explícito troca o [LocalTextStyle], e a linha inteira de [ComLinhaInteira] se perderia. */
+@Composable
+internal fun tipo(base: EstiloDeTexto) = LocalTextStyle.current.merge(base)
+
 @Composable
 private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
     val ctx = LocalContext.current
@@ -190,7 +195,7 @@ private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) 
                 item {
                     Text(
                         if (dia == hoje) "Today, ${dia.format(DIA_CURTO)}" else dia.format(DIA_LONGO),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = tipo(MaterialTheme.typography.titleMedium),
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.bloco, bottom = Espaco.conteudo),
                     )
                 }
@@ -219,10 +224,10 @@ private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) 
             // chapada e com o "Undo" a 16 da borda (a FaixaDeAviso da fundação é o Snackbar do Material: sombra e 20 de recuo)
             Surface(shape = MaterialTheme.shapes.small, color = Cores.tinta, contentColor = Cores.fundo) {
                 Row(Modifier.height(48.dp).padding(start = Espaco.medio, end = Espaco.minimo), verticalAlignment = Alignment.CenterVertically) {
-                    Text(dados.visuals.message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(dados.visuals.message, Modifier.weight(1f), style = tipo(MaterialTheme.typography.bodyMedium))
                     dados.visuals.actionLabel?.let {
                         TextButton(dados::performAction, contentPadding = PaddingValues(horizontal = Espaco.conteudo), colors = ButtonDefaults.textButtonColors(contentColor = Cores.sobreTintaDestaque)) {
-                            Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                            Text(it, style = tipo(MaterialTheme.typography.bodyMedium).copy(fontWeight = FontWeight.Medium))
                         }
                     }
                 }
@@ -260,7 +265,7 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
                     Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), color = Cores.tinta)
                     Text(hhmm(aviso.hora, aviso.minuto), color = Cores.tinta)
                 }
-                Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                Text(resumoDias(aviso.dias), style = tipo(MaterialTheme.typography.bodyMedium), color = Cores.tinta2)
             }
         }
     }
@@ -282,7 +287,7 @@ internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @C
                 shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
             ) {
                 Column(Modifier.padding(Espaco.bloco)) {
-                    Text(titulo, style = MaterialTheme.typography.titleLarge)
+                    Text(titulo, style = tipo(MaterialTheme.typography.titleLarge))
                     Spacer(Modifier.height(Espaco.conteudo))
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta2)) { conteudo() }
@@ -310,7 +315,7 @@ private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(NOME_CURTO_DIA.getValue(d.dayOfWeek.value).uppercase(), style = MaterialTheme.typography.labelSmall, color = Cores.tinta3)
+                Text(NOME_CURTO_DIA.getValue(d.dayOfWeek.value).uppercase(), style = tipo(MaterialTheme.typography.labelSmall), color = Cores.tinta3)
                 Box(
                     Modifier.padding(top = Espaco.minimo).size(36.dp)
                         .drawBehind { if (d == escolhido) drawCircle(Cores.tinta, radius = 21.dp.toPx(), style = Stroke(2.dp.toPx())) }
@@ -319,7 +324,7 @@ private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate
                 ) {
                     Text(
                         "${d.dayOfMonth}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = tipo(MaterialTheme.typography.labelMedium),
                         color = if (ehHoje) Cores.sobreDestaque else Cores.tinta,
                         fontWeight = if (ehHoje) FontWeight.Bold else null,
                     )
@@ -338,8 +343,8 @@ private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate
 @Composable
 private fun HoraERotulo(hora: String, rotulo: String, corHora: Color, corRotulo: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
-        Text(hora, Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium, color = corHora)
-        Text(rotulo, Modifier.weight(1f, fill = false).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = corRotulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(hora, Modifier.alignByBaseline(), style = tipo(MaterialTheme.typography.headlineMedium), color = corHora)
+        Text(rotulo, Modifier.weight(1f, fill = false).alignByBaseline(), style = tipo(MaterialTheme.typography.bodyLarge), color = corRotulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -366,7 +371,7 @@ private fun LinhaDoAlarme(alarme: Alarme, divisor: Boolean, onLigar: (Boolean) -
         },
     ) {
         HoraERotulo(alarme.horario, alarme.rotulo, if (apagado) Cores.tinta3 else Cores.tinta, if (apagado) Cores.tinta3 else Cores.tinta2)
-        Text(alarme.corrente.resumoDaLinha(), style = MaterialTheme.typography.bodyMedium, color = if (apagado) Cores.tinta3 else Cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(alarme.corrente.resumoDaLinha(), style = tipo(MaterialTheme.typography.bodyMedium), color = if (apagado) Cores.tinta3 else Cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -392,6 +397,6 @@ private fun LinhaDoChiron(l: LembreteDoChiron, divisor: Boolean) {
     val ctx = LocalContext.current
     Linha(onClick = { LembretesDoChiron.abrir(ctx) }, divisor = divisor) {
         HoraERotulo(l.hora, l.titulo, Cores.tinta, Cores.tinta2)
-        Text(if (l.feito) "Chiron, done" else "Chiron", style = MaterialTheme.typography.labelMedium, color = Cores.chiron)
+        Text(if (l.feito) "Chiron, done" else "Chiron", style = tipo(MaterialTheme.typography.labelMedium), color = Cores.chiron)
     }
 }
