@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,11 +57,14 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     val alturas = remember { mutableMapOf<Int, Int>() }
     fun mover(de: Int, para: Int) = onMudar(corrente.toMutableList().also { it.add(para, it.removeAt(de)) })
 
-    // A 1ª linha tem 14 dp de folga própria: o cabeçalho ocupa só 16 dp pra ela ficar a 2 dp do texto dele, como na maquete
+    // A 1ª linha tem 14 dp de folga própria: o cabeçalho cede 12 dp do espaço dele pra ela, como na maquete
     Text(
         "Chain",
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = Espaco.margem, top = antes).height(16.dp).wrapContentHeight(Alignment.Top, unbounded = true),
+        modifier = Modifier.padding(start = Espaco.margem, top = antes).layout { medida, restricoes ->
+            val texto = medida.measure(restricoes)
+            layout(texto.width, texto.height - 12.dp.roundToPx()) { texto.place(0, 0) }
+        },
     )
     if (corrente.isEmpty()) {
         Text(
@@ -79,7 +82,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                 .onSizeChanged { alturas[i] = it.height }
                 .zIndex(if (noArraste) 1f else 0f)
                 .graphicsLayer { translationY = if (noArraste) deslocamento else 0f }
-                .background(Cores.fundo),
+                .then(if (noArraste) Modifier.background(Cores.fundo) else Modifier),
         ) {
             Linha(
                 onClick = { aberta = if (aberta == i) null else i },

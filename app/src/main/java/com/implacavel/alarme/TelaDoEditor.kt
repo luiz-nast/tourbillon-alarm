@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -152,7 +152,7 @@ fun TelaDoEditor(
             onFechar = { descartando = false },
             confirmar = { BotaoDeTexto("Discard", onCancelar, cor = Cores.destaque) },
             cancelar = { BotaoDeTexto("Cancel", { descartando = false }) },
-        ) { Text("Your changes to this alarm will be lost.") }
+        ) { Text("Your changes will be lost.") }
     }
 }
 
@@ -185,18 +185,18 @@ private fun EscolhaDaHora(hora: Int, minuto: Int, onFechar: () -> Unit, onEscolh
         cancelar = { BotaoDeTexto("Cancel", onFechar) },
     ) {
         // Os campos do Material 3 pedem o tipo dele (o display de 96 sp deste app não cabe)
-        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = Typography(), shapes = MaterialTheme.shapes) { TimeInput(state = relogio) }
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = Typography(), shapes = MaterialTheme.shapes) { TimeInput(state = relogio, colors = TimePickerDefaults.colors(timeSelectorUnselectedContainerColor = Cores.fundo)) }
     }
 }
 
-/** Sete círculos de 40 dp (MON a SUN) que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
+/** Sete círculos de 40 dp (MON a SUN) em colunas iguais (44 dp numa tela de 360) que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
 @Composable
 private fun SeletorDias(dias: Set<Int>, modifier: Modifier, onMudar: (Set<Int>) -> Unit) {
-    Row(modifier.padding(horizontal = 26.dp)) {
+    Row(modifier.padding(horizontal = Espaco.margem)) {
         ORDEM_SEMANA.forEach { dia ->
             val marcado = dia in dias
             Column(
-                Modifier.width(44.dp).toggleable(marcado, role = Role.Checkbox) { onMudar(if (marcado) dias - dia else dias + dia) },
+                Modifier.weight(1f).toggleable(marcado, role = Role.Checkbox) { onMudar(if (marcado) dias - dia else dias + dia) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
