@@ -93,7 +93,7 @@ fun TelaDoEditor(
         Column(Modifier.weight(1f).verticalScroll(rolagem).padding(bottom = Espaco.bloco)) {
             CampoDaHora(hhmm(hora, minuto), Modifier.padding(start = Espaco.margem, top = Espaco.conteudo, end = Espaco.margem)) { mudandoHora = true }
             SeletorDias(dias, Modifier.padding(top = Espaco.bloco)) { dias = it }
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(FOLGA_DOS_DIAS))
             Linha(onClick = { onSons(som) { som = it } }, fim = { Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Cores.tinta3) }) {
                 Text("Sound", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
                 Text(som ?: "Default", style = MaterialTheme.typography.bodyLarge)
@@ -115,7 +115,7 @@ fun TelaDoEditor(
                     },
                 )
             }
-            EditorDaCorrente(corrente, { corrente = it }, antes = 23.dp)
+            EditorDaCorrente(corrente, { corrente = it }, antes = FOLGA_DO_CABECALHO)
             if (!novo) {
                 BotaoDeTexto(
                     "Delete alarm",
@@ -158,6 +158,10 @@ fun TelaDoEditor(
 
 /** Os dias na ordem da semana do Tourbillon, da segunda ao domingo (DayOfWeek.value). */
 private val ORDEM_SEMANA = (1..7).toList()
+
+// Compensam o padding vertical de 8 dp da Linha, que a maquete não tem; não são tokens do ui.md.
+private val FOLGA_DOS_DIAS = 3.dp // entre os dias e a linha Sound
+private val FOLGA_DO_CABECALHO = 23.dp // acima do "Chain"
 
 /** O campo da hora: 96 dp, contorno e a hora em 48; o toque abre a [EscolhaDaHora]. */
 @Composable

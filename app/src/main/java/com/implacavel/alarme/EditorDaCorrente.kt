@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +47,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
+// Estes números compensam o padding vertical de 8 dp da Linha (a maquete não tem) e o de 6 dp dos botões de texto; não são tokens do ui.md.
+private val FOLGA_DA_LINHA = 12.dp // cabeçalho "Chain" cede isto à 1ª linha; o campo da linha aberta sobe isto, colado ao cabeçalho
+private val FOLGA_DO_BOTAO = 6.dp // padding horizontal dos botões da linha aberta: o texto do 1º alinha na margem se o botão recuar isto
+private val FOLGA_DO_ADD = 3.dp // "Add a step" desce isto abaixo da última linha
+
 /**
  * A [corrente] com tudo pra mexer nela; [onMudar] recebe a nova. [antes] é o vão acima do cabeçalho. No [teste] a etapa mostra o
  * que o teste toca de verdade (tempos curtos fixos, [meta]), então o valor não se edita: só Move up, Move down e Remove.
@@ -57,13 +64,13 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     val alturas = remember { mutableMapOf<Int, Int>() }
     fun mover(de: Int, para: Int) = onMudar(corrente.toMutableList().also { it.add(para, it.removeAt(de)) })
 
-    // A 1ª linha tem 14 dp de folga própria: o cabeçalho cede 12 dp do espaço dele pra ela, como na maquete
+    // A 1ª linha tem folga própria: o cabeçalho cede parte do espaço dele pra ela, como na maquete
     Text(
         "Chain",
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(start = Espaco.margem, top = antes).layout { medida, restricoes ->
             val texto = medida.measure(restricoes)
-            layout(texto.width, texto.height - 12.dp.roundToPx()) { texto.place(0, 0) }
+            layout(texto.width, texto.height - FOLGA_DA_LINHA.roundToPx()) { texto.place(0, 0) }
         },
     )
     if (corrente.isEmpty()) {
@@ -115,14 +122,15 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
             }
             if (aberta == i) {
                 Linha(divisor = !ultima) {
-                    Row(Modifier.offset(x = if (teste) (-6).dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Campo colado ao cabeçalho (0 acima, 24 abaixo); se não couber na largura (fonte grande), os botões descem pra linha de baixo
+                    FlowRow(Modifier.offset(x = if (teste) -FOLGA_DO_BOTAO else 0.dp, y = -FOLGA_DA_LINHA), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
                         if (!teste) {
                             CampoDoValor(etapa.valor) { onMudar(corrente.toMutableList().also { l -> l[i] = etapa.copy(valor = it) }) }
-                            Spacer(Modifier.size(6.dp))
+                            Spacer(Modifier.size(FOLGA_DO_BOTAO))
                         }
                         BotaoDaLinha("Move up", Cores.tinta2, habilitado = i > 0) { mover(i, i - 1); aberta = i - 1 }
                         BotaoDaLinha("Move down", Cores.tinta2, habilitado = !ultima) { mover(i, i + 1); aberta = i + 1 }
-                        Spacer(Modifier.size(Espaco.conteudo))
+                        Spacer(Modifier.size(Espaco.pequeno)) // 12 não cabe nos 312 dp (quebraria o Remove)
                         BotaoDaLinha("Remove", Cores.destaque) {
                             onMudar(corrente.toMutableList().also { l -> l.removeAt(i) })
                             aberta = null
@@ -132,13 +140,18 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
             }
         }
     }
-    Column(Modifier.padding(start = Espaco.margem, top = 3.dp, end = Espaco.margem)) {
+    Column(Modifier.padding(start = Espaco.margem, top = FOLGA_DO_ADD, end = Espaco.margem)) {
         Text("Add a step", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
         Spacer(Modifier.height(Espaco.conteudo))
-        Atividade.entries.chunked(3).forEachIndexed { r, grupo ->
+        // O Game fica fora até a fatia do jogo ligar a etapa: hoje ela passaria sem pedir nada. Três colunas iguais, como na maquete
+        Atividade.entries.filter { it != Atividade.GAME }.chunked(3).forEachIndexed { r, grupo ->
             if (r > 0) Spacer(Modifier.height(Espaco.conteudo))
-            Row(horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
-                grupo.forEach { a -> Chip(a.rotulo, onClick = { onMudar(corrente + Etapa(a, a.padrao)) }) }
+            // Medium (labelLarge), como o Save: o Chip da fundação herda o corpo Regular
+            ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
+                    grupo.forEach { a -> Chip(a.rotulo, onClick = { onMudar(corrente + Etapa(a, a.padrao)) }, modifier = Modifier.weight(1f)) }
+                    repeat(3 - grupo.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -172,7 +185,7 @@ private fun BotaoDaLinha(texto: String, cor: Color, habilitado: Boolean = true, 
         onClick = onClick,
         enabled = habilitado,
         modifier = Modifier.height(48.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp),
+        contentPadding = PaddingValues(horizontal = FOLGA_DO_BOTAO),
         colors = ButtonDefaults.textButtonColors(contentColor = cor, disabledContentColor = cor.copy(alpha = 0.38f)),
     ) { Text(texto, maxLines = 1) }
 }
