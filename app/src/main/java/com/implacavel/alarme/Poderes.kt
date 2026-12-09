@@ -30,7 +30,7 @@ enum class Poder(val titulo: String, val explicacao: String, val permissao: Stri
     LOCALIZACAO("Location and steps", "To count the walk, by GPS.", Manifest.permission.ACCESS_FINE_LOCATION),
     ALARME_EXATO("Alarm on the exact minute", "Rings on time while asleep."),
     TELA_CHEIA("Full-screen alarm", "Alarm cannot wake the screen."),
-    CANAL("Prominent alert", "Needs high importance."),
+    CANAL("Prominent alert", "Alarm channel needs high importance."),
     BATERIA("Unrestricted battery", "Stops the app from sleeping.");
 
     fun liberado(ctx: Context): Boolean = when (this) {
