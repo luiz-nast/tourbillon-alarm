@@ -4,10 +4,11 @@
 package com.implacavel.alarme
 
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,10 +20,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Slider
@@ -40,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,6 +74,17 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
         }
     }
 
+    // Os testes de um toque: o alarme de teste em 10 s com a corrente de só aquela atividade (o mesmo caminho do "Test a chain")
+    val testar: (Atividade) -> Unit = { atividade ->
+        // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações)
+        val semLocalizacao = (atividade == Atividade.WALK || atividade == Atividade.TALK) && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
+        if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
+        Ajustes.escolherCorrenteDoTeste(listOf(Etapa(atividade, atividade.padrao)))
+        Agendador.agendarTeste(ctx, 10)
+        val aviso = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
+        Toast.makeText(ctx, "Rings in 10 seconds. $aviso", Toast.LENGTH_LONG).show()
+    }
+
     val rolagem = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         BarraDoApp("Settings", rolavel = rolagem, onVoltar = onVoltar)
@@ -82,8 +94,9 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
         ) {
             val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
             Grupo("Permissions", duasLinhas = ordem.first().value.not()) {
-                ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = true, onLiberar = liberar) }
-                if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+                ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = samsung || poder != ordem.last().key, onLiberar = liberar) }
+                if (samsung) {
                     Text(
                         "Samsung: in Settings › Battery › Background usage limits, check that the app " +
                             "is not in \"Sleeping apps\" or \"Deep sleeping apps\".",
@@ -106,7 +119,22 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                 VolumeDaVoz(volumeDaVoz, Ajustes::escolherVolumeDaVoz)
             }
             Grupo("AI", duasLinhas = true) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
-            Grupo("Tests", duasLinhas = true) { LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste) }
+            Grupo("Tests", duasLinhas = true) {
+                LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
+                val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
+                testes.forEach { atividade ->
+                    // O destaque da tela é do "Needed"; sem permissão faltando, é do Test game
+                    val destaque = atividade == Atividade.GAME && poderes.values.all { it }
+                    Linha(onClick = { testar(atividade) }, divisor = atividade != testes.last()) {
+                        Text(
+                            "Test ${atividade.rotulo.lowercase()}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (destaque) FontWeight.Medium else null,
+                            color = if (destaque) Cores.destaque else Cores.tinta,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -130,13 +158,20 @@ private fun Modifier.sobrepor(quanto: Dp) = layout { medido, restricoes ->
     layout(p.width, p.height - sobe) { p.place(0, -sobe) }
 }
 
+/** Alarga o conteúdo em [lado] de cada lado: o controle reserva meio polegar nas pontas, e assim o trilho vai de 24 a 336 exatos. */
+private fun Modifier.alargar(lado: Dp) = layout { medido, restricoes ->
+    val extra = lado.roundToPx()
+    val p = medido.measure(restricoes.copy(minWidth = restricoes.maxWidth + 2 * extra, maxWidth = restricoes.maxWidth + 2 * extra))
+    layout(restricoes.maxWidth, p.height) { p.place(-extra, 0) }
+}
+
 @Composable
 private fun Seta() = Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Cores.tinta3)
 
-/** A linha que abre outra tela: [titulo], [resumo] embaixo e a seta. A última do grupo, sem divisor. */
+/** A linha que abre outra tela: [titulo], [resumo] embaixo e a seta. Sem divisor, salvo se não for a última do grupo. */
 @Composable
-private fun LinhaQueAbre(titulo: String, resumo: String, onClick: () -> Unit) {
-    Linha(onClick = onClick, divisor = false, fim = { Seta() }) {
+private fun LinhaQueAbre(titulo: String, resumo: String, onClick: () -> Unit, divisor: Boolean = false) {
+    Linha(onClick = onClick, divisor = divisor, fim = { Seta() }) {
         Text(titulo, style = MaterialTheme.typography.bodyLarge)
         Text(resumo, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
     }
@@ -216,7 +251,7 @@ private fun LinhaDeVolume(titulo: String, valor: String, divisor: Boolean, contr
                 Text(titulo, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).alignByBaseline())
                 Text(valor, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2, modifier = Modifier.alignByBaseline())
             }
-            Box(Modifier.align(Alignment.BottomCenter).offset(y = Espaco.pequeno).height(48.dp)) { controle() }
+            Box(Modifier.align(Alignment.BottomCenter).offset(y = Espaco.pequeno).height(48.dp).alargar(10.dp)) { controle() }
         }
     }
 }
