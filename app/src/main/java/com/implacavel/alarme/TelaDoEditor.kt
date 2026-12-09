@@ -205,14 +205,14 @@ private fun EscolhaDaHora(hora: Int, minuto: Int, onFechar: () -> Unit, onEscolh
     }
 }
 
-/** Sete círculos de 40 dp (MON a SUN) em colunas iguais (44 dp numa tela de 360) que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
+/** Sete círculos de 40 dp (MON a SUN) em colunas de 44 dp a 26 da borda, na régua da principal que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
 @Composable
 private fun SeletorDias(dias: Set<Int>, modifier: Modifier, onMudar: (Set<Int>) -> Unit) {
-    Row(modifier.padding(horizontal = Espaco.margem)) {
+    Row(modifier.padding(horizontal = 26.dp)) {
         ORDEM_SEMANA.forEach { dia ->
             val marcado = dia in dias
             Column(
-                Modifier.weight(1f).toggleable(marcado, role = Role.Checkbox) { onMudar(if (marcado) dias - dia else dias + dia) },
+                Modifier.width(44.dp).toggleable(marcado, role = Role.Checkbox) { onMudar(if (marcado) dias - dia else dias + dia) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
