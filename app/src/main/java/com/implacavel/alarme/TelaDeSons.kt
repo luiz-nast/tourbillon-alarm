@@ -52,7 +52,9 @@ fun TelaDeSons(escolhido: String?, onEscolher: (String?) -> Unit, paraUmAlarme: 
     val padrao by Sons.padrao.collectAsStateWithLifecycle()
     val adicionarSom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) escopo.launch {
-            if (withContext(Dispatchers.IO) { Sons.adicionar(ctx, uri) } == null) Toast.makeText(ctx, "Could not read that file.", Toast.LENGTH_LONG).show()
+            val novo = withContext(Dispatchers.IO) { Sons.adicionar(ctx, uri) }
+            if (novo == null) Toast.makeText(ctx, "Could not read that file.", Toast.LENGTH_LONG).show()
+            else if (paraUmAlarme) onEscolher(novo.nome) // como no editor de antes: o som que ele acabou de pôr já fica marcado
         }
     }
     val rolagem = rememberScrollState()
