@@ -1798,7 +1798,7 @@ class AlarmeService : Service() {
             Atividade.REPEAT -> _verificacao.value?.suaVez != true
             Atividade.TALK -> _conversa.value?.let { !it.suaVez || conversaAnda(iaFalando, true, agora - vezDaConversa, agora - ouvidoEm) } ?: true
             Atividade.WALK -> _caminhada.value == null || agora < prazoAte
-            Atividade.GAME -> andandoNoJogo
+            Atividade.GAME -> andandoNoJogo && telaAberta // sem tela não há jogo: o último "andando" não vale
             else -> false
         }
     }
