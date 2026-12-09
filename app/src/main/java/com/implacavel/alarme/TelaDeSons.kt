@@ -47,7 +47,10 @@ internal fun nomeDoSom(nome: String, todos: List<String>): String =
  * som tem "Remove".
  */
 @Composable
-fun TelaDeSons(escolhido: String?, onEscolher: (String?) -> Unit, paraUmAlarme: Boolean, onVoltar: () -> Unit) {
+fun TelaDeSons(escolhido: String?, onEscolher: (String?) -> Unit, paraUmAlarme: Boolean, onVoltar: () -> Unit) = ComLinhaInteira { CorpoDosSons(escolhido, onEscolher, paraUmAlarme, onVoltar) }
+
+@Composable
+private fun CorpoDosSons(escolhido: String?, onEscolher: (String?) -> Unit, paraUmAlarme: Boolean, onVoltar: () -> Unit) {
     val ctx = LocalContext.current
     val escopo = rememberCoroutineScope()
     val sons by Sons.lista.collectAsStateWithLifecycle()

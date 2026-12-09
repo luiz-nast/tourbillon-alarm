@@ -73,6 +73,16 @@ fun TelaDoEditor(
     onExcluir: () -> Unit,
     onCancelar: () -> Unit,
     onSons: (atual: String?, aoEscolher: (String?) -> Unit) -> Unit,
+) = ComLinhaInteira { CorpoDoEditor(inicial, novo, onSalvar, onExcluir, onCancelar, onSons) }
+
+@Composable
+private fun CorpoDoEditor(
+    inicial: Alarme,
+    novo: Boolean,
+    onSalvar: (Alarme) -> Unit,
+    onExcluir: () -> Unit,
+    onCancelar: () -> Unit,
+    onSons: (atual: String?, aoEscolher: (String?) -> Unit) -> Unit,
 ) {
     val base = remember { inicial }
     var hora by remember { mutableIntStateOf(base.hora) }
@@ -205,14 +215,14 @@ private fun EscolhaDaHora(hora: Int, minuto: Int, onFechar: () -> Unit, onEscolh
     }
 }
 
-/** Sete círculos de 40 dp (MON a SUN) em colunas de 44 dp a 26 da borda, na régua da principal que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
+/** Sete círculos de 40 dp (MON a SUN) em colunas iguais a 26 da borda (44 dp a 360 dp), como a régua da principal, que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
 @Composable
 private fun SeletorDias(dias: Set<Int>, modifier: Modifier, onMudar: (Set<Int>) -> Unit) {
     Row(modifier.padding(horizontal = 26.dp)) {
         ORDEM_SEMANA.forEach { dia ->
             val marcado = dia in dias
             Column(
-                Modifier.width(44.dp).toggleable(marcado, role = Role.Checkbox) { onMudar(if (marcado) dias - dia else dias + dia) },
+                Modifier.weight(1f).toggleable(marcado, role = Role.Checkbox) { onMudar(if (marcado) dias - dia else dias + dia) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
@@ -248,7 +258,10 @@ private fun RodapeFixo(texto: String, onClick: () -> Unit) {
 
 /** O teste da corrente: monta uma corrente qualquer (o mesmo editor dos alarmes, gravada em [Ajustes]) e toca em 10 s, com cada etapa bem mais curta. Nada é salvo num alarme. */
 @Composable
-fun TelaDoTeste(onVoltar: () -> Unit) {
+fun TelaDoTeste(onVoltar: () -> Unit) = ComLinhaInteira { CorpoDoTeste(onVoltar) }
+
+@Composable
+private fun CorpoDoTeste(onVoltar: () -> Unit) {
     val ctx = LocalContext.current
     val corrente by Ajustes.correnteDoTeste.collectAsStateWithLifecycle()
     // A IA do celular está pronta: o modelo copiado pro celular e memória livre
