@@ -78,7 +78,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
             "No activities. Add one below.",
             style = MaterialTheme.typography.bodyLarge,
             color = Cores.tinta2,
-            modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem, bottom = Espaco.bloco),
+            modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem, bottom = Espaco.medio - FOLGA_DO_ADD),
         )
     }
     corrente.forEachIndexed { i, etapa ->
@@ -118,7 +118,8 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                 },
             ) {
                 Text(etapa.atividade.rotulo, style = MaterialTheme.typography.bodyLarge)
-                Text(descricao(etapa, teste), style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+                // aberta, o número está no campo: a linha fica só com a unidade, como na maquete
+                Text(descricao(etapa, teste).let { if (aberta == i && !teste) it.substringAfter(' ') else it }, style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
             }
             if (aberta == i) {
                 Linha(divisor = !ultima) {
@@ -130,7 +131,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                         }
                         BotaoDaLinha("Move up", Cores.tinta2, habilitado = i > 0) { mover(i, i - 1); aberta = i - 1 }
                         BotaoDaLinha("Move down", Cores.tinta2, habilitado = !ultima) { mover(i, i + 1); aberta = i + 1 }
-                        Spacer(Modifier.size(Espaco.pequeno)) // 12 não cabe nos 312 dp (quebraria o Remove)
+                        Spacer(Modifier.size(11.dp)) // 12 não cabe nos 312 dp (quebraria o Remove)
                         BotaoDaLinha("Remove", Cores.destaque) {
                             onMudar(corrente.toMutableList().also { l -> l.removeAt(i) })
                             aberta = null
