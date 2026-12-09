@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
@@ -115,6 +117,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
     val dia = escolhido?.takeIf { it in semana } ?: hoje
     val lista = rememberLazyListState()
     val avisos = remember { SnackbarHostState() }
+    val escopo = rememberCoroutineScope()
     var anterior by remember { mutableStateOf(alarmes) }
 
     // O editor mexe na lista: salvou, a semana vai pro dia em que o alarme toca; excluiu, o aviso devolve o alarme
@@ -122,14 +125,18 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
         val antes = anterior
         anterior = alarmes
         alarmes.firstOrNull { novo -> antes.firstOrNull { it.id == novo.id }?.copy(ativo = novo.ativo) != novo }?.let { salvo ->
-            escolhido = salvo.proximoDisparo(ZonedDateTime.now()).toLocalDate().takeIf { it in semana && it != hoje }
+            // o primeiro dia desta semana, de hoje em diante, em que ele toca; se só tocou antes de hoje, esse dia (senão o alarme novo não apareceria na lista)
+            escolhido = (semana.firstOrNull { it >= hoje && salvo.tocaEm(it, agora) } ?: semana.first { salvo.tocaEm(it, agora) }).takeIf { it != hoje }
         }
         val excluido = antes.firstOrNull { velho -> alarmes.none { it.id == velho.id } } ?: return@LaunchedEffect
         // o snackbar de 5 s: sem o limite, ficaria até o dono tocar
-        val resposta = withTimeoutOrNull(5_000) { avisos.showSnackbar("Deleted.", "Undo", duration = SnackbarDuration.Indefinite) }
-        if (resposta == SnackbarResult.ActionPerformed) {
-            salvarEAgendar(ctx, excluido)
-            anterior = Alarmes.lista.value // devolver não é salvar: a semana fica onde está
+        // no escopo da tela, não no efeito: outra mudança na lista nesses 5 s reinicia o efeito e não pode cancelar o desfazer
+        escopo.launch {
+            val resposta = withTimeoutOrNull(5_000) { avisos.showSnackbar("Deleted.", "Undo", duration = SnackbarDuration.Indefinite) }
+            if (resposta == SnackbarResult.ActionPerformed) {
+                salvarEAgendar(ctx, excluido)
+                anterior = Alarmes.lista.value // devolver não é salvar: a semana fica onde está
+            }
         }
     }
 
