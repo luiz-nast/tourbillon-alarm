@@ -48,6 +48,11 @@ fun lerPcm16(wav: File): Pair<ShortArray, Int>? = runCatching {
  */
 fun faixaDaFala(wav: File, atributos: AudioAttributes): Pair<AudioTrack, Int>? {
     val (amostras, taxa) = lerPcm16(wav) ?: return null
+    return faixaEstatica(amostras, taxa, atributos)?.let { it to amostras.size }
+}
+
+/** As [amostras] (PCM de 16 bits mono) numa faixa estática pronta pro play(); null se o áudio do sistema falhar (nunca lança). */
+fun faixaEstatica(amostras: ShortArray, taxa: Int, atributos: AudioAttributes): AudioTrack? {
     if (amostras.isEmpty()) return null
     val faixa = runCatching {
         AudioTrack.Builder()
@@ -63,5 +68,5 @@ fun faixaDaFala(wav: File, atributos: AudioAttributes): Pair<AudioTrack, Int>? {
         faixa.release()
         return null
     }
-    return faixa to amostras.size
+    return faixa
 }

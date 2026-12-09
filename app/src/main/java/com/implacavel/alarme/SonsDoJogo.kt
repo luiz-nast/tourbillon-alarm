@@ -4,7 +4,6 @@ package com.implacavel.alarme
 
 import android.content.Context
 import android.media.AudioDeviceInfo
-import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
@@ -28,24 +27,16 @@ class SonsDoJogo(ctx: Context) {
     fun inimigoMorreu() = tocar(morte)
     fun dano() = tocar(dano)
 
-    fun soltar() = listOf(tiro, acerto, morte, dano).forEach(AudioTrack::release)
+    fun soltar() = listOf(tiro, acerto, morte, dano).forEach { it?.release() }
 
     private fun ruido(i: Int) = Random(i).nextDouble(-1.0, 1.0)
 
-    /** Uma faixa estática de [segundos], com [onda] (tempo em s, índice da amostra) valendo -1..1. */
-    private fun faixa(segundos: Double, onda: (Double, Int) -> Double): AudioTrack {
+    /** Uma faixa estática de [segundos], com [onda] (tempo em s, índice da amostra) valendo -1..1; null se o áudio falhar (o jogo fica mudo, não cai). */
+    private fun faixa(segundos: Double, onda: (Double, Int) -> Double): AudioTrack? {
         val amostras = ShortArray((TAXA * segundos).toInt()) { (onda(it.toDouble() / TAXA, it).coerceIn(-1.0, 1.0) * 0.8 * Short.MAX_VALUE).toInt().toShort() }
-        val formato = AudioFormat.Builder().setSampleRate(TAXA).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
-        return AudioTrack.Builder()
-            .setAudioAttributes(Sirene.ATRIBUTOS)
-            .setAudioFormat(formato)
-            .setBufferSizeInBytes(amostras.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-            .apply {
-                write(amostras, 0, amostras.size)
-                audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let(::setPreferredDevice)
-            }
+        return faixaEstatica(amostras, TAXA, Sirene.ATRIBUTOS)?.apply {
+            runCatching { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let(::setPreferredDevice) }
+        }
     }
 
     /**
@@ -70,12 +61,14 @@ class SonsDoJogo(ctx: Context) {
      * Toca [faixa] do começo, cortando a anterior. O ganho deixa o som no volume da voz do app ([Ajustes.volumeDaVoz]), nunca
      * acima: o volume de alarme de agora (o da voz, ou o que a pessoa pôs) já é parte dele.
      */
-    private fun tocar(faixa: AudioTrack) {
-        if (mudoPeloCabo) return
-        faixa.setVolume(ganho())
-        faixa.stop()
-        faixa.reloadStaticData()
-        faixa.play()
+    private fun tocar(faixa: AudioTrack?) {
+        if (mudoPeloCabo || faixa == null) return
+        runCatching { // o audioserver pode cair no meio do alarme: sem som, e não sem processo
+            faixa.setVolume(ganho())
+            faixa.stop()
+            faixa.reloadStaticData()
+            faixa.play()
+        }
     }
 
     private companion object {
