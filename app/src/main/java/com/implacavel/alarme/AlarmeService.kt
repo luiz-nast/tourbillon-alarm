@@ -661,6 +661,7 @@ class AlarmeService : Service() {
         // Outro alarme tomou o lugar no meio ([EmAndamento.juntar]): a corrente dele começa do começo
         val trocou = jaTocava && _tocando.value?.id != alarme.id
         _tocando.value = alarme
+        if (trocou && atividade() == Atividade.TALK && talkComecou) anotarConversa() // a conversa da corrente velha não segue: as anotações saem agora
         if (!jaTocava || trocou) esquecerManha()
         mostrarNotificacao(alarme)
         sirene.preparar(em, comeco = !jaTocava)
@@ -836,8 +837,8 @@ class AlarmeService : Service() {
         // O GPS segue ligado se vem outra Talk ou Walk (a mira já está acertada)
         val proxima = corrente().getOrNull(posicao + 1)?.atividade
         pausarEtapa(desligarGps = proxima != Atividade.TALK && proxima != Atividade.WALK)
-        // Walk atrás de Walk (a Talk sem a IA vira Walk): ele já saiu de casa, o prazo e a fala de sair não se repetem
-        val prazo = prazoAte.takeIf { _etapa.value?.etapa?.atividade == Atividade.WALK && proxima == Atividade.WALK } ?: 0L
+        // Walk atrás de Walk, ou de uma Talk que pode virar Walk (sem a IA, [semIa]): ele já saiu de casa, o prazo e a fala de sair não se repetem
+        val prazo = prazoAte.takeIf { _etapa.value?.etapa?.atividade == Atividade.WALK && (proxima == Atividade.WALK || proxima == Atividade.TALK) } ?: 0L
         posicao++
         zerarProgresso()
         prazoAte = prazo
@@ -1220,7 +1221,9 @@ class AlarmeService : Service() {
         rodadaConversa++
         soltarIa()
         _conversa.value = null
+        val prazo = prazoAte // o da Walk de antes, se a Talk veio atrás de uma ([proximaEtapa]); senão 0
         substituirEtapa(Etapa(Atividade.WALK, atual.etapa.valor))
+        prazoAte = prazo
         comecarEtapa()
     }
 
@@ -1604,15 +1607,19 @@ class AlarmeService : Service() {
         handler.removeCallbacks(tiqueDaConversa)
         handler.removeCallbacks(fimDaVez)
         pararEscuta()
-        val ia = motor
-        if (ia != null && transcricao.any { !it.daIa }) {
-            ia.anotar(transcricao.toList()) { novas ->
-                if (novas.isNullOrBlank()) Log.w(TAG, "Conversa: a IA não deixou anotações") else Ajustes.guardarMemoriaDaIa(novas)
-            }
-        }
+        anotarConversa()
         soltarIa() // antes da próxima etapa: menos memória e menos calor (depois das anotações, na fila do modelo)
         iaFalando = false
         proximaEtapa()
+    }
+
+    /** A IA anota o que soube dele pra manhã seguinte ([ModeloLocal.anotar]), se ele falou alguma coisa; as anotações ficam prontas em segundo plano. */
+    private fun anotarConversa() {
+        val ia = motor ?: return
+        if (transcricao.none { !it.daIa }) return
+        ia.anotar(transcricao.toList()) { novas ->
+            if (novas.isNullOrBlank()) Log.w(TAG, "Conversa: a IA não deixou anotações") else Ajustes.guardarMemoriaDaIa(novas)
+        }
     }
 
     /** O prazo pra sair que vem agora: o que já estava marcado (a música voltou, ou os botões do teste mexeram), ou o inteiro. */
@@ -1756,7 +1763,9 @@ class AlarmeService : Service() {
         val atual = _etapa.value
         if (!_silenciado.value || _saudando.value || cumprido || destino !in 0..corrente().size || destino == posicao) return
         Log.i(TAG, "Teste: da etapa ${posicao + 1} pra ${destino + 1} pelos botões")
-        if (destino > posicao && atual?.etapa?.atividade == Atividade.TALK && talkComecou) return terminarConversa("avançou no teste")
+        val talkAberta = atual?.etapa?.atividade == Atividade.TALK && talkComecou
+        if (talkAberta && destino > posicao) return terminarConversa("avançou no teste")
+        if (talkAberta) soltarIa() // voltando: a próxima Talk carrega o modelo de novo, sem o histórico desta
         pausarEtapa()
         posicao = destino
         zerarProgresso()
