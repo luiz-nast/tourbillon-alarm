@@ -96,7 +96,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
             ) {
                 val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
                 val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
-                // Terminando numa linha de 72 dp de uma linha só, sobra 8 dp de ar embaixo do texto: o vão até o grupo seguinte encurta nisso
+                // O vão até o grupo seguinte é o da maquete, medido do texto da última linha: 8 dp a menos depois de uma linha de texto só, 3 dp a mais depois do volume e da linha de duas linhas
                 Grupo("Permissions", duasLinhas = ordem.first().value.not(), recuoFim = if (samsung) 0.dp else 8.dp) {
                     ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = samsung || poder != ordem.last().key, onLiberar = liberar) }
                     if (samsung) {
@@ -109,7 +109,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                         )
                     }
                 }
-                Grupo("Sounds", duasLinhas = false) {
+                Grupo("Sounds", duasLinhas = false, recuoFim = (-3).dp) {
                     val quantos = when (sons.size) {
                         0 -> "No sounds"
                         1 -> "1 sound"
@@ -121,7 +121,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                     VolumeDaMusica(tempos, Ajustes::escolherTempos)
                     VolumeDaVoz(volumeDaVoz, Ajustes::escolherVolumeDaVoz)
                 }
-                Grupo("AI", duasLinhas = true) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
+                Grupo("AI", duasLinhas = true, recuoFim = (-3).dp) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
                 Grupo("Tests", duasLinhas = true) {
                     LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
                     val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
@@ -162,13 +162,13 @@ fun TipoSemCorte(conteudo: @Composable () -> Unit) {
 
 /**
  * Um grupo dos ajustes: o [titulo] (20 sp) e as linhas. A primeira linha tem o texto centrado nos 72 dp, então sobe por baixo do título
- * até o texto ficar a 2 dp dele: 12 dp se ela tem [duasLinhas] de texto, 22 dp se tem uma.
+ * até o texto ficar a 28 dp do centro do título (a maquete): sobe 10 dp se ela tem [duasLinhas] de texto, 20 dp se tem uma.
  */
 @Composable
 private fun Grupo(titulo: String, duasLinhas: Boolean, recuoFim: Dp = 0.dp, linhas: @Composable () -> Unit) {
     Column(Modifier.encurtar(recuoFim)) {
         Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Espaco.margem))
-        Column(Modifier.sobrepor(if (duasLinhas) 12.dp else 22.dp)) { linhas() }
+        Column(Modifier.sobrepor(if (duasLinhas) 10.dp else 20.dp)) { linhas() }
     }
 }
 
