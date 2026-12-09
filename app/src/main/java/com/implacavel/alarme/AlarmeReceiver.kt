@@ -41,7 +41,10 @@ class AlarmeReceiver : BroadcastReceiver() {
         val volume = Ajustes.volumeParaDevolver ?: ctx.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM)
         val agora = System.currentTimeMillis()
         val musica = Sons.uriDoAlarme(alarme)
-        Ajustes.emAndamento = Ajustes.emAndamento?.juntar(alarme, agora, musica, Ajustes.progresso) ?: EmAndamento(alarme, agora, musica, volume, Ajustes.tempos.value)
+        val antes = Ajustes.emAndamento
+        Ajustes.emAndamento = antes?.juntar(alarme, agora, musica, Ajustes.progresso) ?: EmAndamento(alarme, agora, musica, volume, Ajustes.tempos.value)
+        // A corrente de outro alarme começa do começo: o progresso gravado era da outra ([juntar] mantém o desde dele)
+        if (antes != null && Ajustes.emAndamento?.alarme?.id != antes.alarme.id) Ajustes.progresso = null
         Agendador.agendarRetomada(ctx)
         AlarmeService.tocar(ctx)
     }
