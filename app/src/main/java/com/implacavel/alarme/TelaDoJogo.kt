@@ -42,7 +42,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot
 
-/** Só pelo cabo ([JogoPeloCabo]): o jogo joga sozinho (mira no inimigo mais perto e atira), pra testar sem mãos. */
+/** Só pelo cabo ([BalancoPeloCabo]): o jogo joga sozinho (mira no inimigo mais perto e atira), pra testar sem mãos. */
 @Volatile var pilotoDeTeste = false
 
 /** A etapa Game: o jogo em tela cheia e em paisagem, com as barras do sistema escondidas; o que era antes volta ao sair. */
@@ -60,7 +60,7 @@ fun EtapaJogo(partida: Partida) {
         }
     }
     AndroidView(
-        factory = { ctx -> JogoView(ctx, partida.mortes, partida.meta) { mortes, andando -> AlarmeService.jogou(ctx, mortes, andando) } },
+        factory = { ctx -> JogoView(ctx, partida.mortes, partida.meta) { mortes, andando -> AlarmeService.jogou(ctx, partida.etapa, mortes, andando) } },
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -146,7 +146,6 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         var antes = System.nanoTime()
         var desde = antes
         var quadros = 0
-        var pendente = 0.0
         var andando = false
         var mortesAvisadas = -1
         var msMotor = 0.0
@@ -156,10 +155,8 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
             val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05)
             antes = inicio
             jogo.dificuldade = dificuldade
-            pendente += giro.sumThenReset()
-            val virar = (pendente / (Jogo.GIRO * dt)).coerceIn(-1.0, 1.0).takeIf { dt > 0 } ?: 0.0
-            pendente -= virar * Jogo.GIRO * dt
-            val entrada = if (pilotoDeTeste) piloto() else Entrada(andarX, andarY, virar, atirando > 0)
+            jogo.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
+            val entrada = if (pilotoDeTeste) piloto() else Entrada(andarX, andarY, 0.0, atirando > 0)
             val estado = jogo.passo(dt, entrada)
             reagir(estado.eventos, dt)
             vida = estado.vida

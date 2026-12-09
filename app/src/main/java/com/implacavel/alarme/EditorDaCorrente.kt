@@ -53,7 +53,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit) {
                     onClick = { onMudar(corrente + Etapa(a, a.padrao)) },
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 2.dp), // cinco botões na largura da caixa: o "+ Camera" não cabe com mais
-                ) { Text("+ ${a.rotulo}", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+                ) { Text("+ ${a.rotulo}", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
             }
         }
     }
