@@ -133,6 +133,12 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                         )
                     }
                 }
+                Text(
+                    "Ring in 10 s. Say STOP, then the activity. Test beeps are quiet. Back, Cancel test and Next move between the steps.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Cores.tinta2,
+                    modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
+                )
             }
         }
     }
