@@ -1,6 +1,6 @@
 // O editor da corrente de atividades, o mesmo no editor de alarme e nos testes dos ajustes: a lista de etapas (cada uma com o
 // valor num campo de 1 a 9999 e a unidade, e os botões de subir, descer e tirar) e os botões pra adicionar uma ([Atividade]
-// do editor, na ordem que o dono quiser e repetindo). O Game ainda não entra: o jogo é de outra fatia.
+// do editor, na ordem que o dono quiser e repetindo).
 package com.implacavel.alarme
 
 import androidx.compose.foundation.layout.Arrangement
@@ -26,9 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-/** As atividades que o editor oferece. */
-private val ATIVIDADES_DO_EDITOR = listOf(Atividade.CAMERA, Atividade.REPEAT, Atividade.TALK, Atividade.WALK)
-
 /** A [corrente] com os controles pra mexer nela; [onMudar] recebe a nova. Vazia, só o aviso e os botões de adicionar. */
 @Composable
 fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit) {
@@ -51,12 +48,12 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit) {
             )
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ATIVIDADES_DO_EDITOR.forEach { a ->
+            Atividade.entries.forEach { a ->
                 OutlinedButton(
                     onClick = { onMudar(corrente + Etapa(a, a.padrao)) },
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) { Text("+ ${a.rotulo}", maxLines = 1) }
+                    contentPadding = PaddingValues(horizontal = 2.dp), // cinco botões na largura da caixa: o "+ Camera" não cabe com mais
+                ) { Text("+ ${a.rotulo}", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
             }
         }
     }

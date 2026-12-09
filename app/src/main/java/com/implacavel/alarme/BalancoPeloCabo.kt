@@ -5,7 +5,8 @@
 //   adb shell am broadcast -n com.implacavel.alarme/.BalancoPeloCabo --ef amplitude 25 --ei segundos 10
 // Com o celular travado, sem os botões de teste à mão, --ez tocar true toca o teste de corrente que o dono montou nos ajustes daqui a 5 s; com
 // --ez mudo true, sem som e sem vibrar (o mudo some no fim do alarme ou em 10 min, o que vier antes). --ez stop true
-// é o STOP dito, pra quem não pode falar perto do celular.
+// é o STOP dito, pra quem não pode falar perto do celular. --ez piloto true (ou false) liga o piloto do jogo: ele mira no inimigo
+// mais perto e atira sozinho, pra testar a etapa Game sem mãos (os controles de toque saem pelo `adb shell input`).
 package com.implacavel.alarme
 
 import android.content.BroadcastReceiver
@@ -18,6 +19,11 @@ import android.util.Log
 class BalancoPeloCabo : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.getBooleanExtra("stop", false)) return AlarmeService.silenciar(ctx)
+        if (intent.hasExtra("piloto")) {
+            pilotoDeTeste = intent.getBooleanExtra("piloto", false)
+            Log.w(TAG, "Pelo cabo: piloto do jogo ${if (pilotoDeTeste) "ligado" else "desligado"}")
+            return
+        }
         if (intent.getBooleanExtra("tocar", false)) {
             mudoPeloCabo = intent.getBooleanExtra("mudo", false)
             principal.reagendar(fimDoMudo, MUDO_MAX_MS)
