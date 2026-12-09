@@ -261,7 +261,7 @@ Other files:
 | `RECORD_AUDIO` | Hear the "stop" | Dialog, via the "Allow" button |
 | `CAMERA` | See the open eyes | Dialog, via the "Allow" button |
 | `INTERNET` | YouTube in the camera step; the news, the goals and the rain check of Talk and Walk (the AI is on the phone) | Automatic |
-| `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` | Count the walk by GPS | Dialog, via the "Allow" button in the permissions block, when tapping "Run the test" or via the walk's ALLOW LOCATION button |
+| `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` | Count the walk by GPS | Dialog, via the "Allow" button in the permissions block, when tapping "Run the test", Test talk or Test walk, or via the walk's ALLOW LOCATION button |
 | `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` (Android 12) | `setAlarmClock` | Automatic (Android 13+) / Settings |
 | `USE_FULL_SCREEN_INTENT` | Take over the screen | Automatic outside Play; checked in `Poderes` |
 | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` (+ `_LOCATION`, `_MICROPHONE`, `_CAMERA`) | `AlarmeService`; after STOP, GPS, microphone and camera with the screen closed | Automatic |
@@ -326,7 +326,7 @@ Each provider only reads: writing does nothing, and each app calls `notifyChange
 - Rules live in pure Kotlin (`Alarme.kt`, `Formatacao.kt`, `RegrasMissao.kt`) and have tests (`./gradlew testDebugUnitTest`).
 - Mission times and thresholds live in the constants at the top of `RegrasMissao.kt` and `Missao.kt`.
 - `./gradlew lintDebug` passes with 0 errors.
-- `Alarme.ID_TESTE = 0` is reserved for the test button's alarm (its chain is `Ajustes.correnteDoTeste`); saved alarms start at 1.
+- `Alarme.ID_TESTE = 0` is reserved for the test button's alarm (its chain is `Ajustes.correnteDoTeste`, or just one activity from the one-tap buttons, `Agendador.EXTRA_ATIVIDADE`); saved alarms start at 1.
 - Conversation and walk times and thresholds live at the top of `RegrasConversa.kt` and `RegrasCaminhada.kt`.
 - Only `AlarmeService.concluir` (mission complete or TURN OFF) and the emergency exit over the cable (`PararPeloCabo`, `DUMP` permission, which someone in bed cannot call) delete `Ajustes.emAndamento` and cancel the resume; the screen, the receivers and editing or deleting an alarm do not end an alarm in progress.
 - Explicit imports, no wildcards.
