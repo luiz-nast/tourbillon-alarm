@@ -1,4 +1,4 @@
-// Os lembretes da semana do Chiron, o outro app do dono, só para ler (README, "Chiron bridge"): a tela principal (TelaPrincipal.kt) mostra os de hoje.
+// Os lembretes da semana do Chiron, o outro app do dono, só para ler (README, "Chiron bridge"): a tela principal (TelaPrincipal.kt) mostra os do dia escolhido e marca a semana.
 // Sem o Chiron (ou sem a permissão), a leitura volta vazia e nada aparece nem quebra.
 package com.implacavel.alarme
 
