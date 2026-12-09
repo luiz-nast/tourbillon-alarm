@@ -4,6 +4,7 @@ package com.implacavel.alarme
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -134,19 +135,22 @@ fun CartaoPoderes(poderes: Map<Poder, Boolean>, onLiberar: (Poder) -> Unit) {
 }
 
 /**
- * O teste, recolhido: o dono monta uma corrente qualquer ([corrente], o mesmo editor dos alarmes; [onCorrente] grava) e o
- * botão toca em 10 s, com cada etapa bem mais curta; e se a IA do celular está pronta ([iaPronta]: o modelo copiado pro
- * celular e memória livre).
+ * O teste, recolhido: um botão de um toque por atividade ([onTestar] com ela; o Game, cheio, vai primeiro) que toca em 10 s só
+ * com aquela etapa; e embaixo a corrente que o dono monta ([corrente], o mesmo editor dos alarmes; [onCorrente] grava), que
+ * [onTestar] com null roda. Cada etapa fica bem mais curta, menos o Game (as mortes que valem). Também diz se a IA do celular
+ * está pronta ([iaPronta]: o modelo copiado pro celular e memória livre).
  */
 @Composable
-fun SecaoTestes(iaPronta: Boolean, corrente: List<Etapa>, onCorrente: (List<Etapa>) -> Unit, onTestar: () -> Unit) {
-    SecaoRecolhivel("Test", "Ring in 10 s with the activities you pick, to check the alarm", alerta = false) {
-        Spacer(Modifier.height(8.dp))
-        EditorDaCorrente(corrente, onCorrente)
-        Button(onClick = onTestar, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Run the test") }
+fun SecaoTestes(iaPronta: Boolean, corrente: List<Etapa>, onCorrente: (List<Etapa>) -> Unit, onTestar: (Atividade?) -> Unit) {
+    SecaoRecolhivel("Test", "Ring in 10 s, to check the alarm", alerta = false) {
+        Button(onClick = { onTestar(Atividade.GAME) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test game") }
+        Atividade.entries.filter { it != Atividade.GAME }.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                par.forEach { OutlinedButton(onClick = { onTestar(it) }, modifier = Modifier.weight(1f)) { Text("Test ${it.rotulo.lowercase()}") } }
+            }
+        }
         Text(
-            "Test times are short: camera 30 s, repeat 2 phrases, talk 3 min, walk 30 s to go out and 3 min of walking. Test beeps are quiet, at the default volume. " +
-                "On the test screen, Back, Cancel test and Next move between the activities.",
+            "Ring in 10 s. Say STOP, then the activity. Test beeps are quiet. Back, Cancel test and Next move between the steps.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
@@ -155,6 +159,9 @@ fun SecaoTestes(iaPronta: Boolean, corrente: List<Etapa>, onCorrente: (List<Etap
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
+        Text("Test a chain", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+        EditorDaCorrente(corrente, onCorrente)
+        Button(onClick = { onTestar(null) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Run the test") }
     }
 }
 

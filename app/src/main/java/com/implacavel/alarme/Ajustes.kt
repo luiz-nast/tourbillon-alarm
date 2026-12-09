@@ -94,7 +94,7 @@ object Ajustes {
 
     private val _correnteDoTeste = MutableStateFlow(CORRENTE_DO_TESTE_PADRAO)
 
-    /** A corrente que o botão de teste roda, montada pelo dono nos ajustes (Tests): com os tempos curtos de teste ([meta]). */
+    /** A corrente que o botão de teste roda, montada pelo dono nos ajustes (Tests): com os tempos curtos de teste ([meta]), menos o Game. */
     val correnteDoTeste: StateFlow<List<Etapa>> = _correnteDoTeste.asStateFlow()
 
     fun escolherCorrenteDoTeste(corrente: List<Etapa>) {
