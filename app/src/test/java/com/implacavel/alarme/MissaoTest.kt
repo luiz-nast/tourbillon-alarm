@@ -158,4 +158,14 @@ class MissaoTest {
         assertEquals(agora + 90_000, modoValeAte("CONVERSA", agora))
         assertEquals(0L, modoValeAte("nenhuma", agora))
     }
+
+    /** O passo que sobra da sacudida (o detector ainda dá passo por 2 s, o GPS vale por 4 s) não zera a escada da Walk. */
+    @Test
+    fun passoLogoDepoisDeSacudirNaoVale() {
+        assertTrue("nunca balançou", valeComoCaminhada(1_000L, SEM_BALANCO))
+        assertFalse("balançando agora", valeComoCaminhada(50_000L, 50_000L))
+        assertFalse("1 s depois", valeComoCaminhada(51_000L, 50_000L))
+        assertFalse("6 s depois: o passo e o GPS ainda são da sacudida", valeComoCaminhada(56_000L, 50_000L))
+        assertTrue("passou a janela", valeComoCaminhada(57_001L, 50_000L))
+    }
 }

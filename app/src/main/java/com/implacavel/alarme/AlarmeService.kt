@@ -1704,7 +1704,7 @@ class AlarmeService : Service() {
         if (_caminhada.value == null || !_silenciado.value || _saudando.value || cumprido) return
         andado = maxOf(andado, andadoMs)
         _caminhada.value = _caminhada.value?.copy(andadoMs = andado) // a tela recriada no meio continua daqui
-        if (!sirene.balancando) fez = true // o celular sacudido pode parecer passo: não é sinal de vida
+        if (valeComoCaminhada(SystemClock.elapsedRealtime(), sirene.balancouEm)) fez = true // o celular sacudido (e o passo que sobra dele) não é sinal de vida
     }
 
     /**

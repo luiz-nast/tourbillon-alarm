@@ -144,6 +144,15 @@ fun forcaDoBalanco(amostras: Collection<Float>): Float {
 /** As últimas [amostras] são de um balanço forte, o que desce a escada de bipes? */
 fun balancandoForte(amostras: Collection<Float>): Boolean = forcaDoBalanco(amostras) >= 1f
 
+/** Ainda não balançou (ou a atividade é outra). */
+const val SEM_BALANCO = Long.MIN_VALUE / 2
+
+/** Depois da sacudida o detector ainda dá passo por 2 s e o GPS vale por até 4 s: nesse tempo, só a escada descendo manda. */
+const val JANELA_DO_BALANCO_MS = 7_000L
+
+/** O passo ou o GPS de [agora] vale como sinal de vida da Walk? Não, se o celular balançou forte há pouco ([balancouEm]). */
+fun valeComoCaminhada(agora: Long, balancouEm: Long): Boolean = agora - balancouEm > JANELA_DO_BALANCO_MS
+
 /** Sites que a página do YouTube abre: o próprio YouTube e o Google (aviso de cookies e login). */
 private val SITES_DA_PAGINA = listOf("youtube.com", "youtu.be", "google.com", "google.com.br")
 
