@@ -265,7 +265,8 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
                     Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), color = Cores.tinta)
                     Text(hhmm(aviso.hora, aviso.minuto), color = Cores.tinta)
                 }
-                Text(resumoDias(aviso.dias), style = tipo(MaterialTheme.typography.bodyMedium), color = Cores.tinta2)
+                // a maquete separa os dias por espaço, sem vírgula
+                Text(resumoDias(aviso.dias).replace(",", ""), style = tipo(MaterialTheme.typography.bodyMedium), color = Cores.tinta2)
             }
         }
     }
