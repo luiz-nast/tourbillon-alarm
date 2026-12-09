@@ -25,14 +25,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -50,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +61,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -200,27 +206,40 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
 
     // Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it"
     if (avisosDeRemedio.isNotEmpty()) {
-        Dialogo(
-            titulo = "Medicine reminders moved",
-            onFechar = {},
-            confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) },
-        ) {
-            Column {
-                Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.")
+        DialogoDoRemedio(avisosDeRemedio)
+    }
+}
+
+/**
+ * Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it". É o Dialogo da fundação, mas de 24 a W-24 (o
+ * Dialogo usa a largura padrão da plataforma, e a lista de trás aparece nas laterais) e com o scrim da maquete, que deixa a semana visível.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
+    BasicAlertDialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0.32f)
+        Surface(Modifier.fillMaxWidth().padding(horizontal = Espaco.margem), shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta) {
+            Column(Modifier.padding(start = Espaco.bloco, top = Espaco.bloco, end = Espaco.bloco, bottom = Espaco.conteudo)) {
+                Text("Medicine reminders moved", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(Espaco.conteudo))
+                Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
                 Spacer(Modifier.height(Espaco.bloco))
-                avisosDeRemedio.forEachIndexed { i, aviso ->
+                avisos.forEachIndexed { i, aviso ->
                     Column(
-                        Modifier.fillMaxWidth().height(if (i < avisosDeRemedio.lastIndex) 72.dp else 60.dp)
-                            .drawBehind { if (i < avisosDeRemedio.lastIndex) drawLine(Cores.linha, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+                        Modifier.fillMaxWidth().height(if (i < avisos.lastIndex) 72.dp else 60.dp)
+                            .drawBehind { if (i < avisos.lastIndex) drawLine(Cores.linha, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                             .padding(top = Espaco.conteudo),
                     ) {
                         Row {
-                            Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), color = Cores.tinta)
-                            Text(hhmm(aviso.hora, aviso.minuto), color = Cores.tinta)
+                            Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
+                            Text(hhmm(aviso.hora, aviso.minuto), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
                         }
                         Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
                     }
                 }
+                // o offset tira o respiro interno do botão de texto: o "Got it" fecha na mesma vertical das horas
+                BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio, Modifier.align(Alignment.End).offset(x = Espaco.conteudo))
             }
         }
     }
