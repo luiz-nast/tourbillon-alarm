@@ -37,8 +37,26 @@ val FRASES_MOTIVACIONAIS = listOf(
     "Great things happen when I get out of bed",
     "I control my mornings so I control my life",
     "I am wide awake and ready for real work",
+    "Every sunrise is a new chance to win",
+    "I show up and I finish what I start",
+    "My habits shape my future and I choose them well",
+    "I trade a few minutes of sleep for a better life",
+    "I am calm, confident and in control of my day",
+    "The early hours belong to those who want more",
+    "I do the hard thing first and the day gets easy",
+    "I move with purpose from the very first minute",
 )
 
-/** As [quantas] frases do [dia] ([Tempos.frases]), sorteadas da lista: sempre as mesmas no mesmo dia, outras no dia seguinte. */
-fun frasesDoDia(dia: LocalDate, quantas: Int): List<String> =
-    FRASES_MOTIVACIONAIS.shuffled(Random(dia.toEpochDay())).take(quantas.coerceIn(0, FRASES_MOTIVACIONAIS.size))
+/**
+ * As [quantas] frases do [dia] ([Tempos.frases]): sempre as mesmas no mesmo dia, outras no dia seguinte.
+ * Passou do tamanho da base, recomeça embaralhando de novo, sem a mesma frase duas vezes seguidas na emenda.
+ */
+fun frasesDoDia(dia: LocalDate, quantas: Int): List<String> {
+    val sorteio = Random(dia.toEpochDay())
+    val lista = mutableListOf<String>()
+    while (lista.size < quantas) {
+        val volta = FRASES_MOTIVACIONAIS.shuffled(sorteio)
+        lista += if (volta.first() == lista.lastOrNull()) volta.drop(1) + volta.first() else volta
+    }
+    return lista.take(quantas.coerceAtLeast(0))
+}
