@@ -114,10 +114,10 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     @Volatile private var virando = false // um dedo arrastando a metade da direita
 
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = ResourcesCompat.getFont(ctx, R.font.roboto) ?: Typeface.DEFAULT // variável: o peso vai em [escrever]
-        fontFeatureSettings = "tnum"
-    }
+    // Um Paint por peso, com a variação posta uma vez: trocar o peso no laço do desenho cria um Typeface novo a cada chamada
+    private val roboto = ResourcesCompat.getFont(ctx, R.font.roboto) ?: Typeface.DEFAULT
+    private val texto400 = textoDePeso(400)
+    private val texto500 = textoDePeso(500)
     private val corHud = CoresDoGame.hud.toArgb()
     private val corTexto = CoresDoGame.texto.toArgb()
     private val corApagada = CoresDoGame.apagado.toArgb()
@@ -126,6 +126,12 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     private val faixa = FAIXA * dp
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val botaoDificuldade = RectF()
+
+    private fun textoDePeso(peso: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = roboto
+        fontFeatureSettings = "tnum"
+        fontVariationSettings = "'wght' $peso"
+    }
 
     init {
         holder.addCallback(this)
@@ -294,10 +300,10 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         }
     }
 
-    /** Um texto na Roboto, de [tamanho] dp e [peso]; [sombra] pra ler por cima do jogo. */
+    /** Um texto na Roboto, de [tamanho] dp e [peso] (400 ou 500); [sombra] pra ler por cima do jogo. */
     private fun escrever(c: Canvas, s: String, x: Float, y: Float, tamanho: Int, peso: Int, cor: Int, alinhar: Paint.Align = Paint.Align.LEFT, sombra: Boolean = false) {
+        val texto = if (peso == 400) texto400 else texto500
         texto.textSize = tamanho * dp
-        texto.fontVariationSettings = "'wght' $peso"
         texto.color = cor
         texto.textAlign = alinhar
         if (sombra) texto.setShadowLayer(3 * dp, 0f, dp, Color.BLACK) else texto.clearShadowLayer()
@@ -319,7 +325,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         circulo(c, girar.x, girar.y, 28 * dp, virando, FUNDO_DO_BOTAO)
         icone(c, SETA_ESQUERDA, girar.x - 7 * dp, girar.y, 24)
         icone(c, SETA_DIREITA, girar.x + 7 * dp, girar.y, 24)
-        rotulo(c, "Turn", girar.x, girar.y + 28 * dp)
+        rotulo(c, "Turn", girar.x, girar.y + RAIO_DO_BOTAO_DE_TIRO * dp) // na linha do Fire, que é maior
         for (b in botoesDeTiro(w, h)) {
             circulo(c, b.x, b.y, RAIO_DO_BOTAO_DE_TIRO * dp, atirando > 0, FUNDO_DO_BOTAO)
             icone(c, MIRA, b.x, b.y, 36)
@@ -371,8 +377,8 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
                 val y = e.getY(i)
                 when {
                     botaoDificuldade.contains(x, y) -> trocarDificuldade()
-                    y < faixa -> Unit // a faixa do HUD não anda, não vira e não atira
-                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
+                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ } // antes da faixa: o Fire de cima chega a ela
+                    y < faixa -> Unit // a faixa do HUD não anda nem vira
                     x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
                     else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
                 }
