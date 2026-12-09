@@ -836,8 +836,11 @@ class AlarmeService : Service() {
         // O GPS segue ligado se vem outra Talk ou Walk (a mira já está acertada)
         val proxima = corrente().getOrNull(posicao + 1)?.atividade
         pausarEtapa(desligarGps = proxima != Atividade.TALK && proxima != Atividade.WALK)
+        // Walk atrás de Walk (a Talk sem a IA vira Walk): ele já saiu de casa, o prazo e a fala de sair não se repetem
+        val prazo = prazoAte.takeIf { _etapa.value?.etapa?.atividade == Atividade.WALK && proxima == Atividade.WALK } ?: 0L
         posicao++
         zerarProgresso()
+        prazoAte = prazo
         publicarEtapa()
         salvarProgresso()
         comecarEtapa()
