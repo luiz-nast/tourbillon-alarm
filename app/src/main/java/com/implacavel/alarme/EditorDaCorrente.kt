@@ -50,6 +50,7 @@ import androidx.compose.ui.zIndex
 // Estes números compensam o padding vertical de 8 dp da Linha (a maquete não tem) e o de 6 dp dos botões de texto; não são tokens do ui.md.
 private val FOLGA_DA_LINHA = 12.dp // cabeçalho "Chain" cede isto à 1ª linha; o campo da linha aberta sobe isto, colado ao cabeçalho
 private val FOLGA_DO_BOTAO = 6.dp // padding horizontal dos botões da linha aberta: o texto do 1º alinha na margem se o botão recuar isto
+private val FOLGA_DO_REMOVE = 11.dp // vão antes do Remove: 12 não cabe nos 312 dp e quebraria o botão
 private val FOLGA_DO_ADD = 3.dp // "Add a step" desce isto abaixo da última linha
 
 /**
@@ -131,7 +132,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                         }
                         BotaoDaLinha("Move up", Cores.tinta2, habilitado = i > 0) { mover(i, i - 1); aberta = i - 1 }
                         BotaoDaLinha("Move down", Cores.tinta2, habilitado = !ultima) { mover(i, i + 1); aberta = i + 1 }
-                        Spacer(Modifier.size(11.dp)) // 12 não cabe nos 312 dp (quebraria o Remove)
+                        Spacer(Modifier.size(FOLGA_DO_REMOVE))
                         BotaoDaLinha("Remove", Cores.destaque) {
                             onMudar(corrente.toMutableList().also { l -> l.removeAt(i) })
                             aberta = null

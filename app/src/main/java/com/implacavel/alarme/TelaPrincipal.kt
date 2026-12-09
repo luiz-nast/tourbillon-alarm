@@ -32,7 +32,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BasicAlertDialog
+
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -72,7 +72,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
@@ -238,7 +240,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
 /** Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it" (sem outra saída: não se fecha tocando fora). */
 @Composable
 private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
-    DialogoComScrim("Medicine reminders moved", onFechar = {}, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
+    DialogoComScrim("Medicine reminders moved", onFechar = {}, topo = 208.dp, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
         Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.")
         Spacer(Modifier.height(Espaco.bloco))
         avisos.forEachIndexed { i, aviso ->
@@ -251,7 +253,7 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
                     Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), color = Cores.tinta)
                     Text(hhmm(aviso.hora, aviso.minuto), color = Cores.tinta)
                 }
-                Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium)
+                Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
             }
         }
     }
@@ -260,16 +262,16 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
 /**
  * O Dialogo da fundação como a maquete o desenha: de 24 a W-24 (o da fundação usa a largura padrão da plataforma), o scrim de tinta
  * a 32% (o escurecimento da janela é preto) e o texto do botão da direita alinhado à coluna de 24. O [conteudo] rola se não couber,
- * com os botões sempre à vista.
+ * com os botões sempre à vista. [topo] (abaixo da barra do sistema) fixa o diálogo no alto, como na maquete; sem ele fica centrado.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
-    BasicAlertDialog(onFechar, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, topo: Dp? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+    // Dialog, não BasicAlertDialog: este limita o conteúdo a 560 dp e o scrim não cobriria a tela deitada
+    Dialog(onFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
-        Box(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).clickable(interactionSource = null, indication = null, onClick = onFechar), Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).clickable(interactionSource = null, indication = null, onClick = onFechar), if (topo == null) Alignment.Center else Alignment.TopCenter) {
             Surface(
-                Modifier.safeDrawingPadding().padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
+                Modifier.safeDrawingPadding().padding(top = topo ?: 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
                 shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
             ) {
                 Column(Modifier.padding(Espaco.bloco)) {
