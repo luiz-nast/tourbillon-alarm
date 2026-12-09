@@ -255,7 +255,7 @@ fun TelaDoTeste(onVoltar: () -> Unit) {
             EditorDaCorrente(corrente, Ajustes::escolherCorrenteDoTeste, antes = Espaco.conteudo, teste = true)
             if (!iaPronta) {
                 Text(
-                    "Phone AI without the model: a talk turns into a walk",
+                    "Without the phone AI, Talk becomes Walk.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Cores.tinta3,
                     modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem),
