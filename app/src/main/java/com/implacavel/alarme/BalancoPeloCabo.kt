@@ -2,7 +2,7 @@
 // sem sacudir o celular. Soma ao acelerômetro de verdade uma onda de 3 vezes por segundo desta amplitude (m/s²); some
 // sozinho depois dos segundos pedidos (no máximo 60):
 //   adb shell am broadcast -n com.implacavel.alarme/.BalancoPeloCabo --ef amplitude 25 --ei segundos 10
-// Com o celular travado, sem os botões de teste à mão, --ez tocar true toca o alarme de teste da câmera daqui a 5 s; com
+// Com o celular travado, sem os botões de teste à mão, --ez tocar true toca o teste de corrente que o dono montou nos ajustes daqui a 5 s; com
 // --ez mudo true, sem som e sem vibrar (o mudo some no fim do alarme ou em 10 min, o que vier antes). --ez stop true
 // é o STOP dito, pra quem não pode falar perto do celular.
 package com.implacavel.alarme

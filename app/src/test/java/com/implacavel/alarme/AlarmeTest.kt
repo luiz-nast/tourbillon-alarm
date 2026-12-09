@@ -139,6 +139,7 @@ class AlarmeTest {
         // O remédio sai da lista e vira aviso; o que já era corrente fica como está
         assertEquals(listOf(1, 2, 4), lido.alarmes.map { it.id })
         assertEquals(listOf(AvisoDeRemedio(8, 0, (1..7).toSet(), "R3")), lido.avisos)
+        assertEquals(listOf(3), lido.idsDeRemedio) // pra desagendar o disparo e a hora no Chiron
         assertEquals(listOf(Etapa(Atividade.WALK, 7)), lido.alarmes[2].corrente)
         // O próximo disparo do 04:00 é o mesmo de antes
         val agora = em(9, 29, 21, 30)
@@ -147,6 +148,13 @@ class AlarmeTest {
         val regravada = lerAlarmes(JSONArray(lido.alarmes.map { it.paraJson() }).toString(), null)
         assertFalse(regravada.migrou)
         assertEquals(lido.alarmes, regravada.alarmes)
+    }
+
+    @Test
+    fun oTesteTalkWalkDeAntesAindaEDeTeste() {
+        assertTrue(Alarme(-1, 0, 0).deTeste)
+        assertTrue(Alarme(Alarme.ID_TESTE, 0, 0).deTeste)
+        assertFalse(Alarme(1, 4, 0).deTeste)
     }
 
     @Test

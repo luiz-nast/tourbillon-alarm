@@ -27,7 +27,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** No botão "Test talk + walk", 3 min andando: dá pra sentir a regra do GPS andando de verdade (8 min era insuportável). */
+/** No teste de corrente, 3 min andando: dá pra sentir a regra do GPS andando de verdade (8 min era insuportável). */
 const val CAMINHADA_TESTE_MS = 3 * 60_000L
 
 /** No teste, o prazo pra se vestir e sair de casa (andar nele já conta, e parado não bipa) é só isto. */

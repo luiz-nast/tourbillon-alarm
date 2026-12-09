@@ -100,7 +100,7 @@ class Sirene(private val ctx: Context) {
     /** Sem bipe dos dois últimos degraus por um tempo (a escada zerou: ele olhou, falou ou andou), o aviso e o acelerômetro saem. */
     private val fimDoBalanco = Runnable { ouvirBalanco(false) }
 
-    /** O volume de alarme de agora, pela subida do alarme (30 s no normal, 2 min no remédio; veja [EmAndamento.volumeAgora]). */
+    /** O volume de alarme de agora, pela subida do alarme (veja [EmAndamento.volumeAgora]). */
     private fun piso() = foto?.volumeAgora(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), System.currentTimeMillis()) ?: 0
 
     /**
