@@ -1,57 +1,33 @@
 package com.implacavel.alarme
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.ZonedDateTime
 
-/** Tela principal, em duas páginas: os alarmes (à esquerda) e o resto (permissões, sons, testes, ajustes e a IA). */
+/** Só a navegação (o resto é de cada tela): a pilha de telas, com o voltar do sistema. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,192 +37,76 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) Agendador.reagendarTodos(this)
         // O app é claro: ícones escuros nas barras do sistema
         enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
-        setContent { TemaImplacavel { TelaPrincipal() } }
+        setContent { TemaImplacavel { Navegacao() } }
     }
 }
 
-/** As duas páginas, pela ordem. */
-private val PAGINAS = listOf("Alarms", "More")
+/** As telas: Main, Editor, Sounds, Settings, AI e Test a chain. O ux.md §1 tem o mapa de quem abre quem. */
+private sealed interface Tela {
+    data object Principal : Tela
+    class Editor(val alarme: Alarme, val novo: Boolean) : Tela
+    /** O som de um alarme, vindo do editor: [escolhido] é o que a tela mostra marcado, e [aoEscolher] devolve a escolha pro editor. */
+    class SonsDoAlarme(escolhido: String?, val aoEscolher: (String?) -> Unit) : Tela { var escolhido by mutableStateOf(escolhido) }
+    data object SonsPadrao : Tela
+    data object Ajustes : Tela
+    data object Ia : Tela
+    data object Teste : Tela
+}
 
 @Composable
-private fun TelaPrincipal() {
+private fun Navegacao() {
     val ctx = LocalContext.current
-    val alarmes by Alarmes.lista.collectAsStateWithLifecycle()
-    val tocando by AlarmeService.tocando.collectAsStateWithLifecycle()
-    val sons by Sons.lista.collectAsStateWithLifecycle()
+    // Todas as telas da pilha ficam compostas (só a de cima aparece e responde): o editor guarda o que o dono já mexeu enquanto ele escolhe o som
+    val pilha = remember { mutableStateListOf<Tela>(Tela.Principal) }
+    val voltar = { pilha.removeAt(pilha.lastIndex) }
+    BackHandler(pilha.size > 1) { voltar() }
+
+    // No primeiro uso, o diálogo do sistema da permissão de notificação (o alarme é uma notificação de tela cheia)
+    val pedirNotificacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    LaunchedEffect(Unit) { Poder.NOTIFICACOES.permissaoFaltando(ctx)?.let { pedirNotificacao.launch(Poder.NOTIFICACOES.pedido) } }
+
     val somPadrao by Sons.padrao.collectAsStateWithLifecycle()
-    val volumeDaVoz by Ajustes.volumeDaVoz.collectAsStateWithLifecycle()
-    val tempos by Ajustes.tempos.collectAsStateWithLifecycle()
-    val correnteDoTeste by Ajustes.correnteDoTeste.collectAsStateWithLifecycle()
-    val avisosDeRemedio by Ajustes.avisosDeRemedio.collectAsStateWithLifecycle()
-    val sobreMim by Ajustes.sobreMim.collectAsStateWithLifecycle()
-    val palavras by Ajustes.palavras.collectAsStateWithLifecycle()
-    val memoriaDaIa by Ajustes.memoriaDaIa.collectAsStateWithLifecycle()
-    val memoriaEm by Ajustes.memoriaEm.collectAsStateWithLifecycle()
     lidoAoVoltar { Sons.reler() } // um som pode ter chegado pelo cabo
-    val agora = agoraACada(15_000) // pros textos "rings in 9 h 12 min"
-    val doChironHoje = lembretesDoChiron().filter { it.dia == agora.toLocalDate() }
-    var editando by remember { mutableStateOf<Alarme?>(null) }
-    val paginas = rememberPagerState { PAGINAS.size }
-    val escopo = rememberCoroutineScope()
 
-    // Permissões e a IA do celular: relidas toda vez que a tela volta (do diálogo do sistema ou das Configurações)
-    val poderes = lidoAoVoltar { Poder.entries.associateWith { it.liberado(ctx) } }
-    val iaPronta = lidoAoVoltar { ModeloLocal.disponivel(ctx) }
-
-    // Permissões com diálogo do sistema (notificação, microfone, câmera, localização). Se o usuário já
-    // negou, o sistema não pergunta de novo; aí, se o pedido veio de um botão "Liberar", abre as Configurações.
-    var pedidoDoBotao by remember { mutableStateOf<Poder?>(null) }
-    val pedirPermissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
-        pedidoDoBotao?.let { if (it.permissaoFaltando(ctx) != null) it.abrirConfiguracao(ctx) }
-        pedidoDoBotao = null
-    }
-    LaunchedEffect(Unit) { Poder.NOTIFICACOES.permissaoFaltando(ctx)?.let { pedirPermissao.launch(Poder.NOTIFICACOES.pedido) } }
-    val liberar: (Poder) -> Unit = { poder ->
-        if (poder.permissaoFaltando(ctx) != null) {
-            pedidoDoBotao = poder
-            pedirPermissao.launch(poder.pedido)
-        } else {
-            poder.abrirConfiguracao(ctx)
-        }
-    }
-
-    val adicionarSom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) escopo.launch {
-            if (withContext(Dispatchers.IO) { Sons.adicionar(ctx, uri) } == null) Toast.makeText(ctx, "Could not read that file.", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    Scaffold(
-        floatingActionButton = {
-            // Só na página dos alarmes
-            AnimatedVisibility(paginas.currentPage == 0) {
-                ExtendedFloatingActionButton(
-                    onClick = { editando = Alarme(id = Alarmes.novoId(), hora = 7, minuto = 0) },
-                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                    text = { Text("New alarm") },
-                )
-            }
-        },
-    ) { margens ->
-        Column(Modifier.fillMaxSize().padding(top = margens.calculateTopPadding())) {
-            // Atalho de volta pra tela do alarme, caso a notificação tenha sumido: visível nas duas páginas
-            tocando?.let { alarme ->
-                Button(
-                    onClick = { ctx.startActivity(Intent(ctx, AlarmeActivity::class.java)) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(56.dp),
-                ) { Text("⏰ ${alarme.nome} ringing · open") }
-            }
-            TabRow(selectedTabIndex = paginas.currentPage) {
-                PAGINAS.forEachIndexed { i, titulo ->
-                    Tab(
-                        selected = paginas.currentPage == i,
-                        onClick = { escopo.launch { paginas.animateScrollToPage(i) } },
-                        text = { Text(titulo, fontWeight = if (paginas.currentPage == i) FontWeight.Bold else FontWeight.Normal) },
+    Box(Modifier.fillMaxSize()) {
+        pilha.forEachIndexed { i, tela ->
+            val aberta = i == pilha.lastIndex
+            Surface(if (aberta) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics { }, color = Cores.fundo) {
+                when (tela) {
+                    Tela.Principal -> TelaPrincipal(onEditar = { pilha += Tela.Editor(it, novo = Alarmes.buscar(it.id) == null) }, onAjustes = { pilha += Tela.Ajustes })
+                    is Tela.Editor -> TelaDoEditor(
+                        inicial = tela.alarme,
+                        novo = tela.novo,
+                        onSalvar = {
+                            salvarEAgendar(ctx, it)
+                            voltar()
+                        },
+                        onExcluir = {
+                            Agendador.cancelar(ctx, tela.alarme.id)
+                            Alarmes.remover(tela.alarme.id)
+                            voltar()
+                        },
+                        onCancelar = { voltar() },
+                        onSons = { atual, aoEscolher -> pilha += Tela.SonsDoAlarme(atual, aoEscolher) },
                     )
-                }
-            }
-            HorizontalPager(paginas, Modifier.fillMaxSize()) { pagina ->
-                val margensDaLista = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = margens.calculateBottomPadding() + 96.dp)
-                if (pagina == 0) {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = margensDaLista, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { Cabecalho(alarmes, agora) }
-                        items(doChironHoje, key = { "chiron-${it.id}-${it.dia}" }) { LinhaDoChiron(it) }
-                        items(alarmes, key = { it.id }) { alarme ->
-                            CartaoAlarme(
-                                alarme = alarme,
-                                agora = agora,
-                                onLigar = { ligado -> salvarEAgendar(ctx, alarme.copy(ativo = ligado)) },
-                                onClick = { editando = alarme },
-                            )
-                        }
-                        if (alarmes.isEmpty()) {
-                            item {
-                                Text(
-                                    "No alarms yet. Tap \"New alarm\" to create the first one.",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(vertical = 24.dp),
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = margensDaLista, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { CartaoPoderes(poderes, liberar) }
-                        item {
-                            SecaoSons(
-                                sons = sons,
-                                padrao = somPadrao,
-                                onAdicionar = { adicionarSom.launch(arrayOf("audio/*")) },
-                                onPadrao = Sons::escolherPadrao,
-                                onRemover = Sons::remover,
-                            )
-                        }
-                        item {
-                            SecaoTestes(
-                                iaPronta = iaPronta,
-                                corrente = correnteDoTeste,
-                                onCorrente = Ajustes::escolherCorrenteDoTeste,
-                                onTestar = {
-                                    // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações;
-                                    // a tela da caminhada também tem o botão de liberar)
-                                    val andando = correnteDoTeste.any { it.atividade == Atividade.WALK || it.atividade == Atividade.TALK }
-                                    val semLocalizacao = andando && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
-                                    if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
-                                    Agendador.agendarTeste(ctx, 10)
-                                    val aviso = when {
-                                        semLocalizacao -> "Allow location in the prompt: without it, the walk does not count."
-                                        else -> "Lock the screen to see the full effect."
-                                    }
-                                    Toast.makeText(ctx, "Rings in 10 seconds. $aviso", Toast.LENGTH_LONG).show()
-                                },
-                            )
-                        }
-                        item { SecaoAjustes(volumeDaVoz, Ajustes::escolherVolumeDaVoz, tempos, Ajustes::escolherTempos) }
-                        item { SecaoIa(sobreMim, Ajustes::escreverSobreMim, palavras, Ajustes::escreverPalavras, memoriaDaIa, memoriaEm, onEsquecer = { Ajustes.guardarMemoriaDaIa("") }) }
-                    }
+                    is Tela.SonsDoAlarme -> TelaDeSons(tela.escolhido, { tela.escolhido = it; tela.aoEscolher(it) }, paraUmAlarme = true, onVoltar = { voltar() })
+                    Tela.SonsPadrao -> TelaDeSons(somPadrao, Sons::escolherPadrao, paraUmAlarme = false, onVoltar = { voltar() })
+                    Tela.Ajustes -> TelaDeAjustes(
+                        onSons = { pilha += Tela.SonsPadrao },
+                        onTeste = { pilha += Tela.Teste },
+                        onIa = { pilha += Tela.Ia },
+                        onVoltar = { voltar() },
+                    )
+                    Tela.Ia -> TelaDaIa(onVoltar = { voltar() })
+                    Tela.Teste -> TelaDoTeste(onVoltar = { voltar() })
                 }
             }
         }
-    }
-
-    // Os lembretes de remédio que saíram da lista na migração: uma vez só, até o OK
-    if (avisosDeRemedio.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Medicine reminders removed") },
-            text = {
-                Column {
-                    Text("This app no longer has medicine reminders. These alarms were removed:")
-                    avisosDeRemedio.forEach {
-                        Text("${hhmm(it.hora, it.minuto)} · ${resumoDias(it.dias)}${if (it.rotulo.isBlank()) "" else " · ${it.rotulo}"}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                    }
-                    Text("Recreate them in Chiron.", modifier = Modifier.padding(top = 12.dp))
-                }
-            },
-            confirmButton = { TextButton(onClick = Ajustes::descartarAvisosDeRemedio) { Text("OK") } },
-        )
-    }
-
-    editando?.let { alarme ->
-        EditorAlarme(
-            inicial = alarme,
-            novo = Alarmes.buscar(alarme.id) == null,
-            onSalvar = {
-                salvarEAgendar(ctx, it)
-                editando = null
-            },
-            onExcluir = {
-                Agendador.cancelar(ctx, alarme.id)
-                Alarmes.remover(alarme.id)
-                editando = null
-            },
-            onCancelar = { editando = null },
-        )
     }
 }
 
-private fun salvarEAgendar(ctx: Context, alarme: Alarme) {
+/** Grava o alarme e agenda o próximo toque, avisando em quanto tempo toca. */
+internal fun salvarEAgendar(ctx: Context, alarme: Alarme) {
     Alarmes.salvar(alarme)
     val quando = Agendador.agendar(ctx, alarme) ?: return
     Toast.makeText(ctx, "Alarm ${tempoAte(ZonedDateTime.now(), quando)}", Toast.LENGTH_SHORT).show()

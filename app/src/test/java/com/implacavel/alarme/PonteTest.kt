@@ -44,9 +44,10 @@ class PonteTest {
 
     @Test fun diasSaemEmOrdem() = assertEquals("1,3,7", linha(Alarme(5, 7, 0, dias = setOf(7, 1, 3)))[2])
 
-    @Test fun oBrancoSobreOAzulDoChironPassaAA() {
+    @Test fun oAzulDoChironPassaAAComBrancoPorCimaEComOFundoPorBaixo() {
         fun contraste(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + 0.05f) / (minOf(a.luminance(), b.luminance()) + 0.05f)
-        assertTrue(contraste(Color.White, ChironAzul) >= 4.5f)
+        assertTrue(contraste(Color.White, Cores.chiron) >= 4.5f)
+        assertTrue(contraste(Cores.fundo, Cores.chiron) >= 4.5f)
     }
 
     // o leitor do /semana
