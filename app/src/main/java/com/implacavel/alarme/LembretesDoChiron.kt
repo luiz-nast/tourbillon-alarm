@@ -23,12 +23,12 @@ object LembretesDoChiron {
     internal fun ler(ctx: Context): List<LembreteDoChiron> =
         lerDe({ ctx.contentResolver.query(URI, null, null, null, null) }) { Log.w(TAG, "Lembrete do Chiron ilegível: $it") }
 
-    /** O que [ler] faz com o cursor de [consulta] (o teste JVM não tem ContentResolver). Uma linha ruim cai fora, avisando [falhou]. */
+    /** O que [ler] faz com o cursor de [consulta] (o teste JVM não tem ContentResolver). Uma linha ruim cai fora, avisando [falhou]; id repetido no mesmo dia também (a chave da lista da tela). */
     internal fun lerDe(consulta: () -> Cursor?, falhou: (Throwable) -> Unit = {}): List<LembreteDoChiron> = runCatching {
         consulta()?.use { c ->
             buildList { while (c.moveToNext()) runCatching { add(c.lembrete()) }.onFailure(falhou) }
         }
-    }.getOrNull().orEmpty()
+    }.getOrNull().orEmpty().distinctBy { it.id to it.dia }
 
     internal fun abrir(ctx: Context) {
         ctx.packageManager.getLaunchIntentForPackage(PACOTE)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

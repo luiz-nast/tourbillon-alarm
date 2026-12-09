@@ -58,6 +58,9 @@ data class Conversa(
  */
 data class Caminhada(val andadoMs: Long, val metaMs: Long, val prazoAte: Long, val conferindoMs: Long = 0)
 
+/** A etapa Game de agora: as [mortes] já contadas (ficam no serviço: a tela nova continua daqui) e a [meta]. */
+data class Partida(val mortes: Int, val meta: Int, val etapa: Int)
+
 /** Um pedido pra IA: chama o motor com o [aoResponder] (que recebe a fala ou null). Guardado pra pedir de novo numa falha. */
 private typealias PedidoDaIa = (aoResponder: (String?) -> Unit) -> Unit
 
@@ -89,10 +92,13 @@ class AlarmeService : Service() {
         private const val ACAO_ETAPA = "etapa"
         private const val ACAO_CANCELAR_TESTE = "cancelar_teste"
         private const val ACAO_TROCAR_CAMERA = "trocar_camera"
+        private const val ACAO_JOGAR = "jogar"
         private const val EXTRA_VOLUME = "volume"
         private const val EXTRA_ABERTA = "aberta"
         private const val EXTRA_LIGADAS = "ligadas"
         private const val EXTRA_ETAPA = "etapa"
+        private const val EXTRA_MORTES = "mortes"
+        private const val EXTRA_ANDANDO = "andando"
 
         /**
          * Tela do alarme fechada no meio: tempo até a música voltar e a tela reabrir. O Android ainda leva
@@ -209,6 +215,11 @@ class AlarmeService : Service() {
         /** O pop-up da escada de bipes, o mesmo em todas as atividades ([textoDaEscada]); null fora de uma atividade ou no degrau 0. */
         val textoDaEscada: StateFlow<String?> = _textoDaEscada.asStateFlow()
 
+        private val _partida = MutableStateFlow<Partida?>(null)
+
+        /** O jogo da etapa Game de agora (a tela do jogo desenha por ele); null fora da etapa. */
+        val partida: StateFlow<Partida?> = _partida.asStateFlow()
+
         private val _olhado = MutableStateFlow(0L)
 
         /**
@@ -308,6 +319,11 @@ class AlarmeService : Service() {
         /** O botão "Cancel test" (depois da confirmação): o alarme de teste acaba agora, sem comemoração. Num alarme de verdade, nada. */
         fun cancelarTeste(ctx: Context) { ctx.startService(comando(ctx, ACAO_CANCELAR_TESTE)) }
 
+        /** A tela do jogo da [etapa] avisa, a cada mudança: as [mortes] de toda a etapa e se o jogador [andando] (o que cala a escada de bipes). */
+        fun jogou(ctx: Context, etapa: Int, mortes: Int, andando: Boolean) {
+            ctx.startService(comando(ctx, ACAO_JOGAR).putExtra(EXTRA_ETAPA, etapa).putExtra(EXTRA_MORTES, mortes).putExtra(EXTRA_ANDANDO, andando))
+        }
+
         private fun comando(ctx: Context, acao: String) = Intent(ctx, AlarmeService::class.java).setAction(acao)
     }
 
@@ -358,6 +374,8 @@ class AlarmeService : Service() {
     private var falasDaIa = 0 // cada fala da IA grava num arquivo seu
     private var ultimoTique = 0L
     private var andado = 0L // tempo andando na etapa Walk
+    private var mortes = 0 // mortes do jogo na etapa Game
+    private var andandoNoJogo = false // o jogador anda no mapa ([jogou]): é o "fazendo" do Game
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
     private var cameraDoServico: CameraDaMissao? = null // a câmera frontal da missão (o mesmo objeto que [camera] mostra)
     private var ouvinteDaFrase: Ouvinte? = null // o reconhecedor da Repeat, na vez da pessoa
@@ -431,6 +449,7 @@ class AlarmeService : Service() {
             extras = extras,
             andadoMs = andado,
             prazoRestanteMs = if (prazoAte == 0L) null else (prazoAte - SystemClock.elapsedRealtime()).coerceAtLeast(0),
+            mortes = mortes,
         )
         if (p != progressoGravado) {
             Ajustes.progresso = p
@@ -443,7 +462,7 @@ class AlarmeService : Service() {
      * STOP de novo. A conversa com a IA não volta (o modelo pode ter sido o motivo): a etapa Talk vira uma caminhada.
      */
     private fun retomarProgresso(p: Progresso) {
-        Log.i(TAG, "Serviço: continuando de onde parou (etapa ${p.etapa + 1}, anel ${p.olhadoMs / 1000} s, ${p.frasesFeitas} frases, ${p.conversadoMs / 1000} s de conversa, ${p.andadoMs / 1000} s andados)")
+        Log.i(TAG, "Serviço: continuando de onde parou (etapa ${p.etapa + 1}, anel ${p.olhadoMs / 1000} s, ${p.frasesFeitas} frases, ${p.conversadoMs / 1000} s de conversa, ${p.andadoMs / 1000} s andados, ${p.mortes} mortes)")
         posicao = p.etapa.coerceAtMost(corrente().size)
         publicarEtapa()
         _olhado.value = p.olhadoMs
@@ -451,6 +470,7 @@ class AlarmeService : Service() {
         conversadoMs = p.conversadoMs
         extras = p.extras
         andado = p.andadoMs
+        mortes = p.mortes
         prazoAte = p.prazoRestanteMs?.let { SystemClock.elapsedRealtime() + it } ?: 0L
         progressoGravado = p
     }
@@ -564,6 +584,7 @@ class AlarmeService : Service() {
             acao == ACAO_DAR_TEMPO -> foraAte = SystemClock.elapsedRealtime() + TEMPO_FORA_MS
             acao == ACAO_ONDAS -> ondas(intent.getBooleanExtra(EXTRA_LIGADAS, true))
             acao == ACAO_TROCAR_CAMERA -> trocarParaCamera()
+            acao == ACAO_JOGAR -> jogou(intent.getIntExtra(EXTRA_ETAPA, -1), intent.getIntExtra(EXTRA_MORTES, 0), intent.getBooleanExtra(EXTRA_ANDANDO, false))
             // Os botões de etapa e de cancelar só existem na tela de um alarme de teste; um comando atrasado não mexe num alarme de verdade
             acao == ACAO_ETAPA -> if (alarme.deTeste) irPraEtapa(intent.getIntExtra(EXTRA_ETAPA, -1))
             acao == ACAO_CANCELAR_TESTE -> if (alarme.deTeste && !cumprido) {
@@ -598,6 +619,7 @@ class AlarmeService : Service() {
         _olhado.value = 0
         _conversa.value = null
         _caminhada.value = null
+        _partida.value = null
         _tocando.value = null
         _etapa.value = null
         _liberado.value = false
@@ -654,6 +676,7 @@ class AlarmeService : Service() {
         _verificacao.value = null
         _conversa.value = null
         _caminhada.value = null
+        _partida.value = null
         // Voltando no meio deste mesmo alarme: de onde parou, a etapa e o progresso por cima dos zeros de cima. Alarme novo: progresso nenhum
         val salvo = Ajustes.progresso
         if (salvo?.desde == em.desde) retomarProgresso(salvo) else if (salvo != null) Ajustes.progresso = null
@@ -791,11 +814,7 @@ class AlarmeService : Service() {
             Atividade.REPEAT -> iniciarVerificacao()
             Atividade.TALK -> iniciarTalk()
             Atividade.WALK -> irPraCaminhada()
-            // O jogo é de outra fatia (que liga o [fez] ao movimento): por agora a etapa vale por cumprida
-            Atividade.GAME -> {
-                Log.w(TAG, "Corrente: o jogo ainda não está ligado, a etapa vale por cumprida")
-                proximaEtapa()
-            }
+            Atividade.GAME -> comecarJogo()
         }
     }
 
@@ -1704,7 +1723,27 @@ class AlarmeService : Service() {
         if (_caminhada.value == null || !_silenciado.value || _saudando.value || cumprido) return
         andado = maxOf(andado, andadoMs)
         _caminhada.value = _caminhada.value?.copy(andadoMs = andado) // a tela recriada no meio continua daqui
-        if (!sirene.balancando) fez = true // o celular sacudido pode parecer passo: não é sinal de vida
+        if (valeComoCaminhada(SystemClock.elapsedRealtime(), sirene.balancouEm)) fez = true // o celular sacudido (e o passo que sobra dele) não é sinal de vida
+    }
+
+    /** A etapa Game começa (ou volta depois da música, com as mortes que já tinha): a tela abre o jogo. */
+    private fun comecarJogo() {
+        val meta = meta(_etapa.value?.etapa ?: return, deTeste()).toInt()
+        if (mortes >= meta) return proximaEtapa()
+        _partida.value = Partida(mortes, meta, posicao)
+    }
+
+    /** O aviso da tela do jogo ([jogou]): só sobe de mortes (morrer não tira nada), e com a meta a etapa acaba. */
+    private fun jogou(etapa: Int, total: Int, andando: Boolean) {
+        val partida = _partida.value?.takeIf { it.etapa == etapa } ?: return // o aviso atrasado da view da etapa anterior não conta
+        if (!_silenciado.value || _saudando.value || cumprido) return
+        andandoNoJogo = andando
+        if (total <= mortes) return
+        mortes = total
+        _partida.value = partida.copy(mortes = total)
+        Log.i(TAG, "Jogo: $total de ${partida.meta} mortes")
+        salvarProgresso()
+        if (total >= partida.meta) proximaEtapa()
     }
 
     /**
@@ -1759,6 +1798,7 @@ class AlarmeService : Service() {
             Atividade.REPEAT -> _verificacao.value?.suaVez != true
             Atividade.TALK -> _conversa.value?.let { !it.suaVez || conversaAnda(iaFalando, true, agora - vezDaConversa, agora - ouvidoEm) } ?: true
             Atividade.WALK -> _caminhada.value == null || agora < prazoAte
+            Atividade.GAME -> andandoNoJogo && telaAberta // sem tela não há jogo: o último "andando" não vale
             else -> false
         }
     }
@@ -1778,6 +1818,8 @@ class AlarmeService : Service() {
         pararOuvinteDaFrase()
         desligarCamera()
         pararCaminhada(desligarGps)
+        _partida.value = null
+        andandoNoJogo = false
         descartarResposta() // uma resposta que já tinha chegado e não foi dita: a IA fica sabendo
         pararEscuta()
         iaFalando = false
@@ -1813,6 +1855,7 @@ class AlarmeService : Service() {
         extras = 0
         falhas = 0
         andado = 0
+        mortes = 0
         prazoAte = 0
         transcricao.clear()
         naoEntendidos = 0

@@ -17,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -70,6 +71,8 @@ class Sirene(private val ctx: Context) {
     private var ouvindo = false
     var balancando = false // agora, balançando forte: a escada desce, e o som e os passos não valem como atividade
         private set
+    var balancouEm = SEM_BALANCO // o último instante (elapsedRealtime) em que balançou forte: o passo que sobra da sacudida não é caminhada
+        private set
 
     private val ouvinteDoBalanco = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
@@ -77,6 +80,7 @@ class Sirene(private val ctx: Context) {
             amostras.addLast(sqrt(x * x + y * y + z * z) + balancoDeTeste * sin(e.timestamp * 6 * PI / 1e9).toFloat())
             if (amostras.size > AMOSTRAS_DO_BALANCO) amostras.removeFirst()
             balancando = balancandoForte(amostras)
+            if (balancando) balancouEm = SystemClock.elapsedRealtime()
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, precisao: Int) {}
@@ -220,6 +224,7 @@ class Sirene(private val ctx: Context) {
         sensores?.unregisterListener(ouvinteDoBalanco)
         amostras.clear()
         balancando = false
+        balancouEm = SEM_BALANCO
     }
 
     /** 0 no teste mudo pelo cabo ([mudoPeloCabo]); senão 1. */
@@ -403,7 +408,8 @@ class Sirene(private val ctx: Context) {
 
     /** Fim: cala, solta a trava e as outras mídias e, com [volumeAntes], devolve o volume de alarme de antes. */
     fun desligar(volumeAntes: Int? = null) {
-        mudoPeloCabo = false // o mudo de um teste nunca chega ao alarme de verdade
+        mudoPeloCabo = false // o mudo e o piloto de um teste nunca chegam ao alarme de verdade
+        pilotoDeTeste = false
         handler.removeCallbacks(travarVolume)
         calar()
         manterAcordado(false)
@@ -487,7 +493,7 @@ class Sirene(private val ctx: Context) {
         vibrador = v
     }
 
-    private companion object {
+    companion object {
         /** A cada tantas quedas da música, o toque passa pro próximo som ([tocarSom]): a primeira pode ser o audioserver (recomeça no mesmo), a seguinte já é do arquivo. */
         const val QUEDAS_POR_SOM = 2
 

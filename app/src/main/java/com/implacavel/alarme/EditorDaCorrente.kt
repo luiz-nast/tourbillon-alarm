@@ -143,8 +143,8 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     Column(Modifier.padding(start = Espaco.margem, top = FOLGA_DO_ADD, end = Espaco.margem)) {
         Text("Add a step", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
         Spacer(Modifier.height(Espaco.conteudo))
-        // O Game fica fora até a fatia do jogo ligar a etapa: hoje ela passaria sem pedir nada. Três colunas iguais, como na maquete
-        Atividade.entries.filter { it != Atividade.GAME }.chunked(3).forEachIndexed { r, grupo ->
+        // Três colunas iguais, como na maquete
+        Atividade.entries.chunked(3).forEachIndexed { r, grupo ->
             if (r > 0) Spacer(Modifier.height(Espaco.conteudo))
             // Medium (labelLarge), como o Save: o Chip da fundação herda o corpo Regular
             ProvideTextStyle(MaterialTheme.typography.labelLarge) {

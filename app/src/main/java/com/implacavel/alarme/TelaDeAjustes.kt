@@ -79,9 +79,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
         // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações)
         val semLocalizacao = (atividade == Atividade.WALK || atividade == Atividade.TALK) && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
         if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
-        // shortcut: troca a corrente salva do "Test a chain"; ao mesclar a r-testes, usar Agendador.agendarTeste(ctx, 10, atividade) e apagar esta linha e a de baixo.
-        Ajustes.escolherCorrenteDoTeste(listOf(Etapa(atividade, atividade.padrao)))
-        Agendador.agendarTeste(ctx, 10)
+        Agendador.agendarTeste(ctx, 10, atividade)
         val aviso = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
         Toast.makeText(ctx, "Rings in 10 seconds. $aviso", Toast.LENGTH_LONG).show()
     }
