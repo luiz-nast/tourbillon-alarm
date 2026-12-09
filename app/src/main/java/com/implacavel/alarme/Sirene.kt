@@ -403,7 +403,8 @@ class Sirene(private val ctx: Context) {
 
     /** Fim: cala, solta a trava e as outras mídias e, com [volumeAntes], devolve o volume de alarme de antes. */
     fun desligar(volumeAntes: Int? = null) {
-        mudoPeloCabo = false // o mudo de um teste nunca chega ao alarme de verdade
+        mudoPeloCabo = false // o mudo e o piloto de um teste nunca chegam ao alarme de verdade
+        pilotoDeTeste = false
         handler.removeCallbacks(travarVolume)
         calar()
         manterAcordado(false)
