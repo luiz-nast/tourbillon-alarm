@@ -74,9 +74,9 @@ import java.util.Locale
 /** Os dias da semana de [hoje], de segunda a domingo. */
 internal fun semanaDe(hoje: LocalDate): List<LocalDate> = (0L..6L).map { hoje.with(DayOfWeek.MONDAY).plusDays(it) }
 
-/** Se o alarme toca em [dia]: pelos dias da semana dele; o de uma vez toca só no dia do próximo disparo. */
+/** Se o alarme toca em [dia]: pelos dias da semana dele; o de uma vez, no dia do próximo disparo, ou no domingo se ele cai na semana seguinte (senão sumiria da tela). */
 internal fun Alarme.tocaEm(dia: LocalDate, agora: ZonedDateTime): Boolean =
-    if (dias.isEmpty()) proximoDisparo(agora).toLocalDate() == dia else dia.dayOfWeek.value in dias
+    if (dias.isEmpty()) minOf(proximoDisparo(agora).toLocalDate(), agora.toLocalDate().with(DayOfWeek.SUNDAY)) == dia else dia.dayOfWeek.value in dias
 
 /** Os lembretes de [dia]; o id repetido no mesmo dia vale um só (a chave da lista não pode repetir). */
 internal fun List<LembreteDoChiron>.doDia(dia: LocalDate): List<LembreteDoChiron> = filter { it.dia == dia }.distinctBy { it.id }
@@ -112,7 +112,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
     val semana = semanaDe(hoje)
     val doChiron = lembretesDoChiron()
     var escolhido by remember { mutableStateOf<LocalDate?>(null) } // nulo = hoje
-    val dia = escolhido ?: hoje
+    val dia = escolhido?.takeIf { it in semana } ?: hoje
     val lista = rememberLazyListState()
     val avisos = remember { SnackbarHostState() }
     var anterior by remember { mutableStateOf(alarmes) }
@@ -211,7 +211,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
                             Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), color = Cores.tinta)
                             Text(hhmm(aviso.hora, aviso.minuto), color = Cores.tinta)
                         }
-                        Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium)
+                        Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
                     }
                 }
             }
@@ -222,7 +222,8 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
 /** A semana: sete colunas de 44 dp com a sigla, a data (hoje: cheio em destaque; escolhido: anel de tinta) e as marcas, que não dependem do dia escolhido. */
 @Composable
 private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate, comAlarme: Set<LocalDate>, comChiron: Set<LocalDate>, onEscolher: (LocalDate) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = Espaco.pequeno)) {
+    // o bottom completa os 78 dp da coluna da maquete
+    Row(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = Espaco.pequeno, bottom = 2.5.dp)) {
         semana.forEach { d ->
             val ehHoje = d == hoje
             Column(
@@ -283,7 +284,7 @@ private fun LinhaDoAlarme(alarme: Alarme, divisor: Boolean, onLigar: (Boolean) -
         },
     ) {
         HoraERotulo(alarme.horario, alarme.rotulo, if (apagado) Cores.tinta3 else Cores.tinta, if (apagado) Cores.tinta3 else Cores.tinta2)
-        Text(alarme.corrente.resumo(), style = MaterialTheme.typography.bodyMedium, color = if (apagado) Cores.tinta3 else Cores.tinta2)
+        Text(alarme.corrente.resumo(), style = MaterialTheme.typography.bodyMedium, color = if (apagado) Cores.tinta3 else Cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

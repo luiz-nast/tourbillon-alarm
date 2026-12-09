@@ -37,6 +37,14 @@ class TelaPrincipalTest {
         assertTrue(antes.tocaEm(quarta.plusDays(1), agora))
     }
 
+    @Test fun alarmeDeUmaVezQueCaiNaSemanaSeguinteApareceNoDomingo() {
+        val domingo = LocalDate.of(2026, 12, 13)
+        val noite = ZonedDateTime.of(2026, 12, 13, 22, 0, 0, 0, ZoneId.of("America/Sao_Paulo"))
+        val a = Alarme(4, 4, 0) // amanhã de madrugada: segunda, fora da semana
+        assertTrue(a.tocaEm(domingo, noite))
+        assertFalse(a.tocaEm(domingo.plusDays(1), noite))
+    }
+
     @Test fun idRepetidoNoMesmoDiaVaiUmSo() {
         val l = { id: String, dia: LocalDate -> LembreteDoChiron(id, dia, "09:00", "Dentist", false) }
         val dia = l("7", quarta).dia
