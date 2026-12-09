@@ -27,9 +27,9 @@ enum class Poder(val titulo: String, val explicacao: String, val permissao: Stri
     ),
     MICROFONE("Microphone", "To hear you say STOP.", Manifest.permission.RECORD_AUDIO),
     CAMERA("Camera", "To check that your eyes are open.", Manifest.permission.CAMERA),
-    LOCALIZACAO("Location", "To count the morning walk, by GPS.", Manifest.permission.ACCESS_FINE_LOCATION),
+    LOCALIZACAO("Location and steps", "To count the morning walk, by GPS.", Manifest.permission.ACCESS_FINE_LOCATION),
     ALARME_EXATO("Alarm on the exact minute", "Rings on time even with the phone asleep."),
-    TELA_CHEIA("Full screen", "Lets the alarm take over the screen, even when locked."),
+    TELA_CHEIA("Full-screen alarm", "Alarm cannot wake the screen."),
     CANAL("Prominent alert", "The \"Alarm ringing\" channel needs high importance."),
     BATERIA("Unrestricted battery", "Keeps the phone from putting the app to sleep.");
 
