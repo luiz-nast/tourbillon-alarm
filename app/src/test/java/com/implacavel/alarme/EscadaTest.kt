@@ -169,4 +169,12 @@ class EscadaTest {
         assertEquals("Beep 3 of 7", textoDoDegrau(3))
         assertEquals("Beep 7 of 7", textoDoDegrau(7))
     }
+
+    @Test
+    fun textoDoPopup_sacudindoMostraADescida() {
+        assertNull(textoDoPopup(Escada.desde(0)))
+        assertEquals("Beep 3 of 7", textoDoPopup(Escada(3, 0, 0, sacudia = false)))
+        assertEquals("Shaking: going down · Beep 3 of 7", textoDoPopup(Escada(3, 0, 0, sacudia = true)))
+        assertNull(textoDoPopup(Escada(0, 0, 0, sacudia = true)))
+    }
 }

@@ -1,6 +1,7 @@
-// Um balanço de mentira, só pelo cabo (permissão DUMP, como o PararPeloCabo): pra ver a tela do balanço e o bipe calando
-// sem sacudir o celular. Soma ao acelerômetro de verdade uma onda de 3 vezes por segundo desta amplitude (m/s²); some
-// sozinho depois dos segundos pedidos (no máximo 60):
+// Um balanço de mentira, só pelo cabo (permissão DUMP, como o PararPeloCabo): pra ver a escada de bipes descer sem
+// sacudir o celular. Soma ao acelerômetro de verdade uma onda de 3 vezes por segundo desta amplitude (m/s²); some
+// sozinho depois dos segundos pedidos (no máximo 60). Só vale com uma atividade rodando (o acelerômetro só fica ligado
+// nela), e a escada desce um degrau a cada 3 s, sem tocar:
 //   adb shell am broadcast -n com.implacavel.alarme/.BalancoPeloCabo --ef amplitude 25 --ei segundos 10
 // Com o celular travado, sem os botões de teste à mão, --ez tocar true toca o teste de corrente que o dono montou nos ajustes daqui a 5 s; com
 // --ez mudo true, sem som e sem vibrar (o mudo some no fim do alarme ou em 10 min, o que vier antes). --ez stop true

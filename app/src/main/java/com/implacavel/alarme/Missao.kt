@@ -2,7 +2,7 @@
 // (Saudacao.kt) e as etapas da corrente: OLHAR (a câmera de olhos abertos até fechar o anel, com o YouTube ao lado,
 // PaginaYoutube.kt, e a câmera numa bolinha por cima dele), a VERIFICAÇÃO das frases, a CONVERSA com a IA e a caminhada
 // (em Caminhada.kt). Logo depois de o celular reiniciar, antes do primeiro desbloqueio, vem antes a etapa DESBLOQUEAR. As
-// regras ficam em RegrasMissao.kt e RegrasConversa.kt; a vigia (bipes, zerar o anel, música de volta), no AlarmeService.
+// regras ficam em RegrasMissao.kt e RegrasConversa.kt; a escada de bipes e a música de volta, no AlarmeService.
 package com.implacavel.alarme
 
 import android.app.Activity
@@ -89,7 +89,7 @@ private const val VOLUME_ESCUTA = 0.25f
 
 const val PASSO_DA_CAMERA_MS = 100L
 
-/** De quanto em quanto tempo, olhando, o relógio da câmera do serviço (AlarmeService.tiqueDaCamera) dá o sinal de vida (olhou). */
+/** De quanto em quanto tempo, olhando, o relógio da câmera do serviço (AlarmeService.tiqueDaCamera) confere os avisos de 10 min (olhou). */
 const val AVISO_OLHANDO_MS = 1_000L
 
 /** Sem quadro novo da câmera por esse tempo (câmera travada), a última leitura deixa de valer. Bem mais que o intervalo da análise (CameraOlhos). */
@@ -189,15 +189,13 @@ fun EtapaFalar(metaMs: Long, onStop: () -> Unit) {
 /**
  * A etapa Repeat ([AlarmeService.verificacao]), só a tela: mostra a frase que a voz fala e, na vez
  * da pessoa, o que o reconhecedor do serviço está ouvindo ([Verificacao.ouvido]), pintando de verde as palavras já
- * ditas ([palavrasDitas]). Quem escuta, conta o silêncio (apitos e zerar) e pula a verificação sem reconhecimento de
+ * ditas ([palavrasDitas]). Quem escuta, cobra com a escada de bipes e pula a verificação sem reconhecimento de
  * voz é o serviço: a verificação segue com a tela fechada.
  */
 @Composable
 fun EtapaVerificacao(passo: Verificacao) {
     val ouvido = passo.ouvido
-    val ultimaResposta by AlarmeService.ultimaResposta.collectAsStateWithLifecycle()
     val agora = relogioACada(250)
-    val semResposta = agora - ultimaResposta
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val titulo = if (passo.frase.isNotEmpty()) "Repeat after me" else "Let's verify that you are awake"
         Text(titulo, color = VinhoAlarme, fontSize = 20.sp, textAlign = TextAlign.Center)
@@ -226,9 +224,6 @@ fun EtapaVerificacao(passo: Verificacao) {
         }
         Spacer(Modifier.height(12.dp))
         Text(if (passo.suaVez) "🎤 Your turn" else "", color = VerdeCerto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        // Como na câmera: sem resposta há um tempo, quanto falta pra zerar
-        val zeraEm = if (passo.suaVez && semResposta >= SILENCIO_APITO_MS) ceil((SILENCIO_ZERA_MS - semResposta) / 1000.0).toInt().coerceAtLeast(0) else null
-        Text(zeraEm?.let { "$it s to reset" } ?: "", color = VermelhoAviso, fontSize = 28.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -255,9 +250,9 @@ fun EtapaSaudacao(hora: Int, proxima: Atividade?) {
 
 /**
  * Conversa da manhã com a IA ([AlarmeService.conversa]): mostra a fala da IA e o que a pessoa disse nesta vez
- * ("Ouvi: …"). Quem ouve é o serviço ([Escuta]): a vez de cada um, o relógio da conversa e os bipes do silêncio são
- * de lá. O anel enche com o tempo de conversa ("3:12 de 10:00"); em silêncio na sua vez, a contagem pro bipe (a
- * partir de [AlarmeService.ultimaFala]).
+ * ("Ouvi: …"). Quem ouve é o serviço ([Escuta]): a vez de cada um, o relógio da conversa e a escada de bipes são
+ * de lá. O anel enche com o tempo de conversa ("3:12 de 10:00"); na pergunta "quer continuar?", a contagem pro
+ * silêncio valer como não (a partir de [AlarmeService.ultimaFala]).
  */
 @Composable
 fun EtapaConversa(conversa: Conversa) {
@@ -296,14 +291,9 @@ fun EtapaConversa(conversa: Conversa) {
             else -> ""
         }
         Text(vez, color = VerdeCerto, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        // Calado na sua vez: quanto falta pro bipe (na pergunta, pra valer como não); bipando, o jeito de parar
+        // Calado na pergunta "quer continuar?": quanto falta pra valer como não
         val faltam = ceil((SILENCIO_CONVERSA_MS - calado) / 1000.0).toInt().coerceAtLeast(0)
-        val aviso = when {
-            !conversa.suaVez || calado < REACAO_CONVERSA_MS -> ""
-            conversa.perguntandoSeContinua -> "$faltam s to answer"
-            calado < SILENCIO_CONVERSA_MS -> "Beep in $faltam s"
-            else -> "🔊 Talk and the beep stops"
-        }
+        val aviso = if (conversa.suaVez && conversa.perguntandoSeContinua && calado >= REACAO_CONVERSA_MS) "$faltam s to answer" else ""
         Text(aviso, color = VermelhoAviso, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
     }
 }
@@ -322,8 +312,7 @@ fun EtapaFim() {
 /**
  * Etapa 2, só a tela: a [camera] do serviço num círculo com um anel que enche enquanto a pessoa olha de olhos
  * abertos ([AlarmeService.olhado], somado lá a cada [PASSO_DA_CAMERA_MS] com a [leituraDaCamera]), até somar
- * [metaMs]. Sem olhar, a contagem pra zerar, a partir do último sinal do relógio de lá ([AlarmeService.ultimoOlhar]);
- * bipes e zerar são da vigia de lá. Tudo segue com a tela fechada; com ela aberta, a imagem aparece.
+ * [metaMs]. Sem olhar, o anel só para: os bipes são da escada de lá, e o anel nunca desce. Tudo segue com a tela fechada; com ela aberta, a imagem aparece.
  *
  * Deslizando pra direita, a página do [youtube]: a câmera vira uma bolinha no canto (CameraMovel) e
  * continua valendo. Lá o deslize de lado fica desligado (o dedo é dos vídeos: um Short puxado pra cima
@@ -360,12 +349,10 @@ fun EtapaOlhar(
     // A câmera, o anel e a contagem pra zerar são do serviço (seguem com a tela fechada): aqui só se desenha
     val agora = relogioACada(PASSO_DA_CAMERA_MS)
     val olhadoMs by AlarmeService.olhado.collectAsStateWithLifecycle()
-    val ultimoOlhar by AlarmeService.ultimoOlhar.collectAsStateWithLifecycle()
     // Câmera travada vale como sem rosto: imagem velha não enche o anel (o serviço faz a mesma conta)
     val velha = agora - leituraDaCamera.quando > QUADRO_VELHO_MS
     val leitura = if (velha) Leitura.SEM_ROSTO else leituraDaCamera.leitura
     val aberto = if (velha) null else leituraDaCamera.olhoAberto
-    val zeraEm = if (leitura == Leitura.OLHANDO) null else segundosParaZerar(agora - ultimoOlhar)
 
     val (corAlvo, mensagem) = retorno(leitura)
     val cor by animateColorAsState(corAlvo, label = "cor da leitura")
@@ -403,8 +390,6 @@ fun EtapaOlhar(
                         val minimo = porcento(LIMIAR_OLHO_ABERTO_CAMERA)
                         Text("Eye open: ${aberto?.let { "${porcento(it)}%" } ?: "—"} · minimum $minimo%", color = cor, fontSize = 16.sp)
                         Text("${tempoRestante(metaMs - olhadoMs)} more with your eyes open", color = VinhoAlarme, fontSize = 16.sp)
-                        // Linha sempre presente (vazia enquanto olha), pra tela não pular quando a contagem aparece
-                        Text(zeraEm?.let { "$it s to reset" } ?: "", color = VermelhoAviso, fontSize = 28.sp, fontWeight = FontWeight.Black)
                         Text("👉 Swipe right: YouTube", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 15.sp)
                     }
                 }
@@ -417,8 +402,7 @@ fun EtapaOlhar(
             lugarDoCirculo = { lugarDoCirculo },
             progresso = olhadoMs.toFloat() / metaMs,
             cor = cor,
-            legenda = zeraEm?.let { "$it s to reset" } ?: "${tempoRestante(metaMs - olhadoMs)} left",
-            alerta = zeraEm != null,
+            legenda = "${tempoRestante(metaMs - olhadoMs)} left",
             camera = camera,
         )
     }
@@ -440,7 +424,6 @@ private fun CameraMovel(
     progresso: Float,
     cor: Color,
     legenda: String,
-    alerta: Boolean,
     camera: CameraDaMissao?,
 ) {
     val escopo = rememberCoroutineScope()
@@ -549,7 +532,7 @@ private fun CameraMovel(
             Text(
                 legenda,
                 Modifier
-                    .background(if (alerta) VermelhoAviso else Color.Black.copy(alpha = 0.65f), RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(50))
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 color = Color.White,
                 fontSize = 14.sp,

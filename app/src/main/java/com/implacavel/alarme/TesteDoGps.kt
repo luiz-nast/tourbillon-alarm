@@ -151,7 +151,6 @@ class TesteDoGps : ComponentActivity() {
                         conferindoMs = conferindoMs,
                         metaMs = minutos * 60_000L,
                         prazoAte = 0,
-                        ultimoPasso = 0,
                         detalhar = true,
                     )
                 }

@@ -44,20 +44,6 @@ class ConversaTest {
     }
 
     @Test
-    fun silencioBipaAos10SegundosDepoisACada3SemFim() {
-        assertEquals(0, bipesDoSilencio(0))
-        assertEquals(0, bipesDoSilencio(9_999))
-        assertEquals(1, bipesDoSilencio(10_000))
-        assertEquals(1, bipesDoSilencio(12_999))
-        assertEquals(2, bipesDoSilencio(13_000))
-        // O 6º, aos 25 s, já no volume máximo
-        assertEquals(BIPES_ATE_ZERAR, bipesDoSilencio(SILENCIO_CONVERSA_MS + (BIPES_ATE_ZERAR - 1) * AVISO_SEM_OLHAR_MS))
-        // E continua, a cada 3 s, sem passar do máximo
-        assertEquals(BIPES_ATE_ZERAR + 10, bipesDoSilencio(SILENCIO_CONVERSA_MS + (BIPES_ATE_ZERAR + 9) * AVISO_SEM_OLHAR_MS))
-        assertEquals(volumeDoBipe(BIPES_ATE_ZERAR, 15), volumeDoBipe(BIPES_ATE_ZERAR + 10, 15))
-    }
-
-    @Test
     fun respostaAoQuerContinuar() {
         for (fala in listOf("yes", "Yeah, sure", "OK", "okay let's go", "of course", "lets keep talking", "Sim", "claro")) {
             assertEquals(fala, true, querContinuar(fala))
@@ -244,7 +230,7 @@ class ConversaTest {
             assertFalse(fala, naoEntendeu(fala))
         }
         assertEquals(3, NAO_ENTENDIDOS_ATE_O_BIPE)
-        assertTrue(volumeDoBipe(BIPE_DO_NAO_ENTENDI, 15) in 3..8) // leve pra médio, não o máximo
+        assertTrue(volumeDoDegrau(BIPE_DO_NAO_ENTENDI, 15) in 3..8) // leve pra médio, não o máximo
         assertTrue(instrucaoDoTreinador(emptyList(), "", LocalTime.of(6, 40)).contains("reply exactly \"$FALA_NAO_ENTENDI\""))
     }
 

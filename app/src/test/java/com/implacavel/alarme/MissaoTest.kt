@@ -66,27 +66,6 @@ class MissaoTest {
     }
 
     @Test
-    fun contagemPraZerarApareceAos3Segundos() {
-        assertNull(segundosParaZerar(0))
-        assertNull(segundosParaZerar(2_999))
-        assertEquals(17, segundosParaZerar(3_000))
-        assertEquals(17, segundosParaZerar(3_500))
-        assertEquals(16, segundosParaZerar(4_000))
-        assertEquals(1, segundosParaZerar(19_500))
-        assertEquals(0, segundosParaZerar(20_000))
-    }
-
-    @Test
-    fun bipesSobemDoLevinhoAoMaximoDoCelular() {
-        assertEquals(6, BIPES_ATE_ZERAR) // aos 3, 6, 9, 12, 15 e 18 s sem olhar
-        assertTrue(BIPES_ATE_ZERAR * AVISO_SEM_OLHAR_MS < DESISTENCIA_MS)
-        // Celular com 15 degraus de volume de alarme, como o Galaxy S24 FE: 20% … 100%
-        assertEquals(listOf(3, 5, 8, 10, 13, 15), (1..BIPES_ATE_ZERAR).map { volumeDoBipe(it, 15) })
-        assertEquals(listOf(1, 2, 4, 5, 6, 7), (1..BIPES_ATE_ZERAR).map { volumeDoBipe(it, 7) })
-        assertEquals(1, volumeDoBipe(1, 2)) // nunca mudo
-    }
-
-    @Test
     fun youtubeSoAbreSiteNaPropriaPagina() {
         assertTrue(linkFicaNaPagina("https://m.youtube.com/watch?v=abc"))
         assertTrue(linkFicaNaPagina("HTTP://consent.youtube.com"))

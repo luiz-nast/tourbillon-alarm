@@ -21,7 +21,6 @@ package com.implacavel.alarme
 import java.util.Locale
 import kotlin.math.acos
 import kotlin.math.asin
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -32,21 +31,6 @@ const val CAMINHADA_TESTE_MS = 3 * 60_000L
 
 /** No teste, o prazo pra se vestir e sair de casa (andar nele já conta, e parado não bipa) é só isto. */
 const val PRAZO_SAIR_TESTE_MS = 30_000L
-
-/**
- * Depois do prazo pra sair, parado (sem sinal de vida: nem passo, nem velocidade no GPS, [Avaliacao.valeProBipe]) por
- * esse tempo: um bipe fraco ([primeiroBipeParado]); depois, um a cada [ENTRE_BIPES_PARADO_MS], um degrau de volume
- * mais alto, até o máximo no bipe [BIPES_PARADO_ATE_O_MAXIMO] (aos [PARADO_MAXIMO_MS]: 41 s), com o som forte, até
- * voltar a andar. Não zera nada. Pedido do dono: "20 segundos tranquilo sem beep, beep fraco em 23 s
- * crescendo de 3 em 3 s até 40 s virar o insuportável", tudo na tela ([bipeDoParado], [textoDoParado]).
- */
-const val PARADO_MS = 23_000L
-
-const val ENTRE_BIPES_PARADO_MS = 3_000L
-
-const val BIPES_PARADO_ATE_O_MAXIMO = 7
-
-const val PARADO_MAXIMO_MS = PARADO_MS + (BIPES_PARADO_ATE_O_MAXIMO - 1) * ENTRE_BIPES_PARADO_MS
 
 /** Fixo com incerteza maior que isso (dentro de casa, entre prédios) não conta. Era 25 m: na cama, perto da janela, passava. */
 const val PRECISAO_MAX_M = 20f
@@ -583,34 +567,6 @@ private fun desvio(valores: Collection<Float>): Float {
     if (valores.isEmpty()) return 0f
     val media = valores.average()
     return sqrt(valores.sumOf { (it - media) * (it - media) } / valores.size).toFloat()
-}
-
-/**
- * Quando (SystemClock.elapsedRealtime) toca o 1º bipe de parado: [PARADO_MS] depois do último sinal de
- * "andando" ([ultimoPasso]) ou do fim do prazo pra sair ([prazoAte]), o que vier depois. Os seguintes, a
- * cada [ENTRE_BIPES_PARADO_MS]. A vigia do serviço conta daqui; a barra na tela usa [paradoHa] e [bipeDoParado].
- */
-fun primeiroBipeParado(ultimoPasso: Long, prazoAte: Long): Long = maxOf(ultimoPasso, prazoAte) + PARADO_MS
-
-/** Há quanto tempo (ms) sem sinal de vida depois do prazo pra sair, pra barra do bipe na tela; null ainda no prazo. */
-fun paradoHa(agora: Long, ultimoPasso: Long, prazoAte: Long): Long? =
-    if (agora < prazoAte) null else (agora - maxOf(ultimoPasso, prazoAte)).coerceAtLeast(0)
-
-/** O número do bipe de quem está parado há [paradoMs] (0 = nenhum ainda): o 1º aos [PARADO_MS], e um a cada [ENTRE_BIPES_PARADO_MS]. */
-fun bipeDoParado(paradoMs: Long): Int = if (paradoMs < PARADO_MS) 0 else (1 + (paradoMs - PARADO_MS) / ENTRE_BIPES_PARADO_MS).toInt()
-
-/**
- * A linha da barra do bipe, parado há [paradoMs]: "Stopped 12 s · beeps start in 11 s", "Beep 3 of 7 · maximum in
- * 12 s", "🔊 Maximum · walk and it stops".
- */
-fun textoDoParado(paradoMs: Long): String {
-    val bipe = bipeDoParado(paradoMs)
-    val segundos = { ms: Long -> ceil(ms / 1000.0).toInt() }
-    return when {
-        bipe == 0 -> "Stopped ${paradoMs / 1000} s · beeps start in ${segundos(PARADO_MS - paradoMs)} s"
-        bipe < BIPES_PARADO_ATE_O_MAXIMO -> "Beep $bipe of $BIPES_PARADO_ATE_O_MAXIMO · maximum in ${segundos(PARADO_MAXIMO_MS - paradoMs)} s"
-        else -> "🔊 Maximum · walk and it stops"
-    }
 }
 
 /** Aviso na tela durante o prazo pra sair: "You have 6:32 to start walking". Null depois dele. */

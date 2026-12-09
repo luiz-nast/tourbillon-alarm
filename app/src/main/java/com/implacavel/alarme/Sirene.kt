@@ -23,23 +23,10 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import androidx.core.net.toUri
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-private val _balancaPraCalar = MutableStateFlow(false)
-
-/** Os dois últimos degraus do bipe estão tocando: a tela avisa que o balanço forte cala ([Sirene.bipe]). */
-val balancaPraCalar: StateFlow<Boolean> = _balancaPraCalar.asStateFlow()
-
-private val _forcaDoBalanco = MutableStateFlow(0f)
-
-/** A força do balanço de agora ([forcaDoBalanco]: 1 ou mais cala o bipe), pro indicador da tela. */
-val forcaDoBalancoAgora: StateFlow<Float> = _forcaDoBalanco.asStateFlow()
 
 /** Só pelo cabo ([BalancoPeloCabo]): um balanço de mentira, desta amplitude (m/s²), somado ao acelerômetro de verdade. */
 @Volatile var balancoDeTeste = 0f
@@ -79,9 +66,9 @@ class Sirene(private val ctx: Context) {
     private var quedas = 0 // quantas vezes a música caiu neste toque: um som que cai de novo e de novo passa a vez ao próximo ([tocarSom])
     private var volumeAntesDoBipe: Int? = null // só enquanto um bipe toca no degrau dele
     private val sensores = ctx.getSystemService(SensorManager::class.java)
-    private val amostras = ArrayDeque<Float>() // o acelerômetro, do antepenúltimo degrau do bipe em diante ([ouvirBalanco])
+    private val amostras = ArrayDeque<Float>() // o acelerômetro, enquanto uma atividade roda ([ouvirBalanco])
     private var ouvindo = false
-    var balancando = false // agora, balançando forte: o bipe cala, e o som e os passos não valem como atividade
+    var balancando = false // agora, balançando forte: a escada desce, e o som e os passos não valem como atividade
         private set
 
     private val ouvinteDoBalanco = object : SensorEventListener {
@@ -89,16 +76,11 @@ class Sirene(private val ctx: Context) {
             val (x, y, z) = e.values
             amostras.addLast(sqrt(x * x + y * y + z * z) + balancoDeTeste * sin(e.timestamp * 6 * PI / 1e9).toFloat())
             if (amostras.size > AMOSTRAS_DO_BALANCO) amostras.removeFirst()
-            _forcaDoBalanco.value = forcaDoBalanco(amostras)
-            balancando = _forcaDoBalanco.value >= 1f
-            if (balancando && _balancaPraCalar.value) bipador?.setVolume(0f, 0f) // o bipe calável que já toca cala na hora
+            balancando = balancandoForte(amostras)
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, precisao: Int) {}
     }
-
-    /** Sem bipe dos dois últimos degraus por um tempo (a escada zerou: ele olhou, falou ou andou), o aviso e o acelerômetro saem. */
-    private val fimDoBalanco = Runnable { ouvirBalanco(false) }
 
     /** O volume de alarme de agora, pela subida do alarme (veja [EmAndamento.volumeAgora]). */
     private fun piso() = foto?.volumeAgora(audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), System.currentTimeMillis()) ?: 0
@@ -227,24 +209,18 @@ class Sirene(private val ctx: Context) {
         ouvirBalanco(false)
     }
 
-    /** Liga ou desliga o acelerômetro do balanço forte e o aviso dele na tela. */
-    private fun ouvirBalanco(ligado: Boolean) {
-        if (!ligado) _balancaPraCalar.value = false
+    /** Liga ou desliga o acelerômetro do balanço forte: só fica ligado enquanto uma atividade roda (o serviço pede). */
+    fun ouvirBalanco(ligado: Boolean) {
         if (ligado == ouvindo) return
         ouvindo = ligado
         if (ligado) {
             sensores?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensores.registerListener(ouvinteDoBalanco, it, SensorManager.SENSOR_DELAY_GAME, handler) }
             return
         }
-        handler.removeCallbacks(fimDoBalanco)
         sensores?.unregisterListener(ouvinteDoBalanco)
         amostras.clear()
         balancando = false
-        _forcaDoBalanco.value = 0f
     }
-
-    /** A escada do bipe zerou (ele olhou, falou ou andou): o aviso do balanço sai na hora. */
-    fun escadaZerou() = ouvirBalanco(false)
 
     /** 0 no teste mudo pelo cabo ([mudoPeloCabo]); senão 1. */
     private fun som() = if (mudoPeloCabo) 0f else 1f
@@ -256,35 +232,24 @@ class Sirene(private val ctx: Context) {
     }
 
     /**
-     * Bipe curto número [n] da vigia (a pessoa parou de olhar pra câmera): enquanto ele toca (e mais
-     * [FOLGA_BIPE_MS]), o volume de alarme fica no degrau dele ([volumeDoBipe]), por cima da trava;
-     * depois, volta ao de antes. O último, já no volume máximo, só fica mais alto com um som mais forte. No teste, param
-     * no degrau [VOLUME_DO_BIPE_DE_TESTE] (2 de 15 no S24 FE), sem o som forte. Devolve quanto o bipe dura (ms), pra
-     * conversa não ouvir o próprio bipe. Nos dois últimos degraus ([bipeCalavel]), em todos os modos, o acelerômetro
-     * escuta: enquanto ele balança forte o celular ([balancandoForte]), o bipe não toca; parou, o próximo volta.
+     * Bipe do [degrau] da escada (1 a [DEGRAUS_DA_ESCADA], o 2 também é o dos bipes de cobrança da conversa): enquanto ele toca
+     * (e mais [FOLGA_BIPE_MS]), o volume de alarme fica no degrau dele ([volumeDoDegrau]), por cima da trava; depois, volta ao
+     * de antes. O último, já no volume máximo, só fica mais alto com um som mais forte. No teste, param no degrau
+     * [VOLUME_DO_BIPE_DE_TESTE] (2 de 15 no S24 FE), sem o som forte. Devolve quanto o bipe dura (ms), pra conversa não ouvir o
+     * próprio bipe.
      */
-    fun bipe(n: Int, degraus: Int = BIPES_ATE_ZERAR, som: Int = if (n >= degraus) R.raw.bipe_final else R.raw.bipe): Long {
-        // O acelerômetro liga um degrau antes: quando o 1º calável chega, já tem o ~1 s de amostras que o balanço pede
-        val ouvir = bipeCalavel(n + 1, degraus)
-        val calavel = bipeCalavel(n, degraus)
-        ouvirBalanco(ouvir)
-        _balancaPraCalar.value = calavel
-        if (ouvir) handler.reagendar(fimDoBalanco, SILENCIO_APITO_MS + FOLGA_DO_BALANCO_MS)
-        if (calavel && balancando) {
-            Log.i(TAG, "Sirene: bipe $n calado pelo balanço")
-            return 0
-        }
+    fun bipe(degrau: Int): Long {
         val maximo = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
         // No teste (em casa, com família e vizinho ouvindo), os bipes ficam baixinhos ([VOLUME_DO_BIPE_DE_TESTE]) e sem
         // o apito agudo do fim: é só pra quem segura o celular perceber. A 40%, um teste à noite virou um
         // vexame. No alarme, vão ao máximo
         val teste = foto?.alarme?.deTeste == true
-        val degrau = volumeDoBipe(n, maximo, degraus).let { if (teste) minOf(it, VOLUME_DO_BIPE_DE_TESTE) else it }
+        val volume = volumeDoDegrau(degrau, maximo).let { if (teste) minOf(it, VOLUME_DO_BIPE_DE_TESTE) else it }
         if (volumeAntesDoBipe == null) volumeAntesDoBipe = audio.getStreamVolume(AudioManager.STREAM_ALARM)
-        runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, degrau, 0) }
-        Log.i(TAG, "Sirene: bipe $n no volume $degrau de $maximo")
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, volume, 0) }
+        Log.i(TAG, "Sirene: bipe $degrau no volume $volume de $maximo")
         bipador?.release()
-        bipador = tocarArquivo(somDoApp(if (teste) R.raw.bipe else som), emLoop = false)
+        bipador = tocarArquivo(somDoApp(if (!teste && degrau >= DEGRAUS_DA_ESCADA) R.raw.bipe_final else R.raw.bipe), emLoop = false)
         val duracao = (bipador?.duration?.coerceAtLeast(0) ?: 0).toLong()
         handler.reagendar(voltarDoBipe, duracao + FOLGA_BIPE_MS)
         return duracao
@@ -377,12 +342,6 @@ class Sirene(private val ctx: Context) {
 
     /** O bipe positivo de "pode começar", antes da câmera. */
     fun positivo(aoTerminar: () -> Unit) = tocarUmaVez(somDoApp(R.raw.positivo), volumeDosAvisos(), aoTerminar)
-
-    /**
-     * Apito alto [n] (1 a 3) da verificação do meio, sem resposta: o som do último bipe da vigia, nos três
-     * degraus de cima do [volumeDoBipe], cada vez mais alto.
-     */
-    fun apito(n: Int) = bipe(BIPES_ATE_ZERAR - 3 + n, som = R.raw.bipe_final)
 
     /** O "plim" de uma frase repetida certa, na etapa Repeat. */
     fun acerto(aoTerminar: () -> Unit) = tocarUmaVez(somDoApp(R.raw.acerto), volumeDosAvisos(), aoTerminar)
@@ -540,9 +499,6 @@ class Sirene(private val ctx: Context) {
 
         /** Depois do tempo de uma fala, quanto ainda espera o aviso do fim dela antes de dar por terminada. */
         const val FOLGA_FIM_DA_FALA_MS = 1_000L
-
-        /** Depois do maior intervalo entre bipes (o dos apitos das frases), quanto o acelerômetro ainda espera o próximo bipe dos dois últimos degraus. */
-        const val FOLGA_DO_BALANCO_MS = 2_000L
 
         /** Depois do som do bipe, quanto o volume ainda fica no degrau dele: folga pro som sair do alto-falante. */
         const val FOLGA_BIPE_MS = 700L

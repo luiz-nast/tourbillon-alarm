@@ -3,23 +3,7 @@ package com.implacavel.alarme
 
 import java.net.URI
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
-
-/**
- * Sem olhar pra câmera por esse tempo, aparece na tela quanto falta pra zerar e toca um bipe; depois,
- * a cada mais esse tempo, um bipe mais alto ([volumeDoBipe]).
- */
-const val AVISO_SEM_OLHAR_MS = 3_000L
-
-/**
- * Sem sinal de que a pessoa está olhando pra câmera por esse tempo, a vigia do AlarmeService zera o
- * anel e volta a tocar a música: a missão recomeça. Fechar a tela traz a música de volta, mas não zera.
- */
-const val DESISTENCIA_MS = 20_000L
-
-/** Bipes antes de zerar: um a cada [AVISO_SEM_OLHAR_MS], todos antes de [DESISTENCIA_MS] (aos 3, 6 … 18 s). */
-val BIPES_ATE_ZERAR = ((DESISTENCIA_MS - 1) / AVISO_SEM_OLHAR_MS).toInt()
 
 /** O que a câmera está vendo agora. */
 enum class Leitura { SEM_CAMERA, SEM_ROSTO, OLHOS_FECHADOS, OLHANDO }
@@ -82,15 +66,9 @@ const val MODO_VALE_MS = 90_000L
 /** Até quando (epoch, ms) vale o [modo] lido em [agora]: [MODO_VALE_MS] na atividade, 0 fora dela. */
 fun modoValeAte(modo: String, agora: Long): Long = if (modo == "nenhuma") 0L else agora + MODO_VALE_MS
 
-/** Na verificação do meio, sem responder nada por esse tempo, um apito alto; a cada mais esse tempo, outro. */
-const val SILENCIO_APITO_MS = 5_000L
-
-/** Sem responder nada na verificação por esse tempo, a missão zera (como os 20 s sem olhar). */
-const val SILENCIO_ZERA_MS = 20_000L
-
 /**
- * Prazo de cada frase da verificação: depois dele, falar sem acertar a frase não segura mais a contagem
- * do silêncio (senão uma TV ligada, ou resmungar da cama, prenderia a verificação pra sempre).
+ * Prazo de cada frase da Repeat: depois dele, falar sem acertar a frase não conta mais como fazer a atividade
+ * (senão uma TV ligada, ou resmungar da cama, seguraria a escada de bipes pra sempre).
  */
 const val PRAZO_FRASE_MS = 30_000L
 
@@ -145,22 +123,6 @@ private fun distancia(a: String, b: String): Int {
     }
     return anterior[b.length]
 }
-
-/** Contagem na tela: depois de [AVISO_SEM_OLHAR_MS] sem olhar, os segundos que faltam pro anel zerar; antes, null. */
-fun segundosParaZerar(semOlharMs: Long): Int? =
-    if (semOlharMs < AVISO_SEM_OLHAR_MS) null else ceil((DESISTENCIA_MS - semOlharMs) / 1000.0).toInt().coerceAtLeast(0)
-
-/**
- * Volume de alarme do celular no bipe número [n] (1 = o primeiro), num celular com [maximo] degraus:
- * sobe por igual a cada bipe, do levinho (1/[degraus] do máximo) ao bipe [degraus], no máximo (na câmera e na
- * conversa, [BIPES_ATE_ZERAR]; na caminhada, [BIPES_PARADO_ATE_O_MAXIMO]). Os degraus do Android já seguem o ouvido
- * (cada um, uns dB a mais), e o bipe passa por cima da trava do volume do alarme.
- */
-fun volumeDoBipe(n: Int, maximo: Int, degraus: Int = BIPES_ATE_ZERAR): Int =
-    (maximo * n.coerceIn(1, degraus).toFloat() / degraus).roundToInt().coerceAtLeast(1)
-
-/** O bipe [n] de [degraus] é um dos dois últimos da escada: só esses o balanço forte cala ([balancandoForte]). */
-fun bipeCalavel(n: Int, degraus: Int): Boolean = n >= degraus - 1
 
 /**
  * O limiar do balanço forte (m/s²): o desvio-padrão do tamanho da aceleração em [AMOSTRAS_DO_BALANCO] amostras (~1 s).

@@ -25,13 +25,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,7 +51,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -302,7 +298,7 @@ class ContadorDaCaminhada(
         val leitura = recente(sentidos.leitura, agora)
         val andando = leitura?.avaliacao?.valeProBipe == true
         if (andando != andavaAntes) Log.i(TAG, "Caminhada: ${retorno(leitura).second}, ${andadoMs / 1000} s de ${metaMs() / 1000}")
-        // A cada segundo andando, e no instante em que parou: a contagem pro bipe começa daí
+        // A cada segundo andando, e no instante em que parou: o serviço zera a escada de bipes
         if (andando && agora - ultimoAviso >= AVISO_ANDANDO_MS || andavaAntes && !andando) {
             aoViver(andadoMs)
             ultimoAviso = agora
@@ -341,7 +337,7 @@ fun rememberSentidosDaCaminhada(): SentidosDaCaminhada {
  * Etapa da caminhada, só a tela: o anel com o tempo andando ([andadoMs], somado pelo serviço com o [ContadorDaCaminhada]
  * sobre os [sentidos] dele) até [metaMs], com o que ainda está conferindo ([conferindoMs]) mais claro. Até [prazoAte]
  * (SystemClock.elapsedRealtime) é o prazo pra sair de casa: andar nele já conta, e a tela mostra quanto falta; depois,
- * parado, a contagem pro bipe a partir do último sinal de vida recebido pelo serviço ([ultimoPasso], [paradoHa], [bipeDoParado]).
+ * parado, a escada de bipes (o pop-up dela é da tela do alarme).
  * Tudo o que decide (somar, bipar, concluir) é do serviço, que segue com a tela fechada: aqui só se desenha.
  *
  * Funciona sem internet: é o GPS puro, ouvindo os satélites. Sem sinal (dentro de casa), com a localização desligada
@@ -356,7 +352,6 @@ fun EtapaCaminhada(
     conferindoMs: Long,
     metaMs: Long,
     prazoAte: Long,
-    ultimoPasso: Long,
     detalhar: Boolean = false,
     ondasMudas: Boolean = false,
     onOndas: ((ligadas: Boolean) -> Unit)? = null,
@@ -369,7 +364,6 @@ fun EtapaCaminhada(
     val ligada = remember(agora) { gpsLigado(ctx) }
 
     val leitura = recente(sentidos.leitura, agora)
-    val andando = leitura?.avaliacao?.valeProBipe == true
     val (corAlvo, status) = when {
         !sentidos.permitida -> VermelhoAviso to "Location has no permission"
         !ligada -> VermelhoAviso to "Turn on location"
@@ -377,7 +371,6 @@ fun EtapaCaminhada(
     }
     val cor by animateColorAsState(corAlvo, label = "cor da caminhada")
     val noPrazo = if (detalhar) "GPS test: no beeps" else avisoDoPrazo(agora, prazoAte)
-    val paradoMs = if (andando) 0L else paradoHa(agora, ultimoPasso, prazoAte) ?: 0L
     val metaSegura = metaMs.coerceAtLeast(1)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(ANEL), contentAlignment = Alignment.Center) {
@@ -392,7 +385,6 @@ fun EtapaCaminhada(
         }
         Spacer(Modifier.height(16.dp))
         Text(status, color = cor, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        // Sempre presente, pra tela não pular: o prazo pra sair ou, depois dele, a barra do bipe
         if (noPrazo != null) {
             Text(noPrazo, color = AzulCaminhada, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
@@ -401,8 +393,6 @@ fun EtapaCaminhada(
                     Text(if (ondasMudas) "🔇 Waves off · tap to turn on" else "🌊 Waves on · tap to mute", fontSize = 15.sp)
                 }
             }
-        } else {
-            BarraDoBipe(paradoMs)
         }
         // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
         if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
@@ -426,55 +416,6 @@ fun EtapaCaminhada(
 }
 
 private val TRILHA_TAMANHO = 180.dp
-
-/**
- * A barra do bipe, depois do prazo pra sair: o tempo parado ([paradoMs], sem sinal de vida) enche a barra de 0 a
- * [PARADO_MAXIMO_MS] (41 s), de verde a vermelho; os [BIPES_PARADO_ATE_O_MAXIMO] traços são os bipes, cada um mais
- * alto (o traço, como o volume), o 1º aos [PARADO_MS]. Em cima, a linha que diz onde está ([textoDoParado]); andando,
- * a barra vazia e a linha em branco (pra tela não pular).
- */
-@Composable
-private fun BarraDoBipe(paradoMs: Long) {
-    val fracao = (paradoMs.toFloat() / PARADO_MAXIMO_MS).coerceIn(0f, 1f)
-    val bipe = bipeDoParado(paradoMs)
-    val cor = when {
-        paradoMs == 0L -> VerdeCerto
-        bipe == 0 -> AzulCaminhada
-        bipe < BIPES_PARADO_ATE_O_MAXIMO -> lerp(AzulCaminhada, VermelhoAviso, bipe.toFloat() / BIPES_PARADO_ATE_O_MAXIMO)
-        else -> VermelhoAviso
-    }
-    Column(Modifier.fillMaxWidth(0.85f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            if (paradoMs == 0L) "" else textoDoParado(paradoMs), color = cor, fontSize = 20.sp, fontWeight = FontWeight.Black,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Canvas(Modifier.fillMaxWidth().height(30.dp)) {
-            val trilho = 10.dp.toPx()
-            val baseY = size.height - trilho / 2
-            val largura = size.width
-            drawLine(AzulCaminhada.copy(alpha = 0.2f), Offset(0f, baseY), Offset(largura, baseY), trilho, StrokeCap.Round)
-            if (fracao > 0f) {
-                drawLine(cor, Offset(0f, baseY), Offset(largura * fracao, baseY), trilho, StrokeCap.Round)
-            }
-            // Um traço por bipe, do fraco ao máximo: mais alto conforme o volume; aceso quando já tocou
-            for (n in 1..BIPES_PARADO_ATE_O_MAXIMO) {
-                val x = largura * (PARADO_MS + (n - 1) * ENTRE_BIPES_PARADO_MS).toFloat() / PARADO_MAXIMO_MS
-                val altura = 6.dp.toPx() + (size.height - trilho - 6.dp.toPx()) * n / BIPES_PARADO_ATE_O_MAXIMO
-                val aceso = bipe >= n
-                drawLine(
-                    if (aceso) VermelhoAviso else AzulCaminhada.copy(alpha = 0.45f), Offset(x, baseY - trilho / 2 - 2.dp.toPx()),
-                    Offset(x, baseY - trilho / 2 - 2.dp.toPx() - altura), if (aceso) 4.dp.toPx() else 2.dp.toPx(), StrokeCap.Round,
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("quiet", color = AzulCaminhada.copy(alpha = 0.7f), fontSize = 12.sp)
-            Text("beeps from ${PARADO_MS / 1000} s", color = AzulCaminhada.copy(alpha = 0.7f), fontSize = 12.sp)
-            Text("max at ${PARADO_MAXIMO_MS / 1000} s", color = VermelhoAviso.copy(alpha = 0.8f), fontSize = 12.sp)
-        }
-    }
-}
 
 /**
  * A trilha da caminhada vista de cima (norte pra cima), na escala que cabe tudo ([TRILHA_LADO_MIN_M] no mínimo):

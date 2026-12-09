@@ -63,3 +63,7 @@ fun volumeDoDegrau(degrau: Int, maximo: Int): Int =
 /** O texto curto do pop-up: "Beep 3 of 7"; null no degrau 0. */
 fun textoDoDegrau(degrau: Int): String? =
     if (degrau <= 0) null else "Beep ${degrau.coerceAtMost(DEGRAUS_DA_ESCADA)} of $DEGRAUS_DA_ESCADA"
+
+/** O texto do pop-up da tela: o do degrau ([textoDoDegrau]); sacudindo, "Shaking: going down" com o degrau que desce; null no degrau 0. */
+fun textoDoPopup(escada: Escada): String? =
+    textoDoDegrau(escada.degrau)?.let { if (escada.sacudia) "Shaking: going down · $it" else it }

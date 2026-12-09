@@ -126,7 +126,7 @@ class AlarmeActivity : ComponentActivity() {
 private fun TelaAlarme(alarme: Alarme) {
     val ctx = LocalContext.current
     // A etapa vem do serviço (música calada = já disse STOP, falta a câmera). Assim ela sobrevive à
-    // tela ser fechada ou recriada, e a vigia do serviço, ao religar a música, volta pra etapa de falar.
+    // tela ser fechada ou recriada, e o serviço, ao religar a música, volta pra etapa de falar.
     val silenciado by AlarmeService.silenciado.collectAsStateWithLifecycle()
     val saudando by AlarmeService.saudando.collectAsStateWithLifecycle()
     val verificacao by AlarmeService.verificacao.collectAsStateWithLifecycle()
@@ -208,8 +208,7 @@ private fun TelaAlarme(alarme: Alarme) {
             conversa != null -> conversa?.let { c -> pagina { EtapaConversa(c) } }
             caminhada != null -> caminhada?.let { c ->
                 pagina {
-                    // Lido aqui dentro: só a etapa usa. Tudo vem do serviço, que soma e bipa com a tela fechada também
-                    val ultimoPasso by AlarmeService.ultimoPasso.collectAsStateWithLifecycle()
+                    // Tudo vem do serviço, que soma e bipa com a tela fechada também
                     val s = sentidos
                     if (s == null) {
                         Text("Starting the GPS…", color = AzulCaminhada, fontSize = 20.sp, textAlign = TextAlign.Center)
@@ -220,7 +219,6 @@ private fun TelaAlarme(alarme: Alarme) {
                             conferindoMs = c.conferindoMs,
                             metaMs = c.metaMs,
                             prazoAte = c.prazoAte,
-                            ultimoPasso = ultimoPasso,
                             ondasMudas = ondasMudas,
                             onOndas = { AlarmeService.ondas(ctx, ligadas = it) },
                             chuvaForte = chuvaForte,
@@ -241,49 +239,20 @@ private fun TelaAlarme(alarme: Alarme) {
             // Entre uma etapa e outra (um instante): a saudação, sem texto de começo
             else -> pagina { EtapaSaudacao(agora.hour, null) }
         }
-        // Os dois últimos degraus do bipe: a tela inteira vira o balanço, por cima da etapa (que segue no serviço)
-        val balanca by balancaPraCalar.collectAsStateWithLifecycle()
-        if (balanca) TelaDoBalanco()
+        // O degrau da escada de bipes, por cima de qualquer atividade (a escada é do serviço)
+        val degrau by AlarmeService.textoDaEscada.collectAsStateWithLifecycle()
+        degrau?.let { PopupDoDegrau(it, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 8.dp)) }
     }
 }
 
-/**
- * O balanço que cala o bipe, ao vivo, legível com a tela sacudindo: a cor da tela inteira e uma barra grande da força
- * ([forcaDoBalancoAgora], a mesma conta que cala o som). Âmbar, pedindo; vermelho, pouco (o bipe segue); verde, o bastante
- * (o bipe cala). Sempre diz que balançar não é a missão: ela só anda pela câmera, pela conversa ou pela caminhada.
- */
+/** O pop-up discreto do degrau da escada de bipes ([AlarmeService.textoDaEscada]): o mesmo em todas as atividades. */
 @Composable
-private fun TelaDoBalanco() {
-    val forca by forcaDoBalancoAgora.collectAsStateWithLifecycle()
-    val calou = forca >= 1f
-    val (fundo, titulo) = when {
-        calou -> VerdeCerto to "🔇 SILENCED"
-        forca >= POUCO_BALANCO -> VermelhoAviso to "HARDER!"
-        else -> Color(0xFFFFA000) to "SHAKE THE PHONE HARD"
-    }
-    val letra = if (fundo == VerdeCerto || fundo == VermelhoAviso) Color.White else VinhoAlarme // no âmbar, o branco some
-    val balanco by rememberInfiniteTransition(label = "balanço").animateFloat(
-        -20f, 20f, infiniteRepeatable(tween(180), RepeatMode.Reverse), label = "celular balançando",
+private fun PopupDoDegrau(texto: String, modifier: Modifier) {
+    Text(
+        texto, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = modifier.background(VinhoAlarme.copy(alpha = 0.85f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
     )
-    Column(
-        Modifier.fillMaxSize().background(fundo).safeDrawingPadding().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        Text("📳", fontSize = 96.sp, modifier = Modifier.graphicsLayer { rotationZ = if (calou) 0f else balanco })
-        Text(titulo, color = letra, fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-        Box(Modifier.fillMaxWidth().height(64.dp).background(letra.copy(alpha = 0.3f), RoundedCornerShape(32.dp))) {
-            if (forca >= 0.05f) Box(Modifier.fillMaxWidth(forca.coerceIn(0f, 1f)).fillMaxHeight().background(letra, RoundedCornerShape(32.dp)))
-        }
-        Text(
-            if (calou) "Beep silenced while you shake.\nThe mission does not advance." else "Shaking only silences the beep.\nThe mission does not advance.",
-            color = letra, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-        )
-    }
 }
-
-/** Da força do balanço daqui ([forcaDoBalanco]) até 1, a tela diz "pouco"; abaixo, ele ainda nem começou. */
-private const val POUCO_BALANCO = 0.2f
 
 /**
  * Moldura das telas do alarme: ícone pulsando, hora, nome, [conteudo] (a etapa) e, nos testes, o [rodape] (os botões de

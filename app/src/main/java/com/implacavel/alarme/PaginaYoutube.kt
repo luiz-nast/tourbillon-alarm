@@ -1,6 +1,6 @@
 // Página do YouTube da etapa da câmera: deslizando pra direita, a pessoa vê vídeos enquanto a câmera,
 // numa bolinha no canto (Missao.kt), continua conferindo os olhos. O navegador (WebView) fica guardado
-// pela tela do alarme inteira: a vigia voltar pra etapa de falar não perde o vídeo, só pausa.
+// pela tela do alarme inteira: a música voltar (a etapa de falar) não perde o vídeo, só pausa.
 package com.implacavel.alarme
 
 import android.annotation.SuppressLint

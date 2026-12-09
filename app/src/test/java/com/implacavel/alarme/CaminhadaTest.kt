@@ -357,26 +357,23 @@ class CaminhadaTest {
         assertTrue(depois.sumOf { it.soma } <= 8_000)
     }
 
-    /** Andar normal nunca cala o bipe: nenhuma janela de ~1 s das 3 caminhadas gravadas chega ao balanço forte; um balanço firme chega. */
+    /** Andar normal nunca vale como sacudir: nenhuma janela de ~1 s das 3 caminhadas gravadas chega ao balanço forte; um balanço firme chega. */
     @Test
-    fun andarNuncaCalaOBipeEBalancarForteCala() {
+    fun andarNuncaValeComoSacudirEBalancarForteVale() {
         for (arquivo in listOf("caminhada_10-17.txt.gz", "caminhada_10-17b.txt.gz", "caminhada_10-17c.txt.gz")) {
             val amostras = GZIPInputStream(javaClass.getResourceAsStream("/$arquivo")!!).bufferedReader().readLines()
                 .filter { it.startsWith("A ") }.flatMap { l -> l.split(" ").drop(2).filter { it.isNotEmpty() }.map { it.toInt() / 10f } }
             assertTrue(arquivo, amostras.size > 20_000)
             assertFalse(arquivo, amostras.windowed(AMOSTRAS_DO_BALANCO).any(::balancandoForte))
         }
-        // 3 vezes por segundo, pra cima e pra baixo: firme (±4 cm) cala, de leve (±2 cm) não
+        // 3 vezes por segundo, pra cima e pra baixo: firme (±4 cm) vale, de leve (±2 cm) não
         fun balanco(amplitude: Double) = List(AMOSTRAS_DO_BALANCO) { abs(9.81 + amplitude * sin(2 * PI * 3 * it / 50.0)).toFloat() }
         assertTrue(balancandoForte(balanco(15.0)))
-        // A barra da tela e o som usam a mesma conta: força 1 é o limiar que cala
+        // Força 1 é o limiar do balanço forte
         for (a in listOf(0.0, 8.0, 14.0, 15.0, 30.0)) assertEquals(forcaDoBalanco(balanco(a)) >= 1f, balancandoForte(balanco(a)))
         assertEquals(0f, forcaDoBalanco(balanco(30.0).take(AMOSTRAS_DO_BALANCO - 1)))
         assertFalse(balancandoForte(balanco(8.0)))
         assertFalse("menos de ~1 s de amostras não decide", balancandoForte(balanco(30.0).take(AMOSTRAS_DO_BALANCO - 1)))
-        // Só os dois últimos degraus de cada escada: câmera e conversa (6), caminhada (7)
-        assertEquals(listOf(5, 6, 7), (1..7).filter { bipeCalavel(it, BIPES_ATE_ZERAR) })
-        assertEquals(listOf(6, 7), (1..7).filter { bipeCalavel(it, BIPES_PARADO_ATE_O_MAXIMO) })
     }
 
     /**
@@ -481,37 +478,11 @@ class CaminhadaTest {
     }
 
     @Test
-    fun bipeDeParadoSoDepoisDoPrazoPraSair() {
+    fun avisoDoPrazoPraSairSoAteOFimDele() {
         val prazo = 240_000L // 4 min depois do começo da etapa
-        // No prazo, nada de bipe: a tela mostra quanto falta dele
         assertEquals("You have 3:32 to start walking", avisoDoPrazo(agora = 28_000, prazoAte = prazo))
         assertEquals("You have 20 s to start walking", avisoDoPrazo(agora = 220_000, prazoAte = prazo))
         assertNull(avisoDoPrazo(agora = prazo, prazoAte = prazo))
-        // Parado desde antes do fim do prazo: o 1º bipe 23 s depois dele
-        assertEquals(prazo + 23_000, primeiroBipeParado(ultimoPasso = 100_000, prazoAte = prazo))
-        // Parou de andar depois do prazo: 23 s depois do último sinal de vida
-        assertEquals(prazo + 28_000, primeiroBipeParado(ultimoPasso = prazo + 5_000, prazoAte = prazo))
-        assertNull(paradoHa(agora = prazo - 1, ultimoPasso = 0, prazoAte = prazo))
-        assertEquals(3_000L, paradoHa(agora = prazo + 8_000, ultimoPasso = prazo + 5_000, prazoAte = prazo))
-        assertEquals(8_000L, paradoHa(agora = prazo + 8_000, ultimoPasso = 100_000, prazoAte = prazo))
-    }
-
-    @Test
-    fun barraDoBipe() {
-        // 20 s em paz, bipe fraco aos 23 s, um degrau a cada 3 s, o máximo (7º bipe, som forte) aos 41 s
-        assertEquals(41_000L, PARADO_MAXIMO_MS)
-        assertEquals(0, bipeDoParado(22_999))
-        assertEquals(1, bipeDoParado(23_000))
-        assertEquals(1, bipeDoParado(25_999))
-        assertEquals(2, bipeDoParado(26_000))
-        assertEquals(7, bipeDoParado(41_000))
-        assertEquals(listOf(2, 4, 6, 9, 11, 13, 15), (1..BIPES_PARADO_ATE_O_MAXIMO).map { volumeDoBipe(it, 15, BIPES_PARADO_ATE_O_MAXIMO) })
-        assertEquals("Stopped 12 s · beeps start in 11 s", textoDoParado(12_000))
-        assertEquals("Stopped 0 s · beeps start in 23 s", textoDoParado(0))
-        assertEquals("Beep 1 of 7 · maximum in 18 s", textoDoParado(23_000))
-        assertEquals("Beep 3 of 7 · maximum in 12 s", textoDoParado(29_000))
-        assertEquals("🔊 Maximum · walk and it stops", textoDoParado(41_000))
-        assertEquals("🔊 Maximum · walk and it stops", textoDoParado(90_000))
     }
 
     @Test

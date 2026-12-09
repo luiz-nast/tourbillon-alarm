@@ -138,7 +138,10 @@ class AlarmeService : Service() {
         /** Etapa Talk sem a IA preparada (no meio da corrente, ou "Back" no teste): carrega o modelo, lê a instrução e abre, mesmo com as anotações ainda em curso. */
         private const val VOLTA_MAX_MS = 60_000L
 
-        /** O bipe do silêncio na conversa demora isso pra começar a sair (o MediaPlayer): a escuta fica surda também. */
+        /** De quanto em quanto tempo a escada de bipes confere o que a pessoa faz ([tiqueDaEscada]). */
+        private const val TIQUE_DA_ESCADA_MS = 250L
+
+        /** Um bipe demora isso pra começar a sair (o MediaPlayer): na conversa, a escuta fica surda também. */
         private const val ATRASO_DO_BIPE_MS = 300L
 
         /** O reconhecedor fecha a frase até isso depois de a IA começar a pensar, às vezes com uma palavra a mais: não é fala nova. */
@@ -201,25 +204,17 @@ class AlarmeService : Service() {
         /** A etapa Repeat em andamento (null = fora dela): a tela mostra a frase e, na vez da pessoa, o que o reconhecedor do serviço ouve. */
         val verificacao: StateFlow<Verificacao?> = _verificacao.asStateFlow()
 
-        private val _ultimaResposta = MutableStateFlow(0L)
+        private val _textoDaEscada = MutableStateFlow<String?>(null)
 
-        /** Quando (SystemClock.elapsedRealtime) chegou a vez ou a última fala da pessoa na Repeat: a tela conta daqui o tempo pra zerar. */
-        val ultimaResposta: StateFlow<Long> = _ultimaResposta.asStateFlow()
-
-        private val _ultimoOlhar = MutableStateFlow(0L)
-
-        /**
-         * Quando (SystemClock.elapsedRealtime) chegou o último sinal de "olhando", ou o "stop". A vigia
-         * conta daqui os bipes e o tempo pra zerar, e a tela do alarme mostra daqui a contagem.
-         */
-        val ultimoOlhar: StateFlow<Long> = _ultimoOlhar.asStateFlow()
+        /** O pop-up da escada de bipes, o mesmo em todas as atividades ([textoDaEscada]); null fora de uma atividade ou no degrau 0. */
+        val textoDaEscada: StateFlow<String?> = _textoDaEscada.asStateFlow()
 
         private val _olhado = MutableStateFlow(0L)
 
         /**
-         * Tempo de olhos abertos já somado no anel da etapa Camera de agora, em ms. Só sobe com a música calada e só
-         * zera nos [DESISTENCIA_MS] sem olhar (e no fim da etapa). Sair da tela traz a música de
-         * volta, mas o anel fica: depois do "stop", a câmera continua daqui, e a tela recriada no meio também.
+         * Tempo de olhos abertos já somado no anel da etapa Camera de agora, em ms. Só sobe com a música calada e nunca
+         * desce (só zera no fim da etapa). Sair da tela traz a música de volta, mas o anel fica: depois do "stop", a câmera
+         * continua daqui, e a tela recriada no meio também.
          */
         val olhado: StateFlow<Long> = _olhado.asStateFlow()
 
@@ -230,18 +225,13 @@ class AlarmeService : Service() {
 
         private val _ultimaFala = MutableStateFlow(0L)
 
-        /** Na conversa: quando (SystemClock.elapsedRealtime) começou a vez da pessoa ou ela falou por último. O silêncio e os bipes contam daqui. */
+        /** Na conversa: quando (SystemClock.elapsedRealtime) começou a vez da pessoa ou ela falou por último. A pergunta "quer continuar?" conta o silêncio daqui. */
         val ultimaFala: StateFlow<Long> = _ultimaFala.asStateFlow()
 
         private val _caminhada = MutableStateFlow<Caminhada?>(null)
 
         /** A caminhada da manhã em andamento, com o prazo pra sair de casa (null = fora dela): o [ContadorDaCaminhada] do serviço soma o tempo andando; a tela só mostra. */
         val caminhada: StateFlow<Caminhada?> = _caminhada.asStateFlow()
-
-        private val _ultimoPasso = MutableStateFlow(0L)
-
-        /** Na caminhada: quando (SystemClock.elapsedRealtime) chegou o último sinal de "andando", ou a etapa começou. A vigia e a contagem pro bipe contam daqui. */
-        val ultimoPasso: StateFlow<Long> = _ultimoPasso.asStateFlow()
 
         private val _ondasMudas = MutableStateFlow(false)
 
@@ -297,7 +287,7 @@ class AlarmeService : Service() {
             if (_tocando.value != null) ctx.startService(comando(ctx, ACAO_TELA).putExtra(EXTRA_ABERTA, aberta))
         }
 
-        /** A pessoa disse "stop": cala a música sem encerrar o alarme e liga a vigia. */
+        /** A pessoa disse "stop": cala a música sem encerrar o alarme e a corrente começa. */
         fun silenciar(ctx: Context) { ctx.startService(comando(ctx, ACAO_SILENCIAR)) }
 
         /** Volume da música, de 0 a 1, relativo ao volume de alarme. */
@@ -328,12 +318,12 @@ class AlarmeService : Service() {
     private lateinit var processador: PowerManager.WakeLock
     private var telaAberta = true
     private var foraAte = 0L // SystemClock.elapsedRealtime
-    private var bipes = 0 // da vigia, desde o último sinal de "olhando"
+    private var escada = Escada.desde(0) // a escada de bipes da atividade de agora ([iniciarEscada])
+    private var fez = false // a pessoa fez a atividade desde o último tique da escada (a Camera olhando, a Repeat falando, a Walk andando; o jogo liga aqui)
     private var cumprido = false // depois disso, só a comemoração: nada traz a música de volta
     private var posicao = 0 // o índice da etapa de agora na corrente do alarme ([etapa] a publica)
     private var frases = emptyList<String>() // as frases da etapa Repeat de agora
     private var frasesFeitas = 0 // das [frases], as já repetidas
-    private var apitos = 0 // da Repeat, desde a última fala da pessoa
     private var vezComecou = 0L // SystemClock.elapsedRealtime em que começou a vez da pessoa na frase atual
     private var rodadaVerificacao = 0 // muda ao começar ou cancelar: sons atrasados de uma rodada velha não avançam a nova
     private var volumeAoFim: Int? = null // o volume de antes do alarme cumprido, devolvido ao fechar
@@ -365,12 +355,10 @@ class AlarmeService : Service() {
     private var nivelDaPessoa: Float? = null // o volume da voz dela (dB), dos sons que viraram palavra ([nivelDaVoz])
     private var provisoria: Provisoria? = null // a resposta da IA pro que ela disse, antes de a voz começar
     private var vezDaIa = 0 // muda a cada resposta jogada fora: a voz dela, se ainda estiver gravando, não toca
-    private var bipesDaConversa = 0 // do silêncio, desde a última fala
     private var falasDaIa = 0 // cada fala da IA grava num arquivo seu
     private var ultimoTique = 0L
     private var andado = 0L // tempo andando na etapa Walk
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
-    private var bipesParado = 0 // da vigia da caminhada, desde o último sinal de "andando"
     private var cameraDoServico: CameraDaMissao? = null // a câmera frontal da missão (o mesmo objeto que [camera] mostra)
     private var ouvinteDaFrase: Ouvinte? = null // o reconhecedor da Repeat, na vez da pessoa
     private var ultimoTiqueDaCamera = 0L // do relógio da câmera ([tiqueDaCamera])
@@ -465,25 +453,6 @@ class AlarmeService : Service() {
         andado = p.andadoMs
         prazoAte = p.prazoRestanteMs?.let { SystemClock.elapsedRealtime() + it } ?: 0L
         progressoGravado = p
-    }
-
-    /**
-     * Vigia da missão, com a música calada: a cada [AVISO_SEM_OLHAR_MS] sem sinal de que a pessoa
-     * olha, um bipe mais alto que o anterior; em [DESISTENCIA_MS], o anel zera e a música volta.
-     */
-    private val vigia = object : Runnable {
-        override fun run() {
-            if (bipes < BIPES_ATE_ZERAR) {
-                bipes++
-                Log.i(TAG, "Missão: ${bipes * AVISO_SEM_OLHAR_MS / 1000} s sem olhar pra câmera, bipe $bipes")
-                sirene.bipe(bipes)
-                // O próximo bipe; depois do último, o resto do tempo até zerar
-                handler.postDelayed(this, if (bipes < BIPES_ATE_ZERAR) AVISO_SEM_OLHAR_MS else DESISTENCIA_MS - bipes * AVISO_SEM_OLHAR_MS)
-                return
-            }
-            Log.i(TAG, "Missão: ${DESISTENCIA_MS / 1000} s sem olhar pra câmera, anel zera (estava em ${_olhado.value / 1000} s) e a música volta")
-            desistir()
-        }
     }
 
     /**
@@ -815,15 +784,13 @@ class AlarmeService : Service() {
         val atual = _etapa.value ?: return concluir(comemorar = true)
         Log.i(TAG, "Corrente: etapa ${atual.indice + 1} de ${corrente().size}, ${atual.etapa.atividade} ${atual.etapa.valor}")
         if (atual.etapa.atividade != Atividade.WALK) sirene.manterAcordado(atual.etapa.atividade == Atividade.TALK)
+        iniciarEscada()
         when (atual.etapa.atividade) {
-            Atividade.CAMERA -> {
-                adiarVigia()
-                comecarCamera()
-            }
+            Atividade.CAMERA -> comecarCamera()
             Atividade.REPEAT -> iniciarVerificacao()
             Atividade.TALK -> iniciarTalk()
             Atividade.WALK -> irPraCaminhada()
-            // O jogo é de outra fatia: por agora a etapa vale por cumprida
+            // O jogo é de outra fatia (que liga o [fez] ao movimento): por agora a etapa vale por cumprida
             Atividade.GAME -> {
                 Log.w(TAG, "Corrente: o jogo ainda não está ligado, a etapa vale por cumprida")
                 proximaEtapa()
@@ -864,8 +831,8 @@ class AlarmeService : Service() {
     /**
      * O relógio da etapa Camera, a cada [PASSO_DA_CAMERA_MS], com a música calada: vale o quadro atual da câmera do serviço
      * ([leituraDaCamera]; um quadro velho, câmera travada, é sem rosto); o anel ([olhado]) sobe só olhando; a cada
-     * [AVISO_OLHANDO_MS] olhando, e no instante em que parou, [olhou] (a vigia recomeça, os avisos de 10 min); com a meta,
-     * a etapa acaba. Era o laço da tela da câmera: foi pro serviço pra câmera seguir com a tela fechada.
+     * [AVISO_OLHANDO_MS] olhando, e no instante em que parou, [olhou] (os avisos de 10 min); olhando é fazer a atividade
+     * ([fez]), o que zera a escada de bipes; com a meta, a etapa acaba. Era o laço da tela da câmera: foi pro serviço pra câmera seguir com a tela fechada.
      */
     private val tiqueDaCamera = object : Runnable {
         override fun run() {
@@ -880,6 +847,7 @@ class AlarmeService : Service() {
             val leitura = if (velha) Leitura.SEM_ROSTO else l.leitura
             // Vale o quadro atual: tirou o rosto ou fechou os olhos, o anel para na hora
             val olhando = leitura == Leitura.OLHANDO
+            if (olhando) fez = true
             val meta = meta(etapa.etapa, deTeste())
             val antes = _olhado.value
             if (olhando != olhavaAntes) {
@@ -888,7 +856,7 @@ class AlarmeService : Service() {
             }
             val depois = minOf(avancarOlhar(antes, olhando, passo), maxOf(meta, antes))
             _olhado.value = depois
-            // A cada segundo olhando, e no instante em que parou: a contagem pra zerar começa daí
+            // A cada segundo olhando, e no instante em que parou
             if (olhando && agora - ultimoAvisoDaCamera >= AVISO_OLHANDO_MS || olhavaAntes && !olhando) {
                 olhou(olhadoNoUltimoAviso, depois)
                 olhadoNoUltimoAviso = depois
@@ -903,7 +871,7 @@ class AlarmeService : Service() {
     }
 
     /**
-     * Sinal de "olhando" do relógio da câmera, com o anel de [antes] pra [depois]: a contagem da vigia recomeça e, a cada
+     * Sinal de "olhando" do relógio da câmera, com o anel de [antes] pra [depois]: a cada
      * 10 min completos ([marcoCompletado]), a voz avisa ("10 minutes passed").
      */
     private fun olhou(antes: Long, depois: Long) {
@@ -913,7 +881,6 @@ class AlarmeService : Service() {
             Log.i(TAG, "Câmera: $minutos min")
             voz?.gravar("minutos_${++rodadas}", falaDosMinutos(minutos)) { sirene.falarDepoisDeAcordar(it) }
         }
-        adiarVigia()
     }
 
     /** A câmera da etapa e o relógio dela começam. */
@@ -964,20 +931,6 @@ class AlarmeService : Service() {
         ouvinteDaFrase = null
     }
 
-    /** O anel (ou as frases) zerou, sem olhar ou sem responder: a etapa de agora recomeça do zero. */
-    private fun zerarEtapaDeVigia() {
-        _olhado.value = 0
-        olhadoNoUltimoAviso = 0
-        frasesFeitas = 0
-    }
-
-    /** Sem sinal até o fim (da [vigia] ou do [silencio]): o progresso da etapa zera, a música volta e a notificação alerta de novo. */
-    private fun desistir() {
-        zerarEtapaDeVigia()
-        religarMusica()
-        _tocando.value?.let { mostrarNotificacao(it) }
-    }
-
     /**
      * Começa a etapa Repeat: o bipe leve, a voz diz [FALA_VERIFICAR] e, [PAUSA_ANTES_DAS_FRASES_MS] depois, começam as
      * frases (as que as Repeat de antes não pegaram, [frasesDaEtapa]). Voltando depois da música, continua da frase em
@@ -987,7 +940,6 @@ class AlarmeService : Service() {
         val atual = _etapa.value ?: return
         frases = frasesDaEtapa(corrente(), atual.indice, deTeste(), LocalDate.now())
         Log.i(TAG, "Frases: ${frases.size}, a partir da ${frasesFeitas + 1}")
-        handler.removeCallbacks(vigia)
         val rodada = ++rodadaVerificacao
         if (frasesFeitas >= frases.size) return proximaEtapa()
         _verificacao.value = Verificacao(frase = "", numero = frasesFeitas, total = frases.size, suaVez = false)
@@ -1010,7 +962,6 @@ class AlarmeService : Service() {
                     if (rodada != rodadaVerificacao) return@falar
                     _verificacao.value = _verificacao.value?.copy(suaVez = true)
                     vezComecou = SystemClock.elapsedRealtime()
-                    esperarResposta()
                     ouvirFrase(frase, rodada)
                 }
             }
@@ -1033,13 +984,13 @@ class AlarmeService : Service() {
             onOuviu = { ouvido ->
                 if (rodada != rodadaVerificacao) return@Ouvinte
                 _verificacao.value = _verificacao.value?.copy(ouvido = ouvido)
-                if (_verificacao.value?.suaVez == true && SystemClock.elapsedRealtime() - vezComecou < PRAZO_FRASE_MS) esperarResposta()
+                // Falar na vez dele é fazer a Repeat, até o prazo da frase; o balanço não é fala
+                if (_verificacao.value?.suaVez == true && !sirene.balancando && SystemClock.elapsedRealtime() - vezComecou < PRAZO_FRASE_MS) fez = true
             },
             onAceito = { if (rodada == rodadaVerificacao) repetiuFrase() },
             onIndisponivel = {
                 if (rodada == rodadaVerificacao && _verificacao.value != null && !cumprido) {
                     Log.w(TAG, "Frases: sem reconhecimento de voz, a etapa é pulada")
-                    handler.removeCallbacks(silencio)
                     pararOuvinteDaFrase()
                     proximaEtapa()
                 }
@@ -1048,35 +999,11 @@ class AlarmeService : Service() {
         ).also { it.comecar() }
     }
 
-    /** A vez da pessoa (ou ela acabou de falar): a contagem sem resposta recomeça do zero. */
-    private fun esperarResposta() {
-        _ultimaResposta.value = SystemClock.elapsedRealtime()
-        apitos = 0
-        sirene.escadaZerou()
-        handler.reagendar(silencio, SILENCIO_APITO_MS)
-    }
-
-    /** Sem resposta nas frases: um apito alto a cada [SILENCIO_APITO_MS] e, em [SILENCIO_ZERA_MS], zera como a vigia. */
-    private val silencio = object : Runnable {
-        override fun run() {
-            if (apitos < (SILENCIO_ZERA_MS / SILENCIO_APITO_MS).toInt() - 1) {
-                apitos++
-                Log.i(TAG, "Frases: ${apitos * SILENCIO_APITO_MS / 1000} s sem responder, apito $apitos")
-                sirene.apito(apitos)
-                handler.postDelayed(this, SILENCIO_APITO_MS)
-                return
-            }
-            Log.i(TAG, "Frases: ${SILENCIO_ZERA_MS / 1000} s sem responder, a etapa zera e a música volta")
-            desistir()
-        }
-    }
-
     /** A pessoa repetiu a frase da vez: o "plim" e a próxima frase, ou o fim da etapa depois da última. */
     private fun repetiuFrase() {
         val v = _verificacao.value?.takeIf { it.suaVez } ?: return
         Log.i(TAG, "Frases: ${v.numero} de ${frases.size} repetida")
         pararOuvinteDaFrase()
-        handler.removeCallbacks(silencio)
         frasesFeitas = v.numero
         _verificacao.value = v.copy(suaVez = false)
         val rodada = rodadaVerificacao
@@ -1084,14 +1011,6 @@ class AlarmeService : Service() {
             if (rodada != rodadaVerificacao) return@acerto
             if (v.numero < frases.size) falarFrase(v.numero) else proximaEtapa()
         }
-    }
-
-    /** Sinal de "olhando" (ou o "stop"): a contagem sem olhar recomeça do zero, sem bipes. */
-    private fun adiarVigia() {
-        _ultimoOlhar.value = SystemClock.elapsedRealtime()
-        bipes = 0
-        sirene.escadaZerou()
-        handler.reagendar(vigia, AVISO_SEM_OLHAR_MS)
     }
 
     /** Música de volta no volume cheio; se estava calada, a corrente volta pra etapa de falar. A etapa e o progresso dela não mudam aqui. */
@@ -1264,9 +1183,8 @@ class AlarmeService : Service() {
 
     /**
      * O relógio da conversa, a cada [TIQUE_CONVERSA_MS]: soma o tempo de conversa pura ([conversaAnda]: a voz da
-     * IA tocando, ou a pessoa falando) e, na vez dela, toca os bipes do silêncio ([bipesDoSilencio]), sem zerar
-     * nada nem trazer a música. Na pergunta "quer continuar?", nem relógio nem bipe: calado por
-     * [SILENCIO_CONVERSA_MS], vale como não.
+     * IA tocando, ou a pessoa falando), sem zerar nada nem trazer a música. Na pergunta "quer continuar?", sem
+     * relógio: calado por [SILENCIO_CONVERSA_MS], vale como não.
      */
     private val tiqueDaConversa = object : Runnable {
         override fun run() {
@@ -1282,13 +1200,6 @@ class AlarmeService : Service() {
             }
             conversadoMs = avancarConversa(conversadoMs, conversaAnda(iaFalando, c.suaVez, agora - vezDaConversa, agora - ouvidoEm), passo)
             if (conversadoMs != c.conversadoMs) _conversa.value = c.copy(conversadoMs = conversadoMs)
-            if (!c.suaVez) return
-            val n = bipesDoSilencio(calado)
-            if (n > bipesDaConversa) {
-                bipesDaConversa = n
-                Log.i(TAG, "Conversa: ${calado / 1000} s calado na sua vez, bipe $n")
-                if (Build.VERSION.SDK_INT >= 33) escuta?.surdoPor(sirene.bipe(n) + ATRASO_DO_BIPE_MS)
-            }
         }
     }
 
@@ -1459,8 +1370,6 @@ class AlarmeService : Service() {
         val c = _conversa.value ?: return
         val agora = SystemClock.elapsedRealtime()
         vezDaConversa = agora
-        bipesDaConversa = 0
-        sirene.escadaZerou()
         textoDaVez = ""
         provisoria = null
         if (Build.VERSION.SDK_INT >= 33) escuta?.novaVez()
@@ -1514,14 +1423,12 @@ class AlarmeService : Service() {
         if (!fazendoSom) agendarFimDaVez() // a palavra chegou depois do som: a pausa conta daqui
     }
 
-    /** A pessoa está falando (ou fez algum som): o relógio anda e o silêncio (e os bipes) recomeça. */
+    /** A pessoa está falando (ou fez algum som): o relógio anda e o silêncio recomeça. */
     private fun vozDaPessoa() {
         if (_conversa.value?.suaVez != true || sirene.balancando) return // o barulho do balanço não é fala: a conversa não anda
         val agora = SystemClock.elapsedRealtime()
         ouvidoEm = agora
         _ultimaFala.value = agora
-        bipesDaConversa = 0
-        sirene.escadaZerou()
         handler.removeCallbacks(fimDaVez)
     }
 
@@ -1657,7 +1564,7 @@ class AlarmeService : Service() {
 
     /**
      * A caminhada, com o prazo pra sair de casa (marcado no relógio na primeira vez; a música voltar não dá mais
-     * prazo): o [ContadorDaCaminhada] soma o tempo andando pelo GPS e pelos passos, e a vigia bipa quem fica parado depois do prazo.
+     * prazo): o [ContadorDaCaminhada] soma o tempo andando pelo GPS e pelos passos, e a escada de bipes cobra quem fica parado depois do prazo.
      */
     private fun comecarCaminhada() {
         val etapa = _etapa.value?.etapa ?: return
@@ -1669,8 +1576,7 @@ class AlarmeService : Service() {
         // No prazo pra se vestir e sair, o som de ondas (se o dono não emudeceu); ele mesmo deixa o alto-falante ligado
         ondasNoPrazo()
         sirene.manterAcordado(false)
-        adiarVigiaDaCaminhada()
-        // O relógio da caminhada, sobre os sentidos do serviço: soma, dá o sinal de vida (os bipes contam dele) e conclui
+        // O relógio da caminhada, sobre os sentidos do serviço: soma, dá o sinal de vida (a escada zera com ele) e conclui
         contador?.desligar()
         val s = ligarSentidos()
         contador = ContadorDaCaminhada(
@@ -1713,10 +1619,9 @@ class AlarmeService : Service() {
         }
     }
 
-    /** A caminhada para: avisos de parado, ondas e o GPS com [desligarGps] (seguindo pra uma Talk ou Walk, ele segue ligado). */
+    /** A caminhada para: ondas e o GPS com [desligarGps] (seguindo pra uma Talk ou Walk, ele segue ligado). */
     private fun pararCaminhada(desligarGps: Boolean) {
         handler.removeCallbacks(fimDasOndas)
-        handler.removeCallbacks(vigiaDaCaminhada)
         sirene.ondas(false)
         desligarSentidos(comGps = desligarGps)
         _caminhada.value = null
@@ -1745,7 +1650,7 @@ class AlarmeService : Service() {
         }
     }
 
-    /** Fim do prazo pra sair: as ondas param (daí em diante, parado, só os bipes). */
+    /** Fim do prazo pra sair: as ondas param (a escada de bipes começa a contar daqui). */
     private val fimDasOndas = Runnable { sirene.ondas(false) }
 
     /** O botão das ondas na tela da caminhada: mudas ou [ligadas], nesta manhã (a próxima começa ligada de novo). */
@@ -1786,41 +1691,74 @@ class AlarmeService : Service() {
         val faltaMs = (meta(atual.etapa, deTeste()) - andado).coerceAtLeast(0L)
         val minutosQueFaltam = ((faltaMs + 59_999) / 60_000).toInt().coerceAtLeast(1)
         Log.i(TAG, "Chuva: troca a caminhada na rua por $minutosQueFaltam min de câmera")
-        // Derruba a caminhada por inteiro: sem isso o ContadorDaCaminhada concluiria por baixo da câmera, e os bipes e as ondas de parado seguiriam
+        // Derruba a caminhada por inteiro: sem isso o ContadorDaCaminhada concluiria por baixo da câmera, e a escada e as ondas seguiriam
         pausarEtapa()
         substituirEtapa(Etapa(Atividade.CAMERA, minutosQueFaltam))
         comecarEtapa()
     }
 
-    /** Sinal de vida do relógio da caminhada ([ContadorDaCaminhada]): guarda o tempo andado e a contagem pro bipe recomeça. */
+    /** Sinal de vida do relógio da caminhada ([ContadorDaCaminhada]): guarda o tempo andado e conta como fazer a Walk ([fez]). */
     private fun andou(andadoMs: Long) {
         // Sinal atrasado, de quando a música voltou
         if (_caminhada.value == null || !_silenciado.value || _saudando.value || cumprido) return
         andado = maxOf(andado, andadoMs)
         _caminhada.value = _caminhada.value?.copy(andadoMs = andado) // a tela recriada no meio continua daqui
-        if (!sirene.balancando) adiarVigiaDaCaminhada() // o celular sacudido pode parecer passo: não é sinal de vida
-    }
-
-    /** O 1º bipe de parado fica pra [PARADO_MS] depois de agora ou do fim do prazo pra sair ([primeiroBipeParado]): no prazo, nenhum. */
-    private fun adiarVigiaDaCaminhada() {
-        val agora = SystemClock.elapsedRealtime()
-        _ultimoPasso.value = agora
-        bipesParado = 0
-        sirene.escadaZerou()
-        handler.reagendar(vigiaDaCaminhada, primeiroBipeParado(agora, prazoAte) - agora)
+        if (!sirene.balancando) fez = true // o celular sacudido pode parecer passo: não é sinal de vida
     }
 
     /**
-     * Vigia da caminhada: parado depois do prazo pra sair (ou sem GPS, dentro de casa, com a localização desligada),
-     * um bipe a cada [ENTRE_BIPES_PARADO_MS], um degrau mais alto, até o máximo no bipe [BIPES_PARADO_ATE_O_MAXIMO]
-     * (41 s parado), até voltar a andar. Não zera nada.
+     * A escada de bipes da atividade de agora (a mesma regra nas cinco, [Escada]): começa no degrau 0, e o acelerômetro da
+     * [Sirene] liga, só enquanto uma atividade roda.
      */
-    private val vigiaDaCaminhada = object : Runnable {
+    private fun iniciarEscada() {
+        escada = Escada.desde(SystemClock.elapsedRealtime())
+        fez = false
+        sirene.ouvirBalanco(true)
+        handler.reagendar(tiqueDaEscada, TIQUE_DA_ESCADA_MS)
+    }
+
+    private fun pararEscada() {
+        handler.removeCallbacks(tiqueDaEscada)
+        sirene.ouvirBalanco(false)
+        _textoDaEscada.value = null
+    }
+
+    /**
+     * O tique da escada, a cada [TIQUE_DA_ESCADA_MS]: [Escada.passo] com o que a pessoa fez ([fazendo]) e se sacode o
+     * celular; o bipe que ele devolve toca no volume do degrau ([Sirene.bipe]), e a conversa fica surda enquanto ele toca.
+     */
+    private val tiqueDaEscada = object : Runnable {
         override fun run() {
-            bipesParado++
-            Log.i(TAG, "Caminhada: parado depois do prazo pra sair, bipe $bipesParado")
-            sirene.bipe(bipesParado, BIPES_PARADO_ATE_O_MAXIMO)
-            handler.postDelayed(this, ENTRE_BIPES_PARADO_MS)
+            handler.postDelayed(this, TIQUE_DA_ESCADA_MS)
+            val agora = SystemClock.elapsedRealtime()
+            val passo = escada.passo(agora, fazendo(agora), sirene.balancando)
+            if (passo.escada.degrau != escada.degrau || passo.escada.sacudia != escada.sacudia) {
+                Log.i(TAG, "Escada: degrau ${passo.escada.degrau}${if (passo.escada.sacudia) ", sacudindo" else ""}")
+            }
+            escada = passo.escada
+            _textoDaEscada.value = textoDoPopup(escada)
+            passo.bipe?.let {
+                Log.i(TAG, "Escada: bipe $it de $DEGRAUS_DA_ESCADA, ${atividade()}")
+                val duracao = sirene.bipe(it)
+                if (Build.VERSION.SDK_INT >= 33) escuta?.surdoPor(duracao + ATRASO_DO_BIPE_MS)
+            }
+        }
+    }
+
+    /**
+     * A pessoa está fazendo a atividade de agora? Os sinais pontuais ([fez]: a Camera olhando, a Repeat falando na vez dela,
+     * a Walk andando) valem pelo tique; o resto é o estado: na Repeat, a voz do app falando a frase (não é a vez dela); na
+     * Talk, a IA falando ou pensando, ou ela falando na vez dela ([conversaAnda]); na Walk, antes da caminhada e no prazo
+     * pra sair (a escada começa no fim dele).
+     */
+    private fun fazendo(agora: Long): Boolean {
+        val sinal = fez
+        fez = false
+        return sinal || when (atividade()) {
+            Atividade.REPEAT -> _verificacao.value?.suaVez != true
+            Atividade.TALK -> _conversa.value?.let { !it.suaVez || conversaAnda(iaFalando, true, agora - vezDaConversa, agora - ouvidoEm) } ?: true
+            Atividade.WALK -> _caminhada.value == null || agora < prazoAte
+            else -> false
         }
     }
 
@@ -1831,8 +1769,7 @@ class AlarmeService : Service() {
     private fun pausarEtapa(desligarGps: Boolean = true) {
         rodadaConversa++
         rodadaVerificacao++
-        handler.removeCallbacks(vigia)
-        handler.removeCallbacks(silencio)
+        pararEscada()
         handler.removeCallbacks(tiqueDaConversa)
         handler.removeCallbacks(fimDaVez)
         handler.removeCallbacks(esperaDaDecisao)
@@ -1901,6 +1838,7 @@ class AlarmeService : Service() {
         Log.i(TAG, "Serviço: alarme cumprido")
         handler.removeCallbacksAndMessages(null) // nenhuma renovação atrasada pode rearmar a retomada
         rodadaConversa++ // nem a IA nem uma voz atrasada da conversa falam mais
+        pararEscada()
         pararEscuta()
         desligarSentidos()
         desligarCamera()
