@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -79,6 +80,7 @@ private val Roboto = FontFamily(
 /** Algarismos tabulares em todo o tipo (só mudam os dígitos: hora e contagem não pulam). */
 private fun estilo(tamanho: Int, linha: Int, peso: Int, espaco: Float = 0f) = TextStyle(
     fontFamily = Roboto, fontSize = tamanho.sp, lineHeight = linha.sp, fontWeight = FontWeight(peso), letterSpacing = espaco.sp, fontFeatureSettings = "tnum",
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), // a linha do ui.md inteira, sem aparar a primeira e a última
 )
 
 /**
