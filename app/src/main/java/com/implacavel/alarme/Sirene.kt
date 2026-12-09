@@ -487,7 +487,7 @@ class Sirene(private val ctx: Context) {
         vibrador = v
     }
 
-    private companion object {
+    companion object {
         /** A cada tantas quedas da música, o toque passa pro próximo som ([tocarSom]): a primeira pode ser o audioserver (recomeça no mesmo), a seguinte já é do arquivo. */
         const val QUEDAS_POR_SOM = 2
 
