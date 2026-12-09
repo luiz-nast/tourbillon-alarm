@@ -42,7 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,64 +87,70 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     }
 
     val rolagem = rememberScrollState()
-    Column(Modifier.fillMaxSize()) {
-        BarraDoApp("Settings", rolavel = rolagem, onVoltar = onVoltar)
-        Column(
-            Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(top = Espaco.conteudo, bottom = Espaco.bloco),
-            verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
-        ) {
-            val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
-            Grupo("Permissions", duasLinhas = ordem.first().value.not()) {
-                val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
-                ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = samsung || poder != ordem.last().key, onLiberar = liberar) }
-                if (samsung) {
+    // O Compose apara o respiro da linha de cima e de baixo de cada texto (Trim.Both): o par título 24 + resumo 20 fecharia em 17 dp, não em 22
+    val tipo = MaterialTheme.typography.let { it.copy(bodyLarge = it.bodyLarge.semCorte(), bodyMedium = it.bodyMedium.semCorte()) }
+    MaterialTheme(MaterialTheme.colorScheme, MaterialTheme.shapes, tipo) {
+        Column(Modifier.fillMaxSize()) {
+            BarraDoApp("Settings", rolavel = rolagem, onVoltar = onVoltar)
+            Column(
+                Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(top = Espaco.conteudo, bottom = Espaco.bloco),
+                verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
+            ) {
+                val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
+                Grupo("Permissions", duasLinhas = ordem.first().value.not()) {
+                    val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+                    ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = samsung || poder != ordem.last().key, onLiberar = liberar) }
+                    if (samsung) {
+                        Text(
+                            "Samsung: in Settings › Battery › Background usage limits, check that the app " +
+                                "is not in \"Sleeping apps\" or \"Deep sleeping apps\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Cores.tinta2,
+                            modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
+                        )
+                    }
+                }
+                Grupo("Sounds", duasLinhas = false) {
+                    val quantos = when (sons.size) {
+                        0 -> "No sounds"
+                        1 -> "1 sound"
+                        else -> "${sons.size} sounds"
+                    }
+                    Linha(onClick = onSons, fim = { Text(quantos, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2); Seta() }) {
+                        Text("Sound library", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    VolumeDaMusica(tempos, Ajustes::escolherTempos)
+                    VolumeDaVoz(volumeDaVoz, Ajustes::escolherVolumeDaVoz)
+                }
+                Grupo("AI", duasLinhas = true) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
+                Grupo("Tests", duasLinhas = true) {
+                    LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
+                    val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
+                    testes.forEach { atividade ->
+                        // O destaque da tela é do "Needed"; sem permissão faltando, é do Test game
+                        val destaque = atividade == Atividade.GAME && poderes.values.all { it }
+                        Linha(onClick = { testar(atividade) }, divisor = atividade != testes.last()) {
+                            Text(
+                                "Test ${atividade.rotulo.lowercase()}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (destaque) FontWeight.Medium else null,
+                                color = if (destaque) Cores.destaque else Cores.tinta,
+                            )
+                        }
+                    }
                     Text(
-                        "Samsung: in Settings › Battery › Background usage limits, check that the app " +
-                            "is not in \"Sleeping apps\" or \"Deep sleeping apps\".",
+                        "Ring in 10 s. Say STOP, then the activity. Test beeps are quiet. Back, Cancel test and Next move between the steps.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cores.tinta2,
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
                     )
                 }
             }
-            Grupo("Sounds", duasLinhas = false) {
-                val quantos = when (sons.size) {
-                    0 -> "No sounds"
-                    1 -> "1 sound"
-                    else -> "${sons.size} sounds"
-                }
-                Linha(onClick = onSons, fim = { Text(quantos, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2); Seta() }) {
-                    Text("Sound library", style = MaterialTheme.typography.bodyLarge)
-                }
-                VolumeDaMusica(tempos, Ajustes::escolherTempos)
-                VolumeDaVoz(volumeDaVoz, Ajustes::escolherVolumeDaVoz)
-            }
-            Grupo("AI", duasLinhas = true) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
-            Grupo("Tests", duasLinhas = true) {
-                LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
-                val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
-                testes.forEach { atividade ->
-                    // O destaque da tela é do "Needed"; sem permissão faltando, é do Test game
-                    val destaque = atividade == Atividade.GAME && poderes.values.all { it }
-                    Linha(onClick = { testar(atividade) }, divisor = atividade != testes.last()) {
-                        Text(
-                            "Test ${atividade.rotulo.lowercase()}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (destaque) FontWeight.Medium else null,
-                            color = if (destaque) Cores.destaque else Cores.tinta,
-                        )
-                    }
-                }
-                Text(
-                    "Ring in 10 s. Say STOP, then the activity. Test beeps are quiet. Back, Cancel test and Next move between the steps.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Cores.tinta2,
-                    modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
-                )
-            }
         }
     }
 }
+
+private fun TextStyle.semCorte() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 
 /**
  * Um grupo dos ajustes: o [titulo] (20 sp) e as linhas. A primeira linha tem o texto centrado nos 72 dp, então sobe por baixo do título
