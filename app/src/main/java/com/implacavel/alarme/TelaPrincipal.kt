@@ -240,7 +240,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
 /** Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it" (sem outra saída: não se fecha tocando fora). */
 @Composable
 private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
-    DialogoComScrim("Medicine reminders moved", onFechar = {}, topo = 208.dp, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
+    DialogoComScrim("Medicine reminders moved", onFechar = {}, topo = 184.dp, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
         Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.")
         Spacer(Modifier.height(Espaco.bloco))
         avisos.forEachIndexed { i, aviso ->
@@ -262,7 +262,7 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
 /**
  * O Dialogo da fundação como a maquete o desenha: de 24 a W-24 (o da fundação usa a largura padrão da plataforma), o scrim de tinta
  * a 32% (o escurecimento da janela é preto) e o texto do botão da direita alinhado à coluna de 24. O [conteudo] rola se não couber,
- * com os botões sempre à vista. [topo] (abaixo da barra do sistema) fixa o diálogo no alto, como na maquete; sem ele fica centrado.
+ * com os botões sempre à vista. [topo] (além da barra do sistema de 24 e da margem de 24: y da maquete menos 48) fixa o diálogo no alto, como na maquete; sem ele fica centrado.
  */
 @Composable
 internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, topo: Dp? = null, conteudo: @Composable ColumnScope.() -> Unit) {

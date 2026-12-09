@@ -152,7 +152,7 @@ fun TelaDoEditor(
         DialogoComScrim(
             "Delete this alarm?",
             onFechar = { excluindo = false },
-            topo = 226.dp,
+            topo = 202.dp,
             confirmar = { BotaoDeTexto("Delete", onExcluir, cor = Cores.destaque) },
             cancelar = { BotaoDeTexto("Cancel", { excluindo = false }) },
         ) { Text("${base.nome} at ${base.horario} will be removed.") }
