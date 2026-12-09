@@ -50,8 +50,8 @@ data class Alarme(
     /** Nome pra mostrar: o rótulo, ou "Alarm" se ele estiver em branco. */
     val nome: String get() = rotulo.ifBlank { "Alarm" }
 
-    /** O alarme do botão de teste ([ID_TESTE]): cada etapa pede bem menos tempo (veja [meta]). */
-    val deTeste: Boolean get() = id == ID_TESTE
+    /** O alarme do botão de teste ([ID_TESTE]; o -1 do teste "talk + walk" de antes também): cada etapa pede bem menos tempo (veja [meta]). */
+    val deTeste: Boolean get() = id <= ID_TESTE
 
     /** Próximo horário que bate com hora, minuto e dias, estritamente depois de [agora]. */
     fun proximoDisparo(agora: ZonedDateTime): ZonedDateTime {
