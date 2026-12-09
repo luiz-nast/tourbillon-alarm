@@ -87,9 +87,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     }
 
     val rolagem = rememberScrollState()
-    // O Compose apara o respiro da linha de cima e de baixo de cada texto (Trim.Both): o par título 24 + resumo 20 fecharia em 17 dp, não em 22
-    val tipo = MaterialTheme.typography.let { it.copy(bodyLarge = it.bodyLarge.semCorte(), bodyMedium = it.bodyMedium.semCorte()) }
-    MaterialTheme(MaterialTheme.colorScheme, MaterialTheme.shapes, tipo) {
+    TipoSemCorte {
         Column(Modifier.fillMaxSize()) {
             BarraDoApp("Settings", rolavel = rolagem, onVoltar = onVoltar)
             Column(
@@ -97,8 +95,9 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                 verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
             ) {
                 val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
-                Grupo("Permissions", duasLinhas = ordem.first().value.not()) {
-                    val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+                val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+                // Terminando numa linha de 72 dp de uma linha só, sobra 8 dp de ar embaixo do texto: o vão até o grupo seguinte encurta nisso
+                Grupo("Permissions", duasLinhas = ordem.first().value.not(), recuoFim = if (samsung) 0.dp else 8.dp) {
                     ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = samsung || poder != ordem.last().key, onLiberar = liberar) }
                     if (samsung) {
                         Text(
@@ -150,18 +149,33 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     }
 }
 
-private fun TextStyle.semCorte() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+/**
+ * O Compose apara o respiro da linha de cima e de baixo de cada texto (Trim.Both): o par título 24 + resumo 20 fecharia em 17 dp, não em 22,
+ * e o rótulo de um campo ficaria a 22 dp dele, não a 24. Aqui o corpo grande e o médio mantêm a altura de linha inteira.
+ */
+@Composable
+fun TipoSemCorte(conteudo: @Composable () -> Unit) {
+    fun TextStyle.semCorte() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+    val tipo = MaterialTheme.typography.let { it.copy(bodyLarge = it.bodyLarge.semCorte(), bodyMedium = it.bodyMedium.semCorte()) }
+    MaterialTheme(MaterialTheme.colorScheme, MaterialTheme.shapes, tipo, conteudo)
+}
 
 /**
  * Um grupo dos ajustes: o [titulo] (20 sp) e as linhas. A primeira linha tem o texto centrado nos 72 dp, então sobe por baixo do título
  * até o texto ficar a 2 dp dele: 12 dp se ela tem [duasLinhas] de texto, 22 dp se tem uma.
  */
 @Composable
-private fun Grupo(titulo: String, duasLinhas: Boolean, linhas: @Composable () -> Unit) {
-    Column {
+private fun Grupo(titulo: String, duasLinhas: Boolean, recuoFim: Dp = 0.dp, linhas: @Composable () -> Unit) {
+    Column(Modifier.encurtar(recuoFim)) {
         Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Espaco.margem))
         Column(Modifier.sobrepor(if (duasLinhas) 12.dp else 22.dp)) { linhas() }
     }
+}
+
+/** Tira [quanto] da altura que o conteúdo ocupa no layout, sem cortá-lo. */
+private fun Modifier.encurtar(quanto: Dp) = layout { medido, restricoes ->
+    val p = medido.measure(restricoes)
+    layout(p.width, p.height - quanto.roundToPx()) { p.place(0, 0) }
 }
 
 /** Sobe o conteúdo em [quanto] e deixa o resto do layout seguir pra cima junto. */

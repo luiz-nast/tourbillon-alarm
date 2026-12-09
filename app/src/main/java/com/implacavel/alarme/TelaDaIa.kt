@@ -47,20 +47,22 @@ fun TelaDaIa(onVoltar: () -> Unit) {
         Ajustes.guardarMemoriaDaIa(it, memoriaEm.takeIf { it > 0 } ?: System.currentTimeMillis())
         lembrado = it // o campo mostra o que ficou salvo (cortado no limite de linhas, sem marcas de lista)
     }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        val rolagem = rememberScrollState()
-        BarraDoApp("What the AI knows", rolavel = rolagem, onVoltar = onVoltar)
-        Column(
-            Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo, bottom = Espaco.bloco),
-            verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
-        ) {
-            CampoDaIa("About you", texto, { texto = it.take(SOBRE_MIM_MAX_LETRAS) }, altura = 96.dp, dica = "I'm …, I work with… I want to learn electronics…")
-            CampoDaIa("Your words", suas, { suas = it.take(PALAVRAS_MAX_LETRAS) }, altura = 72.dp, dica = "Arduino, breadboard, Opala, Nubank…")
-            CampoDaIa("What the AI remembers", lembrado, { lembrado = it.take(MEMORIA_MAX_LETRAS) }, altura = 96.dp, dica = "Nothing yet.")
-            if (memoria.isNotEmpty() && !memoriaVale(memoriaEm, System.currentTimeMillis())) {
-                Text("These notes are too old: the AI does not use them anymore.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+    TipoSemCorte {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            val rolagem = rememberScrollState()
+            BarraDoApp("What the AI knows", rolavel = rolagem, onVoltar = onVoltar)
+            Column(
+                Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo, bottom = Espaco.bloco),
+                verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
+            ) {
+                CampoDaIa("About you", texto, { texto = it.take(SOBRE_MIM_MAX_LETRAS) }, altura = 98.dp, dica = "I'm …, I work with… I want to learn electronics…")
+                CampoDaIa("Your words", suas, { suas = it.take(PALAVRAS_MAX_LETRAS) }, altura = 74.dp, dica = "Arduino, breadboard, Opala, Nubank…")
+                CampoDaIa("What the AI remembers", lembrado, { lembrado = it.take(MEMORIA_MAX_LETRAS) }, altura = 98.dp, dica = "Nothing yet.")
+                if (memoria.isNotEmpty() && !memoriaVale(memoriaEm, System.currentTimeMillis())) {
+                    Text("These notes are too old: the AI does not use them anymore.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                }
+                Text("Saved when you go back.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
             }
-            Text("Saved when you go back.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
         }
     }
 }
