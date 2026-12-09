@@ -43,7 +43,10 @@ fun TelaDaIa(onVoltar: () -> Unit) {
     Grava(texto, sobreMim, Ajustes::escreverSobreMim)
     Grava(suas, palavras, Ajustes::escreverPalavras)
     // Editar não renova a validade: as notas velhas seguem velhas (o 0 fica para o texto vazio)
-    Grava(limparAnotacoes(lembrado), memoria) { Ajustes.guardarMemoriaDaIa(it, memoriaEm.takeIf { it > 0 } ?: System.currentTimeMillis()) }
+    Grava(limparAnotacoes(lembrado), memoria) {
+        Ajustes.guardarMemoriaDaIa(it, memoriaEm.takeIf { it > 0 } ?: System.currentTimeMillis())
+        lembrado = it // o campo mostra o que ficou salvo (cortado no limite de linhas, sem marcas de lista)
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         val rolagem = rememberScrollState()
         BarraDoApp("What the AI knows", rolavel = rolagem, onVoltar = onVoltar)
