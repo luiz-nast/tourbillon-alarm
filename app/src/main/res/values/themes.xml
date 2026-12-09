@@ -6,6 +6,6 @@
 
     <!-- Claro: o YouTube da etapa da câmera (WebView) segue o tema da tela e também fica claro -->
     <style name="Tema.Alarme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fundo_alarme</item>
+        <item name="android:windowBackground">@color/fundo</item>
     </style>
 </resources>

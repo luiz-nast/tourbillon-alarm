@@ -11,23 +11,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,42 +30,38 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private const val TRANSPARENTE = android.graphics.Color.TRANSPARENT
 
@@ -84,8 +74,8 @@ class AlarmeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         acordarTela()
-        // Ícones claros na barra de cima, pro fundo vermelho; a TelaAlarme troca pra escuros na etapa da câmera
-        enableEdgeToEdge(SystemBarStyle.dark(TRANSPARENTE), SystemBarStyle.dark(TRANSPARENTE))
+        // Ícones escuros nas barras, pro fundo claro; a TelaAlarme troca pra claros no Game, que é escuro
+        enableEdgeToEdge(SystemBarStyle.light(TRANSPARENTE, TRANSPARENTE), SystemBarStyle.light(TRANSPARENTE, TRANSPARENTE))
         setContent {
             TemaImplacavel {
                 val alarme by AlarmeService.tocando.collectAsStateWithLifecycle()
@@ -142,45 +132,23 @@ private fun TelaAlarme(alarme: Alarme) {
     val liberado by AlarmeService.liberado.collectAsStateWithLifecycle()
     val naCamera = etapa?.etapa?.atividade == Atividade.CAMERA
     val metaCamera = etapa?.takeIf { naCamera }?.let { meta(it.etapa, alarme.deTeste) } ?: 0L
+    val olhado by AlarmeService.olhado.collectAsStateWithLifecycle()
     val comemorando by AlarmeService.comemorando.collectAsStateWithLifecycle()
+    val duracao by AlarmeService.duracaoMs.collectAsStateWithLifecycle()
+    val aviso by AlarmeService.avisoDaEscada.collectAsStateWithLifecycle()
     val desbloqueado = celularDesbloqueado()
     val agora = agoraACada(1_000)
+    val relogio = relogioACada(1_000)
     // O GPS e o acelerômetro da caminhada são do serviço (ligados no STOP: durante a conversa o GPS já acerta a mira)
     val sentidos by AlarmeService.sentidos.collectAsStateWithLifecycle()
     // A câmera da missão também é do serviço: a tela só liga o visor nela e pinta o que ela viu
     val camera by AlarmeService.camera.collectAsStateWithLifecycle()
     val leituraDaCamera by AlarmeService.leituraDaCamera.collectAsStateWithLifecycle()
 
-    // A tela do alarme fica no brilho máximo do começo ao fim; na etapa da câmera, também clara, pra iluminar o rosto no escuro
+    // A tela do alarme fica no brilho máximo do começo ao fim; o Game é a única casca escura, com os ícones das barras claros
     BrilhoMaximo()
-    val claro = !liberado && silenciado
-    BarrasDoSistema(iconesEscuros = claro)
-    // A etapa da caminhada (com as ondas do prazo pra sair) em azul; o resto do dia claro em creme; a música, vermelho
-    val naCaminhada = claro && caminhada != null
-    val corTexto = when {
-        naCaminhada -> AzulCaminhada
-        claro -> VinhoAlarme
-        else -> Color.White
-    }
-    val fundo = when {
-        naCaminhada -> FundoCaminhada
-        claro -> listOf(Color(0xFFFFFBF2), Color(0xFFFFE0B2))
-        else -> listOf(VermelhoAlarme, VinhoAlarme, Color.Black)
-    }
-
-    // Lido só ao desenhar o ícone: o pulso não recompõe a tela inteira a cada quadro. Na etapa da
-    // câmera (até 40 min) o ícone fica parado: animação sem fim redesenha a tela a cada quadro e esquenta
-    val pulso: State<Float> = if (claro) {
-        remember { mutableFloatStateOf(1f) }
-    } else {
-        rememberInfiniteTransition(label = "pulso").animateFloat(
-            initialValue = 1f,
-            targetValue = 1.18f,
-            animationSpec = infiniteRepeatable(tween(550), RepeatMode.Reverse),
-            label = "escala",
-        )
-    }
-    // Uma rolagem só pras páginas do alarme: o círculo da câmera, por cima da página, também rola ela
+    BarrasDoSistema(iconesEscuros = partida == null)
+    // Uma rolagem só pras páginas do alarme: a câmera, por cima da página, também rola ela
     val rolagem = rememberScrollState()
 
     // O YouTube da etapa da câmera vive enquanto esta tela estiver aberta; fora da etapa, pausado
@@ -190,22 +158,27 @@ private fun TelaAlarme(alarme: Alarme) {
 
     // Num alarme de teste, os botões de etapa ("Back", "Cancel test", "Next") no pé das telas depois do bom dia
     val noTeste = if (alarme.deTeste && !liberado && silenciado && !saudando && !comemorando) etapa else null
+    val topo = etapa?.let { "Step ${it.indice + 1} of ${alarme.corrente.size}" to it.etapa.atividade.rotulo }
+    // O rodapé da casca: o que falta (ou quantas frases) e a barra; a Walk só depois do prazo pra sair, e a conversa de saída (sem meta), nunca
+    val rodape = when {
+        verificacao != null -> verificacao?.let { Rodape("${it.numero} of ${it.total} phrases", null, it.numero.toFloat() / it.total.coerceAtLeast(1)) }
+        conversa != null -> conversa?.takeIf { it.metaMs > 0 }?.let { rodapeDoTempo(it.conversadoMs, it.metaMs) }
+        caminhada != null -> caminhada?.takeIf { relogio >= it.prazoAte }?.let { rodapeDoTempo(it.andadoMs, it.metaMs) }
+        naCamera -> rodapeDoTempo(olhado, metaCamera)
+        else -> null
+    }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(fundo))) {
-        val alturaMinima = maxHeight
-        val deitado = maxWidth > maxHeight
-        val rodape: (@Composable () -> Unit)? = noTeste?.let { e ->
-            { BotoesDoTeste(alarme.corrente, e.indice, corTexto, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (partida != null) CoresDoGame.hud else Cores.fundo)) {
+        val testes: (@Composable () -> Unit)? = noTeste?.let { e ->
+            { BotoesDoTeste(e.indice, Cores.tinta, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
         }
-        val pagina: @Composable (@Composable () -> Unit) -> Unit = { conteudo ->
-            PaginaAlarme(alturaMinima, deitado, rolagem, corTexto, pulso, hhmm(agora.toLocalTime()), alarme.nome, rodape, conteudo)
-        }
+        val pagina: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, heroi) }
         when {
-            comemorando -> pagina { EtapaFim() }
-            liberado -> pagina { BotaoGrande("TURN OFF", { AlarmeService.desligar(ctx) }) }
+            comemorando -> EtapaFim(alarme, duracao, onFeito = { AlarmeService.desligar(ctx) })
+            liberado -> TelaDoAlarmeTocando(alarme, agora) { BotaoCheio("Turn off", { AlarmeService.desligar(ctx) }, Modifier.width(160.dp)) }
             // Logo depois de o celular reiniciar, a voz do Google só roda depois do primeiro desbloqueio
-            !desbloqueado -> pagina { EtapaDesbloquear() }
-            !silenciado -> pagina { EtapaFalar(metaCamera, onStop = { AlarmeService.silenciar(ctx) }) }
+            !desbloqueado -> EtapaDesbloquear(alarme, agora)
+            !silenciado -> EtapaFalar(alarme, agora, metaCamera, onStop = { AlarmeService.silenciar(ctx) })
             saudando -> pagina { EtapaSaudacao(agora.hour, etapa?.etapa?.atividade) }
             verificacao != null -> verificacao?.let { passo -> pagina { EtapaVerificacao(passo) } }
             conversa != null -> conversa?.let { c -> pagina { EtapaConversa(c) } }
@@ -214,7 +187,7 @@ private fun TelaAlarme(alarme: Alarme) {
                     // Tudo vem do serviço, que soma e bipa com a tela fechada também
                     val s = sentidos
                     if (s == null) {
-                        Text("Starting the GPS…", color = AzulCaminhada, fontSize = 20.sp, textAlign = TextAlign.Center)
+                        Text("Starting the GPS…", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
                     } else {
                         EtapaCaminhada(
                             sentidos = s,
@@ -243,111 +216,149 @@ private fun TelaAlarme(alarme: Alarme) {
             // Entre uma etapa e outra (um instante): a saudação, sem texto de começo
             else -> pagina { EtapaSaudacao(agora.hour, null) }
         }
-        // O jogo não tem página (e rodapé): num teste, os botões de etapa ficam no pé dele, entre o direcional e o tiro
-        if (partida != null) noTeste?.let { e ->
-            Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 300.dp).padding(bottom = 8.dp)) {
-                BotoesDoTeste(alarme.corrente, e.indice, Color.White, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) })
+        // O jogo não tem casca: o pop-up do degrau (escuro) e, num teste, os botões de etapa ficam no pé dele, entre o direcional e o tiro
+        if (partida != null) {
+            Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 312.dp).padding(vertical = Espaco.pequeno), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+                aviso?.let { PopupDoDegrau(it, escuro = true) }
+                noTeste?.let { e -> BotoesDoTeste(e.indice, CoresDoGame.texto, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
             }
         }
-        // O degrau da escada de bipes, por cima de qualquer atividade (a escada é do serviço)
-        val degrau by AlarmeService.textoDaEscada.collectAsStateWithLifecycle()
-        degrau?.let { PopupDoDegrau(it, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 8.dp)) }
     }
 }
 
-/** O pop-up discreto do degrau da escada de bipes ([AlarmeService.textoDaEscada]): o mesmo em todas as atividades. */
+/** O que o rodapé da casca mostra: o [principal] ("12:40", "4 of 10 phrases"), a [unidade] ao lado dele ("left of 20 min"; sem ela, o principal vai em title) e a barra em [progresso] (0 a 1). */
+private class Rodape(val principal: String, val unidade: String?, val progresso: Float)
+
+/** O rodapé de uma atividade de tempo: o que falta dos [metaMs] depois de [feitoMs] e a barra do que já foi. */
+private fun rodapeDoTempo(feitoMs: Long, metaMs: Long) =
+    Rodape(tempoRestante(metaMs - feitoMs), "left of ${rotuloDaMeta(metaMs)}", feitoMs.toFloat() / metaMs.coerceAtLeast(1))
+
+private val DATA_DO_ALARME = DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.US)
+
+/**
+ * O alarme tocando: data, hora e rótulo no eixo central, três anéis 48 dp abaixo e, dentro do interno, o [centro]. O [abaixo] vai
+ * sob os anéis. Nenhuma saída por toque: o único jeito de calar é o STOP dito (ou o botão, só quando o celular não ouve).
+ */
 @Composable
-private fun PopupDoDegrau(texto: String, modifier: Modifier) {
-    Text(
-        texto, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = modifier.background(VinhoAlarme.copy(alpha = 0.85f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
-    )
+fun TelaDoAlarmeTocando(
+    alarme: Alarme,
+    agora: ZonedDateTime,
+    abaixo: (@Composable ColumnScope.() -> Unit)? = null,
+    centro: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(start = Espaco.margem, top = 96.dp, end = Espaco.margem, bottom = Espaco.bloco),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(agora.format(DATA_DO_ALARME), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
+        Text(hhmm(agora.toLocalTime()), style = MaterialTheme.typography.displayLarge.copy(letterSpacing = (-2).sp), color = Cores.tinta)
+        Text(alarme.nome, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+        Spacer(Modifier.height(Espaco.grupo))
+        Box(Modifier.size(312.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                listOf(156, 128, 100).forEach { drawCircle(Cores.anel, it.dp.toPx(), style = Stroke(1.dp.toPx())) }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, content = centro)
+        }
+        if (abaixo != null) {
+            Spacer(Modifier.height(Espaco.bloco))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Espaco.pequeno), content = abaixo)
+        }
+    }
 }
 
 /**
- * Moldura das telas do alarme: ícone pulsando, hora, nome, [conteudo] (a etapa) e, nos testes, o [rodape] (os botões de
- * fase). Em pé, um embaixo do outro, numa coluna rolável com altura mínima da tela (centraliza quando cabe e
- * rola em celulares pequenos); [deitado], lado a lado, com a etapa rolando sozinha na metade dela.
+ * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói, a faixa reservada de 56 dp do pop-up do degrau
+ * (vazia até o degrau 1), o [rodape] e, nos testes, os botões de etapa ([testes]). Numa coluna rolável com a altura da tela
+ * ([alturaMinima]): o herói ocupa o que sobra e, em celular deitado ou pequeno, tudo rola.
  */
 @Composable
-private fun PaginaAlarme(
+private fun Casca(
     alturaMinima: Dp,
-    deitado: Boolean,
     rolagem: ScrollState,
-    corTexto: Color,
-    pulso: State<Float>,
-    hora: String,
-    nome: String,
-    rodape: (@Composable () -> Unit)?,
-    conteudo: @Composable () -> Unit,
+    topo: Pair<String, String>?,
+    rodape: Rodape?,
+    aviso: AvisoDaEscada?,
+    testes: (@Composable () -> Unit)?,
+    heroi: @Composable () -> Unit,
 ) {
-    val cabecalho = @Composable {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                painterResource(R.drawable.ic_alarme),
-                contentDescription = null,
-                tint = corTexto,
-                modifier = Modifier.size(56.dp).graphicsLayer {
-                    scaleX = pulso.value
-                    scaleY = pulso.value
-                },
-            )
-            Text(hora, color = corTexto, fontSize = 72.sp, fontWeight = FontWeight.Bold)
-            Text(nome, color = corTexto, fontSize = 22.sp, textAlign = TextAlign.Center)
+    Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = alturaMinima).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
+        Column(Modifier.padding(vertical = Espaco.pequeno)) {
+            topo?.let { (passo, nome) ->
+                Text(passo, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
+                Text(nome, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) { heroi() }
+        Box(Modifier.fillMaxWidth().height(56.dp)) { aviso?.let { PopupDoDegrau(it) } }
+        rodape?.let { RodapeDaAtividade(it) }
+        Spacer(Modifier.height(Espaco.conteudo))
+        testes?.invoke()
+    }
+}
+
+/** O rodapé: o número com a unidade na mesma linha de base, 12 dp e a barra de 4 dp em destaque sobre o trilho. */
+@Composable
+private fun RodapeDaAtividade(rodape: Rodape) {
+    Column(Modifier.fillMaxWidth()) {
+        if (rodape.unidade == null) {
+            Text(rodape.principal, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+                Text(rodape.principal, Modifier.alignByBaseline(), style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
+                Text(rodape.unidade, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+            }
+        }
+        Spacer(Modifier.height(Espaco.conteudo))
+        val forma = RoundedCornerShape(2.dp)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(forma).background(Cores.linha)) {
+            Box(Modifier.fillMaxWidth(rodape.progresso.coerceIn(0f, 1f)).fillMaxHeight().background(Cores.destaque))
         }
     }
-    // A etapa muda de lugar ao girar sem recomeçar (o microfone e a câmera seguem ligados)
-    val etapa = remember { movableContentOf { corpo: @Composable () -> Unit -> corpo() } }
-    if (deitado) {
-        Row(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                cabecalho()
-                if (rodape != null) {
-                    Spacer(Modifier.height(16.dp))
-                    rodape()
+}
+
+/** As alturas dos 7 segmentos do pop-up: 4 dp de largura, vão de 4, crescentes, alinhados pela base. */
+private val SEGMENTOS = listOf(8, 11, 14, 17, 20, 22, 24)
+
+/**
+ * O pop-up do degrau da escada de bipes ([AlarmeService.avisoDaEscada]): o mesmo em todas as atividades. O texto à esquerda e, à
+ * direita, os 7 segmentos: cheios até o degrau; depois de uma descida do sacudir, o degrau de onde ela veio em contorno de 1,5 dp.
+ * [escuro]: a variante sobre o Game (game-hud a 85 %).
+ */
+@Composable
+fun PopupDoDegrau(aviso: AvisoDaEscada, modifier: Modifier = Modifier, escuro: Boolean = false) {
+    val texto = if (escuro) CoresDoGame.texto else Cores.tinta
+    val apagado = if (escuro) CoresDoGame.contorno else Cores.contorno
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .background(if (escuro) CoresDoGame.hud.copy(alpha = 0.85f) else Cores.superficie, MaterialTheme.shapes.small)
+            .padding(start = Espaco.medio, end = Espaco.conteudo),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(aviso.texto, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = texto)
+        Row(Modifier.height(24.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.minimo), verticalAlignment = Alignment.Bottom) {
+            SEGMENTOS.forEachIndexed { i, altura ->
+                val forma = RoundedCornerShape(1.dp)
+                val cor = Modifier.width(4.dp).height(altura.dp)
+                when {
+                    i + 1 == aviso.deOnde -> Box(cor.border(1.5.dp, texto, forma))
+                    i < aviso.degrau -> Box(cor.background(texto, forma))
+                    else -> Box(cor.background(apagado, forma))
                 }
             }
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Column(Modifier.verticalScroll(rolagem), horizontalAlignment = Alignment.CenterHorizontally) { etapa(conteudo) }
-            }
-        }
-        return
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rolagem)
-            .heightIn(min = alturaMinima)
-            .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(16.dp))
-            cabecalho()
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(16.dp))
-            etapa(conteudo)
-            Spacer(Modifier.height(24.dp))
-        }
-        if (rodape != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                rodape()
-                Spacer(Modifier.height(8.dp))
-            }
         }
     }
 }
 
 /**
- * Os botões de um alarme de teste, no pé da tela: "Back" e "Next" andam pelas etapas da [corrente] (o "Next" da última
- * acaba o teste, com a comemoração), e "Cancel" acaba o teste, com uma confirmação (o segundo toque em 4 s). Em cima, as
- * etapas, com a de [indice] marcada. Textos curtos e pouca margem interna: três botões numa tela de 384 dp.
+ * Os botões de um alarme de teste, no pé da tela: "Back" e "Next" andam pelas etapas da corrente (o "Next" da última acaba o
+ * teste, com a comemoração), e "Cancel test" acaba o teste, com uma confirmação (o segundo toque em 4 s). A etapa de [indice]
+ * é a do topo da casca; a [cor] é a do texto (clara sobre o Game).
  */
 @Composable
-private fun BotoesDoTeste(corrente: List<Etapa>, indice: Int, cor: Color, onIr: (Int) -> Unit, onCancelar: () -> Unit) {
+private fun BotoesDoTeste(indice: Int, cor: Color, onIr: (Int) -> Unit, onCancelar: () -> Unit) {
     var confirmando by remember { mutableStateOf(false) }
     LaunchedEffect(confirmando) {
         if (confirmando) {
@@ -355,57 +366,16 @@ private fun BotoesDoTeste(corrente: List<Etapa>, indice: Int, cor: Color, onIr: 
             confirmando = false
         }
     }
-    val margem = PaddingValues(horizontal = 6.dp)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            "Test · " + corrente.mapIndexed { i, e -> if (i == indice) "● ${e.atividade.rotulo}" else e.atividade.rotulo }.joinToString("  ›  "),
-            color = cor.copy(alpha = 0.8f),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val borda = BorderStroke(1.dp, cor.copy(alpha = 0.6f))
-            OutlinedButton(
-                onClick = { onIr(indice - 1) },
-                enabled = indice > 0,
-                modifier = Modifier.weight(1f),
-                contentPadding = margem,
-                border = borda,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = cor, disabledContentColor = cor.copy(alpha = 0.3f)),
-            ) { Text("◀ Back", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp) }
-            Button(
-                onClick = { if (confirmando) onCancelar() else confirmando = true },
-                modifier = Modifier.weight(1.3f),
-                contentPadding = margem,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (confirmando) VermelhoAlarme else cor.copy(alpha = 0.12f),
-                    contentColor = if (confirmando) Color.White else cor,
-                ),
-            ) { Text(if (confirmando) "Tap again to end" else "✕ Cancel test", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp) }
-            OutlinedButton(
-                onClick = { onIr(indice + 1) },
-                modifier = Modifier.weight(1f),
-                contentPadding = margem,
-                border = borda,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = cor, disabledContentColor = cor.copy(alpha = 0.3f)),
-            ) { Text("Next ▶", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp) }
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        BotaoDeTexto("Back", { if (indice > 0) onIr(indice - 1) }, cor = if (indice > 0) cor else cor.copy(alpha = 0.4f))
+        BotaoDeTexto(if (confirmando) "Tap again to end" else "Cancel test", { if (confirmando) onCancelar() else confirmando = true }, cor = cor)
+        BotaoDeTexto("Next", { onIr(indice + 1) }, cor = cor)
     }
 }
 
-/** Botão grande das telas do alarme: branco no fundo vermelho, vermelho no fundo claro. */
+/** O botão cheio das telas do alarme que a Walk ainda usa ([BotaoCheio]); sai quando ela trocar por ele. O fundo agora é sempre claro. */
 @Composable
-fun BotaoGrande(texto: String, onClick: () -> Unit, fundoClaro: Boolean = false) {
-    val (fundo, letra) = if (fundoClaro) VermelhoAlarme to Color.White else Color.White to VermelhoAlarme
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(76.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = fundo, contentColor = letra),
-    ) { Text(texto, fontSize = 24.sp, fontWeight = FontWeight.Black) }
-}
+fun BotaoGrande(texto: String, onClick: () -> Unit, @Suppress("UNUSED_PARAMETER") fundoClaro: Boolean = false) = BotaoCheio(texto, onClick)
 
 /** Se o celular já foi desbloqueado desde que ligou. Enquanto não foi, confere de novo a cada segundo. */
 @Composable
@@ -421,7 +391,7 @@ private fun celularDesbloqueado(): Boolean {
     return desbloqueado
 }
 
-/** Ícones das barras do sistema (hora, bateria, navegação) escuros no fundo claro, claros no vermelho. */
+/** Ícones das barras do sistema (hora, bateria, navegação) escuros no fundo claro, claros no Game. */
 @Composable
 private fun BarrasDoSistema(iconesEscuros: Boolean) {
     val janela = LocalActivity.current?.window ?: return

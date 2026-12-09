@@ -46,6 +46,15 @@ fun tempoRestante(ms: Long): String {
     return if (s >= 60) String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60) else "$s s"
 }
 
+/** O quanto uma meta pede, pro rodapé ("left of 20 min"): minutos redondos em min, senão (o teste) em segundos. */
+fun rotuloDaMeta(ms: Long): String = if (ms % 60_000 == 0L) "${ms / 60_000} min" else "${ms / 1000} s"
+
+/** A duração por extenso da comemoração: "17 min 40 s", "20 min", "40 s". */
+fun duracaoPorExtenso(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return listOfNotNull((s / 60).takeIf { it > 0 }?.let { "$it min" }, (s % 60).takeIf { it > 0 || s == 0L }?.let { "$it s" }).joinToString(" ")
+}
+
 /** Uma fração (0,3) em porcentagem inteira pra tela (30). */
 fun porcento(fracao: Float): Int = (fracao * 100).roundToInt()
 

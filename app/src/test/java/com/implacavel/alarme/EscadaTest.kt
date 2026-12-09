@@ -164,17 +164,11 @@ class EscadaTest {
     }
 
     @Test
-    fun textoDoDegrau_curtoEmIngles() {
-        assertNull(textoDoDegrau(0))
-        assertEquals("Beep 3 of 7", textoDoDegrau(3))
-        assertEquals("Beep 7 of 7", textoDoDegrau(7))
-    }
-
-    @Test
-    fun textoDoPopup_sacudindoMostraADescida() {
-        assertNull(textoDoPopup(Escada.desde(0)))
-        assertEquals("Beep 3 of 7", textoDoPopup(Escada(3, 0, 0, sacudia = false)))
-        assertEquals("Shaking: going down · Beep 3 of 7", textoDoPopup(Escada(3, 0, 0, sacudia = true)))
-        assertNull(textoDoPopup(Escada(0, 0, 0, sacudia = true)))
+    fun avisoDoDegrau_textoEmIngles() {
+        assertNull(avisoDoDegrau(0, null))
+        assertNull(avisoDoDegrau(0, 1)) // descendo até o degrau 0, o pop-up some
+        assertEquals("Beep level 3 of 7", avisoDoDegrau(3, null)?.texto)
+        assertEquals("Beep level 7 of 7", avisoDoDegrau(9, null)?.texto)
+        assertEquals("Shake: level 2 of 7, down from 3", avisoDoDegrau(2, 3)?.texto)
     }
 }

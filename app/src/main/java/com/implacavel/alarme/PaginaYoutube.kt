@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,8 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 
@@ -120,7 +119,7 @@ fun PaginaYoutube(youtube: YoutubeDaMissao) {
         val web = youtube.web
         if (web == null) {
             val aviso = if (youtube.caiu) "YouTube froze. Swipe to the camera and back to open it again." else "Opening YouTube…"
-            Text(aviso, color = VinhoAlarme, fontSize = 18.sp, modifier = Modifier.padding(32.dp))
+            Text(aviso, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta, modifier = Modifier.padding(Espaco.margem))
         } else {
             // Um navegador novo (depois de cair) precisa de um AndroidView novo
             key(web) {

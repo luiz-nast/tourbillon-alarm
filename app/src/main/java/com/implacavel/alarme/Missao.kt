@@ -1,39 +1,48 @@
 // Telas do alarme, mostradas pela AlarmeActivity: FALAR: dizer "stop" (a música para); depois dela, a SAUDAÇÃO falada
 // (Saudacao.kt) e as etapas da corrente: OLHAR (a câmera de olhos abertos até fechar o anel, com o YouTube ao lado,
 // PaginaYoutube.kt, e a câmera numa bolinha por cima dele), a VERIFICAÇÃO das frases, a CONVERSA com a IA e a caminhada
-// (em Caminhada.kt). Logo depois de o celular reiniciar, antes do primeiro desbloqueio, vem antes a etapa DESBLOQUEAR. As
+// (em Caminhada.kt), e a COMEMORAÇÃO no fim. Logo depois de o celular reiniciar, antes do primeiro desbloqueio, vem antes a
+// etapa DESBLOQUEAR. Cada uma desenha só o herói: a casca (topo, rodapé, pop-up do degrau) é da AlarmeActivity. As
 // regras ficam em RegrasMissao.kt e RegrasConversa.kt; a escada de bipes e a música de volta, no AlarmeService.
 package com.implacavel.alarme
 
 import android.app.Activity
 import android.app.KeyguardManager
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,35 +59,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -99,12 +113,8 @@ const val QUADRO_VELHO_MS = 1_500L
 private const val PAGINA_YOUTUBE = 0
 private const val PAGINA_CAMERA = 1
 
-/**
- * O círculo da câmera com o anel, na página da câmera (deitado, menor, pra caber com os textos na
- * altura da tela), e a bolinha em que ele encolhe na página do YouTube.
- */
-private val CIRCULO = 252.dp
-private val BOLHA = 126.dp
+/** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas de 96 dp com o anel do progresso. */
+private val BOLHA = 96.dp
 private val MARGEM_BOLHA = 16.dp
 
 /** Distância da bolinha até o pé da tela: acima da barra de baixo do YouTube. */
@@ -112,8 +122,20 @@ private val BOLHA_ACIMA_DO_FUNDO = 72.dp
 private val LEGENDA = 160.dp
 private val LEGENDA_ACIMA = 34.dp
 
-/** O anel do tempo de conversa, na etapa da conversa com a IA: menor que o da câmera, pra caber a fala da IA. */
-private val ANEL_CONVERSA = 190.dp
+/** As barras de "Listening": 5 no alarme tocando, 7 nas atividades (altura em dp, largura 3, vão 3). */
+private val BARRAS_DO_STOP = listOf(8, 14, 20, 12, 18)
+private val BARRAS_DA_ESCUTA = listOf(6, 12, 16, 9, 14, 6, 12)
+
+/** O sinal de que o celular está ouvindo: as [barras] na [cor] e o [texto], na vez da pessoa. */
+@Composable
+private fun Escutando(texto: String, cor: Color, barras: List<Int> = BARRAS_DA_ESCUTA, vao: Dp = Espaco.pequeno) {
+    Row(horizontalArrangement = Arrangement.spacedBy(vao), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            barras.forEach { Box(Modifier.width(3.dp).height(it.dp).background(cor, RoundedCornerShape(2.dp))) }
+        }
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = Cores.tinta3)
+    }
+}
 
 /**
  * Etapa 0, só logo depois de o celular reiniciar: antes do primeiro desbloqueio o reconhecimento de
@@ -121,36 +143,34 @@ private val ANEL_CONVERSA = 190.dp
  * teclado do PIN por cima do alarme, com um tempo sem a tela do alarme voltar; a música continua.
  */
 @Composable
-fun EtapaDesbloquear() {
+fun EtapaDesbloquear(alarme: Alarme, agora: ZonedDateTime) {
     val ctx = LocalContext.current
     val activity = LocalActivity.current
-    AvisoComBotao("Unlock the phone\nto do the mission", "UNLOCK") {
-        AlarmeService.darTempo(ctx)
-        desbloquear(activity) {}
+    TelaDoAlarmeTocando(alarme, agora) {
+        Text("Unlock the phone\nto do the mission", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Espaco.conteudo))
+        BotaoCheio("Unlock", { AlarmeService.darTempo(ctx); desbloquear(activity) {} }, Modifier.width(160.dp))
     }
 }
 
 /**
- * Etapa 1: ouvir "stop". Sem reconhecimento de voz disponível, aparece um botão no lugar; ele só
+ * Etapa 1: ouvir "stop" ([TelaDoAlarmeTocando]). Sem reconhecimento de voz disponível, aparece um botão no lugar; ele só
  * cala a música e passa pra etapa da câmera, que continua obrigatória. Se a pessoa já tinha olhado
  * um tanto (e saiu da tela), mostra quanto falta dos [metaMs]: o anel continua de onde parou.
  */
 @Composable
-fun EtapaFalar(metaMs: Long, onStop: () -> Unit) {
+fun EtapaFalar(alarme: Alarme, agora: ZonedDateTime, metaMs: Long, onStop: () -> Unit) {
     val ctx = LocalContext.current
     val aoDizerStop by rememberUpdatedState(onStop)
     val olhado by AlarmeService.olhado.collectAsStateWithLifecycle()
     var ouvido by remember { mutableStateOf("") }
     var semVoz by remember { mutableStateOf(false) }
-    var janelaDeEscuta by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
             while (true) {
-                janelaDeEscuta = false
                 AlarmeService.volume(ctx, 1f)
                 delay(MUSICA_ALTA_MS)
-                janelaDeEscuta = true
                 AlarmeService.volume(ctx, VOLUME_ESCUTA)
                 delay(MUSICA_BAIXA_MS)
             }
@@ -165,65 +185,61 @@ fun EtapaFalar(metaMs: Long, onStop: () -> Unit) {
         onDispose { ouvinte.parar() }
     }
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (janelaDeEscuta) "🎤 Speak now!" else "To turn it off, say", color = Color.White, fontSize = 20.sp)
-        Text("STOP", color = Color.White, fontSize = 72.sp, fontWeight = FontWeight.Black)
-        Text(
-            if (ouvido.isBlank()) "" else "Heard: \"$ouvido\"",
-            color = Color.White.copy(alpha = 0.8f),
-            fontSize = 16.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
-        if (olhado > 0 && metaMs > 0) {
-            Spacer(Modifier.height(8.dp))
-            Text("Ring saved: ${tempoRestante(metaMs - olhado)} left", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-        if (semVoz) {
-            Spacer(Modifier.height(12.dp))
-            AvisoComBotao("Speech recognition unavailable", "STOP THE MUSIC", onClick = onStop)
-        }
+    TelaDoAlarmeTocando(
+        alarme, agora,
+        abaixo = {
+            if (ouvido.isNotBlank()) Text("Heard: \"$ouvido\"", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3, textAlign = TextAlign.Center, maxLines = 2)
+            if (olhado > 0 && metaMs > 0) Text("Ring saved: ${tempoRestante(metaMs - olhado)} left", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+            if (semVoz) {
+                Text("Speech recognition unavailable", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+                BotaoCheio("Stop the music", onStop)
+            }
+        },
+    ) {
+        Text("Say STOP", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
+        Spacer(Modifier.height(Espaco.bloco))
+        Escutando("Listening", Cores.destaque, BARRAS_DO_STOP)
     }
 }
 
 /**
- * A etapa Repeat ([AlarmeService.verificacao]), só a tela: mostra a frase que a voz fala e, na vez
- * da pessoa, o que o reconhecedor do serviço está ouvindo ([Verificacao.ouvido]), pintando de verde as palavras já
- * ditas ([palavrasDitas]). Quem escuta, cobra com a escada de bipes e pula a verificação sem reconhecimento de
- * voz é o serviço: a verificação segue com a tela fechada.
+ * A etapa Repeat ([AlarmeService.verificacao]), só o herói: a frase em title-l à esquerda (28 se passar de 3 linhas), com as
+ * palavras já ditas ([palavrasDitas]) em `certo` Medium e o cursor de onde continuar, e, na vez da pessoa, "Listening". Quem
+ * escuta, cobra com a escada de bipes e pula a verificação sem reconhecimento de voz é o serviço: a verificação segue com a tela fechada.
  */
 @Composable
 fun EtapaVerificacao(passo: Verificacao) {
-    val ouvido = passo.ouvido
     val agora = relogioACada(250)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val titulo = if (passo.frase.isNotEmpty()) "Repeat after me" else "Let's verify that you are awake"
-        Text(titulo, color = VinhoAlarme, fontSize = 20.sp, textAlign = TextAlign.Center)
-        if (passo.frase.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            val ditas = palavrasDitas(passo.frase, ouvido)
-            // Na vez da pessoa, um cursor vermelho piscando depois da última palavra certa (antes da
-            // primeira, se nenhuma): de onde continuar. Apagado, fica transparente, pra frase não pular
+    var pequena by remember(passo.frase) { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        if (passo.frase.isEmpty()) {
+            Text("Let's verify that you are awake", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
+        } else {
+            val ditas = palavrasDitas(passo.frase, passo.ouvido)
+            // Na vez da pessoa, um cursor piscando depois da última palavra certa (antes da primeira, se nenhuma): de onde
+            // continuar. Apagado, fica transparente, pra frase não pular
             val depoisDe = if (passo.suaVez && !ditas.all { it.second }) ditas.indexOfLast { it.second } else null
-            val cursor = AnnotatedString("|", SpanStyle(color = if (agora / 500 % 2 == 0L) VermelhoAviso else Color.Transparent, fontWeight = FontWeight.Black))
+            val cursor = AnnotatedString("|", SpanStyle(color = if (agora / 500 % 2 == 0L) Cores.tinta else Color.Transparent))
             val frase = buildAnnotatedString {
-                append("\u201C")
                 if (depoisDe == -1) append(cursor)
                 ditas.forEachIndexed { i, (palavra, dita) ->
                     if (i > 0) append(" ")
-                    if (dita) withStyle(SpanStyle(color = VerdeCerto)) { append(palavra) } else append(palavra)
-                    if (i == depoisDe) append(cursor)
+                    if (dita) withStyle(SpanStyle(color = Cores.certo, fontWeight = FontWeight.Medium)) { append(palavra) } else append(palavra)
+                    if (i == depoisDe) {
+                        append(" ")
+                        append(cursor)
+                    }
                 }
-                append("\u201D")
             }
-            Text(frase, color = VinhoAlarme, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            // O que o reconhecedor está ouvindo, em tempo real (as últimas palavras); duas linhas sempre, pra tela não pular
-            Ouvido(if (passo.suaVez) ouvido else "")
-            Text("Phrase ${passo.numero} of ${passo.total}", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 16.sp)
+            Text(
+                frase,
+                style = if (pequena) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+                color = Cores.tinta2,
+                onTextLayout = { if (it.lineCount > 3) pequena = true },
+            )
+            Spacer(Modifier.height(Espaco.bloco))
+            Box(Modifier.height(24.dp)) { if (passo.suaVez) Escutando("Listening", Cores.tinta3) }
         }
-        Spacer(Modifier.height(12.dp))
-        Text(if (passo.suaVez) "🎤 Your turn" else "", color = VerdeCerto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -234,90 +250,119 @@ fun EtapaVerificacao(passo: Verificacao) {
  */
 @Composable
 fun EtapaSaudacao(hora: Int, proxima: Atividade?) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${saudacao(hora)}!", color = VinhoAlarme, fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("It's time for the activity check", color = VinhoAlarme, fontSize = 20.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Text("${saudacao(hora)}!", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
+        Text("It's time for the activity check", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
         val aviso = when (proxima) {
             Atividade.CAMERA -> "The camera starts soon"
             Atividade.REPEAT -> "The phrases start soon"
             Atividade.TALK, Atividade.WALK -> "Preparing the morning…"
             else -> ""
         }
-        Text(aviso, color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 16.sp)
+        Spacer(Modifier.height(Espaco.conteudo))
+        Text(aviso, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
     }
 }
 
 /**
- * Conversa da manhã com a IA ([AlarmeService.conversa]): mostra a fala da IA e o que a pessoa disse nesta vez
- * ("Ouvi: …"). Quem ouve é o serviço ([Escuta]): a vez de cada um, o relógio da conversa e a escada de bipes são
- * de lá. O anel enche com o tempo de conversa ("3:12 de 10:00"); na pergunta "quer continuar?", a contagem pro
- * silêncio valer como não (a partir de [AlarmeService.ultimaFala]).
+ * Conversa da manhã com a IA ([AlarmeService.conversa]), só o herói: "You" com o que a pessoa disse nesta vez, a fala da IA
+ * (title-l, 28 se passar de 4 linhas) e embaixo o que o celular espera ("Listening", "Thinking…"). Quem ouve é o serviço
+ * ([Escuta]): a vez de cada um, o relógio da conversa e a escada de bipes são de lá. Na pergunta "quer continuar?", a
+ * contagem pro silêncio valer como não (a partir de [AlarmeService.ultimaFala]) aparece como "Waiting for your answer".
  */
 @Composable
 fun EtapaConversa(conversa: Conversa) {
-    val ouvido = conversa.ouvido
     val ultimaFala by AlarmeService.ultimaFala.collectAsStateWithLifecycle()
     val agora = relogioACada(250)
     val calado = agora - ultimaFala
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // Sem meta (a fala de sair, antes da caminhada), sem anel
-        if (conversa.metaMs > 0) {
-            Box(Modifier.size(ANEL_CONVERSA), contentAlignment = Alignment.Center) {
-                AnelProgresso((conversa.conversadoMs.toFloat() / conversa.metaMs).coerceIn(0f, 1f), VerdeCerto, Modifier.fillMaxSize())
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(tempoAndado(conversa.conversadoMs), color = VinhoAlarme, fontSize = 44.sp, fontWeight = FontWeight.Black)
-                    Text("of ${tempoAndado(conversa.metaMs)} of talk", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 15.sp)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-        }
+    var pequena by remember(conversa.falaDaIa) { mutableStateOf(false) }
+    // Três linhas sempre ("You" e duas do que foi dito), pra tela não pular
+    val ouvido = conversa.ouvido.split(" ").takeLast(12).joinToString(" ")
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Text(if (ouvido.isBlank()) "" else "You", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+        Text(ouvido, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2, minLines = 2, maxLines = 2)
+        Spacer(Modifier.height(Espaco.bloco))
         Text(
             conversa.falaDaIa.ifEmpty { "…" },
-            color = VinhoAlarme,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
+            style = if (pequena) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+            color = Cores.tinta,
+            onTextLayout = { if (it.lineCount > 4) pequena = true },
         )
-        Spacer(Modifier.height(8.dp))
-        // Duas linhas sempre, pra tela não pular: o que o reconhecedor está ouvindo (as últimas palavras)
-        Ouvido(ouvido)
-        Spacer(Modifier.height(12.dp))
-        val vez = when {
-            conversa.suaVez && conversa.perguntandoSeContinua -> "🎤 Your turn: yes or no?"
-            conversa.suaVez -> "🎤 Your turn"
-            conversa.pensando && conversa.procurando.isNotEmpty() -> "🔎 Looking up: ${conversa.procurando}"
-            conversa.pensando -> "Thinking…"
-            else -> ""
-        }
-        Text(vez, color = VerdeCerto, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Espaco.bloco))
         // Calado na pergunta "quer continuar?": quanto falta pra valer como não
         val faltam = ceil((SILENCIO_CONVERSA_MS - calado) / 1000.0).toInt().coerceAtLeast(0)
-        val aviso = if (conversa.suaVez && conversa.perguntandoSeContinua && calado >= REACAO_CONVERSA_MS) "$faltam s to answer" else ""
-        Text(aviso, color = VermelhoAviso, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+        Box(Modifier.height(24.dp)) {
+            when {
+                conversa.suaVez && conversa.perguntandoSeContinua && calado >= REACAO_CONVERSA_MS -> Escutando("Waiting for your answer, $faltam s", Cores.tinta3, vao = Espaco.conteudo)
+                conversa.suaVez -> Escutando("Listening", Cores.tinta3, vao = Espaco.conteudo)
+                conversa.pensando -> Text(
+                    if (conversa.procurando.isNotEmpty()) "Looking up: ${conversa.procurando}" else "Thinking…",
+                    style = MaterialTheme.typography.labelMedium, color = Cores.tinta3,
+                )
+            }
+        }
     }
 }
 
-/** Missão cumprida: enquanto o app comemora (bipe leve, a fala de parabéns e o estouro) antes de fechar. */
+/** Os 14 retângulos do confete (x em dp de uma tela de 360, y em dp do alto, giro em graus, cor): todos acima do check, nenhum círculo. */
+private val CONFETE = listOf(
+    Triple(30f to 56f, 20f, 0), Triple(84f to 92f, -30f, 1), Triple(128f to 44f, 40f, 2), Triple(176f to 100f, -15f, 0),
+    Triple(222f to 52f, 35f, 1), Triple(268f to 90f, -40f, 2), Triple(318f to 48f, 25f, 0), Triple(14f to 112f, -20f, 1),
+    Triple(332f to 110f, 60f, 2), Triple(52f to 132f, -50f, 0), Triple(150f to 66f, 10f, 1), Triple(246f to 126f, 45f, 2),
+    Triple(300f to 70f, -25f, 1), Triple(104f to 126f, -10f, 2),
+)
+private val CORES_DO_CONFETE = listOf(Cores.certo, Cores.tinta, Cores.tinta3)
+
+/**
+ * A comemoração, enquanto o app festeja (bipe leve, a fala de parabéns e o estouro) antes de fechar: o check e "All done" no
+ * terço de cima, a corrente com um visto em cada linha e o "Total time" no meio do que sobra, e "Done" no pé ([onFeito] fecha
+ * já). Tudo no eixo central; o confete, só de retângulos, fica acima do check.
+ */
 @Composable
-fun EtapaFim() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Congratulations!", color = VinhoAlarme, fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("The activity is done", color = VinhoAlarme, fontSize = 20.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
-        Text("Have a good time getting back to your activities", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 16.sp)
+fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            CONFETE.forEach { (lugar, giro, cor) ->
+                val canto = Offset(lugar.first / 360f * size.width, lugar.second.dp.toPx())
+                rotate(giro, canto + Offset(6.dp.toPx(), 3.dp.toPx())) { drawRect(CORES_DO_CONFETE[cor], canto, Size(12.dp.toPx(), 6.dp.toPx())) }
+            }
+        }
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Espaco.margem), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(120.dp))
+            Box(Modifier.size(56.dp).border(2.dp, Cores.tinta, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(32.dp), tint = Cores.tinta)
+            }
+            Spacer(Modifier.height(Espaco.conteudo))
+            Text("All done", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
+            Text(alarme.nome, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    alarme.corrente.forEach {
+                        Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(24.dp), tint = Cores.tinta)
+                            Text("${it.atividade.rotulo} ${it.valor} ${it.atividade.unidade}", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
+                        }
+                    }
+                    Spacer(Modifier.height(Espaco.bloco))
+                    Text("Total time ${duracaoPorExtenso(duracaoMs)}", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                }
+            }
+            BotaoCheio("Done", onFeito, altura = 56.dp)
+            Spacer(Modifier.height(Espaco.conteudo))
+        }
     }
 }
 
 /**
- * Etapa 2, só a tela: a [camera] do serviço num círculo com um anel que enche enquanto a pessoa olha de olhos
- * abertos ([AlarmeService.olhado], somado lá a cada [PASSO_DA_CAMERA_MS] com a [leituraDaCamera]), até somar
- * [metaMs]. Sem olhar, o anel só para: os bipes são da escada de lá, e o anel nunca desce. Tudo segue com a tela fechada; com ela aberta, a imagem aparece.
+ * Etapa 2, só a tela: a [camera] do serviço, cheia, com o progresso de olhos abertos ([AlarmeService.olhado], somado lá a
+ * cada [PASSO_DA_CAMERA_MS] com a [leituraDaCamera]) até somar [metaMs] na barra do rodapé da casca e no anel da bolha do
+ * YouTube. Sem olhar, o anel só para: os bipes são da escada de lá, e o anel nunca desce. Tudo segue com a tela fechada;
+ * com ela aberta, a imagem aparece.
  *
- * Deslizando pra direita, a página do [youtube]: a câmera vira uma bolinha no canto (CameraMovel) e
- * continua valendo. Lá o deslize de lado fica desligado (o dedo é dos vídeos: um Short puxado pra cima
- * um pouco torto passava de página); volta-se tocando na bolinha ou no voltar. [pagina] é a moldura das
- * telas do alarme (hora em cima, a etapa embaixo), que rola com [rolagem].
+ * Tocando na bolha do YouTube ou deslizando pra direita, a página do [youtube]: a câmera vira uma bolinha no canto
+ * (CameraMovel) e continua valendo. Lá o deslize de lado fica desligado (o dedo é dos vídeos: um Short puxado pra cima
+ * um pouco torto passava de página); volta-se tocando na bolinha ou no voltar. [pagina] é a casca das telas do alarme
+ * (topo e rodapé), que rola com [rolagem].
  */
 @Composable
 fun EtapaOlhar(
@@ -334,37 +379,26 @@ fun EtapaOlhar(
     var respostas by remember { mutableIntStateOf(0) }
     if (!lidoAoVoltar(respostas) { Poder.CAMERA.liberado(ctx) }) {
         pagina {
-            AvisoComBotao(
-                "The camera has no permission.\nAllow it to turn off the alarm.", "ALLOW CAMERA", fundoClaro = true,
-                onClick = pedirPoder(Poder.CAMERA) { respostas++ },
-            )
+            AvisoComBotao("The camera has no permission.\nAllow it to turn off the alarm.", "Allow camera", onClick = pedirPoder(Poder.CAMERA) { respostas++ })
         }
         return
     }
     if (leituraDaCamera.leitura == Leitura.SEM_CAMERA) {
         // A câmera deu defeito (a permissão existe): sem como conferir os olhos, desliga no botão
-        pagina { AvisoComBotao("The camera is not working.", "TURN OFF", fundoClaro = true, onClick = onDefeito) }
+        pagina { AvisoComBotao("The camera is not working.", "Turn off", onClick = onDefeito) }
         return
     }
     // A câmera, o anel e a escada de bipes são do serviço (seguem com a tela fechada): aqui só se desenha
     val agora = relogioACada(PASSO_DA_CAMERA_MS)
     val olhadoMs by AlarmeService.olhado.collectAsStateWithLifecycle()
+    val aviso by AlarmeService.avisoDaEscada.collectAsStateWithLifecycle()
     // Câmera travada vale como sem rosto: imagem velha não enche o anel (o serviço faz a mesma conta)
     val velha = agora - leituraDaCamera.quando > QUADRO_VELHO_MS
-    val leitura = if (velha) Leitura.SEM_ROSTO else leituraDaCamera.leitura
-    val aberto = if (velha) null else leituraDaCamera.olhoAberto
+    val mensagem = mensagemDaLeitura(if (velha) Leitura.SEM_ROSTO else leituraDaCamera.leitura)
 
-    val (corAlvo, mensagem) = retorno(leitura)
-    val cor by animateColorAsState(corAlvo, label = "cor da leitura")
     val paginas = rememberPagerState(initialPage = PAGINA_CAMERA) { 2 }
-    val configuracao = LocalConfiguration.current
-    val circulo = if (configuracao.screenWidthDp > configuracao.screenHeightDp) {
-        (configuracao.screenHeightDp - 212).dp.coerceIn(150.dp, CIRCULO)
-    } else {
-        CIRCULO
-    }
     val escopo = rememberCoroutineScope()
-    var lugarDoCirculo by remember { mutableStateOf<Offset?>(null) }
+    var lugarDaCamera by remember { mutableStateOf<Rect?>(null) }
     // O YouTube só carrega quando a pessoa começa a ir pra página dele (e de novo, se a página dele caiu)
     LaunchedEffect(Unit) {
         snapshotFlow { paginas.currentPage + paginas.currentPageOffsetFraction < PAGINA_CAMERA - 0.05f }
@@ -378,19 +412,20 @@ fun EtapaOlhar(
         // Desliga só quando a página do YouTube firma: o deslize que leva até ela continua inteiro
         HorizontalPager(paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = paginas.settledPage != PAGINA_YOUTUBE) { p ->
             if (p == PAGINA_YOUTUBE) {
-                PaginaYoutube(youtube)
+                Box(Modifier.fillMaxSize()) {
+                    PaginaYoutube(youtube)
+                    aviso?.let { PopupDoDegrau(it, Modifier.safeDrawingPadding().padding(start = Espaco.margem, top = Espaco.pequeno, end = Espaco.margem)) }
+                }
             } else {
                 pagina {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        // O lugar do círculo: a câmera é desenhada por cima (CameraMovel), pra poder virar a bolinha
-                        Spacer(Modifier.size(circulo).onGloballyPositioned { lugarDoCirculo = it.positionInRoot() })
-                        Spacer(Modifier.height(16.dp))
-                        Text(mensagem, color = cor, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        // A certeza do detector de que os olhos estão abertos (100% = certeza que sim), e o mínimo pra contar
-                        val minimo = porcento(LIMIAR_OLHO_ABERTO_CAMERA)
-                        Text("Eye open: ${aberto?.let { "${porcento(it)}%" } ?: "—"} · minimum $minimo%", color = cor, fontSize = 16.sp)
-                        Text("${tempoRestante(metaMs - olhadoMs)} more with your eyes open", color = VinhoAlarme, fontSize = 16.sp)
-                        Text("👉 Swipe right: YouTube", color = VinhoAlarme.copy(alpha = 0.7f), fontSize = 15.sp)
+                    Column(Modifier.fillMaxSize()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_olho), contentDescription = null, modifier = Modifier.size(20.dp), tint = Cores.tinta2)
+                            Text(mensagem, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+                        }
+                        Spacer(Modifier.height(Espaco.medio))
+                        // O lugar da câmera: ela é desenhada por cima (CameraMovel), pra poder virar a bolinha
+                        Spacer(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { lugarDaCamera = it.boundsInRoot() })
                     }
                 }
             }
@@ -398,33 +433,31 @@ fun EtapaOlhar(
         CameraMovel(
             paginas,
             rolagem,
-            circulo,
-            lugarDoCirculo = { lugarDoCirculo },
+            lugarDaCamera = { lugarDaCamera },
             progresso = olhadoMs.toFloat() / metaMs,
-            cor = cor,
             legenda = "${tempoRestante(metaMs - olhadoMs)} left",
             camera = camera,
+            onYoutube = { escopo.launch { paginas.animateScrollToPage(PAGINA_YOUTUBE) } },
         )
     }
 }
 
 /**
- * A câmera com o anel, desenhada por cima das páginas. Na página da câmera fica no [lugarDoCirculo];
- * indo pro YouTube, segue o dedo e encolhe até a bolinha no canto de baixo à direita, como a da
- * chamada de vídeo do WhatsApp. É sempre a mesma câmera: trocar de página não para a detecção.
- * Na bolinha, dá pra arrastá-la, e um toque volta pra câmera. O círculo grande cobre o meio da tela,
- * onde o dedo costuma deslizar: arrastar nele pro lado troca de página, e pra cima ou pra baixo rola.
+ * A câmera, desenhada por cima das páginas. Na página da câmera enche o [lugarDaCamera] (raio 12), com a bolha do YouTube
+ * no canto dela ([onYoutube] abre a página); indo pro YouTube, segue o dedo e encolhe até a bolinha com o anel do
+ * [progresso] no canto de baixo à direita, como a da chamada de vídeo do WhatsApp. É sempre a mesma câmera: trocar de página
+ * não para a detecção. Na bolinha, dá pra arrastá-la, e um toque volta pra câmera. A câmera grande cobre o meio da tela,
+ * onde o dedo costuma deslizar: arrastar nela pro lado troca de página, e pra cima ou pra baixo rola.
  */
 @Composable
 private fun CameraMovel(
     paginas: PagerState,
     rolagem: ScrollState,
-    circulo: Dp,
-    lugarDoCirculo: () -> Offset?,
+    lugarDaCamera: () -> Rect?,
     progresso: Float,
-    cor: Color,
     legenda: String,
     camera: CameraDaMissao?,
+    onYoutube: () -> Unit,
 ) {
     val escopo = rememberCoroutineScope()
     val densidade = LocalDensity.current
@@ -437,8 +470,6 @@ private fun CameraMovel(
     // Tudo aqui é lido só na hora de posicionar e desenhar: deslizar não recompõe a tela a cada quadro
     // 0 = página da câmera, 1 = página do YouTube
     fun naBolha() = (PAGINA_CAMERA - paginas.currentPage - paginas.currentPageOffsetFraction).coerceIn(0f, 1f)
-    val escalaBolha = BOLHA / circulo
-    fun escala() = 1f - (1f - escalaBolha) * naBolha()
     fun lado() = with(densidade) { BOLHA.toPx() }
     // Dentro da tela, fora das barras do sistema, com lugar pra legenda em cima. Antes de a tela ser
     // medida (tamanho zero), fica no canto de cima
@@ -468,15 +499,21 @@ private fun CameraMovel(
     ) {
         Box(
             Modifier
-                .offset { lerp((lugarDoCirculo() ?: origem) - origem, cantoDaBolha(), naBolha()).round() }
-                .size(circulo)
+                .offset { lerp((lugarDaCamera()?.topLeft ?: origem) - origem, cantoDaBolha(), naBolha()).round() }
+                .layout { medido, _ ->
+                    // O tamanho vai do retângulo da página à bolinha, sem recompor
+                    val lugar = lugarDaCamera()
+                    val lado = lado()
+                    val largura = lerp(lugar?.width ?: lado, lado, naBolha()).toInt()
+                    val altura = lerp(lugar?.height ?: lado, lado, naBolha()).toInt()
+                    val peca = medido.measure(Constraints.fixed(largura, altura))
+                    layout(largura, altura) { peca.place(0, 0) }
+                }
                 .graphicsLayer {
-                    scaleX = escala()
-                    scaleY = escala()
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    alpha = if (lugarDoCirculo() == null) 0f else 1f // até a página da câmera dizer onde é o círculo
-                    // Só o círculo pega o toque: os cantos do quadrado são do YouTube
-                    shape = CircleShape
+                    // Até a página da câmera dizer onde é o lugar dela, a câmera não aparece
+                    alpha = if (lugarDaCamera() == null) 0f else 1f
+                    // Só a câmera pega o toque: os cantos arredondados são do YouTube
+                    shape = RoundedCornerShape(lerp(12.dp.toPx(), lado() / 2, naBolha()))
                     clip = true
                 }
                 .pointerInput(Unit) {
@@ -484,12 +521,12 @@ private fun CameraMovel(
                 }
                 .pointerInput(Unit) {
                     var moverBolha = false
-                    var deLado: Boolean? = null // no círculo grande: o primeiro movimento decide se troca de página ou rola
+                    var deLado: Boolean? = null // na câmera grande: o primeiro movimento decide se troca de página ou rola
                     var percorrido = 0f
                     fun soltar() {
                         when {
                             !moverBolha -> assentar()
-                            // Na bolinha encolhida o movimento conta em dobro: um toque tremido vira arrasto
+                            // Na bolinha o movimento conta em dobro: um toque tremido vira arrasto
                             percorrido < viewConfiguration.touchSlop -> escopo.launch { paginas.animateScrollToPage(PAGINA_CAMERA) }
                         }
                     }
@@ -503,20 +540,36 @@ private fun CameraMovel(
                         onDragCancel = ::soltar,
                     ) { mudanca, delta ->
                         mudanca.consume()
-                        val naTela = delta * escala() // o arrasto vem no tamanho do círculo, que encolhe
-                        percorrido += naTela.getDistance()
+                        percorrido += delta.getDistance()
                         if (moverBolha) {
-                            arrasto = limitar(cantoPadrao() + arrasto + naTela) - cantoPadrao()
+                            arrasto = limitar(cantoPadrao() + arrasto + delta) - cantoPadrao()
                         } else {
-                            val lado = deLado ?: (abs(naTela.x) >= abs(naTela.y)).also { deLado = it }
-                            if (lado) paginas.dispatchRawDelta(-naTela.x) else rolagem.dispatchRawDelta(-naTela.y)
+                            val lado = deLado ?: (abs(delta.x) >= abs(delta.y)).also { deLado = it }
+                            if (lado) paginas.dispatchRawDelta(-delta.x) else rolagem.dispatchRawDelta(-delta.y)
                         }
                     }
                 },
+        ) {
+            camera?.let { CameraOlhos(Modifier.fillMaxSize(), it) }
+            // O anel só aparece quando a câmera já é bolinha
+            AnelProgresso(progresso, Modifier.fillMaxSize().graphicsLayer { alpha = naBolha() * naBolha() * naBolha() })
+        }
+        // A bolha do YouTube, no canto da câmera: some enquanto a câmera vira a bolinha
+        Box(
+            Modifier
+                .offset {
+                    val lugar = lugarDaCamera() ?: return@offset IntOffset.Zero
+                    (lugar.bottomRight - origem - Offset(lado() + 12.dp.toPx(), lado() + 12.dp.toPx())).round()
+                }
+                .size(BOLHA)
+                .graphicsLayer { alpha = (1f - naBolha()) * (if (lugarDaCamera() == null) 0f else 1f) }
+                .clip(CircleShape)
+                .background(Cores.tinta2, CircleShape)
+                .clickable(onClick = onYoutube),
             contentAlignment = Alignment.Center,
         ) {
-            camera?.let { CameraOlhos(Modifier.size(circulo - 32.dp).clip(CircleShape), it) }
-            AnelProgresso(progresso, cor, Modifier.fillMaxSize())
+            Icon(painterResource(R.drawable.ic_play), contentDescription = "Open YouTube", modifier = Modifier.size(28.dp), tint = CoresDoGame.texto)
+            AnelProgresso(progresso, Modifier.fillMaxSize())
         }
         // Em cima da bolinha, o tempo que falta (só na página do YouTube)
         Box(
@@ -531,12 +584,9 @@ private fun CameraMovel(
         ) {
             Text(
                 legenda,
-                Modifier
-                    .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                Modifier.background(Cores.tinta, RoundedCornerShape(50)).padding(horizontal = Espaco.conteudo, vertical = Espaco.minimo),
+                style = MaterialTheme.typography.labelMedium,
+                color = Cores.fundo,
                 maxLines = 1,
             )
         }
@@ -564,32 +614,13 @@ fun pedirPoder(poder: Poder, onLiberada: () -> Unit = {}): () -> Unit {
     return { desbloquear(activity) { pedir.launch(poder.pedido) } }
 }
 
-/** O que o reconhecedor está ouvindo, em tempo real (as últimas palavras); duas linhas sempre, pra tela não pular. */
+/** Aviso curto com um botão embaixo: os pedidos e as saídas da etapa da câmera. */
 @Composable
-private fun Ouvido(ouvido: String) {
-    Text(
-        if (ouvido.isNotBlank()) "Heard: \"${ouvido.split(" ").takeLast(12).joinToString(" ")}\"" else "",
-        color = VinhoAlarme.copy(alpha = 0.7f),
-        fontSize = 16.sp,
-        textAlign = TextAlign.Center,
-        minLines = 2,
-        maxLines = 2,
-    )
-}
-
-/** Aviso curto com um botão grande embaixo: os pedidos e as saídas das etapas da missão. */
-@Composable
-private fun AvisoComBotao(aviso: String, botao: String, fundoClaro: Boolean = false, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            aviso,
-            color = if (fundoClaro) VinhoAlarme else Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        BotaoGrande(botao, onClick, fundoClaro)
+private fun AvisoComBotao(aviso: String, botao: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Text(aviso, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
+        Spacer(Modifier.height(Espaco.bloco))
+        BotaoCheio(botao, onClick)
     }
 }
 
@@ -605,25 +636,24 @@ fun desbloquear(activity: Activity?, depois: () -> Unit) {
     )
 }
 
-/** Trilha fraca do anel inteiro + arco forte com o progresso, começando no topo. */
+/** Trilha do anel inteiro (4 dp) + arco em destaque com o progresso, começando no topo: o mesmo valor da barra do rodapé. */
 @Composable
-private fun AnelProgresso(progresso: Float, cor: Color, modifier: Modifier) {
+private fun AnelProgresso(progresso: Float, modifier: Modifier) {
     Canvas(modifier) {
-        val espessura = 12.dp.toPx()
+        val espessura = 4.dp.toPx()
         val canto = Offset(espessura / 2, espessura / 2)
         val area = Size(size.width - espessura, size.height - espessura)
-        drawArc(cor.copy(alpha = 0.25f), 0f, 360f, useCenter = false, topLeft = canto, size = area, style = Stroke(espessura))
+        drawArc(Cores.linha, 0f, 360f, useCenter = false, topLeft = canto, size = area, style = Stroke(espessura))
         drawArc(
-            cor, -90f, 360f * progresso, useCenter = false, topLeft = canto, size = area,
+            Cores.destaque, -90f, 360f * progresso.coerceIn(0f, 1f), useCenter = false, topLeft = canto, size = area,
             style = Stroke(espessura, cap = StrokeCap.Round),
         )
     }
 }
 
-
-/** O retorno visual de cada leitura da câmera: cor (verde ou vermelho) e mensagem. */
-private fun retorno(leitura: Leitura): Pair<Color, String> = when (leitura) {
-    Leitura.OLHANDO -> VerdeCerto to "That's it! Keep looking"
-    Leitura.OLHOS_FECHADOS -> VermelhoAviso to "Open those eyes!"
-    Leitura.SEM_ROSTO, Leitura.SEM_CAMERA -> VermelhoAviso to "Where are you? Bring your face closer"
+/** O que a leitura da câmera diz, em uma frase: o estado é a palavra, nunca só cor. */
+private fun mensagemDaLeitura(leitura: Leitura): String = when (leitura) {
+    Leitura.OLHANDO -> "Eyes open. Keep looking at the camera."
+    Leitura.OLHOS_FECHADOS -> "Open those eyes!"
+    Leitura.SEM_ROSTO, Leitura.SEM_CAMERA -> "Where are you? Bring your face closer"
 }

@@ -60,10 +60,16 @@ fun Escada.passo(agora: Long, fazendo: Boolean, sacudindo: Boolean): Passo {
 fun volumeDoDegrau(degrau: Int, maximo: Int): Int =
     (maximo * degrau.coerceIn(1, DEGRAUS_DA_ESCADA).toFloat() / DEGRAUS_DA_ESCADA).roundToInt().coerceAtLeast(1)
 
-/** O texto curto do pop-up: "Beep 3 of 7"; null no degrau 0. */
-fun textoDoDegrau(degrau: Int): String? =
-    if (degrau <= 0) null else "Beep ${degrau.coerceAtMost(DEGRAUS_DA_ESCADA)} of $DEGRAUS_DA_ESCADA"
+/** Quanto tempo o pop-up mostra a descida do sacudir antes de voltar ao degrau parado. */
+const val AVISO_DA_DESCIDA_MS = 2_000L
 
-/** O texto do pop-up da tela: o do degrau ([textoDoDegrau]); sacudindo, "Shaking: going down" com o degrau que desce; null no degrau 0. */
-fun textoDoPopup(escada: Escada): String? =
-    textoDoDegrau(escada.degrau)?.let { if (escada.sacudia) "Shaking: going down · $it" else it }
+/**
+ * O que o pop-up da tela mostra: o [degrau] da escada (1..[DEGRAUS_DA_ESCADA]) e, nos 2 s depois de uma descida do
+ * sacudir, o degrau de onde ela [deOnde] veio.
+ */
+data class AvisoDaEscada(val degrau: Int, val deOnde: Int? = null) {
+    val texto = if (deOnde == null) "Beep level $degrau of $DEGRAUS_DA_ESCADA" else "Shake: level $degrau of $DEGRAUS_DA_ESCADA, down from $deOnde"
+}
+
+/** O aviso do [degrau] de agora ([deOnde]: o degrau de que o sacudir acabou de descer, se for o caso); null no degrau 0. */
+fun avisoDoDegrau(degrau: Int, deOnde: Int?): AvisoDaEscada? = if (degrau <= 0) null else AvisoDaEscada(degrau.coerceAtMost(DEGRAUS_DA_ESCADA), deOnde)
