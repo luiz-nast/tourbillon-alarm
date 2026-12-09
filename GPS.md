@@ -24,4 +24,4 @@
 ## O que usar no lugar
 - A caminhada começa na porta de casa: o prazo pra sair (5 min) existe pra isso.
 - Dia de chuva ou em que não dá pra sair: a missão da câmera, que já é oferecida ("☔ Switch to camera").
-- O balanço forte que cala o bipe não depende de GPS: é só o acelerômetro, em qualquer modo.
+- O balanço forte que desce a escada de bipes não depende de GPS: é só o acelerômetro, em qualquer modo.
