@@ -171,10 +171,10 @@ class Jogo(
         /** Segundos de "morto" até voltar. */
         const val TEMPO_VOLTA = 4.0
         const val VELOCIDADE = 3.0
-        const val GIRO = 2.4
+        const val GIRO = 6.0
         const val RAIO_JOGADOR = 0.25
-        const val RAIO_INIMIGO = 0.35
-        const val INTERVALO_TIRO = 0.3
+        const val RAIO_INIMIGO = 0.45
+        const val INTERVALO_TIRO = 0.25
         const val VELOCIDADE_INIMIGO = 1.8
         const val ALCANCE_ATAQUE = 1.0
         const val INTERVALO_ATAQUE = 0.9

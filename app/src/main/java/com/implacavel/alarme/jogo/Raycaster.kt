@@ -81,7 +81,7 @@ class Raycaster(private val mapa: Mapa) {
             val tam = (altura / fundoZ).toInt()
             val x0 = centro - tam / 2
             val y0 = meio - tam / 2
-            val f = fator(fundoZ)
+            val f = maxOf(fator(fundoZ), BRILHO_MINIMO_DO_INIMIGO)
             for (x in x0.coerceAtLeast(0)..(x0 + tam - 1).coerceAtMost(largura - 1)) {
                 if (fundoZ >= zbuffer[x]) continue
                 val u = (x - x0) * Texturas.LADO / tam
@@ -96,11 +96,14 @@ class Raycaster(private val mapa: Mapa) {
     companion object {
         /** Meia largura do plano da câmera em relação à direção: ~66 graus de campo de visão. */
         const val PLANO = 0.66
-        private const val TETO = 0xFF2A2438.toInt()
-        private const val CHAO = 0xFF3D3A34.toInt()
+        private const val TETO = 0xFF3A3354.toInt()
+        private const val CHAO = 0xFF5C554A.toInt()
 
-        /** Brilho 0..256 pela distância; nunca preto total, para o fundo do corredor ainda se enxergar. */
-        private fun fator(distancia: Double) = maxOf(40, (256 / (1 + distancia * distancia * 0.05)).toInt())
+        /** Brilho 0..256 pela distância; nunca escuro demais, para o fundo do corredor e as paredes ainda se verem. */
+        private fun fator(distancia: Double) = maxOf(100, (256 / (1 + distancia * distancia * 0.012)).toInt())
+
+        /** Os inimigos quase não escurecem com a distância: têm que se ver de longe. */
+        private const val BRILHO_MINIMO_DO_INIMIGO = 215
 
         private fun escurecer(c: Int, f: Int) =
             (0xFF shl 24) or ((((c shr 16) and 255) * f shr 8) shl 16) or ((((c shr 8) and 255) * f shr 8) shl 8) or ((c and 255) * f shr 8)
