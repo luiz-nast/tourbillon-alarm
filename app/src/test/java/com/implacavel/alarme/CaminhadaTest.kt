@@ -478,14 +478,6 @@ class CaminhadaTest {
     }
 
     @Test
-    fun avisoDoPrazoPraSairSoAteOFimDele() {
-        val prazo = 240_000L // 4 min depois do começo da etapa
-        assertEquals("You have 3:32 to start walking", avisoDoPrazo(agora = 28_000, prazoAte = prazo))
-        assertEquals("You have 20 s to start walking", avisoDoPrazo(agora = 220_000, prazoAte = prazo))
-        assertNull(avisoDoPrazo(agora = prazo, prazoAte = prazo))
-    }
-
-    @Test
     fun textosDaTela() {
         assertEquals("7:12", tempoAndado(432_999)) // o que já foi: não arredonda pra cima
         assertEquals("0:28", tempoAndado(28_400))

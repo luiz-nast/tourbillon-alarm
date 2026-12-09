@@ -97,12 +97,19 @@ class SentidosDaCaminhada {
     var leitura by mutableStateOf<LeituraGps?>(null)
         private set
 
-    /** Os passos e os metros que contaram desde que o [ContadorDaCaminhada] ligou (antes, o caminho anda sem contar). */
+    /** Os passos e os metros que contaram desde que o [ContadorDaCaminhada] ligou (antes, o caminho anda sem contar); zerados a cada ligada dele ([zerarContagem]). */
     var passos by mutableIntStateOf(0)
         private set
     var distanciaM by mutableDoubleStateOf(0.0)
         private set
     private var pontoAntes: Pair<Double, Double>? = null
+
+    /** Uma caminhada nova começa do zero: sem os passos e os metros da anterior, nem o ponto de onde a conta seguiria. */
+    internal fun zerarContagem() {
+        passos = 0
+        distanciaM = 0.0
+        pontoAntes = null
+    }
 
     /** A permissão da localização, relida a cada [RELER_PERMISSAO_MS]. */
     var permitida by mutableStateOf(true)
@@ -251,6 +258,7 @@ class ContadorDaCaminhada(
 
     fun ligar() {
         Log.i(TAG, "Caminhada: começou, ${andadoMs / 1000} s já andados de ${metaMs() / 1000}")
+        sentidos.zerarContagem()
         sentidos.aoAvaliar = { avaliacao ->
             andadoMs += avaliacao.soma
             conferindoMs = avaliacao.conferindo

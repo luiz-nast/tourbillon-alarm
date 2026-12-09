@@ -569,10 +569,6 @@ private fun desvio(valores: Collection<Float>): Float {
     return sqrt(valores.sumOf { (it - media) * (it - media) } / valores.size).toFloat()
 }
 
-/** Aviso na tela durante o prazo pra sair: "You have 6:32 to start walking". Null depois dele. */
-fun avisoDoPrazo(agora: Long, prazoAte: Long): String? =
-    if (agora < prazoAte) "You have ${tempoRestante(prazoAte - agora)} to start walking" else null
-
 /** Tempo já andado, sem arredondar pra cima (é o que já foi): "7:12", "0:28". */
 fun tempoAndado(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
