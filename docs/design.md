@@ -122,5 +122,7 @@ then the activities, then the celebration; none of them has a way out by touch.
 | Shake, Game | ![Shake in the Game](design/07-sacudir-game.png) |
 | Celebration | ![Celebration](design/08-comemoracao.png) |
 
-The AI screen (three stacked fields: "About you", "Your words", "What the AI remembers"; the note "Saved when you go back."; no Save)
+The AI screen (three stacked fields: "About you", "Your words", "What the AI remembers"; the note "Saved when you go back." (written on leaving, and 800 ms after the last letter); no Save)
 has no mockup here, because the mockup shows the owner's own first name. The Chiron side of the bridge belongs to the Chiron repo.
+
+Known limit of the navigation stack: it lives in `remember`, so rotating the phone or changing the font size reopens on Main (as the editor's unsaved edits already did).

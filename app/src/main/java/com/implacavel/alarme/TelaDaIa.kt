@@ -16,10 +16,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,16 @@ fun TelaDaIa(onVoltar: () -> Unit) {
             Ajustes.escreverPalavras(suas)
         }
     }
+    // Sair antes dos 800 ms não perde as últimas letras
+    val sobreMimAtual by rememberUpdatedState(texto)
+    val palavrasAtuais by rememberUpdatedState(suas)
+    val gravado by rememberUpdatedState(sobreMim to palavras)
+    DisposableEffect(Unit) {
+        onDispose {
+            if (sobreMimAtual != gravado.first) Ajustes.escreverSobreMim(sobreMimAtual)
+            if (palavrasAtuais != gravado.second) Ajustes.escreverPalavras(palavrasAtuais)
+        }
+    }
     val valem = memoriaVale(memoriaEm, System.currentTimeMillis())
     val rolagem = rememberScrollState()
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -73,7 +85,7 @@ fun TelaDaIa(onVoltar: () -> Unit) {
             OutlinedTextField(
                 value = texto,
                 onValueChange = { texto = it.take(SOBRE_MIM_MAX_LETRAS) },
-                placeholder = { Text("I'm Luiz, I work with… I want to learn electronics…") },
+                placeholder = { Text("I'm …, I work with… I want to learn electronics…") },
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth(),
             )
