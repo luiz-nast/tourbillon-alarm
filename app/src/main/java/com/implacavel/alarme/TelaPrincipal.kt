@@ -292,8 +292,7 @@ internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @C
 /** A semana: sete colunas de 44 dp com a sigla, a data (hoje: cheio em destaque; escolhido: anel de tinta) e as marcas, que não dependem do dia escolhido. */
 @Composable
 private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate, comAlarme: Set<LocalDate>, comChiron: Set<LocalDate>, onEscolher: (LocalDate) -> Unit) {
-    // o bottom completa os 78 dp da coluna da maquete
-    Row(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = Espaco.pequeno, bottom = 2.5.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = Espaco.pequeno)) {
         semana.forEach { d ->
             val ehHoje = d == hoje
             Column(
