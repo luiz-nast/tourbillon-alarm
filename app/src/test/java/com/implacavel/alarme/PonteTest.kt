@@ -78,6 +78,15 @@ class PonteTest {
         assertEquals(2, erros.size)
     }
 
+    @Test fun idRepetidoNoMesmoDiaFicaUmSo() {
+        val c = cursorDe(listOf(
+            listOf("a", "2026-11-11", "08:00", "Tomar água", 0),
+            listOf("a", "2026-11-11", "09:00", "Outro app, mesmo id", 0),
+            listOf("a", "2026-11-12", "08:00", "Tomar água", 0),
+        ))
+        assertEquals(listOf("2026-11-11", "2026-11-12"), LembretesDoChiron.lerDe({ c }).map { it.dia.toString() })
+    }
+
     @Test fun semOChironNadaApareceENadaQuebra() {
         assertEquals(emptyList<LembreteDoChiron>(), LembretesDoChiron.lerDe({ null })) // provider ausente: query devolve null
         assertEquals(emptyList<LembreteDoChiron>(), LembretesDoChiron.lerDe({ throw SecurityException("sem a permissão") }))
