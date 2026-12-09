@@ -78,7 +78,7 @@ class CorrenteTest {
         assertEquals(2L, meta(Etapa(Atividade.REPEAT, valor), true))
         assertEquals(CONVERSA_TESTE_MS, meta(Etapa(Atividade.TALK, valor), true))
         assertEquals(CAMINHADA_TESTE_MS, meta(Etapa(Atividade.WALK, valor), true))
-        assertEquals(3L, meta(Etapa(Atividade.GAME, valor), true))
+        assertEquals(valor.toLong(), meta(Etapa(Atividade.GAME, valor), true)) // o Game do teste vale o que o dono pôs
     }
 
     @Test

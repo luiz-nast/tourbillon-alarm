@@ -187,13 +187,13 @@ private fun TelaPrincipal() {
                                 iaPronta = iaPronta,
                                 corrente = correnteDoTeste,
                                 onCorrente = Ajustes::escolherCorrenteDoTeste,
-                                onTestar = {
+                                onTestar = { so ->
                                     // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações;
                                     // a tela da caminhada também tem o botão de liberar)
-                                    val andando = correnteDoTeste.any { it.atividade == Atividade.WALK || it.atividade == Atividade.TALK }
+                                    val andando = (so?.let { listOf(it) } ?: correnteDoTeste.map { it.atividade }).any { it == Atividade.WALK || it == Atividade.TALK }
                                     val semLocalizacao = andando && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
                                     if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
-                                    Agendador.agendarTeste(ctx, 10)
+                                    Agendador.agendarTeste(ctx, 10, so)
                                     val aviso = when {
                                         semLocalizacao -> "Allow location in the prompt: without it, the walk does not count."
                                         else -> "Lock the screen to see the full effect."

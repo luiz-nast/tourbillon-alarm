@@ -25,7 +25,6 @@ const val MS_POR_MORTE = 5_000L
 
 private const val CAMERA_TESTE_MS = 30_000L
 private const val FRASES_TESTE = 2L
-private const val MORTES_TESTE = 3L
 
 /** A corrente do botão de teste de quem ainda não montou a sua: uma de cada. */
 val CORRENTE_DO_TESTE_PADRAO = listOf(Atividade.CAMERA, Atividade.REPEAT, Atividade.TALK, Atividade.WALK).map { Etapa(it, it.padrao) }
@@ -97,13 +96,13 @@ fun migrar(alarme: JSONObject, tempos: JSONObject?): Migrado {
     return Migrado(corrente)
 }
 
-/** O que a [etapa] pede: ms em CAMERA/TALK/WALK, contagem em REPEAT/GAME. No [teste], valores curtos fixos. */
+/** O que a [etapa] pede: ms em CAMERA/TALK/WALK, contagem em REPEAT/GAME. No [teste], valores curtos fixos (menos o Game, que vale o que o dono pôs). */
 fun meta(etapa: Etapa, teste: Boolean): Long = when (etapa.atividade) {
     Atividade.CAMERA -> if (teste) CAMERA_TESTE_MS else minutos(etapa.valor)
     Atividade.REPEAT -> if (teste) FRASES_TESTE else etapa.valor.toLong()
     Atividade.TALK -> if (teste) CONVERSA_TESTE_MS else minutos(etapa.valor)
     Atividade.WALK -> if (teste) CAMINHADA_TESTE_MS else minutos(etapa.valor)
-    Atividade.GAME -> if (teste) MORTES_TESTE else etapa.valor.toLong()
+    Atividade.GAME -> etapa.valor.toLong() // no teste também: o dono joga de verdade, o "Cancel test" encerra
 }
 
 /** Duração estimada da corrente inteira, em ms (a caminhada leva também o [PRAZO_SAIR_MS]). */
