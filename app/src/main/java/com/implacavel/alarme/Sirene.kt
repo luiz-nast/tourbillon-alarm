@@ -17,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -70,6 +71,8 @@ class Sirene(private val ctx: Context) {
     private var ouvindo = false
     var balancando = false // agora, balançando forte: a escada desce, e o som e os passos não valem como atividade
         private set
+    var balancouEm = SEM_BALANCO // o último instante (elapsedRealtime) em que balançou forte: o passo que sobra da sacudida não é caminhada
+        private set
 
     private val ouvinteDoBalanco = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
@@ -77,6 +80,7 @@ class Sirene(private val ctx: Context) {
             amostras.addLast(sqrt(x * x + y * y + z * z) + balancoDeTeste * sin(e.timestamp * 6 * PI / 1e9).toFloat())
             if (amostras.size > AMOSTRAS_DO_BALANCO) amostras.removeFirst()
             balancando = balancandoForte(amostras)
+            if (balancando) balancouEm = SystemClock.elapsedRealtime()
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, precisao: Int) {}
@@ -220,6 +224,7 @@ class Sirene(private val ctx: Context) {
         sensores?.unregisterListener(ouvinteDoBalanco)
         amostras.clear()
         balancando = false
+        balancouEm = SEM_BALANCO
     }
 
     /** 0 no teste mudo pelo cabo ([mudoPeloCabo]); senão 1. */
