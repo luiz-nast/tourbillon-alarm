@@ -87,8 +87,10 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     // Toque (thread principal escreve, a do jogo lê)
     private enum class Papel { ANDAR, VIRAR, ATIRAR }
     private val papeis = mutableMapOf<Int, Papel>()
-    private var centroX = 0f
-    private var centroY = 0f
+    @Volatile private var centroX = 0f
+    @Volatile private var centroY = 0f
+    @Volatile private var andarAtivo = false // um dedo no direcional: o desenho não olha o mapa de dedos, que é da thread principal
+    @Volatile private var dificuldade = jogo.dificuldade // a thread do jogo aplica no começo do laço: o Jogo é só dela
     @Volatile private var andarX = 0.0
     @Volatile private var andarY = 0.0
     @Volatile private var atirando = 0 // quantos dedos nos botões de tiro
@@ -153,6 +155,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
             val inicio = System.nanoTime()
             val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05)
             antes = inicio
+            jogo.dificuldade = dificuldade
             pendente += giro.sumThenReset()
             val virar = (pendente / (Jogo.GIRO * dt)).coerceIn(-1.0, 1.0).takeIf { dt > 0 } ?: 0.0
             pendente -= virar * Jogo.GIRO * dt
@@ -221,7 +224,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
             if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
             if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
             if (morto) pintar(c, 0xAA300000.toInt(), w, h)
-            mira(c, w / 2, h / 2)
+            if (!morto) mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
             hud(c, w, h, morto)
             controles(c, w, h)
         } finally {
@@ -280,7 +283,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
 
     private fun controles(c: Canvas, w: Float, h: Float) {
         tinta.style = Paint.Style.FILL
-        val ativo = Papel.ANDAR in papeis.values
+        val ativo = andarAtivo
         val (cx, cy) = if (ativo) centroX to centroY else (120 * dp) to (h - 110 * dp)
         tinta.color = if (ativo) 0x55FFFFFF else 0x22FFFFFF
         c.drawCircle(cx, cy, RAIO_DO_DIRECIONAL * dp, tinta)
@@ -311,7 +314,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
                 when {
                     noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
                     botaoDificuldade.contains(x, y) -> trocarDificuldade()
-                    x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y }
+                    x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
                     else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
                 }
             }
@@ -335,12 +338,12 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
                 val id = e.getPointerId(e.actionIndex)
                 when (papeis.remove(id)) {
-                    Papel.ANDAR -> { andarX = 0.0; andarY = 0.0 }
+                    Papel.ANDAR -> { andarX = 0.0; andarY = 0.0; andarAtivo = false }
                     Papel.ATIRAR -> atirando--
                     else -> Unit
                 }
                 ultimoX.remove(id)
-                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); atirando = 0; andarX = 0.0; andarY = 0.0 }
+                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false }
             }
         }
         return true
@@ -348,8 +351,8 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
 
     private fun trocarDificuldade() {
         val todas = Dificuldade.entries
-        jogo.dificuldade = todas[(jogo.dificuldade.ordinal + 1) % todas.size]
-        Log.i(TAG, "Jogo: dificuldade ${jogo.dificuldade}")
+        dificuldade = todas[(dificuldade.ordinal + 1) % todas.size]
+        Log.i(TAG, "Jogo: dificuldade $dificuldade")
     }
 
     private companion object {
