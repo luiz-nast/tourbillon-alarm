@@ -37,12 +37,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** O som padrão pra mostrar: o nome, o toque do celular (sem padrão) ou o aviso de que o arquivo sumiu (o alarme toca o toque do celular). */
-fun rotuloDoPadrao(padrao: String?, sons: List<Sons.Som>): String = when {
-    padrao == null -> "phone alarm ringtone"
-    sons.none { it.nome == padrao } -> "phone alarm ringtone ($padrao is missing)"
-    else -> padrao
-}
+/** O nome do som sem a extensão; com ela só se outro som da biblioteca ficaria igual (Rain.mp3 e Rain.wav). */
+internal fun nomeDoSom(nome: String, todos: List<String>): String =
+    nome.substringBeforeLast('.').takeIf { sem -> todos.count { it.substringBeforeLast('.') == sem } == 1 } ?: nome
 
 /**
  * Os sons, com [escolhido] marcado (null = o padrão); [onEscolher] recebe a escolha. [paraUmAlarme]: o som de um alarme, onde a
@@ -96,7 +93,7 @@ fun TelaDeSons(escolhido: String?, onEscolher: (String?) -> Unit, paraUmAlarme: 
             )
             sons.forEach { som ->
                 LinhaDoSom(
-                    som.nome, escolhido == som.nome, tocando == som.nome, { onEscolher(som.nome) },
+                    nomeDoSom(som.nome, sons.map(Sons.Som::nome)), escolhido == som.nome, tocando == som.nome, { onEscolher(som.nome) },
                     onRemover = if (paraUmAlarme) null else ({ Sons.remover(som.nome) }),
                     onTocar = { tocar(som.nome, Uri.fromFile(som.arquivo)) },
                 )
@@ -122,7 +119,7 @@ private fun LinhaDoSom(nome: String, escolhido: Boolean, tocando: Boolean, onEsc
             }
         },
     ) {
-        Text(nome.substringBeforeLast('.'), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(nome, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (escolhido) Text("Selected", style = MaterialTheme.typography.labelMedium)
     }
 }
