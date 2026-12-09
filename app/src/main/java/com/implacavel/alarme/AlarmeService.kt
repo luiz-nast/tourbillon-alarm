@@ -59,7 +59,7 @@ data class Conversa(
 data class Caminhada(val andadoMs: Long, val metaMs: Long, val prazoAte: Long, val conferindoMs: Long = 0)
 
 /** A etapa Game de agora: as [mortes] já contadas (ficam no serviço: a tela nova continua daqui) e a [meta]. */
-data class Partida(val mortes: Int, val meta: Int)
+data class Partida(val mortes: Int, val meta: Int, val etapa: Int)
 
 /** Um pedido pra IA: chama o motor com o [aoResponder] (que recebe a fala ou null). Guardado pra pedir de novo numa falha. */
 private typealias PedidoDaIa = (aoResponder: (String?) -> Unit) -> Unit
@@ -319,9 +319,9 @@ class AlarmeService : Service() {
         /** O botão "Cancel test" (depois da confirmação): o alarme de teste acaba agora, sem comemoração. Num alarme de verdade, nada. */
         fun cancelarTeste(ctx: Context) { ctx.startService(comando(ctx, ACAO_CANCELAR_TESTE)) }
 
-        /** A tela do jogo avisa, a cada mudança: as [mortes] de toda a etapa e se o jogador [andando] (o que cala a escada de bipes). */
-        fun jogou(ctx: Context, mortes: Int, andando: Boolean) {
-            ctx.startService(comando(ctx, ACAO_JOGAR).putExtra(EXTRA_MORTES, mortes).putExtra(EXTRA_ANDANDO, andando))
+        /** A tela do jogo da [etapa] avisa, a cada mudança: as [mortes] de toda a etapa e se o jogador [andando] (o que cala a escada de bipes). */
+        fun jogou(ctx: Context, etapa: Int, mortes: Int, andando: Boolean) {
+            ctx.startService(comando(ctx, ACAO_JOGAR).putExtra(EXTRA_ETAPA, etapa).putExtra(EXTRA_MORTES, mortes).putExtra(EXTRA_ANDANDO, andando))
         }
 
         private fun comando(ctx: Context, acao: String) = Intent(ctx, AlarmeService::class.java).setAction(acao)
@@ -584,7 +584,7 @@ class AlarmeService : Service() {
             acao == ACAO_DAR_TEMPO -> foraAte = SystemClock.elapsedRealtime() + TEMPO_FORA_MS
             acao == ACAO_ONDAS -> ondas(intent.getBooleanExtra(EXTRA_LIGADAS, true))
             acao == ACAO_TROCAR_CAMERA -> trocarParaCamera()
-            acao == ACAO_JOGAR -> jogou(intent.getIntExtra(EXTRA_MORTES, 0), intent.getBooleanExtra(EXTRA_ANDANDO, false))
+            acao == ACAO_JOGAR -> jogou(intent.getIntExtra(EXTRA_ETAPA, -1), intent.getIntExtra(EXTRA_MORTES, 0), intent.getBooleanExtra(EXTRA_ANDANDO, false))
             // Os botões de etapa e de cancelar só existem na tela de um alarme de teste; um comando atrasado não mexe num alarme de verdade
             acao == ACAO_ETAPA -> if (alarme.deTeste) irPraEtapa(intent.getIntExtra(EXTRA_ETAPA, -1))
             acao == ACAO_CANCELAR_TESTE -> if (alarme.deTeste && !cumprido) {
@@ -1730,12 +1730,12 @@ class AlarmeService : Service() {
     private fun comecarJogo() {
         val meta = meta(_etapa.value?.etapa ?: return, deTeste()).toInt()
         if (mortes >= meta) return proximaEtapa()
-        _partida.value = Partida(mortes, meta)
+        _partida.value = Partida(mortes, meta, posicao)
     }
 
     /** O aviso da tela do jogo ([jogou]): só sobe de mortes (morrer não tira nada), e com a meta a etapa acaba. */
-    private fun jogou(total: Int, andando: Boolean) {
-        val partida = _partida.value ?: return
+    private fun jogou(etapa: Int, total: Int, andando: Boolean) {
+        val partida = _partida.value?.takeIf { it.etapa == etapa } ?: return // o aviso atrasado da view da etapa anterior não conta
         if (!_silenciado.value || _saudando.value || cumprido) return
         andandoNoJogo = andando
         if (total <= mortes) return
