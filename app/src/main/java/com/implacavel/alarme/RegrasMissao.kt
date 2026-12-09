@@ -141,7 +141,7 @@ fun forcaDoBalanco(amostras: Collection<Float>): Float {
     return (sqrt(amostras.sumOf { (it - media) * (it - media) } / amostras.size) / LIMIAR_DO_BALANCO).toFloat()
 }
 
-/** As últimas [amostras] são de um balanço forte, o que cala o bipe? */
+/** As últimas [amostras] são de um balanço forte, o que desce a escada de bipes? */
 fun balancandoForte(amostras: Collection<Float>): Boolean = forcaDoBalanco(amostras) >= 1f
 
 /** Sites que a página do YouTube abre: o próprio YouTube e o Google (aviso de cookies e login). */

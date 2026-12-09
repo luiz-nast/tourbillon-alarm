@@ -602,6 +602,7 @@ class AlarmeService : Service() {
         _etapa.value = null
         _liberado.value = false
         _chuvaForte.value = false
+        _textoDaEscada.value = null
         if (processador.isHeld) processador.release()
         // Um instante pras últimas linhas chegarem no arquivo
         gravadorDoLog?.let { p -> Handler(Looper.getMainLooper()).postDelayed({ p.destroy() }, 1_000) }
@@ -972,8 +973,8 @@ class AlarmeService : Service() {
 
     /**
      * A vez da pessoa repetir a [frase]: o reconhecedor do serviço escuta em inglês até ela repetir ([repetiu]); a tela
-     * mostra o que ele ouve ([Verificacao.ouvido]). Fala que não acerta a frase só segura a contagem do silêncio até o
-     * prazo da frase. Sem reconhecimento de voz (ex.: inglês sem internet), a etapa é pulada. Era da tela: foi pro
+     * mostra o que ele ouve ([Verificacao.ouvido]). Falar (mesmo sem acertar a frase) é o "fazendo" da Repeat: zera a escada de
+     * bipes até o prazo da frase. Sem reconhecimento de voz (ex.: inglês sem internet), a etapa é pulada. Era da tela: foi pro
      * serviço pra Repeat seguir com a tela fechada.
      */
     private fun ouvirFrase(frase: String, rodada: Int) {

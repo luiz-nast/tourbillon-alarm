@@ -346,7 +346,7 @@ fun EtapaOlhar(
         pagina { AvisoComBotao("The camera is not working.", "TURN OFF", fundoClaro = true, onClick = onDefeito) }
         return
     }
-    // A câmera, o anel e a contagem pra zerar são do serviço (seguem com a tela fechada): aqui só se desenha
+    // A câmera, o anel e a escada de bipes são do serviço (seguem com a tela fechada): aqui só se desenha
     val agora = relogioACada(PASSO_DA_CAMERA_MS)
     val olhadoMs by AlarmeService.olhado.collectAsStateWithLifecycle()
     // Câmera travada vale como sem rosto: imagem velha não enche o anel (o serviço faz a mesma conta)
@@ -518,7 +518,7 @@ private fun CameraMovel(
             camera?.let { CameraOlhos(Modifier.size(circulo - 32.dp).clip(CircleShape), it) }
             AnelProgresso(progresso, cor, Modifier.fillMaxSize())
         }
-        // Em cima da bolinha, o tempo que falta ou, em vermelho, a contagem pra zerar (só na página do YouTube)
+        // Em cima da bolinha, o tempo que falta (só na página do YouTube)
         Box(
             Modifier
                 .offset {
