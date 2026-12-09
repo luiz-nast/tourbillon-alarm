@@ -3,7 +3,6 @@ package com.implacavel.alarme
 
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +31,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -269,7 +267,7 @@ internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @C
     // Dialog, não BasicAlertDialog: este limita o conteúdo a 560 dp e o scrim não cobriria a tela deitada
     Dialog(onFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
-        Box(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).clickable(interactionSource = null, indication = null, onClick = onFechar), if (topo == null) Alignment.Center else Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).pointerInput(Unit) { detectTapGestures { onFechar() } }, if (topo == null) Alignment.Center else Alignment.TopCenter) {
             Surface(
                 Modifier.safeDrawingPadding().padding(top = topo ?: 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
                 shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
