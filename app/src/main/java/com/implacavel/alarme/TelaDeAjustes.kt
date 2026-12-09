@@ -1,44 +1,49 @@
-// A tela de ajustes: as permissões do alarme, os volumes e as portas pras outras telas (sons, teste da corrente, IA).
+// A tela de ajustes, numa rolagem só com quatro grupos: as permissões do alarme, os sons e os volumes, a IA e os testes.
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.implacavel.alarme
 
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 
@@ -47,25 +52,21 @@ import kotlin.math.roundToInt
 fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onVoltar: () -> Unit) {
     val ctx = LocalContext.current
     val sons by Sons.lista.collectAsStateWithLifecycle()
-    val somPadrao by Sons.padrao.collectAsStateWithLifecycle()
     val volumeDaVoz by Ajustes.volumeDaVoz.collectAsStateWithLifecycle()
     val tempos by Ajustes.tempos.collectAsStateWithLifecycle()
-    val sobreMim by Ajustes.sobreMim.collectAsStateWithLifecycle()
-    val memoriaDaIa by Ajustes.memoriaDaIa.collectAsStateWithLifecycle()
-    val memoriaEm by Ajustes.memoriaEm.collectAsStateWithLifecycle()
 
     // Permissões do alarme: relidas toda vez que a tela volta (do diálogo do sistema ou das Configurações)
     val poderes = lidoAoVoltar { Poder.entries.associateWith { it.liberado(ctx) } }
     // Permissões com diálogo do sistema (notificação, microfone, câmera, localização). Se o usuário já
-    // negou, o sistema não pergunta de novo; aí, se o pedido veio de um botão "Liberar", abre as Configurações.
-    var pedidoDoBotao by remember { mutableStateOf<Poder?>(null) }
+    // negou, o sistema não pergunta de novo; aí, se o pedido veio de uma linha tocada, abre as Configurações.
+    var pedidoDaLinha by remember { mutableStateOf<Poder?>(null) }
     val pedirPermissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
-        pedidoDoBotao?.let { if (it.permissaoFaltando(ctx) != null) it.abrirConfiguracao(ctx) }
-        pedidoDoBotao = null
+        pedidoDaLinha?.let { if (it.permissaoFaltando(ctx) != null) it.abrirConfiguracao(ctx) }
+        pedidoDaLinha = null
     }
     val liberar: (Poder) -> Unit = { poder ->
         if (poder.permissaoFaltando(ctx) != null) {
-            pedidoDoBotao = poder
+            pedidoDaLinha = poder
             pedirPermissao.launch(poder.pedido)
         } else {
             poder.abrirConfiguracao(ctx)
@@ -76,149 +77,163 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     Column(Modifier.fillMaxSize()) {
         BarraDoApp("Settings", rolavel = rolagem, onVoltar = onVoltar)
         Column(
-            Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(start = Espaco.margem, end = Espaco.margem, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(top = Espaco.conteudo, bottom = Espaco.bloco),
+            verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
         ) {
-            CartaoPoderes(poderes, liberar)
-            val quantos = when (sons.size) {
-                0 -> "no sounds in the app yet"
-                1 -> "1 sound in the app"
-                else -> "${sons.size} sounds in the app"
+            val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
+            Grupo("Permissions", duasLinhas = ordem.first().value.not()) {
+                ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = true, onLiberar = liberar) }
+                if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                    Text(
+                        "Samsung: in Settings › Battery › Background usage limits, check that the app " +
+                            "is not in \"Sleeping apps\" or \"Deep sleeping apps\".",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Cores.tinta2,
+                        modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
+                    )
+                }
             }
-            CartaoQueAbre("Sounds", "Default: ${rotuloDoPadrao(somPadrao, sons)} · $quantos", onSons)
-            CartaoQueAbre("Test", "Ring in 10 s with the activities you pick, to check the alarm", onTeste)
-            SecaoAjustes(volumeDaVoz, Ajustes::escolherVolumeDaVoz, tempos, Ajustes::escolherTempos)
-            CartaoQueAbre("AI companion", resumoDaIa(sobreMim, memoriaDaIa, memoriaEm), onIa)
-        }
-    }
-}
-
-/** Um bloco dos ajustes que abre uma tela: o [titulo] e o [resumo]. */
-@Composable
-private fun CartaoQueAbre(titulo: String, resumo: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(resumo, style = MaterialTheme.typography.bodyMedium)
+            Grupo("Sounds", duasLinhas = false) {
+                val quantos = when (sons.size) {
+                    0 -> "No sounds"
+                    1 -> "1 sound"
+                    else -> "${sons.size} sounds"
+                }
+                Linha(onClick = onSons, fim = { Text(quantos, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2); Seta() }) {
+                    Text("Sound library", style = MaterialTheme.typography.bodyLarge)
+                }
+                VolumeDaMusica(tempos, Ajustes::escolherTempos)
+                VolumeDaVoz(volumeDaVoz, Ajustes::escolherVolumeDaVoz)
             }
-            Text("›", fontSize = 22.sp)
+            Grupo("AI", duasLinhas = true) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
+            Grupo("Tests", duasLinhas = true) { LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste) }
         }
     }
 }
 
 /**
- * Um bloco da tela principal que abre e fecha num toque: fechado, só o [titulo] e o [resumo] (em vermelho com
- * [alerta]); aberto, o [conteudo]. Começa aberto com [alerta], e abre sozinho quando o alerta aparece.
+ * Um grupo dos ajustes: o [titulo] (20 sp) e as linhas. A primeira linha tem o texto centrado nos 72 dp, então sobe por baixo do título
+ * até o texto ficar a 2 dp dele: 12 dp se ela tem [duasLinhas] de texto, 22 dp se tem uma.
  */
 @Composable
-private fun SecaoRecolhivel(titulo: String, resumo: String, alerta: Boolean, conteudo: @Composable ColumnScope.() -> Unit) {
-    var aberta by rememberSaveable { mutableStateOf(alerta) }
-    LaunchedEffect(alerta) { if (alerta) aberta = true }
-    val cores = if (alerta) {
-        CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        )
-    } else {
-        CardDefaults.cardColors()
+private fun Grupo(titulo: String, duasLinhas: Boolean, linhas: @Composable () -> Unit) {
+    Column {
+        Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Espaco.margem))
+        Column(Modifier.sobrepor(if (duasLinhas) 12.dp else 22.dp)) { linhas() }
     }
-    Card(colors = cores, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().clickable { aberta = !aberta }.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(resumo, style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(if (aberta) "▴" else "▾", fontSize = 22.sp)
-        }
-        AnimatedVisibility(aberta) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), content = conteudo)
-        }
+}
+
+/** Sobe o conteúdo em [quanto] e deixa o resto do layout seguir pra cima junto. */
+private fun Modifier.sobrepor(quanto: Dp) = layout { medido, restricoes ->
+    val p = medido.measure(restricoes)
+    val sobe = quanto.roundToPx()
+    layout(p.width, p.height - sobe) { p.place(0, -sobe) }
+}
+
+@Composable
+private fun Seta() = Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Cores.tinta3)
+
+/** A linha que abre outra tela: [titulo], [resumo] embaixo e a seta. A última do grupo, sem divisor. */
+@Composable
+private fun LinhaQueAbre(titulo: String, resumo: String, onClick: () -> Unit) {
+    Linha(onClick = onClick, divisor = false, fim = { Seta() }) {
+        Text(titulo, style = MaterialTheme.typography.bodyLarge)
+        Text(resumo, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
     }
 }
 
 /**
- * As permissões do alarme ([poderes]: cada uma e se está liberada), recolhidas: fechado, só "✓ Todas
- * liberadas" ou quantas faltam; aberto, todas, cada uma com ✓ ou com o botão "Liberar". Faltando alguma,
- * aparece aberto e em vermelho.
+ * A linha de uma permissão do alarme: o nome e a palavra "Needed" (destaque) ou "Allowed". A que falta também diz o motivo e
+ * abre o pedido num toque ([onLiberar]); a liberada não reage a toque.
  */
 @Composable
-private fun CartaoPoderes(poderes: Map<Poder, Boolean>, onLiberar: (Poder) -> Unit) {
-    val faltam = poderes.count { !it.value }
-    val resumo = when (faltam) {
-        0 -> "✓ All allowed: the alarm rings locked, on silent and on Do Not Disturb"
-        1 -> "⚠ 1 missing for a relentless alarm"
-        else -> "⚠ $faltam missing for a relentless alarm"
-    }
-    SecaoRecolhivel("Permissions", resumo, alerta = faltam > 0) {
-        poderes.forEach { (poder, liberado) ->
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(poder.titulo, fontWeight = FontWeight.SemiBold)
-                    Text(poder.explicacao, style = MaterialTheme.typography.bodySmall)
-                }
-                Spacer(Modifier.width(8.dp))
-                if (liberado) {
-                    Text("✓", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-                } else {
-                    Button(onClick = { onLiberar(poder) }) { Text("Allow") }
-                }
-            }
-        }
-        if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+private fun LinhaDoPoder(poder: Poder, liberado: Boolean, divisor: Boolean, onLiberar: (Poder) -> Unit) {
+    Linha(onClick = if (liberado) null else ({ onLiberar(poder) }), divisor = divisor) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(poder.titulo, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).alignByBaseline())
             Text(
-                "Samsung: in Settings › Battery › Background usage limits, check that the app " +
-                    "is not in \"Sleeping apps\" or \"Deep sleeping apps\".",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 12.dp),
+                if (liberado) "Allowed" else "Needed",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (liberado) null else FontWeight.Medium,
+                color = if (liberado) Cores.tinta2 else Cores.destaque,
+                modifier = Modifier.alignByBaseline(),
             )
         }
+        if (!liberado) Text("${poder.explicacao} Tap to allow.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
     }
 }
 
 /**
- * Os ajustes, recolhidos: o volume da voz do app (o bom dia, as frases e a IA), de 10% a 100% do volume de alarme, de
- * 5 em 5 ([volumeDaVoz]; de começo, [VOLUME_DA_VOZ]; vale da próxima fala em diante, até no alarme tocando); e o volume da
- * música dos despertadores ([Tempos]): o começo e o fim da subida (um controle de duas pontas). Vale do próximo alarme em diante.
+ * O volume da voz do app (o bom dia, as frases e a IA), de 10% a 100% do volume de alarme, de 5 em 5 ([volumeDaVoz]; de começo,
+ * [VOLUME_DA_VOZ]; vale da próxima fala em diante, até no alarme tocando).
  */
 @Composable
-private fun SecaoAjustes(volumeDaVoz: Float, onVolumeDaVoz: (Float) -> Unit, tempos: Tempos, onTempos: (Tempos) -> Unit) {
+private fun VolumeDaVoz(volumeDaVoz: Float, onVolumeDaVoz: (Float) -> Unit) {
     var arrastando by remember(volumeDaVoz) { mutableFloatStateOf(volumeDaVoz) }
-    var faixa by remember(tempos.volumeInicio, tempos.volumeFim) { mutableStateOf(tempos.volumeInicio..tempos.volumeFim) }
-    val resumo = "Voice ${porcento(volumeDaVoz)}% · music ${porcento(tempos.volumeInicio)}–${porcento(tempos.volumeFim)}%"
-    SecaoRecolhivel("Settings", resumo, alerta = false) {
-        TituloDoAjuste("Voice volume: ${porcento(arrastando)}%")
+    LinhaDeVolume("Voice volume", "${porcento(arrastando)}%", divisor = false) {
         Slider(
             value = arrastando,
             onValueChange = { arrastando = it },
             onValueChangeFinished = { onVolumeDaVoz(arrastando) },
             valueRange = VOLUME_DA_VOZ_MIN..1f,
             steps = ((1f - VOLUME_DA_VOZ_MIN) / PASSO_DO_VOLUME).roundToInt() - 1,
+            thumb = { Polegar() },
+            track = { Trilho(it) },
         )
-        Text("The good morning, the phrases and the AI. The beeps and the notices do not change.", style = MaterialTheme.typography.bodySmall)
+    }
+}
 
-        TituloDoAjuste("Music volume: ${porcento(faixa.start)}% rising to ${porcento(faixa.endInclusive)}%")
+/**
+ * O volume da música dos despertadores ([Tempos]): o começo e o fim da subida, um controle de duas pontas. Vale do próximo
+ * alarme em diante; os testes usam sempre o padrão de 10% a 40%.
+ */
+@Composable
+private fun VolumeDaMusica(tempos: Tempos, onTempos: (Tempos) -> Unit) {
+    var faixa by remember(tempos.volumeInicio, tempos.volumeFim) { mutableStateOf(tempos.volumeInicio..tempos.volumeFim) }
+    LinhaDeVolume("Music volume", "${porcento(faixa.start)}% rising to ${porcento(faixa.endInclusive)}%", divisor = true) {
         RangeSlider(
             value = faixa,
             onValueChange = { faixa = it },
             onValueChangeFinished = { onTempos(tempos.copy(volumeInicio = passoDoVolume(faixa.start), volumeFim = passoDoVolume(faixa.endInclusive))) },
             valueRange = VOLUME_DA_MUSICA,
             steps = ((VOLUME_DA_MUSICA.endInclusive - VOLUME_DA_MUSICA.start) / PASSO_DO_VOLUME).roundToInt() - 1,
-        )
-        Text(
-            "The alarm music starts at the first value and rises to the second in 30 s (the phone's alarm volume), from the next alarm on. Tests always use the default 10% → 40%.",
-            style = MaterialTheme.typography.bodySmall,
+            startThumb = { Polegar() },
+            endThumb = { Polegar() },
+            track = { Trilho(it) },
         )
     }
 }
 
-/** O volume no passo de 5% mais perto (o controle anda contínuo). */
-private fun passoDoVolume(valor: Float): Float = (valor / PASSO_DO_VOLUME).roundToInt() * PASSO_DO_VOLUME
+/**
+ * A linha de um volume: o [titulo] e o [valor] na primeira linha e o [controle] embaixo, com o polegar a 48 dp do fim da
+ * linha (alvo de toque de 48 dp, que sobe por cima do título).
+ */
+@Composable
+private fun LinhaDeVolume(titulo: String, valor: String, divisor: Boolean, controle: @Composable () -> Unit) {
+    Linha(divisor = divisor) {
+        Box(Modifier.fillMaxWidth().height(56.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = Espaco.minimo)) {
+                Text(titulo, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).alignByBaseline())
+                Text(valor, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2, modifier = Modifier.alignByBaseline())
+            }
+            Box(Modifier.align(Alignment.BottomCenter).offset(y = Espaco.pequeno).height(48.dp)) { controle() }
+        }
+    }
+}
+
+/** O polegar do controle: círculo de 20 dp em tinta. */
+@Composable
+private fun Polegar() = Box(Modifier.size(20.dp).background(Cores.tinta, CircleShape))
+
+/** O trilho do controle: 4 dp, tinta até o polegar e linha no resto, sem vão nem marcas dos passos. */
+@Composable
+private fun Trilho(estado: SliderState) = SliderDefaults.Track(estado, Modifier.height(4.dp), colors = coresDoControle(), thumbTrackGapSize = 0.dp, drawStopIndicator = null, drawTick = { _, _ -> })
 
 @Composable
-internal fun TituloDoAjuste(texto: String) {
-    Text(texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-}
+private fun Trilho(estado: RangeSliderState) = SliderDefaults.Track(estado, Modifier.height(4.dp), colors = coresDoControle(), thumbTrackGapSize = 0.dp, drawStopIndicator = null, drawTick = { _, _ -> })
+
+@Composable
+private fun coresDoControle() = SliderDefaults.colors(activeTrackColor = Cores.tinta, inactiveTrackColor = Cores.linha)
+
+/** O volume no passo de 5% mais perto (o controle anda contínuo). */
+private fun passoDoVolume(valor: Float): Float = (valor / PASSO_DO_VOLUME).roundToInt() * PASSO_DO_VOLUME
