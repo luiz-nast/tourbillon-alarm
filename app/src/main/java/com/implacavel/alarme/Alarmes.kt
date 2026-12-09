@@ -1,5 +1,6 @@
 package com.implacavel.alarme
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
@@ -17,6 +18,7 @@ import org.json.JSONObject
  */
 object Alarmes {
     private lateinit var prefs: SharedPreferences
+    private lateinit var resolver: ContentResolver
     private val _lista = MutableStateFlow<List<Alarme>>(emptyList())
     val lista: StateFlow<List<Alarme>> = _lista.asStateFlow()
 
@@ -29,8 +31,9 @@ object Alarmes {
      */
     fun carregar(ctx: Context) {
         prefs = ctx.prefsProtegidas("alarmes")
+        resolver = ctx.contentResolver
         val lido = lerAlarmes(prefs.getString("lista", null), Ajustes.temposAntigos()) { Log.e(TAG, "Alarmes: entrada ilegível, ignorada", it) }
-        _lista.value = lido.alarmes
+        publicar(lido.alarmes) // avisa também na partida: uma leitura do Chiron antes deste ponto viu a lista vazia
         if (!lido.migrou) return
         lido.avisos.forEach { Log.i(TAG, "Alarmes: lembrete de remédio saiu da lista: ${hhmm(it.hora, it.minuto)}, dias ${it.dias.sorted()}, \"${it.rotulo}\"") }
         Log.i(TAG, "Alarmes: ${lido.alarmes.size} migrados pra corrente, ${lido.avisos.size} lembretes de remédio")
@@ -52,7 +55,13 @@ object Alarmes {
     private fun gravar(lista: List<Alarme>) {
         // commit e não apply: receivers podem ser encerrados pelo sistema logo em seguida
         prefs.edit(commit = true) { putString("lista", JSONArray(lista.map { it.paraJson() }).toString()) }
+        publicar(lista)
+    }
+
+    /** Troca a [lista] e avisa quem observa o provider dos alarmes ([FonteDosAlarmes]). */
+    private fun publicar(lista: List<Alarme>) {
         _lista.value = lista
+        resolver.notifyChange(URI_ALARMES, null)
     }
 }
 
