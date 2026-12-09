@@ -13,8 +13,6 @@ val ORDEM_DIAS = listOf(7, 1, 2, 3, 4, 5, 6)
 
 val NOME_CURTO_DIA = mapOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
 
-val LETRA_DIA = mapOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
-
 fun hhmm(hora: Int, minuto: Int): String = String.format(Locale.ROOT, "%02d:%02d", hora, minuto)
 
 fun hhmm(hora: LocalTime): String = hhmm(hora.hour, hora.minute)
