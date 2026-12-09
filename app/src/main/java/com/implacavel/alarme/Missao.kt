@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -41,8 +42,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -126,7 +129,10 @@ private val LEGENDA_ACIMA = 34.dp
 private val BARRAS_DO_STOP = listOf(8, 14, 20, 12, 18)
 private val BARRAS_DA_ESCUTA = listOf(6, 12, 16, 9, 14, 6, 12)
 
-/** O sinal de que o celular está ouvindo: as [barras] na [cor] e o [texto], na vez da pessoa. */
+/**
+ * O sinal de que o celular está ouvindo: as [barras] na [cor] e o [texto], na vez da pessoa. A cor segue uma regra: accent só no
+ * alarme tocando, a tela sem barra de progresso; nas atividades, que têm a barra do rodapé em accent, ink-3.
+ */
 @Composable
 private fun Escutando(texto: String, cor: Color, barras: List<Int> = BARRAS_DA_ESCUTA, vao: Dp = Espaco.pequeno) {
     Row(horizontalArrangement = Arrangement.spacedBy(vao), verticalAlignment = Alignment.CenterVertically) {
@@ -192,7 +198,8 @@ fun EtapaFalar(alarme: Alarme, agora: ZonedDateTime, metaMs: Long, onStop: () ->
             if (olhado > 0 && metaMs > 0) Text("Ring saved: ${tempoRestante(metaMs - olhado)} left", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
             if (semVoz) {
                 Text("Speech recognition unavailable", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-                BotaoCheio("Stop the music", onStop)
+                // Só pra aparelho sem reconhecedor: em contorno, pra não ser o segundo uso do accent
+                OutlinedButton(onStop, Modifier.height(48.dp), shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, Cores.tinta), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cores.tinta)) { Text("Stop the music") }
             }
         },
     ) {
@@ -617,7 +624,8 @@ fun pedirPoder(poder: Poder, onLiberada: () -> Unit = {}): () -> Unit {
 /** Aviso curto com um botão embaixo: os pedidos e as saídas da etapa da câmera. */
 @Composable
 private fun AvisoComBotao(aviso: String, botao: String, onClick: () -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    // Onde ficaria a câmera: logo abaixo do topo, 48 dp depois do nome
+    Column(Modifier.fillMaxSize().padding(top = Espaco.grupo)) {
         Text(aviso, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
         Spacer(Modifier.height(Espaco.bloco))
         BotaoCheio(botao, onClick)
