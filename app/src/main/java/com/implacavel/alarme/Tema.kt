@@ -1,4 +1,4 @@
-// Compartilhado pelas telas: temas (Claro no alarme, Noite na tela principal), cores fixas da tela do alarme, os relógios relogioACada e agoraACada e lidoAoVoltar.
+// O design do Tourbillon (docs/design.md): cores, tipo, espaço e o tema; o resto do arquivo são os relógios relogioACada e agoraACada e lidoAoVoltar.
 package com.implacavel.alarme
 
 import android.os.SystemClock
@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,112 +15,131 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 
-/** Cores da tela do alarme, que não segue o tema do sistema. O vermelho é o mesmo de R.color.vermelho_alarme. */
-val VermelhoAlarme = Color(0xFF8F2E1D)
-val VinhoAlarme = Color(0xFF2A0D08)
+/** As cores do tema claro. Estado nunca só por cor: sempre também forma ou palavra. */
+object Cores {
+    val fundo = Color(0xFFFFF8F7)
+    val superficie = Color(0xFFFCEAE7) // campo da hora, chip, pop-up do degrau, diálogo
+    val tinta = Color(0xFF231918) // herói e texto
+    val tinta2 = Color(0xFF5B4A47) // apoio
+    val tinta3 = Color(0xFF6F5F5C) // estado e meta
+    val destaque = Color(0xFF8F2E1D) // o único por tela; também as ações destrutivas
+    val sobreDestaque = Color.White
+    val certo = Color(0xFF1B6B3A) // só a palavra certa do Repeat
+    val contorno = Color(0xFF857371)
+    val linha = Color(0xFFE8D9D6) // divisor e trilho da barra de progresso
+    val anel = Color(0xFFE4D3D0) // anéis do alarme tocando e faixa de ondas do Walk
+    val sobreTintaDestaque = Color(0xFFFFDAD3) // "Undo" no snackbar escuro
+    val chiron = Color(0xFF245A87) // o outro app, dentro do Tourbillon
+}
 
-/** A etapa da caminhada (as ondas do prazo pra sair e a rua) é azul, não vermelha: pedido do dono. */
-val AzulCaminhada = Color(0xFF0D47A1)
-val FundoCaminhada = listOf(Color(0xFFF3F9FF), Color(0xFFBBDEFB))
+/** A única casca escura: o Game. Sem destaque. */
+object CoresDoGame {
+    val hud = Color(0xFF17110F)
+    val texto = Color(0xFFFFF8F7)
+    val apagado = Color(0xFFCDBDB9)
+    val trilho = Color(0xFF514B49)
+    val contorno = Color(0xFF8C7B77)
+}
 
-/** O verde do que está certo (andando, olhando, sua vez) e o vermelho dos avisos, nas etapas da missão. */
-val VerdeCerto = Color(0xFF2E7D32)
-val VermelhoAviso = Color(0xFFC62828)
+/** O espaço: 12, 24 e 48 entre blocos; 4, 8 e 16 dentro de um componente; margem de 24 (a coluna vai de x 24 a 336). */
+object Espaco {
+    val margem = 24.dp
+    val conteudo = 12.dp // título para conteúdo
+    val bloco = 24.dp // entre blocos e até o rodapé
+    val grupo = 48.dp // antes de um grupo novo
+    val minimo = 4.dp
+    val pequeno = 8.dp
+    val medio = 16.dp
+}
+
+/** A Roboto embutida (variável): um arquivo, os quatro pesos do tipo. */
+private val Roboto = FontFamily(
+    listOf(300, 400, 500, 700).map { Font(R.font.roboto, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },
+)
+
+/** Algarismos tabulares em todo o tipo (só mudam os dígitos: hora e contagem não pulam). */
+private fun estilo(tamanho: Int, linha: Int, peso: Int, espaco: Float = 0f) = TextStyle(
+    fontFamily = Roboto, fontSize = tamanho.sp, lineHeight = linha.sp, fontWeight = FontWeight(peso), letterSpacing = espaco.sp, fontFeatureSettings = "tnum",
+)
+
+/**
+ * Os nove tamanhos (sp / linha, peso), nos encaixes do Material 3: display 96 (hora do alarme tocando), num 48 (hora no
+ * campo, passos), title-l 32, time-row 28 (hora da linha), title 22 (barra do app, diálogo), group 20 (cabeçalho de grupo),
+ * body 16 (Medium em botão e chip), body-s 14, day 12 (siglas dos dias, a única caixa-alta).
+ */
+val Tipo = Typography(
+    displayLarge = estilo(96, 104, 300),
+    displayMedium = estilo(48, 56, 400),
+    displaySmall = estilo(48, 56, 400),
+    headlineLarge = estilo(32, 40, 500),
+    headlineMedium = estilo(28, 32, 500),
+    headlineSmall = estilo(22, 28, 500),
+    titleLarge = estilo(22, 28, 500),
+    titleMedium = estilo(20, 28, 500),
+    titleSmall = estilo(14, 20, 500),
+    bodyLarge = estilo(16, 24, 400),
+    bodyMedium = estilo(14, 20, 400),
+    bodySmall = estilo(14, 20, 400),
+    labelLarge = estilo(16, 24, 500),
+    labelMedium = estilo(14, 20, 500),
+    labelSmall = estilo(12, 16, 500, 0.5f),
+)
+
+/** A linha do ui.md inteira (sem aparar a primeira e a última). Cada tela aplica onde a maquete pede: [ComLinhaInteira], [TipoSemCorte] e [entrelinhaCentrada]. */
+val LinhaInteira = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/** Três raios: 12 (campo, botão cheio, diálogo, pop-up), 28 (chip, pílula) e o círculo (CircleShape). */
+val Formas = Shapes(
+    extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(28.dp),
+)
 
 private val Claro = lightColorScheme(
-    primary = Color(0xFF8F2E1D),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDAD3),
-    onPrimaryContainer = Color(0xFF3A0E06),
-    secondary = Color(0xFF775652),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFDAD6),
-    onSecondaryContainer = Color(0xFF2C1512),
-    background = Color(0xFFFFF8F7),
-    onBackground = Color(0xFF231918),
-    surface = Color(0xFFFFF8F7),
-    onSurface = Color(0xFF231918),
-    surfaceVariant = Color(0xFFF5DDDA),
-    onSurfaceVariant = Color(0xFF534341),
-    outline = Color(0xFF857371),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFFF0EE),
-    surfaceContainer = Color(0xFFFCEAE7),
-    surfaceContainerHigh = Color(0xFFF6E4E2),
-    surfaceContainerHighest = Color(0xFFF1DEDC),
+    primary = Cores.destaque,
+    onPrimary = Cores.sobreDestaque,
+    primaryContainer = Cores.sobreTintaDestaque,
+    onPrimaryContainer = Cores.destaque,
+    secondary = Cores.tinta2,
+    onSecondary = Cores.sobreDestaque,
+    secondaryContainer = Cores.superficie,
+    onSecondaryContainer = Cores.tinta,
+    tertiary = Cores.tinta2,
+    onTertiary = Cores.sobreDestaque,
+    error = Cores.destaque, // um vermelho só em toda a interface
+    onError = Cores.sobreDestaque,
+    errorContainer = Cores.superficie,
+    onErrorContainer = Cores.destaque,
+    background = Cores.fundo,
+    onBackground = Cores.tinta,
+    surface = Cores.fundo,
+    onSurface = Cores.tinta,
+    surfaceVariant = Cores.superficie,
+    onSurfaceVariant = Cores.tinta2,
+    outline = Cores.contorno,
+    outlineVariant = Cores.linha,
+    surfaceContainerLowest = Cores.fundo,
+    surfaceContainerLow = Cores.fundo,
+    surfaceContainer = Cores.superficie,
+    surfaceContainerHigh = Cores.superficie,
+    surfaceContainerHighest = Cores.superficie,
 )
 
-/**
- * A noite do Tourbillon Alarm (a tela principal e o editor, o dono pediu componentes escuros), agora na paleta
- * única dos apps do dono: fundo quase preto azulado, cartões em cinza-azulado, ferrugem no que acende e chama
- * (botões, interruptor ligado, o tipo do alarme; ferrugem clara nos textos e traços sobre o escuro), cinzas no resto e
- * vermelho claro no erro. Nunca segue o sistema: é sempre esta.
- */
-private val Noite = darkColorScheme(
-    primary = Color(0xFFC4472E),
-    onPrimary = Color(0xFFECEEF0),
-    primaryContainer = Color(0xFF8F2E1D),
-    onPrimaryContainer = Color(0xFFECEEF0),
-    secondary = Color(0xFF949AA0),
-    onSecondary = Color(0xFF0B0E12),
-    secondaryContainer = Color(0xFF27313A),
-    onSecondaryContainer = Color(0xFFECEEF0),
-    tertiary = Color(0xFFB8BEC4),
-    onTertiary = Color(0xFF0B0E12),
-    tertiaryContainer = Color(0xFF4E5158),
-    onTertiaryContainer = Color(0xFFECEEF0),
-    error = Color(0xFFE0654A),
-    onError = Color(0xFF0B0E12),
-    errorContainer = Color(0xFF5A1F14),
-    onErrorContainer = Color(0xFFFFDAD3),
-    background = Color(0xFF0B0E12),
-    onBackground = Color(0xFFECEEF0),
-    surface = Color(0xFF0B0E12),
-    onSurface = Color(0xFFECEEF0),
-    surfaceVariant = Color(0xFF27313A),
-    onSurfaceVariant = Color(0xFF949AA0),
-    outline = Color(0xFF7B848C),
-    outlineVariant = Color(0xFF4E5158),
-    surfaceContainerLowest = Color(0xFF070A0D),
-    surfaceContainerLow = Color(0xFF141A20),
-    surfaceContainer = Color(0xFF1B232A),
-    surfaceContainerHigh = Color(0xFF222B33),
-    surfaceContainerHighest = Color(0xFF27313A),
-)
-
-/**
- * Escala única dos apps do dono (Tourbillon, Chiron e Mistral): mudar uma medida é mudar uma linha aqui.
- * Título de tela 28, de diálogo 22, de cartão 18; corpo 16, secundário 14, legenda 12; rótulo de seção 13 em negrito.
- */
-private val base = Typography()
-val Tipo = Typography(
-    headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, fontWeight = FontWeight.Black),
-    headlineSmall = base.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Black), // título do AlertDialog
-    titleLarge = base.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Black),
-    titleMedium = base.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-    bodyLarge = base.bodyLarge, bodyMedium = base.bodyMedium, bodySmall = base.bodySmall,
-    labelMedium = base.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
-)
-
-/** Cartão com raio 20; campo, aviso e pílula com 12. */
-val Formas = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(20.dp))
-
-/**
- * Tema do app, que nunca segue o modo claro/escuro do sistema (o dono pediu). A tela do alarme fica com o [Claro]
- * (tons de vermelho; o YouTube da etapa da câmera, um WebView, segue o tema claro da tela e fica claro, pra iluminar o
- * rosto); a tela principal e o editor, com [escuro], ficam na [Noite].
- */
+/** O tema do app, que nunca segue o modo claro/escuro do sistema (o dono pediu). */
 @Composable
-fun TemaImplacavel(escuro: Boolean = false, content: @Composable () -> Unit) {
-    if (escuro) MaterialTheme(colorScheme = Noite, typography = Tipo, shapes = Formas, content = content)
-    else MaterialTheme(colorScheme = Claro, content = content)
+fun TemaImplacavel(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = Claro, typography = Tipo, shapes = Formas, content = content)
 }
 
 /** O relógio do aparelho (SystemClock.elapsedRealtime), que se atualiza sozinho a cada [intervaloMs]. */

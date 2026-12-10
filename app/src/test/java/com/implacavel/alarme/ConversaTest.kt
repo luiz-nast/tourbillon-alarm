@@ -12,12 +12,11 @@ import java.time.LocalTime
 class ConversaTest {
 
     @Test
-    fun conversaPedeOsMinutosDosAjustesETeste3() {
-        assertEquals(10 * 60_000L, metaConversa(Alarme(1, 7, 0, caminhada = true), TEMPOS_PADRAO)) // de começo
-        assertEquals(25 * 60_000L, metaConversa(Alarme(1, 7, 0, caminhada = true), Tempos(conversaMin = 25)))
-        assertEquals(3 * 60_000L, metaConversa(Alarme.teste(caminhada = true), Tempos(conversaMin = 25))) // o teste não segue os ajustes
-        assertEquals(3 * 60_000L, extraDaConversa(Alarme(1, 7, 0, caminhada = true)))
-        assertEquals(20_000L, extraDaConversa(Alarme.teste(caminhada = true)))
+    fun conversaPedeOsMinutosDaEtapaETesteCurto() {
+        assertEquals(25 * 60_000L, meta(Etapa(Atividade.TALK, 25), teste = false))
+        assertEquals(CONVERSA_TESTE_MS, meta(Etapa(Atividade.TALK, 25), teste = true))
+        assertEquals(3 * 60_000L, extraDaConversa(teste = false))
+        assertEquals(20_000L, extraDaConversa(teste = true))
     }
 
     @Test
@@ -42,20 +41,6 @@ class ConversaTest {
         repeat(8) { conversado = avancarConversa(conversado, anda = false, passoMs = TIQUE_CONVERSA_MS) }
         assertEquals(2_000L, conversado)
         assertEquals(2_270L, avancarConversa(conversado, anda = true, passoMs = 270)) // o tempo real, não um passo fixo
-    }
-
-    @Test
-    fun silencioBipaAos10SegundosDepoisACada3SemFim() {
-        assertEquals(0, bipesDoSilencio(0))
-        assertEquals(0, bipesDoSilencio(9_999))
-        assertEquals(1, bipesDoSilencio(10_000))
-        assertEquals(1, bipesDoSilencio(12_999))
-        assertEquals(2, bipesDoSilencio(13_000))
-        // O 6º, aos 25 s, já no volume máximo
-        assertEquals(BIPES_ATE_ZERAR, bipesDoSilencio(SILENCIO_CONVERSA_MS + (BIPES_ATE_ZERAR - 1) * AVISO_SEM_OLHAR_MS))
-        // E continua, a cada 3 s, sem passar do máximo
-        assertEquals(BIPES_ATE_ZERAR + 10, bipesDoSilencio(SILENCIO_CONVERSA_MS + (BIPES_ATE_ZERAR + 9) * AVISO_SEM_OLHAR_MS))
-        assertEquals(volumeDoBipe(BIPES_ATE_ZERAR, 15), volumeDoBipe(BIPES_ATE_ZERAR + 10, 15))
     }
 
     @Test
@@ -245,7 +230,7 @@ class ConversaTest {
             assertFalse(fala, naoEntendeu(fala))
         }
         assertEquals(3, NAO_ENTENDIDOS_ATE_O_BIPE)
-        assertTrue(volumeDoBipe(BIPE_DO_NAO_ENTENDI, 15) in 3..8) // leve pra médio, não o máximo
+        assertTrue(volumeDoDegrau(BIPE_DO_NAO_ENTENDI, 15) in 3..8) // leve pra médio, não o máximo
         assertTrue(instrucaoDoTreinador(emptyList(), "", LocalTime.of(6, 40)).contains("reply exactly \"$FALA_NAO_ENTENDI\""))
     }
 

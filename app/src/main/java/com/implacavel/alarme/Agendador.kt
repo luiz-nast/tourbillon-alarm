@@ -14,7 +14,7 @@ import java.time.ZonedDateTime
 /**
  * Agenda e cancela disparos no AlarmManager do Android, que roda fora do app: um disparo acontece
  * mesmo com o app fechado, caído ou travado. São dois tipos de broadcast pro [AlarmeReceiver]:
- * - DISPARAR: a próxima ocorrência de cada alarme (e os dois botões de teste), um por id;
+ * - DISPARAR: a próxima ocorrência de cada alarme (e o botão de teste), um por id;
  * - RETOMAR: a rede de segurança do alarme em andamento ([Ajustes.emAndamento]). Enquanto ele
  *   toca, o [AlarmeService] empurra a retomada pra frente a cada poucos segundos; se o app
  *   morrer, ela dispara e o alarme volta sozinho. Só é cancelada quando a missão é cumprida.
@@ -23,6 +23,7 @@ object Agendador {
     const val ACAO_DISPARAR = "com.implacavel.alarme.DISPARAR"
     const val ACAO_RETOMAR = "com.implacavel.alarme.RETOMAR"
     const val EXTRA_ID = "id"
+    const val EXTRA_ATIVIDADE = "atividade"
 
     /** Enquanto o alarme toca, a retomada fica sempre este tanto à frente: se o app morrer, ele volta em até 10 s. */
     const val RETOMADA_MS = 10_000L
@@ -66,10 +67,9 @@ object Agendador {
     fun perdido(armadoPara: Long, agora: Long): Boolean =
         armadoPara > 0 && armadoPara <= agora && agora - armadoPara <= JANELA_PERDIDO_MS
 
-    /** Botões de teste: toca o alarme de teste ([Alarme.teste], com ou sem [caminhada]) daqui a [segundos]. */
-    fun agendarTeste(ctx: Context, segundos: Int, caminhada: Boolean = false) {
-        val id = if (caminhada) Alarme.ID_TESTE_CAMINHADA else Alarme.ID_TESTE
-        agendarEm(ctx, System.currentTimeMillis() + segundos * 1_000L, disparo(ctx, id))
+    /** Botão de teste: toca o alarme de teste ([Alarme.teste]) daqui a [segundos], com a corrente do dono ou só a [atividade] (o botão de um toque). */
+    fun agendarTeste(ctx: Context, segundos: Int, atividade: Atividade? = null) {
+        agendarEm(ctx, System.currentTimeMillis() + segundos * 1_000L, disparo(ctx, Alarme.ID_TESTE, atividade))
     }
 
     fun cancelar(ctx: Context, id: Int) {
@@ -140,10 +140,9 @@ object Agendador {
 
     /**
      * Código id * 2, o mesmo das versões anteriores: atualizar o app substitui os agendamentos antigos em vez de duplicar.
-     * O teste da caminhada (id -1) fica com -2, sem bater com nenhum outro.
      */
-    private fun disparo(ctx: Context, id: Int): PendingIntent {
-        val intent = Intent(ctx, AlarmeReceiver::class.java).setAction(ACAO_DISPARAR).putExtra(EXTRA_ID, id)
+    private fun disparo(ctx: Context, id: Int, atividade: Atividade? = null): PendingIntent {
+        val intent = Intent(ctx, AlarmeReceiver::class.java).setAction(ACAO_DISPARAR).putExtra(EXTRA_ID, id).putExtra(EXTRA_ATIVIDADE, atividade?.name)
         return PendingIntent.getBroadcast(ctx, id * 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 

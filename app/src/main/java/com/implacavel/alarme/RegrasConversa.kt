@@ -1,5 +1,5 @@
-// Regras da conversa da manhã com a IA (despertador "conversa + caminhada"): quanto dura, quando o relógio
-// anda, os bipes do silêncio, quando a vez passa pra IA ([DetectorDeSom], [pausaPraPensar]), a resposta do "quer
+// Regras da conversa da manhã com a IA (etapa Talk da corrente): quanto dura, quando o relógio
+// anda, quando a vez passa pra IA ([DetectorDeSom], [pausaPraPensar]), a resposta do "quer
 // continuar?", o filtro do que a IA fala, a instrução dela ([instrucaoDoTreinador]), a busca na internet que ela pode
 // pedir ([consultaDaBusca]), as anotações que ela guarda de uma manhã pra outra ([pedidoDeAnotacoes]) e o caminho da
 // manhã. Funções puras, testadas em ConversaTest. Quem decide tudo pelos relógios é o AlarmeService: a IA só produz texto.
@@ -19,10 +19,7 @@ const val CONVERSA_EXTRA_MS = 3 * 60_000L
 /** No teste, o "mais um pouco" é só isto. */
 const val CONVERSA_EXTRA_TESTE_MS = 20_000L
 
-/**
- * Sem falar nada na sua vez por esse tempo, o primeiro bipe ([bipesDoSilencio]). Na pergunta "quer
- * continuar?", esse silêncio, sem bipe, vale como não.
- */
+/** Na pergunta "quer continuar?", sem falar nada na vez da pessoa por esse tempo, vale como não. */
 const val SILENCIO_CONVERSA_MS = 10_000L
 
 /** Os primeiros segundos da vez da pessoa contam no relógio: o tempo de reagir à pergunta. */
@@ -215,41 +212,11 @@ fun pedidoDepoisDeInterrompida(antes: String, fala: String): String {
     }
 }
 
-/**
- * O caminho da manhã, decidido logo depois do bom dia, e a etapa dele. Internet ou GPS não mudam o caminho escolhido; na chuva
- * forte, a tela da caminhada oferece trocar a rua pela câmera (vira [CAMERA] no meio, ver trocarParaCamera).
- */
-enum class CaminhoDaManha {
-    /** A missão da câmera, de 40 min: o alarme tocando é o "câmera + frases" (outro alarme tomou o lugar do teste), ou a chuva forte trocou a caminhada por ela. */
-    CAMERA,
-
-    /** A conversa com a IA; depois dela, a [CAMINHADA]. */
-    CONVERSA,
-
-    /** O prazo pra sair e a caminhada: depois da conversa ou, sem a IA (sem o modelo, sem memória, o app caiu, ela não abriu a tempo), direto. */
-    CAMINHADA;
-
-    companion object {
-        /**
-         * O caminho gravado com este [nome] no [Progresso] (null se não é de nenhum). Gravações de antes continuam valendo:
-         * "ANTIGO" é a [CAMERA], e "CONVERSA_E_CAMINHADA"/"SO_CAMINHADA" vinham com a [etapa] à parte.
-         */
-        fun deNome(nome: String, etapa: String? = null): CaminhoDaManha? = when (nome) {
-            "ANTIGO" -> CAMERA
-            "CONVERSA_E_CAMINHADA", "SO_CAMINHADA" -> if (etapa == "CONVERSA") CONVERSA else CAMINHADA
-            else -> entries.firstOrNull { it.name == nome }
-        }
-    }
-}
-
-/** Quanto tempo de conversa o [alarme] pede: o dos [tempos] (de começo, 10 min); no teste, [CONVERSA_TESTE_MS]. */
-fun metaConversa(alarme: Alarme, tempos: Tempos): Long = if (alarme.deTeste) CONVERSA_TESTE_MS else minutos(tempos.conversaMin)
-
-/** Quanto a meta da conversa sobe quando a pessoa quer continuar. */
-fun extraDaConversa(alarme: Alarme): Long = if (alarme.deTeste) CONVERSA_EXTRA_TESTE_MS else CONVERSA_EXTRA_MS
+/** Quanto a meta da conversa sobe quando a pessoa quer continuar; no [teste], o extra curto. */
+fun extraDaConversa(teste: Boolean): Long = if (teste) CONVERSA_EXTRA_TESTE_MS else CONVERSA_EXTRA_MS
 
 /**
- * O relógio da conversa anda agora? Só com a voz da IA tocando ([iaFalando]), ou na [suaVez] da pessoa,
+ * O relógio da conversa anda agora (e a pessoa está fazendo a Talk pra escada de bipes)? Só com a voz da IA tocando ([iaFalando]), ou na [suaVez] da pessoa,
  * nos primeiros [REACAO_CONVERSA_MS] dela ou enquanto ela fala (algo ouvido há menos de
  * [FALANDO_CONVERSA_MS]). Esperando a IA (internet, voz gravando) ou em silêncio, não anda.
  */
@@ -258,15 +225,6 @@ fun conversaAnda(iaFalando: Boolean, suaVez: Boolean, vezComecouHaMs: Long, ouvi
 
 /** Tempo de conversa depois de [passoMs] (o tempo real desde a última conferência): só sobe se ela [anda]. Nunca desce. */
 fun avancarConversa(conversadoMs: Long, anda: Boolean, passoMs: Long): Long = if (anda) conversadoMs + passoMs else conversadoMs
-
-/**
- * Quantos bipes já cabem em [silencioMs] sem falar (na vez da pessoa, o menor entre "a vez começou há" e
- * "ouviu há"): o 1º aos [SILENCIO_CONVERSA_MS], depois um a cada [AVISO_SEM_OLHAR_MS], sem fim. O número
- * vai direto pro Sirene.bipe: do [BIPES_ATE_ZERAR] em diante, todos no volume máximo, com o som mais forte.
- * Não zera nada nem traz a música: só falar faz parar.
- */
-fun bipesDoSilencio(silencioMs: Long): Int =
-    if (silencioMs < SILENCIO_CONVERSA_MS) 0 else 1 + ((silencioMs - SILENCIO_CONVERSA_MS) / AVISO_SEM_OLHAR_MS).toInt()
 
 private val NAO_CONTINUA = Regex("\\b(no|nope|nah|not now|not really|i'?m good|i am good|i'?m fine|i am fine|enough|stop|nao|chega)\\b")
 private val SIM_CONTINUA = Regex(
@@ -297,7 +255,7 @@ private val NAO_ENTENDEU = Regex("(did not|didn't|don't|do not|could not|couldn'
 private const val NAO_ENTENDEU_MAX_PALAVRAS = 14
 
 /**
- * Tantas vezes seguidas sem entender: um bipe leve pra médio ([BIPE_DO_NAO_ENTENDI], o degrau no [volumeDoBipe]) pra
+ * Tantas vezes seguidas sem entender: um bipe leve pra médio ([BIPE_DO_NAO_ENTENDI], o degrau 2 da escada) pra
  * acordar a pessoa, e a IA repete a última fala que ela entendeu (a pergunta volta uns segundos). Pedido do dono:
  * respondendo em português ou só grunhindo, a IA seguia o processo julgando o que ele nem disse.
  */

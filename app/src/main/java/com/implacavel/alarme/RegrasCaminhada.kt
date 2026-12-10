@@ -1,4 +1,4 @@
-// Regras da caminhada da manhã (despertador "conversa + caminhada"): só conta o tempo andando a pé, na rua,
+// Regras da caminhada da manhã (etapa Walk da corrente): só conta o tempo andando a pé, na rua,
 // com GPS de verdade. Chova ou faça sol, com ou sem internet (o GPS ouve os satélites direto), não tem plano B:
 // parado, os bipes não param. Funções e classes puras (sem o Android), testadas em CaminhadaTest.
 //
@@ -21,32 +21,16 @@ package com.implacavel.alarme
 import java.util.Locale
 import kotlin.math.acos
 import kotlin.math.asin
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** No botão "Test talk + walk", 3 min andando: dá pra sentir a regra do GPS andando de verdade (8 min era insuportável). */
+/** No teste de corrente, 3 min andando: dá pra sentir a regra do GPS andando de verdade (8 min era insuportável). */
 const val CAMINHADA_TESTE_MS = 3 * 60_000L
 
 /** No teste, o prazo pra se vestir e sair de casa (andar nele já conta, e parado não bipa) é só isto. */
 const val PRAZO_SAIR_TESTE_MS = 30_000L
-
-/**
- * Depois do prazo pra sair, parado (sem sinal de vida: nem passo, nem velocidade no GPS, [Avaliacao.valeProBipe]) por
- * esse tempo: um bipe fraco ([primeiroBipeParado]); depois, um a cada [ENTRE_BIPES_PARADO_MS], um degrau de volume
- * mais alto, até o máximo no bipe [BIPES_PARADO_ATE_O_MAXIMO] (aos [PARADO_MAXIMO_MS]: 41 s), com o som forte, até
- * voltar a andar. Não zera nada. Pedido do dono: "20 segundos tranquilo sem beep, beep fraco em 23 s
- * crescendo de 3 em 3 s até 40 s virar o insuportável", tudo na tela ([bipeDoParado], [textoDoParado]).
- */
-const val PARADO_MS = 23_000L
-
-const val ENTRE_BIPES_PARADO_MS = 3_000L
-
-const val BIPES_PARADO_ATE_O_MAXIMO = 7
-
-const val PARADO_MAXIMO_MS = PARADO_MS + (BIPES_PARADO_ATE_O_MAXIMO - 1) * ENTRE_BIPES_PARADO_MS
 
 /** Fixo com incerteza maior que isso (dentro de casa, entre prédios) não conta. Era 25 m: na cama, perto da janela, passava. */
 const val PRECISAO_MAX_M = 20f
@@ -158,12 +142,6 @@ private const val PARADO_SEM_PASSO_MS = 3_000L
 private const val PARADO_VELOCIDADE = 0.4f
 
 private const val RAIO_DA_TERRA_M = 6_371_000.0
-
-/** Quanto tempo andando a caminhada do [alarme] pede: o dos [tempos] (de começo, 10 min); no teste, [CAMINHADA_TESTE_MS]. */
-fun metaCaminhada(alarme: Alarme, tempos: Tempos): Long = if (alarme.deTeste) CAMINHADA_TESTE_MS else minutos(tempos.caminhadaMin)
-
-/** O prazo pra sair de casa do [alarme], depois da conversa: o dos [tempos] (de começo, 5 min); no teste, [PRAZO_SAIR_TESTE_MS]. */
-fun prazoSair(alarme: Alarme, tempos: Tempos): Long = if (alarme.deTeste) PRAZO_SAIR_TESTE_MS else minutos(tempos.prepararMin)
 
 /**
  * Um fixo do GPS, sem o Location do Android (pra testar): [tempoMs] no relógio que não pula
@@ -591,43 +569,18 @@ private fun desvio(valores: Collection<Float>): Float {
     return sqrt(valores.sumOf { (it - media) * (it - media) } / valores.size).toFloat()
 }
 
-/**
- * Quando (SystemClock.elapsedRealtime) toca o 1º bipe de parado: [PARADO_MS] depois do último sinal de
- * "andando" ([ultimoPasso]) ou do fim do prazo pra sair ([prazoAte]), o que vier depois. Os seguintes, a
- * cada [ENTRE_BIPES_PARADO_MS]. A vigia do serviço conta daqui; a barra na tela usa [paradoHa] e [bipeDoParado].
- */
-fun primeiroBipeParado(ultimoPasso: Long, prazoAte: Long): Long = maxOf(ultimoPasso, prazoAte) + PARADO_MS
-
-/** Há quanto tempo (ms) sem sinal de vida depois do prazo pra sair, pra barra do bipe na tela; null ainda no prazo. */
-fun paradoHa(agora: Long, ultimoPasso: Long, prazoAte: Long): Long? =
-    if (agora < prazoAte) null else (agora - maxOf(ultimoPasso, prazoAte)).coerceAtLeast(0)
-
-/** O número do bipe de quem está parado há [paradoMs] (0 = nenhum ainda): o 1º aos [PARADO_MS], e um a cada [ENTRE_BIPES_PARADO_MS]. */
-fun bipeDoParado(paradoMs: Long): Int = if (paradoMs < PARADO_MS) 0 else (1 + (paradoMs - PARADO_MS) / ENTRE_BIPES_PARADO_MS).toInt()
-
-/**
- * A linha da barra do bipe, parado há [paradoMs]: "Stopped 12 s · beeps start in 11 s", "Beep 3 of 7 · maximum in
- * 12 s", "🔊 Maximum · walk and it stops".
- */
-fun textoDoParado(paradoMs: Long): String {
-    val bipe = bipeDoParado(paradoMs)
-    val segundos = { ms: Long -> ceil(ms / 1000.0).toInt() }
-    return when {
-        bipe == 0 -> "Stopped ${paradoMs / 1000} s · beeps start in ${segundos(PARADO_MS - paradoMs)} s"
-        bipe < BIPES_PARADO_ATE_O_MAXIMO -> "Beep $bipe of $BIPES_PARADO_ATE_O_MAXIMO · maximum in ${segundos(PARADO_MAXIMO_MS - paradoMs)} s"
-        else -> "🔊 Maximum · walk and it stops"
-    }
-}
-
-/** Aviso na tela durante o prazo pra sair: "You have 6:32 to start walking". Null depois dele. */
-fun avisoDoPrazo(agora: Long, prazoAte: Long): String? =
-    if (agora < prazoAte) "You have ${tempoRestante(prazoAte - agora)} to start walking" else null
-
 /** Tempo já andado, sem arredondar pra cima (é o que já foi): "7:12", "0:28". */
 fun tempoAndado(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
 }
 
-/** Velocidade na tela: "1.3 m/s". */
-fun textoDaVelocidade(metrosPorSegundo: Float): String = String.format(Locale.ROOT, "%.1f m/s", metrosPorSegundo)
+/**
+ * A distância da caminhada depois de mais um [trecho] (m): o trecho em CONFERINDO fica guardado em `conferidoM` e entra
+ * quando vira ANDANDO (como o tempo); em qualquer outro movimento a conferência se perdeu e some. Devolve (distanciaM, conferidoM).
+ */
+fun somarTrecho(movimento: Movimento, trecho: Double, distanciaM: Double, conferidoM: Double): Pair<Double, Double> = when (movimento) {
+    Movimento.ANDANDO -> (distanciaM + conferidoM + trecho) to 0.0
+    Movimento.CONFERINDO -> distanciaM to (conferidoM + trecho)
+    else -> distanciaM to 0.0
+}

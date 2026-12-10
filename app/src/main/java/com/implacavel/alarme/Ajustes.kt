@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** A voz do app nunca fica abaixo disso: muda, a missão perderia as falas. */
@@ -15,8 +16,8 @@ const val VOLUME_DA_VOZ_MIN = 0.10f
 const val SOBRE_MIM_MAX_LETRAS = 600
 
 /**
- * Ajustes e estado que precisam sobreviver ao processo: o volume da voz, os tempos dos despertadores ([Tempos]), o
- * que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
+ * Ajustes e estado que precisam sobreviver ao processo: o volume da voz, o volume da música ([Tempos]), a corrente do
+ * teste, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
  * missão dele está). Gravado em [prefsProtegidas], como os alarmes. Os sons ficam em [Sons].
  */
 object Ajustes {
@@ -53,7 +54,7 @@ object Ajustes {
         set(valor) = prefs.edit(commit = true) { putLong("iaTentadaEm", valor) }
 
     /**
-     * Onde a missão do alarme em andamento estava ([Progresso]), gravado pelo serviço a cada poucos segundos. Só vale
+     * Onde a corrente do alarme em andamento estava ([Progresso]), gravado pelo serviço a cada poucos segundos. Só vale
      * pro alarme do mesmo [Progresso.desde]; gravação ilegível conta como nenhuma.
      */
     var progresso: Progresso?
@@ -73,7 +74,7 @@ object Ajustes {
 
     private val _tempos = MutableStateFlow(TEMPOS_PADRAO)
 
-    /** Os tempos e o volume da música dos despertadores ([Tempos]), escolhidos na tela principal (Settings). */
+    /** O volume da música dos despertadores ([Tempos]), escolhido na tela principal (Settings). */
     val tempos: StateFlow<Tempos> = _tempos.asStateFlow()
 
     fun escolherTempos(novos: Tempos) {
@@ -81,14 +82,44 @@ object Ajustes {
         prefs.edit {
             putFloat("volumeInicio", t.volumeInicio)
             putFloat("volumeFim", t.volumeFim)
-            putInt("cameraFacilMin", t.cameraFacilMin)
-            putInt("frases", t.frases)
-            putInt("cameraDificilMin", t.cameraDificilMin)
-            putInt("conversaMin", t.conversaMin)
-            putInt("prepararMin", t.prepararMin)
-            putInt("caminhadaMin", t.caminhadaMin)
         }
         _tempos.value = t
+    }
+
+    /**
+     * Tudo que as prefs guardam, como JSON: só a migração dos alarmes de antes da corrente lê dele os tempos antigos
+     * (as chaves de antes, que ninguém mais grava; veja [migrar]).
+     */
+    fun temposAntigos(): JSONObject = JSONObject(prefs.all)
+
+    private val _correnteDoTeste = MutableStateFlow(CORRENTE_DO_TESTE_PADRAO)
+
+    /** A corrente que o botão de teste roda, montada pelo dono nos ajustes (Tests): com os tempos curtos de teste ([meta]), menos o Game. */
+    val correnteDoTeste: StateFlow<List<Etapa>> = _correnteDoTeste.asStateFlow()
+
+    fun escolherCorrenteDoTeste(corrente: List<Etapa>) {
+        prefs.edit { putString("correnteDoTeste", corrente.paraJson().toString()) }
+        _correnteDoTeste.value = corrente
+    }
+
+    private val _avisosDeRemedio = MutableStateFlow<List<AvisoDeRemedio>>(emptyList())
+
+    /**
+     * Os lembretes de remédio que saíram da lista na migração, pra tela principal mostrar uma vez ([descartarAvisosDeRemedio]):
+     * hora, dias e rótulo de cada um, pra o dono recriar no Chiron.
+     */
+    val avisosDeRemedio: StateFlow<List<AvisoDeRemedio>> = _avisosDeRemedio.asStateFlow()
+
+    fun guardarAvisosDeRemedio(novos: List<AvisoDeRemedio>) {
+        val todos = (_avisosDeRemedio.value + novos).distinct()
+        prefs.edit(commit = true) { putString("avisosDeRemedio", JSONArray(todos.map { it.paraJson() }).toString()) }
+        _avisosDeRemedio.value = todos
+    }
+
+    /** O dono viu o aviso (o botão OK): a lista se apaga. */
+    fun descartarAvisosDeRemedio() {
+        prefs.edit(commit = true) { remove("avisosDeRemedio") }
+        _avisosDeRemedio.value = emptyList()
     }
 
     private val _sobreMim = MutableStateFlow("")
@@ -149,6 +180,10 @@ object Ajustes {
         prefs = ctx.prefsProtegidas("ajustes")
         _volumeDaVoz.value = prefs.getFloat("volumeDaVoz", VOLUME_DA_VOZ).coerceIn(VOLUME_DA_VOZ_MIN, 1f)
         _tempos.value = Tempos.deJson(JSONObject(prefs.all)) // as chaves das prefs são as do JSON dos Tempos
+        prefs.getString("correnteDoTeste", null)?.let { json -> runCatching { correnteDeJson(JSONArray(json)) }.onSuccess { _correnteDoTeste.value = it } }
+        prefs.getString("avisosDeRemedio", null)?.let { json ->
+            runCatching { JSONArray(json).let { a -> (0 until a.length()).map { AvisoDeRemedio.deJson(a.getJSONObject(it)) } } }.onSuccess { _avisosDeRemedio.value = it }
+        }
         _sobreMim.value = prefs.getString("sobreMim", "").orEmpty().take(SOBRE_MIM_MAX_LETRAS)
         _palavras.value = prefs.getString("palavras", "").orEmpty().take(PALAVRAS_MAX_LETRAS)
         _memoriaDaIa.value = limparAnotacoes(prefs.getString("memoriaDaIa", "").orEmpty())

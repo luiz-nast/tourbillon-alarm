@@ -75,7 +75,7 @@ data class Turno(val daIa: Boolean, val texto: String)
 /**
  * O "cérebro" da conversa da manhã: o Gemma no celular, sem internet (só a busca que ele pede, [Pesquisa], e as manchetes
  * vão pela rede). Recebe o que a pessoa disse e devolve a próxima fala, só texto; a voz, a vez de cada um, o relógio e o fim
- * são do [AlarmeService]. Sem o modelo no celular, o despertador "conversa + caminhada" vai direto pra caminhada. A
+ * são do [AlarmeService]. Sem o modelo no celular, a etapa Talk vira uma Walk com os mesmos minutos. A
  * [instrucao] do treinador ([instrucaoDoTreinador]) vira a instrução do sistema, a [abertura] é o primeiro pedido, e o
  * histórico fica no próprio modelo (não precisa mandar tudo de novo).
  *

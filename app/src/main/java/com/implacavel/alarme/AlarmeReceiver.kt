@@ -15,8 +15,8 @@ import android.util.Log
 class AlarmeReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         when (intent.action) {
-            // Sem id, nenhum alarme (o -1 é o teste da caminhada)
-            Agendador.ACAO_DISPARAR -> disparar(ctx, intent.getIntExtra(Agendador.EXTRA_ID, Int.MIN_VALUE))
+            // Sem id, nenhum alarme
+            Agendador.ACAO_DISPARAR -> disparar(ctx, intent.getIntExtra(Agendador.EXTRA_ID, Int.MIN_VALUE), intent.getStringExtra(Agendador.EXTRA_ATIVIDADE))
             Agendador.ACAO_RETOMAR -> {
                 val em = Ajustes.emAndamento ?: return // missão já cumprida: retomada velha
                 Log.i(TAG, "Retomada: alarme ${em.alarme.id} estava em andamento")
@@ -29,11 +29,12 @@ class AlarmeReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun disparar(ctx: Context, id: Int) {
+    private fun disparar(ctx: Context, id: Int, atividade: String?) {
         Log.i(TAG, "Disparo recebido: alarme $id")
         val alarme = when (id) {
-            Alarme.ID_TESTE -> Alarme.teste()
-            Alarme.ID_TESTE_CAMINHADA -> Alarme.teste(caminhada = true)
+            Alarme.ID_TESTE -> Alarme.teste(
+                atividade?.let { a -> listOf(Atividade.valueOf(a).let { Etapa(it, it.padrao) }) } ?: Ajustes.correnteDoTeste.value,
+            )
             else -> atualizarSalvo(ctx, id) ?: return
         }
         // Foto e rede de segurança antes do serviço: se o app cair daqui pra frente, o alarme volta.
@@ -42,7 +43,10 @@ class AlarmeReceiver : BroadcastReceiver() {
         val volume = Ajustes.volumeParaDevolver ?: ctx.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM)
         val agora = System.currentTimeMillis()
         val musica = Sons.uriDoAlarme(alarme)
-        Ajustes.emAndamento = Ajustes.emAndamento?.juntar(alarme, agora, musica) ?: EmAndamento(alarme, agora, musica, volume, Ajustes.tempos.value)
+        val antes = Ajustes.emAndamento
+        Ajustes.emAndamento = antes?.juntar(alarme, agora, musica, Ajustes.progresso) ?: EmAndamento(alarme, agora, musica, volume, Ajustes.tempos.value)
+        // A corrente de outro alarme começa do começo: o progresso gravado era da outra ([juntar] mantém o desde dele)
+        if (antes != null && Ajustes.emAndamento?.alarme?.id != antes.alarme.id) Ajustes.progresso = null
         Agendador.agendarRetomada(ctx)
         AlarmeService.tocar(ctx)
     }

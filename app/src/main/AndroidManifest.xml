@@ -12,6 +12,12 @@
         android:name="com.implacavel.alarme.permission.IA"
         android:protectionLevel="signature" />
 
+    <!-- A ponte com o Chiron: cada app expõe a agenda dele só pra quem tem a mesma chave (README, "Chiron bridge"). O Chiron declara a mesma permissão -->
+    <permission
+        android:name="io.github.luiz_nast.ponte.permission.AGENDA"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.luiz_nast.ponte.permission.AGENDA" />
+
     <!-- O receiver do Chiron exige esta permissão de quem lhe conta o despertador (AvisoAoChiron) -->
     <uses-permission android:name="com.implacavel.alarme.permission.IA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -35,8 +41,8 @@
     <!-- Missão pra desligar: ouvir "stop" e ver os olhos abertos pela câmera frontal -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- O YouTube ao lado da câmera, na etapa da câmera (PaginaYoutube.kt), e no "conversa + caminhada":
-         as notícias e as metas (a IA roda no celular) -->
+    <!-- O YouTube ao lado da câmera, na etapa da câmera (PaginaYoutube.kt), e na etapa Talk:
+         as notícias e as metas (a IA roda no celular; sem ela, a Talk vira Walk) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Caminhada da manhã pelo GPS (só isso). Pedida no botão "Liberar" das permissões (Poder.LOCALIZACAO);
          no Android 12+, a precisa (FINE) tem que ser pedida junto com a aproximada (COARSE) -->
@@ -66,7 +72,7 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
-        <!-- E o Chiron, que recebe o aviso do despertador e da missão viva -->
+        <!-- E o Chiron, que recebe o aviso do despertador e da missão viva, e tem a agenda que a tela principal lê -->
         <package android:name="io.github.luiz_nast.chiron.routine" />
         <!-- E o Divo, pro broadcast explícito DESLIGUEI chegar nele (contrato da família) -->
         <package android:name="io.github.luiz_nast.divo" />
@@ -108,7 +114,7 @@
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity=""
-            android:theme="@style/Tema.Alarme"
+            android:theme="@style/Tema"
             android:turnScreenOn="true" />
 
         <service
@@ -157,7 +163,7 @@
             android:exported="true"
             android:permission="android.permission.DUMP" />
 
-        <!-- Um balanço de mentira, só pelo cabo: a tela do balanço sem sacudir o celular. Veja BalancoPeloCabo.kt -->
+        <!-- Um balanço de mentira, só pelo cabo: a escada de bipes descendo sem sacudir o celular. Veja BalancoPeloCabo.kt -->
         <receiver
             android:name=".BalancoPeloCabo"
             android:exported="true"
@@ -204,5 +210,12 @@
             android:exported="true"
             android:readPermission="com.implacavel.alarme.permission.SONS"
             android:writePermission="com.implacavel.alarme.permission.SONS" />
+
+        <!-- Os alarmes pro Chiron (FonteDosAlarmes): só leitura, com a permissão da ponte -->
+        <provider
+            android:name=".FonteDosAlarmes"
+            android:authorities="com.implacavel.alarme.alarmes"
+            android:exported="true"
+            android:permission="io.github.luiz_nast.ponte.permission.AGENDA" />
     </application>
 </manifest>
