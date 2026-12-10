@@ -351,8 +351,8 @@ class ArmasTest {
             val vistos = mutableListOf<Int>()
             var armas = 1
             for (n in 1..meta) {
-                p.jogador.vida = 1e9 // morrer (e renascer com a vida normal) pausa os altares
                 p.matar(Bicho(RASTEJO, 0.0, 0.0))
+                p.jogador.vida = 1e9 // depois do abate (a cura por morte o devolveria à vida máxima); morrer (e renascer com a vida normal) pausa os altares
                 p.passo(dt, Entrada())
                 val a = p.altar ?: continue
                 vistos += p.mortes

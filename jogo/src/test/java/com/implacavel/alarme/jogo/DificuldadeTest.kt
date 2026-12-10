@@ -104,8 +104,8 @@ class DificuldadeTest {
         assertTrue(Dificuldade.HARD.projetil > Dificuldade.NORMAL.projetil && Dificuldade.NORMAL.projetil > Dificuldade.EASY.projetil)
     }
 
-    /** Sem bicho vivo, a rua não fica vazia por mais que o `vazio` da dificuldade: um bicho sai da vista. */
-    @Test fun aRuaNuncaFicaVaziaPorMaisQueOVazio() {
+    /** Sem bicho vivo, a rua não fica vazia por mais que o `fluxo` da dificuldade: um bicho sai da vista. */
+    @Test fun aRuaNuncaFicaVaziaPorMaisQueOFluxo() {
         for (d in Dificuldade.entries) {
             val p = Partida(Mapa.carregar("grande"), 70, d, 1)
             p.jogador.vida = 1e9
@@ -117,7 +117,7 @@ class DificuldadeTest {
                 t += dt
                 if (p.bichos.isNotEmpty()) { maior = maxOf(maior, t - ultimo); ultimo = t; p.bichos.clear() }
             }
-            assertTrue("$d: ficou $maior s sem bicho vivo, mais que o vazio de ${d.vazio} s", maior <= d.vazio + 0.2)
+            assertTrue("$d: ficou $maior s sem bicho vivo, mais que o fluxo de ${d.fluxo} s", maior <= d.fluxo + 0.2)
         }
     }
 
