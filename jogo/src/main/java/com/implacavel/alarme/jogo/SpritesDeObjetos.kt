@@ -38,7 +38,21 @@ object SpritesDeObjetos {
             },
             1.0, 3.2,
         ),
-        "vida" to Sprite(gerar(L, L) { x, y -> if ((x in 26..38 && y in 12..52) || (x in 12..52 && y in 26..38)) cor(230, 50, 60) else 0 }, 0.4, 0.4),
+        "vida" to Sprite(
+            gerar(L, L) { x, y ->
+                val caixa = x in 12..52 && y in 14..54
+                val miolo = x in 14..50 && y in 16..52
+                val cruz = (x in 28..36 && y in 20..48) || (x in 18..46 && y in 30..38)
+                when {
+                    !caixa -> 0
+                    !miolo -> cor(40, 20, 28) // contorno escuro
+                    cruz -> if (x in 28..30 || y in 30..31) cor(255, 110, 116) else cor(214, 36, 52)
+                    x + y < 44 -> cor(255, 255, 255) // brilho no canto de cima
+                    else -> cor(236 - y / 2, 238 - y / 2, 244 - y / 2) // a caixinha clara
+                }
+            },
+            0.4, 0.4,
+        ),
         "municao" to Sprite(gerar(L, L) { x, y -> if (x in 16..48 && y in 24..48) cor(230, 190, 60 + ruido(x, y, 10)) else 0 }, 0.4, 0.4),
         "projetil" to Sprite(gerar(L, L) { x, y -> if (disco(x, y, 32, 32, 14)) cor(255, 230, 120) else if (elipse(x, y, 32, 32, 24, 24)) cor(255, 140, 40, 160) else 0 }, 0.3, 0.3),
     ) + SpritesDeBichos.projeteis + SpritesDeMoveis.todas
