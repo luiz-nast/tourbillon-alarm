@@ -112,9 +112,8 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         }
         if (alvoNaTrilha < 0) alvoNaTrilha = (p.progresso + ADIANTE).mod(trilha.size)
         // o ponto da trilha em cima de lava ou areia não serve de destino: vai ao primeiro seguro depois dele
-        repeat(trilha.size) {
-            if (p.mapa.celula(trilha[alvoNaTrilha].x.toInt(), trilha[alvoNaTrilha].y.toInt()).let { it.danoPorSegundo > 0 || it.prende }) alvoNaTrilha = (alvoNaTrilha + 1).mod(trilha.size)
-        }
+        var passos = 0
+        while (passos++ < trilha.size && p.mapa.celula(trilha[alvoNaTrilha].x.toInt(), trilha[alvoNaTrilha].y.toInt()).let { it.danoPorSegundo > 0 || it.prende }) alvoNaTrilha = (alvoNaTrilha + 1).mod(trilha.size)
         return trilha[alvoNaTrilha]
     }
 
@@ -211,7 +210,8 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
             return Entrada(dirigir = true)
         }
         val destino = alvo?.let { Ponto(it.x, it.y) } ?: p.mapa.trilha[(p.progresso + ADIANTE).mod(p.mapa.trilha.size)]
-        rota.ate(destino.x.toInt(), destino.y.toInt())
+        // com alvo, vai reto nele: a rota (um Dijkstra no mapa todo) só se calcula sem alvo
+        if (alvo == null) rota.ate(destino.x.toInt(), destino.y.toInt())
         val ponto = if (alvo != null) destino else rota.rumo(j.x, j.y) ?: destino
         val erro = diferenca(atan2(ponto.y - j.y, ponto.x - j.x), j.angulo)
         val a = alvo?.let { abs(diferenca(atan2(it.y - j.y, it.x - j.x), j.angulo)) }
