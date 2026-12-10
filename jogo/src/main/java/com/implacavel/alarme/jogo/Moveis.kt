@@ -34,9 +34,9 @@ val MOVEIS = listOf(
     Explosivo("bomba", vida = 3, barra = true, raio = 3.5, dano = 60),
     Caixote("lixeira", vida = 1), Caixote("caixa", vida = 2), Caixote("bloco", vida = 3, barra = true),
     Objeto("hidrante"), Objeto("banco", barra = true), Objeto("poste", barra = true), Objeto("placa"),
-    Explosivo("carro", vida = 10, barra = true, raio = 3.2, dano = 45),
-    Explosivo("carro-azul", vida = 10, barra = true, raio = 3.2, dano = 45),
-    Explosivo("carro-amarelo", vida = 10, barra = true, raio = 3.2, dano = 45),
+    Explosivo("carro-parado", vida = 10, barra = true, raio = 3.2, dano = 45),
+    Explosivo("carro-parado-azul", vida = 10, barra = true, raio = 3.2, dano = 45),
+    Explosivo("carro-parado-amarelo", vida = 10, barra = true, raio = 3.2, dano = 45),
     Objeto("fonte", barra = true), Objeto("arvore-praca", barra = true), ALTAR_EXTRA,
 )
 

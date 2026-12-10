@@ -16,7 +16,7 @@ class ObjetosTest {
         "id: t\nnome: T\ntema: exemplo\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 2,1\nlegenda:\n" +
             ".: piso=grama\n#: parede=pedra altura=1.5\nB: piso=grama objeto=barril\nC: piso=grama objeto=caixa\nM: piso=grama objeto=mesa\n" +
             "c: piso=grama objeto=cadeira\nQ: piso=grama parede=rachada-pedra altura=1.5 quebravel\nA: piso=grama objeto=altar-extra\n" +
-            "P: piso=grama objeto=bomba\nR: piso=grama objeto=carro\nD: piso=taco parede=porta-interna altura=1.5 porta\ngrade:\n" + linhas.joinToString("\n"),
+            "P: piso=grama objeto=bomba\nR: piso=grama objeto=carro-parado\nD: piso=taco parede=porta-interna altura=1.5 porta\ngrade:\n" + linhas.joinToString("\n"),
     )
 
     private fun partida(vararg linhas: String) = Partida(mapa(*linhas), 10, Dificuldade.NORMAL, 1).also { it.jogador.angulo = 0.0 }

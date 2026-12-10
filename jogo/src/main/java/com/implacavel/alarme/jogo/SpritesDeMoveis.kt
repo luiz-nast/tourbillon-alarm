@@ -284,5 +284,5 @@ object SpritesDeMoveis {
             }
             ret(31, 0, 33, 11, cor(210, 255, 250), 0)
         },
-    ) + listOf(cor(190, 52, 48) to "carro", cor(60, 112, 188) to "carro-azul", cor(228, 188, 56) to "carro-amarelo").associate { (c, id) -> id to carro(c) }
+    ) + listOf(cor(190, 52, 48) to "carro-parado", cor(60, 112, 188) to "carro-parado-azul", cor(228, 188, 56) to "carro-parado-amarelo").associate { (c, id) -> id to carro(c) }
 }

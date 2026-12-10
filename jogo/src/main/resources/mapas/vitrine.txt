@@ -82,10 +82,10 @@ $: piso=taco parede=porta-casa altura=1.5 porta
 ?: piso=passeio objeto=hidrante
 /: piso=passeio objeto=placa
 ;: piso=rua
-,: piso=rua objeto=carro
--: piso=rua objeto=carro-amarelo
+,: piso=rua objeto=carro-parado
+-: piso=rua objeto=carro-parado-amarelo
 _: piso=faixa-pedestre
-^: piso=rua objeto=carro-azul
+^: piso=rua objeto=carro-parado-azul
 |: piso=rua-faixa-h
 (: piso=laje-posto
 ): piso=grama parede=cerca altura=0.5
@@ -96,7 +96,7 @@ _: piso=faixa-pedestre
 ": piso=grama objeto=poste
 ': piso=grama objeto=placa
 À: piso=laje-posto parede=posto altura=1.5 janela
-Á: piso=laje-posto objeto=carro-amarelo
+Á: piso=laje-posto objeto=carro-parado-amarelo
 Â: piso=grama objeto=arvore-praca
 Ã: piso=grama objeto=lixeira
 Ä: piso=grama objeto=banco
@@ -104,9 +104,9 @@ _: piso=faixa-pedestre
 Æ: piso=laje-posto objeto=placa
 Ç: piso=caminho objeto=fonte
 È: piso=caminho objeto=arvore-praca
-É: piso=laje-posto objeto=carro
+É: piso=laje-posto objeto=carro-parado
 Ê: piso=laje-posto objeto=barril
-Ë: piso=laje-posto objeto=carro-azul
+Ë: piso=laje-posto objeto=carro-parado-azul
 Ì: piso=laje-posto objeto=lixeira
 Í: piso=grama parede=escritorio altura=1.5
 Î: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
