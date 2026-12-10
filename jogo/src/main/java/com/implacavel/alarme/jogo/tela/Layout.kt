@@ -46,8 +46,8 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     val tiroE = Circulo(seguraE + 72 * dp, maxOf(h * 0.32f, faixa.b + 52 * dp), 32 * dp)
     val alcanceDoTiro = 52 * dp
 
-    /** A marca do arrastar que vira, ao lado do tiro. */
-    val virar = Circulo(tiroD.x - 84 * dp, tiroD.y, 28 * dp)
+    /** A marca do arrastar que vira: só uma dica até o primeiro toque, acima da arma na mão (que ocupa o canto de baixo) e abaixo da faixa. */
+    val virar = Circulo(tiroD.x - 84 * dp, tiroD.y - 160 * dp, 28 * dp)
 
     /** O botão DRIVE, em diagonal acima do "virar", longe do tiro. */
     val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 96 * dp, 32 * dp)

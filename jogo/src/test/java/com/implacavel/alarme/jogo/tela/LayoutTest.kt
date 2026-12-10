@@ -44,7 +44,7 @@ class LayoutTest {
             val tiroE = Circulo(l.tiroE.x, l.tiroE.y, l.alcanceDoTiro).ret
             val peças = mapOf("tiroD" to tiro, "tiroE" to tiroE, "icone" to l.icone, "dirigir" to l.dirigir.ret, "dificuldade" to l.dificuldade, "virar" to l.virar.ret)
             for ((a, ra) in peças) for ((b, rb) in peças) if (a < b) assertFalse("$a cruza $b", ra.cruza(rb))
-            for ((i, f) in l.fileira.withIndex()) for ((nome, r) in peças) if (nome != "dirigir") assertFalse("fileira $i cruza $nome", f.cruza(r))
+            for ((i, f) in l.fileira.withIndex()) for ((nome, r) in peças) if (nome != "dirigir" && nome != "virar") assertFalse("fileira $i cruza $nome", f.cruza(r))
         }
     }
 
@@ -69,6 +69,13 @@ class LayoutTest {
         for (l in telas) {
             assertTrue(l.cartas[0].d < l.cartas[1].e)
             assertTrue(l.cartas[0].t >= l.faixa.b)
+        }
+    }
+
+    @Test fun aDicaDeVirarFicaAbaixoDaFaixaEAcimaDoCantoDaArma() {
+        for (l in telas) {
+            assertTrue(l.virar.ret.t >= l.faixa.b)
+            assertTrue(l.virar.y < l.tiroD.y - l.tiroD.r)
         }
     }
 
