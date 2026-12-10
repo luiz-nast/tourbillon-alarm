@@ -78,11 +78,11 @@ object Capo {
             if (abs(d - r) < h * 0.014) misturar(buf, w, h, x, y, 0x0E0E12, 1.0)
             else if (abs(d - r) < h * 0.022) misturar(buf, w, h, x, y, 0x3C3C44, 0.8)
         }
-        // A gaiola: dois tubos que sobem das pontas para o meio e a barra do teto
-        val tubo = h * 0.018
-        for (lado in -1..1 step 2) tubo(buf, w, h, meio + lado * w * 0.47, h * 1.0, meio + lado * w * 0.36, 0.0, tubo)
-        tubo(buf, w, h, 0.0, h * 0.045, w.toDouble(), h * 0.045, tubo * 1.3)
-        for (lado in -1..1 step 2) tubo(buf, w, h, meio + lado * w * 0.20, 0.0, meio + lado * w * 0.42, h * 0.55, tubo * 0.7)
+        // A gaiola, fora do HUD: pilares colados nas bordas, a barra do teto no limite de cima e dois escoras curtas
+        val tubo = h * 0.014
+        for (lado in -1..1 step 2) tubo(buf, w, h, meio + lado * w * 0.495, h * 1.0, meio + lado * w * 0.49, 0.0, tubo * 1.3)
+        tubo(buf, w, h, 0.0, 0.0, w.toDouble(), 0.0, tubo * 1.4)
+        for (lado in -1..1 step 2) tubo(buf, w, h, meio + lado * w * 0.17, 0.0, meio + lado * w * 0.24, h * 0.3, tubo * 0.7)
         return topoMeio
     }
 
@@ -95,7 +95,7 @@ object Capo {
             for (x in (minOf(x0, x1) - r - 1).toInt().coerceAtLeast(0)..(maxOf(x0, x1) + r + 1).toInt().coerceAtMost(w - 1)) {
                 val t = (((x - x0) * dx + (y - y0) * dy) / len2).coerceIn(0.0, 1.0)
                 val d = hypot(x - (x0 + t * dx), y - (y0 + t * dy))
-                if (d < r) misturar(buf, w, h, x, y, if (d > r * 0.45 && (x - x0 - t * dx) < 0) 0x4A4A54 else 0x15151A, 1.0)
+                if (d < r) misturar(buf, w, h, x, y, if (d > r * 0.45 && (x - x0 - t * dx) < 0) 0x6C6C78 else 0x2C2C34, 1.0)
             }
         }
     }
@@ -133,7 +133,7 @@ object Capo {
         val cx = esq - 5 * u
         for (y in y1 - 2 * u..y1) for (x in cx..cx + 4 * u) misturar(buf, w, h, x, y, 0xE8E8EC, 1.0)
         for (y in y1 - 3 * u until y1 - 2 * u) for (x in cx + u..cx + 3 * u) misturar(buf, w, h, x, y, 0xE8E8EC, 1.0)
-        for (x in listOf(cx, cx + 3 * u)) for (y in y1 - u / 2..y1 + u / 2) for (dx in 0 until u) misturar(buf, w, h, x + dx, y, 0x050507, 1.0)
+        for (k in 0..1) for (y in y1 - u / 2..y1 + u / 2) for (dx in 0 until u) misturar(buf, w, h, cx + k * 3 * u + dx, y, 0x050507, 1.0)
         // as setas da velocidade: dois chevrons para a direita
         for (k in 0..1) for (i in 0..2 * u) {
             val x = dir + larg + 2 * u + k * 2 * u + minOf(i, 2 * u - i)
