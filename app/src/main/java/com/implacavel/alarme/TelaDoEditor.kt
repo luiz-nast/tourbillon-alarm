@@ -266,7 +266,11 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
     val corrente by Ajustes.correnteDoTeste.collectAsStateWithLifecycle()
     // A IA do celular está pronta: o modelo copiado pro celular e memória livre
     val iaPronta = lidoAoVoltar { ModeloLocal.disponivel(ctx) }
-    val pedirLocalizacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    var testeAoVoltar by remember { mutableStateOf(false) }
+    val pedirLocalizacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (testeAoVoltar) Agendador.agendarTesteDoDono(ctx)
+        testeAoVoltar = false
+    }
     val rolagem = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         BarraDoApp("Test a chain", rolavel = rolagem, onVoltar = onVoltar)
@@ -292,9 +296,12 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
             // a tela da caminhada também tem o botão de liberar)
             val andando = corrente.any { it.atividade == Atividade.WALK || it.atividade == Atividade.TALK }
             val semLocalizacao = andando && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
+            val toca = Ajustes.tocarAntes.value
+            // Sem o "Ring first" o teste abre em 1 s e taparia o pedido: só é agendado quando o pedido volta
+            testeAoVoltar = semLocalizacao && !toca
             if (semLocalizacao) pedirLocalizacao.launch(Poder.LOCALIZACAO.pedido)
-            Agendador.agendarTesteDoDono(ctx)
-            Toast.makeText(ctx, avisoDoTeste(semLocalizacao), Toast.LENGTH_LONG).show()
+            if (!testeAoVoltar) Agendador.agendarTesteDoDono(ctx)
+            Toast.makeText(ctx, avisoDoTeste(toca, semLocalizacao), Toast.LENGTH_LONG).show()
         }
     }
 }
