@@ -1,0 +1,203 @@
+id: fornalha
+nome: Fornalha
+tema: fornalha
+nascer: 24 62
+marco: 64 68
+circuito: 24,62 24,47 24,38 24,33 22,30 22,21 40,21 41,22 45,22 45,26 53,26 73,26 80,26 82,32 78,44 79,58 80,68 75,68 64,68 64,80 64,96 74,101 84,103 94,103 100,95 108,92 109,86 106,80 101,75 96,75 96,84 80,85 50,91 40,96 33,96 33,91 28,88 24,87 24,73
+lugar: 25 23 18 The Foundry
+lugar: 63 26 12 Chain Bridge
+lugar: 92 36 18 Magma Lake
+lugar: 64 68 17 The Caldera
+lugar: 109 75 16 Obsidian Temple
+lugar: 70 108 20 Geyser Field
+lugar: 24 96 17 The Mines
+legenda:
+#: piso=basalto-chao parede=basalto altura=1.5
+.: piso=basalto-chao
+a: piso=magma parede=basalto altura=1.5 dano=16
+b: piso=magma dano=16
+c: piso=margem
+d: piso=basalto-chao parede=basalto altura=1
+e: piso=basalto-chao parede=tijolo-forja altura=1.5
+f: piso=basalto-chao parede=tijolo-forja altura=1.5 janela
+g: piso=laje-forja teto=teto-ferro
+h: piso=laje-forja objeto=barril-magma teto=teto-ferro
+i: piso=laje-forja objeto=braseiro teto=teto-ferro
+j: piso=basalto-chao objeto=cristal-brasa
+k: piso=crosta dano=16
+l: piso=cinza
+m: piso=laje-forja parede=corrente altura=0.5
+n: piso=basalto-chao parede=chapa-forja altura=1.5
+o: piso=basalto-chao parede=chapa-forja altura=1.5 janela
+p: piso=laje-forja
+q: piso=basalto-chao objeto=braseiro
+r: piso=laje-forja parede=portao-ferro altura=1.5 porta teto=teto-ferro
+s: piso=magma dano=16 teto=teto-ferro
+t: piso=passarela teto=teto-ferro
+u: piso=basalto-chao objeto=ossos
+v: piso=cinza parede=corrente altura=0.5
+w: piso=passarela parede=corrente altura=0.5
+x: piso=passarela
+y: piso=basalto-chao objeto=barril-magma
+z: piso=cinza parede=basalto altura=1
+A: piso=cinza objeto=cristal-brasa
+B: piso=cinza objeto=braseiro
+C: piso=cinza objeto=barril-magma
+D: piso=basalto-chao objeto=rocha-pequena
+E: piso=cinza objeto=ossos
+F: piso=cinza parede=basalto altura=1.5
+G: piso=cinza objeto=rocha-pequena
+H: piso=basalto-chao parede=obsidiana altura=1.5
+I: piso=laje-obsidiana parede=porta-obsidiana altura=1.5 porta teto=teto-obsidiana
+J: piso=laje-obsidiana teto=teto-obsidiana
+K: piso=laje-obsidiana objeto=barril-magma teto=teto-obsidiana
+L: piso=laje-obsidiana objeto=braseiro teto=teto-obsidiana
+M: piso=basalto-chao parede=escora-mina altura=1.5
+N: piso=terra-mina teto=teto-rocha
+O: piso=trilho-v teto=teto-rocha
+P: piso=basalto-chao parede=obsidiana-rachada altura=1.5 quebravel
+Q: piso=laje-obsidiana objeto=altar-extra teto=teto-obsidiana
+R: piso=terra-mina objeto=braseiro teto=teto-rocha
+S: piso=margem objeto=barril-magma
+T: piso=terra-mina parede=escora-mina altura=1.5 teto=teto-rocha
+U: piso=terra-mina objeto=barril-magma teto=teto-rocha
+V: piso=trilho-h teto=teto-rocha
+W: piso=terra-mina objeto=ossos teto=teto-rocha
+X: piso=terra-mina objeto=cristal-brasa teto=teto-rocha
+Y: piso=magma dano=16 teto=teto-rocha
+Z: piso=enxofre
+0: piso=enxofre parede=basalto altura=1
+1: piso=enxofre parede=basalto altura=1.5
+2: piso=enxofre objeto=cristal-brasa
+3: piso=enxofre objeto=ossos
+4: piso=enxofre objeto=barril-magma
+5: piso=enxofre objeto=braseiro
+grade:
+############################################################aaaa################################################################
+############################################################aaaaaa##############################################################
+###########################################################aaaaaaaa#############################################################
+###########################################################aaabbbaaa############################################################
+#####################################################.....cbbbbbbbbb###############################################......#######
+#####.########..................############..............cbbbbbbbbbbc..................#######......##########............#####
+####...........ddd.........ddd............................cbbbbbbbbbbc......d.............#................##..............#####
+####..........dd#d..dd....d###d...........................cbbbbbbbbbbc.....d#d..............................................####
+#####.........d###d.d#d...d###d...........................cbbbbbbbbbbc.....###..............................................####
+#####.........dd#d..dd....d###.................d#d...d#d..cbbbbbbbbbbc.....d#d..............................................####
+#####...........d..........ddd.................###..d###..cbbbbbbbbbcc......d...............................................####
+#####..........................................d#d...d#d..ccbbbbbbbbc.......................................................####
+######..eeeeeeffeeeeeeffeeeeeeffeeeefeeeeee...............cbbbbbbbbbc.......................................................####
+#####...eggg#gggg#ggg#ggg#ggg#ggg#gggg#ggge...............cbbbbbbbbbc...ddd...d#d...........................................####
+#####...ehgggg#gggggggggggggggggggg##gggghe..............ccbbbbbbbbbcc..d#dd.d###...........................................####
+#####...eggggggggggggggggggggggggggggggggge.......d#d....cbbbbbbbbbbbc.d###d..d#d........cccc.....ccccc....................#####
+#####...fgggggggggggggggggggggggggggggggggf......d###....cbbbbbbbbbbbc..d#d....dd......cccbbcccccccbbbcccc....ccc..........#####
+######..eg#gggggggggggggggiggggggggggggggge.......d#d....cbbbbbbbbbbbc.................cbbbbbbbbbbbbbbbbbcc...cbccccc......#####
+######..eggg#ggg#ggggg#ggggg#ggggg#ggg#ggge........d.....cbbbbbbbbbbbc.................ccbbbbbbbbbbbbbbbbbccjjcbbbbbccc....#####
+######..eggggggggggggggggggggggggggggggggge..............cbbbbbbbbbbbc..................ccccbbbbbbbbbbbbbbkc.ccbbbbbbbcc...#####
+######..egggg#ggggggggggggggggggggggg#ggggelll..........ccbmmmmmmmmmbc...........llll......cbbbbbbbbbbbbkkkcccbbbbbbbbbc...#####
+######..egggggggggggggggggggggggggggggggggelllnnoonn....cbbmpppppppmbc.....nnoonnllll....q.ckkkkkbbbbbkkbbbbbbbbbbbbbbbc...#####
+######..rggggggsssssstttssssstttssssggggggrlllnggggn....cbbmpppppppmbc.....nggggnllll.....uckkkkkbbbbccccbbbbbbbbbbbbbbc...#####
+######..rggggggsssssstttssssstttssssggggggrlllnggggn....cbbmpppppppmbc.....nggggnllll.cccccckkkkkbbbcc..ccbbbbbbbbbbbbbc...#####
+#######.egiggggsssssstttssssstttssssggggigelllnggggnvvvwwwwmpppppppmwwwwvvvnggggnllll.cbbccbbbbbbbbc#...#cbbbbbbbbbbbbbc...#####
+#######.egggggggggggggggggggggggggggggggggellllggggllllxxxxpppppppppxxxxllllgggglllll.cbbbbbbbbbbbcc.q.q.ccbbbbbbbbbbbcc...#####
+#######.egggggiggggghggggggggggghgggigggggellllggggllllxxxxpppppppppxxxxllllgggglllll.ccbbbbbbbbbbc#..#..#cbbbbbbbbbbbc....#####
+#######.egggggggggggggggggggggggggggggggggellllggggllllxxxxpppppppppxxxxllllgggglllll..ccbbbbbbbbbcc.#....cbbbbbbbbbbbc....#####
+#######.eggggggg#ggggggggggggggggg#gggggggelllnggggnvvvwwwwmpppppppmwwwwvvvnggggnllll..ccbbbbbbbbbbc.....ccbbbbbbbbbbbc....#####
+#######.fggg#ggggggggggggggggggggggggg#gggf...nggggn....cbbmpppppppm.......nggggnllll.ccbbbbbbbbbbbccc#.ccbbbbbbbbbbbbc....#####
+######..eggggggggggggggggggg#ggggggggggggge...nggggn....cbbmpppppppm.......nggggnllll.cbbbbbbbbbbbbbbc..cbbbbbcccbbbbbc....#####
+######..eghhggggg##gggggggggggggg#gggggghhe...nnoonn....cbbmpppppppm.......nnoonnllll.ccbbbbbbbbbbbbwxxxwbbbbcc.cccbbcc....#####
+#######.egggggggggg#gggggggggg##gggggggggge.............cbbmmmpppmmmc............llll..cbbbbbbbbbbbbwxxxwbbbcc....cbcc.....#####
+#######.eggggggggggggggggggggggggggggggggge.............ccbbbbkkkbbbc.....lllllllllll..ccbbbbbbbbbbbwxxxwbbbc..yy.ccc......#####
+#######.eeeeeffeeeeeeeeerreeeeeeffeefeeeeee...d#d........cbbbbkkkbbcc.....lllllllllll...cbbbbbbbbbbbwxxxwbbbc.y............#####
+#######...............llllll..................###........cbbbbkkkbbc......lllllllllllccccbbbbbbbbbbbwxxxwcbbcc.............#####
+#######...............llllll..................d#d.....d#dccbbbkkkbbc...d..lllllllllllcbbccccbbbbbbbbwxxxwcbbbcll...........#####
+#######...............llllll....................d.....###.cbbbkkkbbcc.dd#dlllllllllllbbbbc.cccccccccwxxxwbbbbbll...........#####
+#######.............##llllll##...........d#d..........d#d.cbbbkkkbbbccd###lllllllllllbbbbc..........wxxxwbbbcbll...........#####
+######....ddd..ddd.yddlllllldd.....d#d...###.....d........cbbbkkkbbbbcdd#dzllllllllllbbbbc..........wxxxwcccccll...........#####
+######....d#d.d###d.##llllll##y...d###...d#d....d#d......ccbbbkkkbbbbc...dlAlllllllllcbbbcc.........wxxxw.....ll...........#####
+######....ddd.d###d.##llllll##.....d#d..........###......cbbbbkkkbbbbc....ll#llllllllcbbbbc................................#####
+######.........###d...llllll....d...d...........d#d......cbbbbkkkbbbbc....lllllllllllcbbbbc................................#####
+######.........ddd....llllll...d#d.......................cbbbbkkkbbbbc....lllllllllllcbbbbc...............................######
+#####.................llllll...ddd.......................ccbbbkkkbbbcc....lllllllllllbbbbbcc...............................#####
+#####........dd.....ddlllllldd.......d#d...d..............cbblllllbcc.....lllllllllllbbbbbbcc..............................#####
+#####.......dd#d....##llllll##...dd..###..d#d.............ccclllllcc......llllllllllbbbbbbbbc...#dddd#..dd##...............#####
+#####.......d###....##llllll##.d###d.d#d..dd.........d........d#d.........llllllllllbbbbbbbbc...dlllllllllld...............#####
+#####....d..dd#d....ddlllllldd.d###d..dd............d#d.......###.........Blllllllllbbbbbbbbc...dlllllClllld...............#####
+######..d#d..d........llllllD..d###d.................d........d#..........llllllllllbbbbbbbbc....llBllllllld..............######
+######.............#..llllll...dddd..dd...................................llllllllllbbbbbbbbc....lllllllBlld..............######
+#######...............llllll........d#d............................................cbbbbbbbbc...#lEllllllll#..............######
+#######.............##llllll##.......dd...ddd......................................ccbbbbbbbc...dllllllll#ld..............######
+######..............##llllll##............d#d.................lllll.................cbbbbbbbc...#dddd..ddd##..............######
+######..............ddlllllldd...........d###..............###lllll###..............cbbbbbbbc.............................######
+######..ddd.llllllllFFllllllFFlllllllll...d#d............dd###lllll###dd............cbbbbbbbc..d..........................######
+######.d###dlllllllllllllllzlllllGlllll....d...........dddd#.........#dddd..........ckkkkkkkcdd#dd........ddd.............######
+######.d###dllBllllllGlllllzllllllllBll...............dddd.............dddd.........ckkkkkkkcd###d.......d###d............######
+######.d###.llllllCClllllllzll##lllllll.dd...........ddd..j..............ddd........ckkkkkkkc.d#d........d###d............######
+#####...dd..lllzzzzzlllllllllllzzzzzlll.d#d.........ddd.....#.......#.....ddd.......cbbbbbbbc.dd.........d###d.............#####
+#####.......lEllllllllllllllllllllllll#..d..........dd........ccccc........dd.......cbbbbbbbc.............ddd..............#####
+#####..ddd..lllllllllllllllllllllllGlll............ddd......ccckkkccc......ddd......cbbbbbbbc..............................#####
+#####..###d.llllGllllllllllllllllllll#l............dd......ccbbkkkbbcc......dd......cbbbbbbcc.....HHHHHHHHHHIIHHHHHHHHHHH..#####
+#####.d###d.lElllllllllllllllllllllllll...........###.....ccbbbkkkbbbcc.....###....c#bbbbbbc......HJJJJJJJJJJJJJJJJJJJJJH..#####
+#####.d###d.lllzzzzlllllllllllllzzzzlll...dd......##...#.ccbbbbkkkbbbbcc.#.j.##....cbbbbbbbc......HJKJJJ#JJJJJJJJJ#JJJJJH..#####
+#####..ddd..lllll#lllllllllzlllllllllll..d#d......##.....cbbbbbkkkbbbbbc.....##....cbbbbbbbc......HJJJJJJJJJJJJJJJJJJJJJH..#####
+####........llBlllllllGllllzllClllllBll...d......###.....cbbbbBlllBbwwww.....lll...cbbbbbbbc......HJJJJ#JJJJJJJJJJJ#JJJJH..#####
+####........lllllllllllllllzlllClllllll..........###.....cbbblllllllxxxx.....lll...cbbbbbbbcc.....HJJJJJJJJJJJJJJJJJJJJJH.######
+####....ddd.lllllllllllllllllllllllllll..........###.....cbbblllllllxxxx.....lll...ccbbbbbbbc.....HJJLJJJJJJJJJJJJJJJLJJH.######
+####....d#d......................................###.....cbbblllllllxxxx.....lll....cbbbbbbbc.....HJJJJJJJJJJJJJJJJJJJJJH.######
+####....ddd..................................#dd..#ddd#..cbbbbBlllBbwwww.....lll....cbbbbbbbcc....HJJJJ#JJJJJJJJJJJ#JJJJH.######
+####.........................................dlllllllAd..cbbbbblllbbbbbc.....##.....cbbbbbbbbc....HJJJJJJJJJJJJJJJJJJJJJH.######
+####.################MNNNNM#################.dllll#llld#.ccbbbblllbbbbcc.#...##.....ckkkkkkkkc....HJJJJJJJLJJJJJJJJJJJJJHHHHHH##
+####.################MNNONM#################..llBllllld...ccbbblllbbbcc.....###.....ckkkkkkkkc....HJJJJJJJJJJJJJJJJJJJJJHJJJJH##
+####.#################NNON##################..lllllllld....ccbblllbbcc......dd......ckkkkkkkkc....IJJJJJJJJJ...JJJJJJJJJHJJJJH##
+####.#################NNON##################.#lllllCll#.....ccclllccc......ddd......cbbbbbbbcc....IJJJJJJJJJ...JJJJJJJJJPQJJJH##
+#####################MNNONM#################.dlllllllld....................dd.......cbbbbbbbc.....HJJJJJJJJJ...JJJJJJJJJHJJJJH##
+######################NNON##################.#dddd..dd#.....#.......#.....ddd.......ccbbbbbcc.....HJJJJJJJJJJJJJJJJJJJJJHJJJJH##
+######################RNON##################.........ddd.............j...ddd.........cbbbbbc......HJJJJ#JJJJJJJJLJJ#JJJJHHHHHH##
+######################NNON##################..........dddd.............dddd..........cbbbbbc......HJJJJJJJJJJJJJJJJJJJJJH.######
+#####################MNNONM#################...........dddd#.........#dddd...........cbbbbbS......HJJJJJJJJJJJJJJJJJJJJJH.######
+######################NNON##################.............dd###lllll###dd.............cbbbbb#......HJJJJJJJJJJJJJJJJJJJJJH..#####
+######################NNON##################...............###lllll###...............cbbbbcc......HJJJJ#JJJJJJJJJJJ#JJJJH..#####
+######################NNON##################..................lllll..................cllllc.......HJJJJJJJJJJJJJJJJJJJJJH.######
+###################NNT#NONM#################..........................................llll........HJJLJJJJJJJJJJJJJJJLJJH.######
+#################NNNNNNNONNNNNN#############........................................ccllllc.......HJJJJJJJJJJJJJJJJJJJJJH.######
+###############NNNNNUNNNONNNNNUNN###########........................................cbbbbbc.......HJKJJJ#JJJJJJJJJ#JJJKJH.######
+##############NNNNNNNNNNONNNNNNNNN##########.......................................ccbbbbbcc......HJJJJJJJJJJJJJJJJJJJJJH.######
+##############NOVV#VVVVVVVVVVVVVVONN########.......................................cbbbbbbbcc.....HHHHHHHHHJJJJJHHHHHHHHH.######
+#############NNONNNNNNNNNNNNNNNNNONNN#######............................q.........ccbbbbbbbbc.............................######
+########NNNNNNNONNWNNNNNNNNNNN#NNONNU#######.................................q....cbbbbbbbbbcc............................######
+########WNNNNNN#NNNNNNNNNNNNNNNNNONNNN######....................................cccbbbbbbbbbbc............................######
+########NNXNNNNONRNNNNNNNNNNNNNNNONNNN######..............u........#.#....#.....cbbbbbbbbbbbbc...u.................ddd.....#####
+########NNNNNNNONNNNNNNYYYNNNNNNNONNTN#MM###M...........................u.......cbbbbbbbbbbbbcc...................d###.....#####
+########NNNNNNNONNNNNNYYYYYNNNNNNONNNNNNNNNNNNN.................................cbbbbbbbbbbbbbc...................d###d....#####
+############NNNONNNNNYYYYYYYNNNNNONNNNNNNNNNNNN.................................cccbbbbbbbbbbcc...................d###....######
+#############NN#NNNNNYYYYYYYNNNNNOVVVVVVVVVVVVV..........dd.......................ccccccbbcccc..............#......ddd....######
+############NNNONNNNNYYYYYYYNNNNNONNNNNNNNNNNNN......ZZZZ010..............ZZZZZZZZ.....ZZZZZZZZZZZ.......#................######
+######NNNNNNNNXONNNNNNYYYYYNNNNNNONNNNNNNNNNNNN......ZZZZ000..............Z2ZZZZZZ.....ZZZZZ3ZZZZ.......#ddd..dddd##......######
+######NWNNNNNNNONNNNNNNYYYNNNNNNNONNT##MM###M........ZZZZZZZ.....#........ZZZZZ4ZZ.....ZZZZZZZZZZ.......dllBllllllld......######
+######NNNXNNWNNONNNNNNNNNNNNNNNRNONN########.........ZZZZZZZ...........#...ZZ#ZZZ..#...ZZZZZZZZZ........dlAllllEllld......######
+######NNNNNXNNNONNNNNNNNNNNNNNNNNONN########....#...ZZZZZZZZ....#.....................ZZ#ZZZZ#Z.........dlllllllllld......######
+######NNNNNNNNNONN#NNNNNNNNNNNNNNONN########.......ZZZZZZZZZ.......................ZZZZZZZZZZZZ.........dlllllllClld......######
+##############NONNNNNNNNNNNNNNNNNON#########ZZZZZZZZZZZZZZZZ..............cccccccc.ZZZZZZZZZZZ..........#llllBlllll#.......#####
+###############OVVVVVVVV#VVV#VVVVO##########ZZZZZ00ZZZZZZZ00.............ccbbbbbbccZZZZZZ00ZZZ......ddd..lllllllllld.......#####
+###############NNNNNNNNNNNNNNNNNNN##########ZZZZZ00ZZZZZZZ00.....ddd.cccccbbbbbbbbZZZZZZZ00ZZZdd....d#d..lllllllllld........####
+###############NNNNUNNNNNNNNNNWNNN##########ZZZZZ#ZZZZZZZZZZ.....d#d.ckkkkbbbZ5ZbbcZZZZ#ZZZZZ.dd....ddd.dll#lllllAld.......#####
+################NNNNNNNNNNNNNNNNNN##########ZZZZZZZZZZbbbZZ......ddd.ckkkkbbbZZZbbbZZZZZZZZZ.#..........dlllllllllld.......#####
+################NNN##NNNNNNNNNNNNN##########ZZZZZZZZbbbbbbc...#......cccccbbbb5Zbbbc........u...........#dddd#d..d##.......#####
+##############################NNNN##########ZZZZZZZbbbbbbbc..............ccbbbbbbbcc...#...................................#####
+##############################NNNN##########ZZZZZZbbbbbbbbc........#......ccbbbbbbc.....#...........dd.............d.......#####
+####.#########################NNNNNNNNNNNNNNNNNNNNbbbbbbbbcdd.......ZZZZZZZZZcbbccc.......dd.....Zd###...........###d.......####
+####.#########################NNNNNNNNNNNNNNNNNNNNNbbbbbbbcd#d....ZZZZZZZ#ZZZZZcc.........dd....ZZd###d..........###d.......####
+####.#########################NNNNNNNNNNNNNNNNNNNNNNNccccccddd....cZZZZZZZZZ................#...ZZd###d.........d###d.......####
+####.#########################NNNNNNNNNNNNNNNNNNNNNNN...........cccbbbZZZZ..........#dd.........0Z.ddd...........ddd........####
+####.#######################################....................cbbbbbbbZZ...........dddd......010........d#d........ddd....####
+####.#######################################......#.............cbbbbbbbZZ...#...d#d...d0ZZZZZ0111...ddd..###.......dd#d....####
+####.................................................ZZZZZ..#...ccbbbbbZZZ.......###...ZZZZZZZZ010...d#dd..#.........ddd....####
+####.................................................ZZZZZZ......ccbbbZZZZ.......d#d..ZZZZZZZZZZZZ..d###d...................####
+####..............................................................ccccc.............................dd#d....................####
+####.................................................................................................ddd....................####
+####.......................................####.............................................................................####
+####......................####..##......##########........................###....#..............#######.....................####
+######...............#####################################################################################################..####
+################....############################################################################################################
+################################################################################################################################
+################################################################################################################################
+################################################################################################################################
