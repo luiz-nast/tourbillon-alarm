@@ -36,8 +36,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +45,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -165,7 +162,7 @@ private fun TelaAlarme(alarme: Alarme) {
     val topo = etapa?.let { "Step ${it.indice + 1} of ${alarme.corrente.size}" to it.etapa.atividade.rotulo }
     // O rodapé da casca: o que falta (ou quantas frases) e a barra; a Walk só depois do prazo pra sair, e a conversa de saída (sem meta), nunca
     val rodape = when {
-        verificacao != null -> verificacao?.let { Rodape("${it.numero} of ${it.total} phrases", null, it.numero.toFloat() / it.total.coerceAtLeast(1)) }
+        verificacao != null -> verificacao?.let { Rodape("${it.numero} of ${it.total} phrases", null, (it.numero - 1).toFloat() / it.total.coerceAtLeast(1)) }
         conversa != null -> conversa?.takeIf { it.metaMs > 0 }?.let { rodapeDoTempo(it.conversadoMs, it.metaMs) }
         caminhada != null -> caminhada?.takeIf { relogio >= it.prazoAte }?.let { rodapeDoTempo(it.andadoMs, it.metaMs) }
         naCamera -> rodapeDoTempo(olhado, metaCamera)
@@ -235,13 +232,7 @@ private class Rodape(val principal: String, val unidade: String?, val progresso:
 
 /** O rodapé de uma atividade de tempo: o que falta dos [metaMs] depois de [feitoMs] e a barra do que já foi. */
 private fun rodapeDoTempo(feitoMs: Long, metaMs: Long) =
-    Rodape(mmss(metaMs - feitoMs), "left of ${rotuloDaMeta(metaMs)}", feitoMs.toFloat() / metaMs.coerceAtLeast(1))
-
-/** O que falta, sempre em m:ss ("0:30", "12:40"): o número do rodapé tem o mesmo formato em qualquer meta. */
-private fun mmss(ms: Long): String {
-    val s = ((ms + 999) / 1000).coerceAtLeast(0)
-    return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
-}
+    Rodape(tempoAndado(metaMs - feitoMs + 999), "left of ${rotuloDaMeta(metaMs)}", feitoMs.toFloat() / metaMs.coerceAtLeast(1))
 
 private val DATA_DO_ALARME = DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.US)
 
@@ -277,13 +268,10 @@ fun TelaDoAlarmeTocando(
     }
 }
 
-private val HEROI_MINIMO = 280.dp
-
 /**
- * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói, a faixa reservada de 56 dp do pop-up do degrau
- * (vazia até o degrau 1), o [rodape] e, nos testes, os botões de etapa ([testes]). Numa coluna rolável com a altura da tela
- * ([alturaMinima]): o herói ocupa o que sobra, mas nunca menos que [HEROI_MINIMO]: em celular deitado ou pequeno, a coluna
- * cresce além da tela e tudo rola.
+ * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói com a altura natural no meio do que sobra, a faixa
+ * reservada de 56 dp do pop-up do degrau (vazia até o degrau 1), o [rodape] e, nos testes, os botões de etapa ([testes]). Numa
+ * coluna rolável com a altura da tela ([alturaMinima]): se o herói não couber (celular deitado ou pequeno), a coluna cresce e rola.
  */
 @Composable
 private fun Casca(
@@ -295,19 +283,16 @@ private fun Casca(
     testes: (@Composable () -> Unit)?,
     heroi: @Composable () -> Unit,
 ) {
-    // O peso de um Column rolável usa a altura mínima como alvo: o que faltar pro herói chegar ao mínimo entra na altura da coluna
-    var extra by remember { mutableIntStateOf(0) }
-    val densidade = LocalDensity.current
-    Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = alturaMinima + with(densidade) { extra.toDp() }).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = alturaMinima).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
         Column(Modifier.padding(vertical = Espaco.pequeno)) {
             topo?.let { (passo, nome) ->
                 Text(passo, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
                 Text(nome, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
             }
         }
-        Box(
-            Modifier.weight(1f).fillMaxWidth().onSizeChanged { extra = (with(densidade) { HEROI_MINIMO.roundToPx() } - (it.height - extra)).coerceAtLeast(0) },
-        ) { heroi() }
+        Spacer(Modifier.weight(1f))
+        heroi()
+        Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().height(56.dp)) { aviso?.let { PopupDoDegrau(it) } }
         rodape?.let { RodapeDaAtividade(it) }
         Spacer(Modifier.height(Espaco.conteudo))

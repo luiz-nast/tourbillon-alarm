@@ -23,6 +23,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -79,7 +80,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -117,6 +121,7 @@ private const val PAGINA_YOUTUBE = 0
 private const val PAGINA_CAMERA = 1
 
 /** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas de 96 dp com o anel do progresso. */
+private val VISOR = 464.dp // a câmera grande da etapa: 312 de largura na maquete
 private val BOLHA = 96.dp
 private val MARGEM_BOLHA = 16.dp
 
@@ -211,14 +216,14 @@ fun EtapaFalar(alarme: Alarme, agora: ZonedDateTime, metaMs: Long, onStop: () ->
 
 /**
  * A etapa Repeat ([AlarmeService.verificacao]), só o herói: a frase em title-l à esquerda (28 se passar de 3 linhas), com as
- * palavras já ditas ([palavrasDitas]) em `certo` Medium e o cursor de onde continuar, e, na vez da pessoa, "Listening". Quem
+ * palavras já ditas ([palavrasDitas]) em `certo` Medium (o resto em Regular) e o cursor de 2 x 36 dp de onde continuar, e, na vez da pessoa, "Listening". Quem
  * escuta, cobra com a escada de bipes e pula a verificação sem reconhecimento de voz é o serviço: a verificação segue com a tela fechada.
  */
 @Composable
 fun EtapaVerificacao(passo: Verificacao) {
     val agora = relogioACada(250)
     var pequena by remember(passo.frase) { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    Column {
         if (passo.frase.isEmpty()) {
             Text("Let's verify that you are awake", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
         } else {
@@ -226,21 +231,22 @@ fun EtapaVerificacao(passo: Verificacao) {
             // Na vez da pessoa, um cursor piscando depois da última palavra certa (antes da primeira, se nenhuma): de onde
             // continuar. Apagado, fica transparente, pra frase não pular
             val depoisDe = if (passo.suaVez && !ditas.all { it.second }) ditas.indexOfLast { it.second } else null
-            val cursor = AnnotatedString("|", SpanStyle(color = if (agora / 500 % 2 == 0L) Cores.tinta else Color.Transparent))
+            val piscando = agora / 500 % 2 == 0L
             val frase = buildAnnotatedString {
-                if (depoisDe == -1) append(cursor)
+                if (depoisDe == -1) appendInlineContent("cursor")
                 ditas.forEachIndexed { i, (palavra, dita) ->
                     if (i > 0) append(" ")
                     if (dita) withStyle(SpanStyle(color = Cores.certo, fontWeight = FontWeight.Medium)) { append(palavra) } else append(palavra)
-                    if (i == depoisDe) {
-                        append(" ")
-                        append(cursor)
-                    }
+                    if (i == depoisDe) appendInlineContent("cursor")
                 }
+            }
+            val cursor = with(LocalDensity.current) {
+                Placeholder(2.dp.toSp(), 36.dp.toSp(), PlaceholderVerticalAlign.TextCenter)
             }
             Text(
                 frase,
-                style = if (pequena) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+                inlineContent = mapOf("cursor" to InlineTextContent(cursor) { Box(Modifier.fillMaxSize().background(if (piscando) Cores.tinta else Color.Transparent)) }),
+                style = (if (pequena) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge).copy(fontWeight = FontWeight.Normal),
                 color = Cores.tinta2,
                 onTextLayout = { if (it.lineCount > 3) pequena = true },
             )
@@ -257,7 +263,7 @@ fun EtapaVerificacao(passo: Verificacao) {
  */
 @Composable
 fun EtapaSaudacao(hora: Int, proxima: Atividade?) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    Column {
         Text("${saudacao(hora)}!", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
         Text("It's time for the activity check", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
         val aviso = when (proxima) {
@@ -283,11 +289,11 @@ fun EtapaConversa(conversa: Conversa) {
     val agora = relogioACada(250)
     val calado = agora - ultimaFala
     var pequena by remember(conversa.falaDaIa) { mutableStateOf(false) }
-    // Três linhas sempre ("You" e duas do que foi dito), pra tela não pular
+    // "You" e até duas linhas do que foi dito
     val ouvido = conversa.ouvido.split(" ").takeLast(12).joinToString(" ")
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    Column {
         Text(if (ouvido.isBlank()) "" else "You", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-        Text(ouvido, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2, minLines = 2, maxLines = 2)
+        Text(ouvido, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2, maxLines = 2)
         Spacer(Modifier.height(Espaco.bloco))
         Text(
             conversa.falaDaIa.ifEmpty { "…" },
@@ -343,7 +349,8 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
             Text("All done", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
             Text(alarme.nome, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                // O bloco todo centrado, com a largura da linha mais longa: os vistos e os textos ficam na mesma coluna
+                Column(Modifier.verticalScroll(rememberScrollState()).width(IntrinsicSize.Max)) {
                     alarme.corrente.forEach {
                         Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(24.dp), tint = Cores.tinta)
@@ -351,7 +358,7 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(Espaco.bloco))
-                    Text("Total time ${duracaoPorExtenso(duracaoMs)}", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                    Text("Total time ${duracaoPorExtenso(duracaoMs)}", Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
                 }
             }
             BotaoCheio("Done", onFeito, altura = 56.dp)
@@ -425,14 +432,14 @@ fun EtapaOlhar(
                 }
             } else {
                 pagina {
-                    Column(Modifier.fillMaxSize()) {
+                    Column {
                         Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_olho), contentDescription = null, modifier = Modifier.size(20.dp), tint = Cores.tinta2)
                             Text(mensagem, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
                         }
                         Spacer(Modifier.height(Espaco.medio))
                         // O lugar da câmera: ela é desenhada por cima (CameraMovel), pra poder virar a bolinha
-                        Spacer(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { lugarDaCamera = it.boundsInRoot() })
+                        Spacer(Modifier.fillMaxWidth().height(VISOR).onGloballyPositioned { lugarDaCamera = it.boundsInRoot() })
                     }
                 }
             }
