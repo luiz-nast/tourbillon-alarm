@@ -319,6 +319,7 @@ private fun Casca(
         if (posicao == PosicaoDoHeroi.Centro) Spacer(Modifier.weight(1f))
         heroi()
         if (posicao == PosicaoDoHeroi.Centro || posicao == PosicaoDoHeroi.Topo) Spacer(Modifier.weight(1f))
+        if (posicao == PosicaoDoHeroi.Cheio) Spacer(Modifier.height(Espaco.pequeno)) // a maquete: o visor a ~25 dp do pop-up, e a faixa dele já dá 16
         if (posicao != PosicaoDoHeroi.AtePe) {
             // O pop-up encosta na base da faixa; o ar de cima da linha do rodapé (o número 48/56 tem mais que o title-l) fecha os ~23 dp de tinta até ele
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) { aviso?.let { PopupDoDegrau(it) } }
