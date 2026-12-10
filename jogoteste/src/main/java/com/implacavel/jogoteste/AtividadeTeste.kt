@@ -69,7 +69,7 @@ class AtividadeTeste : Activity() {
     }
 
     private fun noPonto(cena: String, p: Partida) = when (cena) {
-        "vidro" -> p.vidroQuebrado.any { it } && p.desdeOTiro > 0.1 // os cacos no ar
+        "vidro" -> p.vidroQuebrado.any { it } && p.desdeOTiro > 0.07 // os cacos no ar
         "impacto" -> p.desdeOTiro > 0.06 // as lascas no ar
         "flash" -> p.desdeOTiro < 0.02 // o quadro do tiro
         else -> true

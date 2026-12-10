@@ -45,8 +45,9 @@ class Particulas {
     /** A gosma de um bicho que morreu: [n] gotas da [cor] dele, em leque e para cima. */
     fun gosma(px: Double, py: Double, pz: Double, c: Int, n: Int) = leque(px, py, pz, n, 3.2, 3.5, 0.9, 0.07) { Pintura.tom(c, sorteio.nextInt(-28, 18)) }
 
-    /** O impacto de um tiro: [n] faíscas e lascas, rápidas e curtas. */
-    fun faisca(px: Double, py: Double, pz: Double, c: Int, n: Int) = leque(px, py, pz, n, 2.4, 2.2, 0.45, 0.04) { Pintura.tom(c, sorteio.nextInt(-20, 40)) }
+    /** O impacto de um tiro: [n] lascas da cor [c] e, a cada três, uma lasca bem clara que brilha; rápidas e curtas. */
+    fun faisca(px: Double, py: Double, pz: Double, c: Int, n: Int) =
+        leque(px, py, pz, n, 2.4, 2.2, 0.45, 0.08) { Pintura.tom(c, if (it % 3 == 0) 100 else sorteio.nextInt(-20, 40)) }
 
     /** A bola de fogo de uma explosão de [raio] células: brasas amarelas, laranjas e fumaça. */
     fun fogo(px: Double, py: Double, raio: Double) =

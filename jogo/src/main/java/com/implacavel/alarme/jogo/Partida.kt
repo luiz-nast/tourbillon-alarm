@@ -418,16 +418,21 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val c = mapa.celula(cx, cy)
         if (!bloqueia(cx, cy)) return
         if (c.janela) { quebrarVidro(cx, cy); return }
+        faiscaNaFace(cx, cy, 0.5, Particulas.corDaParede(c.parede ?: return), 10)
+        if (c.quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(null) }
+    }
+
+    /** Faíscas na face da célula (cx, cy) que olha para o jogador, a 0,55 do centro: de dentro da parede o render as esconderia. */
+    private fun faiscaNaFace(cx: Int, cy: Int, z: Double, cor: Int, n: Int) {
         val j = jogador
         val d = hypot(j.x - cx - 0.5, j.y - cy - 0.5).coerceAtLeast(0.01)
-        particulas.faisca(cx + 0.5 + (j.x - cx - 0.5) / d * 0.55, cy + 0.5 + (j.y - cy - 0.5) / d * 0.55, 0.5, Particulas.corDaParede(c.parede ?: return), 7)
-        if (c.quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(null) }
+        particulas.faisca(cx + 0.5 + (j.x - cx - 0.5) / d * 0.55, cy + 0.5 + (j.y - cy - 0.5) / d * 0.55, z, cor, n)
     }
 
     /** O vidro da janela (cx, cy) quebra: a moldura fica e os cacos voam. */
     private fun quebrarVidro(cx: Int, cy: Int) {
         vidroQuebrado[cy * mapa.largura + cx] = true
-        particulas.faisca(cx + 0.5, cy + 0.5, 0.85, COR_DO_VIDRO, 16)
+        faiscaNaFace(cx, cy, 0.85, COR_DO_VIDRO, 26)
         evento(TipoDeEvento.VIDRO)
     }
 

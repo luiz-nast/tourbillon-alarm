@@ -534,6 +534,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     /** O flash do cano (clareia e esquenta em volta da boca da arma) e o vermelho do dano (escurece as bordas), nas linhas [y0] a [y1]. */
     private fun efeitos(y0: Int, y1: Int) {
         val raio2 = (largura * 6 / 10).let { it * it }
+        val nucleo2 = (largura / 12).let { it * it } // o núcleo do clarão, na boca
         for (y in y0 until y1) {
             val dy = y - bocaY
             for (x in 0 until largura) {
@@ -544,9 +545,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 }
                 if (flash > 0) {
                     val dx = x - largura / 2
-                    val peso = 256 - (dx * dx + dy * dy) * 256 / raio2
+                    val d2 = dx * dx + dy * dy
+                    val peso = 256 - d2 * 256 / raio2
                     if (peso > 0) {
-                        val a = (peso * peso shr 8) * flash shr 8
+                        val a = minOf(256, ((peso * peso shr 8) + maxOf(0, 256 - d2 * 256 / nucleo2)) * flash shr 8)
                         val r = (c shr 16) and 255
                         val g = (c shr 8) and 255
                         val b = c and 255
@@ -600,7 +602,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         const val FORCA_DA_SOMBRA = 150
         /** O flash do cano dura 50 ms; a força (0..256) é a de um clareado e aquecido bem visível. */
         const val FLASH_S = 0.05
-        const val FLASH_FORCA = 130
+        const val FLASH_FORCA = 190
         const val CHAO = 0
         const val PAREDES = 1
         const val SPRITES = 2
