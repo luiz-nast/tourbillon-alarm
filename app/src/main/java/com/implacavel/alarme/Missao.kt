@@ -354,8 +354,8 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(32.dp), tint = Cores.tinta)
             }
             Spacer(Modifier.height(Espaco.conteudo))
-            Text("All done", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
-            Text(alarme.nome, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+            Text("All done", style = MaterialTheme.typography.headlineLarge.entrelinhaCentrada(), color = Cores.tinta)
+            Text(alarme.nome, style = MaterialTheme.typography.bodyLarge.entrelinhaCentrada(), color = Cores.tinta2)
             Spacer(Modifier.weight(1f))
             // O bloco todo centrado, com a largura da linha mais longa: os vistos e os textos ficam na mesma coluna
             Column(Modifier.width(IntrinsicSize.Max)) {
@@ -385,7 +385,7 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
  *
  * Tocando na bolha do YouTube ou deslizando pra direita, a página do [youtube]: a câmera vira uma bolinha no canto
  * (CameraMovel) e continua valendo. Lá o deslize de lado fica desligado (o dedo é dos vídeos: um Short puxado pra cima
- * um pouco torto passava de página); volta-se tocando na bolinha ou no voltar. [pagina] é a casca das telas do alarme
+ * um pouco torto passava de página); volta-se tocando na bolinha ou no voltar. [pagina] é a casca das telas do alarme ([paginaNoTopo]: com o herói colado ao topo, pra Camera)
  * (topo e rodapé), que rola com [rolagem].
  */
 @Composable
@@ -394,6 +394,7 @@ fun EtapaOlhar(
     onDefeito: () -> Unit,
     youtube: YoutubeDaMissao,
     pagina: @Composable (conteudo: @Composable () -> Unit) -> Unit,
+    paginaNoTopo: @Composable (conteudo: @Composable () -> Unit) -> Unit,
     rolagem: ScrollState,
     camera: CameraDaMissao?,
     leituraDaCamera: LeituraDaCamera,
@@ -441,7 +442,7 @@ fun EtapaOlhar(
                     aviso?.let { PopupDoDegrau(it, Modifier.safeDrawingPadding().padding(start = Espaco.margem, top = Espaco.pequeno, end = Espaco.margem)) }
                 }
             } else {
-                pagina {
+                paginaNoTopo {
                     Column {
                         Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_olho), contentDescription = null, modifier = Modifier.size(20.dp), tint = Cores.tinta2)

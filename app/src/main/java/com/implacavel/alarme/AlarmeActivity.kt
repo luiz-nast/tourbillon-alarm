@@ -56,6 +56,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -175,7 +177,9 @@ private fun TelaAlarme(alarme: Alarme) {
         val testes: (@Composable () -> Unit)? = noTeste?.let { e ->
             { BotoesDoTeste(e.indice, Cores.tinta, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
         }
-        val pagina: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, heroi) }
+        val pagina: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, false, heroi) }
+        // O herói colado ao topo (a Camera: a linha de status faz parte dele e fica a 20 dp do nome, a sobra vai pro vão de baixo)
+        val paginaNoTopo: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, true, heroi) }
         when {
             comemorando -> EtapaFim(alarme, duracao, onFeito = { AlarmeService.desligar(ctx) })
             liberado -> TelaDoAlarmeTocando(alarme, agora) { BotaoCheio("Turn off", { AlarmeService.desligar(ctx) }, Modifier.width(160.dp)) }
@@ -212,6 +216,7 @@ private fun TelaAlarme(alarme: Alarme) {
                 onDefeito = { AlarmeService.encerrarSemMissao(ctx) },
                 youtube = youtube,
                 pagina = pagina,
+                paginaNoTopo = paginaNoTopo,
                 rolagem = rolagem,
                 camera = camera,
                 leituraDaCamera = leituraDaCamera,
@@ -271,7 +276,8 @@ fun TelaDoAlarmeTocando(
 }
 
 /**
- * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói com a altura natural no meio do que sobra, a faixa
+ * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói com a altura natural no meio do que sobra (ou colado
+ * ao topo, com [heroiNoTopo]), a faixa
  * reservada de 56 dp do pop-up do degrau (vazia até o degrau 1), o [rodape] e, nos testes, os botões de etapa ([testes]). Numa
  * coluna rolável com a altura da tela ([alturaMinima]): se o herói não couber (celular deitado ou pequeno), a coluna cresce e rola.
  */
@@ -283,16 +289,17 @@ private fun Casca(
     rodape: Rodape?,
     aviso: AvisoDaEscada?,
     testes: (@Composable () -> Unit)?,
+    heroiNoTopo: Boolean,
     heroi: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = alturaMinima).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
         Column(Modifier.padding(vertical = Espaco.pequeno)) {
             topo?.let { (passo, nome) ->
-                Text(passo, style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
-                Text(nome, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
+                Text(passo, style = MaterialTheme.typography.bodyMedium.entrelinhaCentrada(), color = Cores.tinta3)
+                Text(nome, style = MaterialTheme.typography.titleLarge.entrelinhaCentrada(), color = Cores.tinta)
             }
         }
-        Spacer(Modifier.weight(1f))
+        if (!heroiNoTopo) Spacer(Modifier.weight(1f))
         heroi()
         Spacer(Modifier.weight(1f))
         // O pop-up encosta na base da faixa: com os 16 dp de baixo e o ar de cima da linha do número, ~24 dp de tinta até ele
@@ -303,6 +310,9 @@ private fun Casca(
         testes?.invoke()
     }
 }
+
+/** A entrelinha inteira, repartida meio por cima, meio por baixo como no CSS das maquetes (a padrão do Compose junta as linhas). */
+fun TextStyle.entrelinhaCentrada() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 
 /** O rodapé: o número com a unidade na mesma linha de base, 12 dp e a barra de 4 dp em destaque sobre o trilho. */
 @Composable
