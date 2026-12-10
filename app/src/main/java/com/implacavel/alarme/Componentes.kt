@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -142,20 +141,21 @@ fun Campo(
     umaLinha: Boolean = true,
     sufixo: String? = null,
     dica: String? = null,
+    altura: Dp = 48.dp,
 ) {
     val forma = MaterialTheme.shapes.small
     BasicTextField(
         value = valor,
         onValueChange = onMudar,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier,
         textStyle = estilo.copy(color = Cores.tinta),
         cursorBrush = SolidColor(Cores.tinta),
         keyboardOptions = teclado,
         singleLine = umaLinha,
         decorationBox = { campo ->
             Row(
-                Modifier.fillMaxSize().background(Cores.superficie, forma).border(1.dp, Cores.contorno, forma).padding(horizontal = Espaco.medio, vertical = Espaco.pequeno),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().heightIn(min = altura).background(Cores.superficie, forma).border(1.dp, Cores.contorno, forma).padding(horizontal = Espaco.medio, vertical = if (umaLinha) Espaco.pequeno else Espaco.conteudo),
+                verticalAlignment = if (umaLinha) Alignment.CenterVertically else Alignment.Top, // o texto de várias linhas começa no topo, com o recuo do campo
             ) {
                 Box(Modifier.weight(1f)) {
                     if (valor.isEmpty() && dica != null) Text(dica, style = estilo, color = Cores.tinta3)

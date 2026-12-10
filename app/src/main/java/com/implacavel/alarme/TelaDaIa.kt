@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -44,20 +43,22 @@ fun TelaDaIa(onVoltar: () -> Unit) {
     Grava(suas, palavras, Ajustes::escreverPalavras)
     // Editar não renova a validade: as notas velhas seguem velhas (o 0 fica para o texto vazio)
     Grava(limparAnotacoes(lembrado), memoria) { Ajustes.guardarMemoriaDaIa(it, memoriaEm.takeIf { it > 0 } ?: System.currentTimeMillis()) }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        val rolagem = rememberScrollState()
-        BarraDoApp("What the AI knows", rolavel = rolagem, onVoltar = onVoltar)
-        Column(
-            Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo, bottom = Espaco.bloco),
-            verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
-        ) {
-            CampoDaIa("About you", texto, { texto = it.take(SOBRE_MIM_MAX_LETRAS) }, altura = 96.dp, dica = "I'm …, I work with… I want to learn electronics…")
-            CampoDaIa("Your words", suas, { suas = it.take(PALAVRAS_MAX_LETRAS) }, altura = 72.dp, dica = "Arduino, breadboard, Opala, Nubank…")
-            CampoDaIa("What the AI remembers", lembrado, { lembrado = it.take(MEMORIA_MAX_LETRAS) }, altura = 96.dp, dica = "Nothing yet.")
-            if (memoria.isNotEmpty() && !memoriaVale(memoriaEm, System.currentTimeMillis())) {
-                Text("These notes are too old: the AI does not use them anymore.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+    TipoSemCorte {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            val rolagem = rememberScrollState()
+            BarraDoApp("What the AI knows", rolavel = rolagem, onVoltar = onVoltar)
+            Column(
+                Modifier.verticalScroll(rolagem).navigationBarsPadding().padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo, bottom = Espaco.bloco),
+                verticalArrangement = Arrangement.spacedBy(Espaco.bloco),
+            ) {
+                CampoDaIa("About you", texto, { texto = it.take(SOBRE_MIM_MAX_LETRAS) }, altura = 98.dp, dica = "I'm …, I work with… I want to learn electronics…")
+                CampoDaIa("Your words", suas, { suas = it.take(PALAVRAS_MAX_LETRAS) }, altura = 74.dp, dica = "Arduino, breadboard, Opala, Nubank…")
+                CampoDaIa("What the AI remembers", lembrado, { lembrado = it.take(MEMORIA_MAX_LETRAS) }, altura = 98.dp, dica = "Nothing yet.")
+                if (memoria.isNotEmpty() && !memoriaVale(memoriaEm, System.currentTimeMillis())) {
+                    Text("These notes are too old: the AI does not use them anymore.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                }
+                Text("Saved when you go back.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
             }
-            Text("Saved when you go back.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
         }
     }
 }
@@ -67,7 +68,7 @@ fun TelaDaIa(onVoltar: () -> Unit) {
 private fun CampoDaIa(rotulo: String, valor: String, onMudar: (String) -> Unit, altura: Dp, dica: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
         Text(rotulo, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-        Campo(valor, onMudar, Modifier.fillMaxWidth().heightIn(min = altura), umaLinha = false, dica = dica)
+        Campo(valor, onMudar, Modifier.fillMaxWidth(), umaLinha = false, dica = dica, altura = altura)
     }
 }
 
