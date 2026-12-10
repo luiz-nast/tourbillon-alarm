@@ -429,7 +429,7 @@ fun EtapaCaminhada(
             BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
         }
         // A casca dá ao herói a altura natural (ela rola): as ondas têm altura própria, nunca a que sobra
-        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(260.dp))
+        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(212.dp))
     }
 }
 
@@ -485,16 +485,16 @@ private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
 }
 
 /**
- * A faixa de ondas do prazo: senoides de 2 dp na cor `anel`, 60 dp uma da outra e cada uma deslocada da vizinha, a de baixo
- * a 40 dp do pé da faixa (a maquete: svg de 260 dp, as ondas em 40, 100, 160 e 220). Vai de borda a borda, sobre a margem de 24 dp
- * da casca; as que não cabem na altura que sobrou ficam de fora.
+ * A faixa de ondas do prazo: senoides de 2 dp na cor `anel`, 52 dp uma da outra e cada uma deslocada da vizinha, a de baixo
+ * a 40 dp do pé da faixa (a maquete tem 60 dp de vão e 260 de faixa; aqui 212, pra o herói caber inteiro na tela de 360 × 780 sem rolar).
+ * Vai de borda a borda, sobre a margem de 24 dp da casca.
  */
 @Composable
 private fun Ondas(modifier: Modifier) {
     Canvas(modifier) {
         val margem = Espaco.margem.toPx()
         for (i in 0 until 4) {
-            val centro = size.height - (40 + 60 * (3 - i)).dp.toPx()
+            val centro = size.height - (40 + 52 * (3 - i)).dp.toPx()
             if (centro < 14.dp.toPx()) continue
             val onda = Path()
             var x = -margem
