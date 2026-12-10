@@ -5,6 +5,7 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.random.Random
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.round
@@ -42,6 +43,48 @@ val VEICULOS = listOf(CARRO, BUGGY)
 /** Um ponto de estacionamento do mapa (cada `objeto=<veículo>` da grade): é onde um veículo destruído volta a aparecer. */
 class Vaga(val tipo: Veiculo, val x: Double, val y: Double, val angulo: Double)
 
+/** As vagas fixas do [mapa] e os veículos destruídos esperando para voltar. */
+class Frota(private val mapa: Mapa, private val sorteio: Random) {
+    private val vagas = mutableListOf<Vaga>()
+    private class Pendente(val tipo: Veiculo, var falta: Double)
+    private val pendentes = mutableListOf<Pendente>()
+
+    /** Põe a vaga de [tipo] na célula (cx, cy) e devolve o veículo que nasce nela. */
+    fun vaga(tipo: Veiculo, cx: Int, cy: Int): VeiculoNoMapa {
+        val vaga = Vaga(tipo, cx + 0.5, cy + 0.5, rumoDaVaga(cx, cy))
+        vagas += vaga
+        return VeiculoNoMapa(tipo, vaga.x, vaga.y, vaga.angulo)
+    }
+
+    /** Um veículo de [tipo] foi destruído: outro volta daqui a [TEMPO_DE_REAPARECER] s. */
+    fun destruido(tipo: Veiculo) { pendentes += Pendente(tipo, TEMPO_DE_REAPARECER) }
+
+    /** Passa [dt]; o que venceu volta numa vaga livre longe de (jx, jy), em [parados] (sem vaga longe, espera). */
+    fun reaparecer(dt: Double, jx: Double, jy: Double, parados: MutableList<VeiculoNoMapa>) {
+        pendentes.removeAll { pendente ->
+            pendente.falta -= dt
+            if (pendente.falta > 0) return@removeAll false
+            val vaga = vagas.filter { v ->
+                v.tipo === pendente.tipo && hypot(v.x - jx, v.y - jy) >= DISTANCIA_DE_REAPARECER && parados.none { hypot(it.x - v.x, it.y - v.y) < 1.0 }
+            }.randomOrNull(sorteio)
+            vaga?.let { parados += VeiculoNoMapa(it.tipo, it.x, it.y, it.angulo) } != null
+        }
+    }
+
+    /** O nariz do veículo da célula (cx, cy) aponta para onde há mais chão do mesmo piso (a rua), até 12 células; empate resolvido pela paridade da célula. */
+    private fun rumoDaVaga(cx: Int, cy: Int): Double {
+        val rua = mapa.celula(cx, cy).piso
+        val livres = listOf(1 to 0, 0 to 1, -1 to 0, 0 to -1).map { (dx, dy) -> (1..12).takeWhile { mapa.celula(cx + it * dx, cy + it * dy).let { c -> c.passavel && c.piso == rua } }.size }
+        val melhores = livres.indices.filter { livres[it] == livres.max() }
+        return melhores[(cx + cy) % melhores.size] * PI / 2
+    }
+
+    private companion object {
+        const val TEMPO_DE_REAPARECER = 30.0
+        const val DISTANCIA_DE_REAPARECER = 24.0
+    }
+}
+
 /** Um veículo no mapa: parado esperando o jogador, ou levando-o ([Partida.dirigindo]). O [angulo] é o rumo do nariz; (vx, vy) a velocidade real, que fica atrás do rumo na derrapagem. */
 class VeiculoNoMapa(val tipo: Veiculo, var x: Double, var y: Double, var angulo: Double) {
     var vida = tipo.vida
@@ -63,7 +106,7 @@ class VeiculoNoMapa(val tipo: Veiculo, var x: Double, var y: Double, var angulo:
     /**
      * Um passo de direção: [acelera] (-1 ré, 1 frente) e [vira] (-1 esquerda, 1 direita; vira mais com a velocidade, e ao
      * contrário na ré). O carro tem inércia: a parte da velocidade de lado some com a [Veiculo.aderencia], então uma curva
-     * forte derrapa. Anda em passos curtos e não atravessa parede: onde bate, aquele eixo volta com 30% da
+     * forte derrapa. Anda em passos curtos e não atravessa parede nem veículo parado: onde bate, aquele eixo volta com 30% da
      * velocidade, ao contrário. Devolve a maior velocidade de impacto (célula/s), 0 se não bateu.
      */
     fun conduzir(p: Partida, dt: Double, acelera: Double, vira: Double): Double {
@@ -84,8 +127,8 @@ class VeiculoNoMapa(val tipo: Veiculo, var x: Double, var y: Double, var angulo:
         val passos = ceil(velocidade * dt / PASSO_MAX).toInt().coerceAtLeast(1)
         repeat(passos) {
             val h = dt / passos
-            if (p.cabe(x + vx * h, y, tipo.raio)) x += vx * h else { impacto = maxOf(impacto, abs(vx)); vx *= -0.3 }
-            if (p.cabe(x, y + vy * h, tipo.raio)) y += vy * h else { impacto = maxOf(impacto, abs(vy)); vy *= -0.3 }
+            if (p.livre(x + vx * h, y, tipo.raio)) x += vx * h else { impacto = maxOf(impacto, abs(vx)); vx *= -0.3 }
+            if (p.livre(x, y + vy * h, tipo.raio)) y += vy * h else { impacto = maxOf(impacto, abs(vy)); vy *= -0.3 }
         }
         return impacto
     }

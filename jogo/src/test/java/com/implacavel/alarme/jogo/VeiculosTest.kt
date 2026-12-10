@@ -1,6 +1,9 @@
 package com.implacavel.alarme.jogo
 
+import java.awt.image.BufferedImage
+import java.io.File
 import java.util.concurrent.Executors
+import javax.imageio.ImageIO
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -97,8 +100,10 @@ class VeiculosTest {
     @Test fun atropelarMataEContaComoAtropelar() {
         val p = dentro()
         val b = Bicho(RASTEJO, p.jogador.x + 6, p.jogador.y).also { p.bichos += it }
-        repeat(30 * 4) { if (b in p.bichos) p.passo(dt, Entrada(andarY = 1.0)) }
+        var impactos = 0
+        repeat(30 * 4) { if (b in p.bichos) impactos += p.passo(dt, Entrada(andarY = 1.0)).eventos.count { it.tipo == TipoDeEvento.ATROPELOU } }
         assertFalse(b in p.bichos)
+        assertEquals("um evento de impacto no atropelo", 1, impactos)
         assertEquals(1, p.mortes)
         assertEquals(1, p.abatidos[Partida.ATROPELAR])
         assertNull(p.abatidos["pistola"])
@@ -150,14 +155,14 @@ class VeiculosTest {
     @Test fun veiculoDestruidoVoltaLongeDepoisDeTrintaSegundos() {
         val p = dentro()
         p.dirigindo!!.let { it.x = 40.5; it.y = 5.5; p.jogador.x = it.x; p.jogador.y = it.y } // longe da vaga de onde saiu
-        val antes = p.veiculos.size
+        val antes = p.veiculos.toList()
         destruir(p)
         repeat((29.0 / dt).toInt()) { p.bichos.clear(); p.passo(dt, Entrada()) }
-        assertEquals("ainda não", antes, p.veiculos.size)
+        assertEquals("ainda não", antes.size, p.veiculos.size)
         repeat((2.0 / dt).toInt()) { p.bichos.clear(); p.passo(dt, Entrada()) }
-        assertEquals(antes + 1, p.veiculos.size)
-        val novo = p.veiculos.maxBy { hypot(it.x - p.jogador.x, it.y - p.jogador.y) }
-        assertTrue("reapareceu perto do jogador", hypot(novo.x - p.jogador.x, novo.y - p.jogador.y) >= 24)
+        assertEquals(antes.size + 1, p.veiculos.size)
+        val novo = (p.veiculos - antes.toSet()).single()
+        assertTrue("reapareceu perto do jogador: ${hypot(novo.x - p.jogador.x, novo.y - p.jogador.y)}", hypot(novo.x - p.jogador.x, novo.y - p.jogador.y) >= 24)
         assertEquals(novo.tipo.vida, novo.vida, 1e-9)
     }
 
@@ -179,6 +184,35 @@ class VeiculosTest {
         assertFalse("8 células de carro valem 2,7: não chega a 3", andou)
         while (p.jogador.x - x0 < 12.0) andou = p.passo(dt, Entrada(andarY = 1.0)).andando || andou
         assertTrue("12 células de carro valem 4", andou)
+    }
+
+    @Test fun entrarESairSemAndarNaoEnganaODetector() {
+        val p = partida()
+        var andou = false
+        repeat(30 * 20) { andou = p.passo(dt, Entrada(dirigir = it % 16 == 0)).andando || andou } // um toque a cada ~0,5 s
+        assertFalse("o teleporte de entrar e sair não é andar", andou)
+    }
+
+    @Test fun carroColadoNaParedeALesteAndaParaONorte() {
+        val mapa = Mapa.ler(
+            "id: p\nnome: P\ntema: exemplo\nnascer: 2 4\nmarco: 3 2\ncircuito: 2,4 5,4\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nC: piso=grama objeto=carro\n" +
+                "grade:\n#########\n#.......#\n#.......#\n#.......#\n#.......#\n#.....C##\n#.......#\n#########",
+        )
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
+        p.jogador.x = 5.5; p.jogador.y = 4.5
+        p.passo(dt, Entrada(dirigir = true))
+        val v = p.dirigindo!!
+        p.jogador.angulo = -PI / 2 // norte
+        correr(p, 1.0)
+        assertTrue("o carro encostado na parede não anda para o norte: y=${v.y}", v.y < 4.0)
+    }
+
+    @Test fun carroParadoBarraOCarroDirigido() {
+        val p = dentro()
+        val v = p.dirigindo!!
+        val parado = VeiculoNoMapa(CARRO, v.x + 4.0, v.y, 0.0).also { p.veiculos += it }
+        correr(p, 3.0)
+        assertTrue("atravessou o carro parado: x=${v.x}", v.x < parado.x - CARRO.raio * 2 + 1e-6)
     }
 
     @Test fun dentroDoVeiculoSoAPistolaAtira() {
@@ -211,6 +245,19 @@ class VeiculosTest {
         assertTrue("visto do norte, o nariz fica à esquerda", v.sprite(10.0, 0.0) === CARRO.sprites[6])
     }
 
+    /** Para o dono olhar: uma fileira de 8 ângulos por veículo, em `build/folha-veiculos.png` (0 = de trás, 2 = lado, 4 = frente...). */
+    @Test fun folhaDosOitoAngulos() {
+        val z = 3
+        val l = 64 * z
+        val folha = BufferedImage(8 * l, VEICULOS.size * l, BufferedImage.TYPE_INT_ARGB)
+        for ((linha, tipo) in VEICULOS.withIndex()) for ((k, s) in tipo.sprites.withIndex()) for (y in 0 until l) for (x in 0 until l) {
+            val c = s.pixels[(y / z) * 64 + x / z]
+            folha.setRGB(k * l + x, linha * l + y, if (c ushr 24 == 0) 0xFF4A6B3C.toInt() else c)
+        }
+        val arquivo = File("build/folha-veiculos.png")
+        assertTrue(ImageIO.write(folha, "png", arquivo) && arquivo.length() > 1000)
+    }
+
     @Test fun capoApareceNoLugarDaArma() {
         val executor = Executors.newSingleThreadExecutor()
         val p = dentro()
@@ -236,8 +283,8 @@ class VeiculosTest {
         repeat(30 * 120) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) }
         val m = medidor.resultado()
         println("veiculos 120 s: $m")
-        assertTrue("o piloto devia entrar no carro", p.dirigindo != null || p.abatidos.isNotEmpty())
         assertTrue("atropelou ${p.abatidos}", (p.abatidos[Partida.ATROPELAR] ?: 0) >= 3)
-        assertTrue(PI > 3)
+        assertEquals("bicho preso: $m", 0, m.presos)
+        assertTrue("o carro deixou o piloto parado demais (a escada de bipes tocaria): $m", m.maiorParado < 5.0)
     }
 }

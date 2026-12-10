@@ -51,6 +51,12 @@ class DetectorDeMovimento(
         return fazendo
     }
 
+    /** Teleporte (entrar ou sair de um veículo): a âncora vai para (x, y) sem somar o salto, que não é andar. */
+    fun ancorar(x: Double, y: Double) {
+        ancoraX = x
+        ancoraY = y
+    }
+
     fun reiniciar() {
         saltos.clear()
         ancoraX = Double.NaN
