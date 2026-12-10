@@ -29,6 +29,7 @@ import kotlin.math.sin
  * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
+ * `--ef tempo S` (adianta a partida S segundos antes do primeiro quadro, sem bichos e sem dano: a tempestade do Deserto, por exemplo, está no auge aos 43 a 53 s),
  * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -50,6 +51,13 @@ class AtividadeTeste : Activity() {
             intent.getStringExtra("cena")?.let { roteiro = roteiroDa(it) }
             intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
             intent.getStringExtra("arma")?.let { id -> pedir { it.receber(ARMAS.first { a -> a.id == id }) } }
+            intent.getFloatExtra("tempo", 0f).takeIf { it > 0 }?.let { s ->
+                pedir { p ->
+                    p.jogador.vida = 1e9
+                    repeat((s * 30).toInt()) { p.passo(1.0 / 30, Entrada()) }
+                    p.bichos.clear()
+                }
+            }
             if (intent.getBooleanExtra("alvos", false)) pedir { cercar(it) }
             val atirar = intent.getBooleanExtra("atirar", false)
             val congelarMs = intent.getIntExtra("congelarTiro", -1)
