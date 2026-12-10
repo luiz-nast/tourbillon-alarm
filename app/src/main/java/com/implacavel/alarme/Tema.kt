@@ -65,7 +65,6 @@ object Espaco {
 
 // Daqui até o fim das cores: o que a Walk (Caminhada.kt) ainda usa, até ela trocar pelos tokens acima.
 val AzulCaminhada = Color(0xFF0D47A1)
-val FundoCaminhada = listOf(Color(0xFFF3F9FF), Color(0xFFBBDEFB))
 val VerdeCerto = Color(0xFF2E7D32)
 val VermelhoAviso = Color(0xFFC62828)
 
