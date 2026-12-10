@@ -73,7 +73,7 @@ class SonsTest {
         bichos.forEach { assertTrue("bicho $it", banco.aviso[it] != null && banco.dor[it] != null && banco.morte[it] != null) }
         TEMAS.forEach { t ->
             assertNotNull("ambiente ${t.som}", banco.ambiente[t.som])
-            (t.bichos + t.chefe).forEach { assertTrue("${it.id} sem voz", it.id.startsWith("chefe") || it.id in banco.aviso) }
+            (t.bichos + t.chefe).forEach { assertTrue("${it.id} sem voz", it.id.substringBefore('-') in banco.aviso) }
         }
         assertEquals(setOf("vento", "borbulhar", "cidade", "uivo", "areia"), banco.ambiente.keys)
     }
