@@ -227,42 +227,45 @@ object SpritesDeArmas {
             p.maoDireita(0.62, -0.23)
         },
         "escopeta" to { p ->
-            p.escala = 0.95
+            p.escala = 0.9
             p.ancora(0.8, -0.2)
-            p.cano(0.0, 0.8, 0.05, 0.03, 0.034, ACO)                                               // o cano
-            p.cano(0.0, 0.7, -0.01, 0.034, 0.038, ACO_ESCURO)                                      // o tubo do carregador
-            p.cano(-0.02, 0.05, 0.05, 0.04, 0.04, ACO_CLARO)                                       // o aro da boca
-            p.disco(0.02, 0.1, 0.014, BRONZE)                                                      // a massa de mira
-            p.madeira(listOf(0.36, -0.07, 0.36, 0.01, 0.62, 0.01, 0.64, -0.08))                   // o guarda-mão (a bomba)
-            repeat(5) { p.linha(0.4 + it * 0.045, -0.07, 0.4 + it * 0.045, 0.0, 0.008, cor(60, 34, 16)) }
-            p.placa(listOf(0.68, -0.07, 0.68, 0.11, 0.94, 0.12, 0.96, -0.07), ACO)               // a caixa da culatra
-            p.placa(listOf(0.78, 0.02, 0.78, 0.07, 0.88, 0.07, 0.88, 0.02), cor(14, 14, 18))     // a janela
-            p.disco(0.72, 0.0, 0.016, BRONZE)
-            p.madeira(listOf(0.78, -0.08, 0.94, -0.08, 0.98, -0.36, 0.84, -0.38))                 // a empunhadura de madeira
-            p.madeira(listOf(0.94, 0.0, 1.02, -0.02, 1.04, -0.16, 0.96, -0.12))                  // a coronha
-            p.guardaMato(0.6, -0.08, 0.79, -0.2)
-            p.maoApoio(0.5, -0.07)
-            p.maoDireita(0.88, -0.22)
+            p.cano(0.0, 0.7, -0.045, 0.048, 0.05, ACO_ESCURO)                                      // o cano de baixo
+            p.cano(0.0, 0.7, 0.085, 0.048, 0.05, ACO_CLARO)                                        // o de cima: o par grosso é a cara da escopeta
+            p.linha(0.0, 0.02, 0.7, 0.02, 0.012, FURO)                                             // a fresta entre os dois canos
+            p.linha(0.0, 0.14, 0.7, 0.14, 0.014, BRONZE)                                           // a quilha de latão em cima
+            p.cano(-0.02, 0.07, 0.024, 0.115, 0.115, ACO_CLARO)                                    // o aro que prende as duas bocas
+            p.disco(0.03, 0.15, 0.016, BRONZE)                                                     // a massa de mira
+            p.madeira(listOf(0.26, -0.19, 0.26, 0.0, 0.64, 0.0, 0.68, -0.2))                       // o guarda-mão (a bomba), grosso
+            repeat(5) { p.linha(0.35 + it * 0.055, -0.15, 0.35 + it * 0.055, -0.02, 0.01, cor(60, 34, 16)) }
+            p.placa(listOf(0.66, -0.1, 0.66, 0.15, 0.96, 0.16, 0.98, -0.1), ACO_CLARO)            // a caixa da culatra, de aço claro
+            p.placa(listOf(0.72, 0.0, 0.72, 0.08, 0.86, 0.08, 0.86, 0.0), cor(14, 14, 18))        // a janela
+            p.disco(0.7, 0.0, 0.016, BRONZE)
+            p.madeira(listOf(0.78, -0.1, 0.94, -0.1, 0.98, -0.38, 0.84, -0.4))                    // a empunhadura de madeira
+            p.madeira(listOf(0.94, 0.02, 1.04, 0.0, 1.08, -0.2, 0.96, -0.14))                     // a coronha
+            p.guardaMato(0.6, -0.1, 0.79, -0.22)
+            p.maoApoio(0.3, -0.1)
+            p.maoDireita(0.88, -0.24)
         },
         "metralha" to { p ->
             p.escala = 0.95
             p.ancora(0.82, -0.2)
-            p.cano(0.0, 0.14, 0.03, 0.026, 0.028, ACO_ESCURO)                                       // o cano nu
-            p.cano(-0.03, 0.04, 0.03, 0.05, 0.05, ACO_CLARO)                                       // o quebra-chamas
-            p.cano(0.12, 0.54, 0.03, 0.062, 0.066, ACO)                                            // a camisa do cano, com fendas
-            repeat(6) { p.linha(0.18 + it * 0.058, 0.0, 0.18 + it * 0.058, 0.06, 0.012, FURO) }
-            p.placa(listOf(0.54, -0.06, 0.54, 0.12, 0.92, 0.14, 0.94, -0.06), ACO_ESCURO)         // a caixa do mecanismo
-            p.placa(listOf(0.58, 0.1, 0.58, 0.13, 0.9, 0.15, 0.9, 0.11), ACO_CLARO)               // a tampa
-            p.linha(0.62, 0.17, 0.84, 0.17, 0.016, ACO_CLARO)                                      // a alça de transporte
-            p.linha(0.62, 0.13, 0.62, 0.17, 0.016, ACO_CLARO)
-            p.linha(0.84, 0.13, 0.84, 0.17, 0.016, ACO_CLARO)
-            p.placa(listOf(0.56, -0.06, 0.74, -0.06, 0.82, -0.44, 0.64, -0.46), ACO)              // o carregador curvo
-            p.placa(listOf(0.6, -0.1, 0.72, -0.1, 0.78, -0.4, 0.65, -0.42), cor(58, 64, 78))
-            repeat(3) { p.linha(0.62 + it * 0.04, -0.14 - it * 0.0, 0.7 + it * 0.04, -0.14, 0.008, ACO_ESCURO) }
+            p.cano(0.0, 0.2, 0.03, 0.026, 0.028, ACO_ESCURO)                                        // o cano nu, longo
+            p.cano(-0.03, 0.05, 0.03, 0.05, 0.05, ACO_CLARO)                                       // o quebra-chamas
+            p.cano(0.16, 0.6, 0.03, 0.062, 0.066, ACO)                                             // a camisa do cano, com fendas
+            repeat(7) { p.linha(0.2 + it * 0.054, 0.0, 0.2 + it * 0.054, 0.06, 0.012, FURO) }
+            p.placa(listOf(0.58, -0.06, 0.58, 0.12, 0.92, 0.14, 0.94, -0.06), ACO_ESCURO)         // a caixa do mecanismo
+            p.placa(listOf(0.6, 0.1, 0.6, 0.13, 0.9, 0.15, 0.9, 0.11), ACO_CLARO)                 // a tampa
+            p.linha(0.64, 0.17, 0.86, 0.17, 0.016, ACO_CLARO)                                      // a alça de transporte
+            p.linha(0.64, 0.13, 0.64, 0.17, 0.016, ACO_CLARO)
+            p.linha(0.86, 0.13, 0.86, 0.17, 0.016, ACO_CLARO)
+            p.disco(0.5, -0.24, 0.2, ACO_ESCURO)                                                   // o tambor de munição, o que a distingue
+            p.disco(0.5, -0.24, 0.155, cor(62, 70, 86))
+            repeat(8) { val a = it * Math.PI / 4; p.linha(0.5 + cos(a) * 0.04, -0.24 + sin(a) * 0.04, 0.5 + cos(a) * 0.15, -0.24 + sin(a) * 0.15, 0.016, ACO_ESCURO) }
+            p.disco(0.5, -0.24, 0.045, BRONZE)
+            p.disco(0.5, -0.24, 0.02, ACO_ESCURO)
             p.placa(listOf(0.8, -0.06, 0.94, -0.06, 0.98, -0.34, 0.84, -0.36), POLIMERO)          // a empunhadura
             p.placa(listOf(0.92, 0.0, 1.0, -0.02, 1.02, -0.12, 0.94, -0.12), POLIMERO)            // a coronha curta
-            p.disco(0.58, 0.04, 0.018, BRONZE)
-            p.maoApoio(0.34, 0.0)
+            p.maoApoio(0.24, 0.0)
             p.maoDireita(0.88, -0.2)
         },
         "arpao" to { p ->
@@ -280,30 +283,37 @@ object SpritesDeArmas {
             p.maoDireita(0.82, -0.2)
         },
         "morteiro" to { p ->
-            p.escala = 0.85
+            p.escala = 0.8
             p.ancora(0.76, -0.34)
             p.granada()                                                                            // a granada saindo da boca
-            p.cano(0.04, 0.8, 0.02, 0.17, 0.2, OLIVA)                                              // o tubo grosso
-            p.cano(0.0, 0.1, 0.02, 0.215, 0.215, cor(70, 80, 50))                                  // a boca larga
-            repeat(2) { p.placa(listOf(0.3 + it * 0.26, -0.18, 0.3 + it * 0.26, 0.22, 0.35 + it * 0.26, 0.22, 0.35 + it * 0.26, -0.18), ACO_ESCURO) } // as cintas
-            repeat(4) { p.disco(0.2 + it * 0.17, 0.12, 0.012, ACO_CLARO) }                         // os rebites
-            p.placa(listOf(0.7, -0.14, 0.7, 0.2, 0.9, 0.18, 0.92, -0.12), ACO)                    // a culatra
-            p.placa(listOf(0.58, -0.17, 0.58, -0.26, 0.8, -0.26, 0.8, -0.17), ACO_ESCURO)         // a base
-            p.placa(listOf(0.66, -0.26, 0.82, -0.26, 0.86, -0.5, 0.7, -0.52), POLIMERO)           // a empunhadura
-            p.maoApoio(0.34, -0.17)
-            p.maoDireita(0.76, -0.36)
+            p.cano(0.04, 0.8, 0.02, 0.21, 0.24, OLIVA)                                             // o tubo largo
+            p.cano(0.0, 0.12, 0.02, 0.27, 0.27, cor(70, 80, 50))                                   // a boca em sino
+            repeat(2) { p.placa(listOf(0.3 + it * 0.26, -0.24, 0.3 + it * 0.26, 0.28, 0.35 + it * 0.26, 0.28, 0.35 + it * 0.26, -0.24), ACO_ESCURO) } // as cintas
+            repeat(4) { p.disco(0.2 + it * 0.17, 0.16, 0.014, ACO_CLARO) }                         // os rebites
+            p.placa(listOf(0.7, -0.2, 0.7, 0.24, 0.9, 0.22, 0.92, -0.18), ACO)                    // a culatra
+            p.placa(listOf(0.58, -0.23, 0.58, -0.32, 0.8, -0.32, 0.8, -0.23), ACO_ESCURO)         // a base
+            p.placa(listOf(0.66, -0.32, 0.82, -0.32, 0.86, -0.54, 0.7, -0.56), POLIMERO)          // a empunhadura
+            p.maoApoio(0.34, -0.23)
+            p.maoDireita(0.76, -0.4)
         },
         "raio" to { p ->
             p.escala = 0.95
             p.ancora(0.76, -0.2)
             p.cano(0.0, 0.78, 0.0, 0.03, 0.036, cor(96, 62, 138))                                  // a haste
-            repeat(5) { i ->                                                                       // as bobinas de cobre, em anéis
+            repeat(5) { i ->                                                                       // as bobinas de cobre, em anéis, cada uma com o seu brilho
                 val s = 0.14 + i * 0.1
                 val r = 0.075 + i * 0.012
+                p.elipse(s, 0.0, 0.05, r + 0.04, cor(90, 230, 255))                                // o halo que acende
                 p.elipse(s, 0.0, 0.03, r, BRONZE)
                 p.elipse(s - 0.006, 0.01, 0.014, r - 0.02, cor(238, 192, 112))
+                if (i < 4) {                                                                       // o arco entre uma bobina e a próxima
+                    val a = s + 0.02
+                    val b = s + 0.08
+                    p.linha(a, r, a + 0.03, r + 0.035, 0.016, cor(225, 250, 255))
+                    p.linha(a + 0.03, r + 0.035, b - 0.02, r - 0.015 + 0.012, 0.016, cor(225, 250, 255))
+                }
             }
-            p.orbe(0.0, 0.0, 0.06)                                                                 // a esfera de carga na ponta
+            p.orbe(0.0, 0.0, 0.07)                                                                 // a esfera de carga na ponta
             p.placa(listOf(0.62, -0.1, 0.62, 0.14, 0.92, 0.12, 0.94, -0.1), cor(74, 56, 112))     // a carcaça
             p.placa(listOf(0.68, 0.0, 0.68, 0.07, 0.84, 0.07, 0.84, 0.0), cor(110, 232, 255))     // a janela da carga
             p.placa(listOf(0.7, -0.1, 0.9, -0.1, 0.94, -0.34, 0.76, -0.36), POLIMERO)             // a empunhadura
@@ -312,20 +322,20 @@ object SpritesDeArmas {
             p.maoDireita(0.82, -0.22)
         },
         "lanca-chamas" to { p ->
-            p.escala = 0.92
+            p.escala = 0.84
             p.ancora(0.84, -0.22)
-            p.placa(listOf(0.0, 0.0, -0.02, 0.07, 0.1, 0.04, 0.12, 0.0, 0.1, -0.04, -0.02, -0.07), ACO_ESCURO) // o bico aberto em funil
+            p.placa(listOf(0.0, 0.0, -0.03, 0.09, 0.12, 0.05, 0.14, 0.0, 0.12, -0.05, -0.03, -0.09), ACO_ESCURO) // o bico aberto em funil
             p.piloto()
             p.cano(0.1, 0.8, 0.0, 0.05, 0.06, ACO)                                                 // o cano de vazão
-            p.placa(listOf(0.3, -0.06, 0.3, 0.07, 0.36, 0.07, 0.36, -0.06), BRONZE)
-            p.disco(0.6, -0.3, 0.2, cor(190, 60, 40))                                              // o botijão redondo
-            p.disco(0.6, -0.3, 0.15, cor(210, 82, 58))
-            p.placa(listOf(0.42, -0.26, 0.78, -0.26, 0.78, -0.34, 0.42, -0.34), cor(250, 214, 80))  // a faixa de aviso
-            p.placa(listOf(0.56, -0.08, 0.56, -0.12, 0.64, -0.12, 0.64, -0.08), BRONZE)            // a válvula
-            p.linha(0.6, -0.1, 0.4, 0.0, 0.018, POLIMERO)                                          // a mangueira
+            p.placa(listOf(0.3, -0.07, 0.3, 0.08, 0.36, 0.08, 0.36, -0.07), BRONZE)
+            p.disco(0.5, -0.3, 0.22, cor(190, 60, 40))                                             // o tanque redondo, que se vê à frente
+            p.disco(0.5, -0.3, 0.17, cor(214, 84, 58))
+            p.placa(listOf(0.3, -0.26, 0.7, -0.26, 0.7, -0.35, 0.3, -0.35), cor(250, 214, 80))      // a faixa de aviso
+            p.placa(listOf(0.46, -0.08, 0.46, -0.12, 0.54, -0.12, 0.54, -0.08), BRONZE)            // a válvula
+            p.linha(0.5, -0.1, 0.4, 0.0, 0.018, POLIMERO)                                          // a mangueira
             p.placa(listOf(0.74, -0.07, 0.74, 0.1, 0.94, 0.1, 0.96, -0.07), ACO_ESCURO)
             p.placa(listOf(0.78, -0.07, 0.94, -0.07, 0.98, -0.36, 0.82, -0.38), POLIMERO)         // a empunhadura
-            p.maoApoio(0.32, -0.04)
+            p.maoApoio(0.2, -0.04)
             p.maoDireita(0.88, -0.22)
         },
         "rifle" to { p ->
@@ -335,12 +345,13 @@ object SpritesDeArmas {
             p.cano(-0.07, 0.05, 0.03, 0.036, 0.036, ACO_CLARO)                                     // o freio de boca
             p.madeira(listOf(0.12, -0.05, 0.12, 0.01, 0.58, 0.02, 0.6, -0.08))                    // o guarda-mão
             p.placa(listOf(0.58, -0.07, 0.58, 0.1, 0.84, 0.1, 0.86, -0.07), ACO)                 // a caixa da culatra
-            p.cano(0.3, 0.74, 0.16, 0.045, 0.05, cor(48, 54, 60))                                  // a luneta, sobre dois suportes
-            p.cano(0.26, 0.31, 0.16, 0.07, 0.07, cor(70, 76, 86))                                  // o aro da objetiva
-            p.disco(0.265, 0.16, 0.05, cor(40, 90, 150))                                           // a lente
-            p.disco(0.255, 0.18, 0.012, cor(230, 244, 255))                                        // o brilho
-            p.placa(listOf(0.4, 0.1, 0.4, 0.12, 0.44, 0.12, 0.44, 0.1), ACO_ESCURO)               // os suportes
-            p.placa(listOf(0.62, 0.1, 0.62, 0.12, 0.66, 0.12, 0.66, 0.1), ACO_ESCURO)
+            p.placa(listOf(0.3, 0.08, 0.3, 0.14, 0.36, 0.14, 0.36, 0.08), ACO_ESCURO)             // os suportes da luneta
+            p.placa(listOf(0.6, 0.08, 0.6, 0.14, 0.66, 0.14, 0.66, 0.08), ACO_ESCURO)
+            p.cano(0.22, 0.34, 0.2, 0.09, 0.075, cor(40, 44, 52))                                  // a luneta: sino da objetiva, tubo e ocular
+            p.cano(0.34, 0.62, 0.2, 0.056, 0.056, cor(58, 64, 74))
+            p.cano(0.62, 0.74, 0.2, 0.075, 0.09, cor(40, 44, 52))
+            p.linha(0.45, 0.14, 0.45, 0.27, 0.02, ACO_CLARO)                                       // o anel de ajuste
+            p.disco(0.5, 0.2, 0.028, ACO_CLARO)                                                    // a torre de ajuste
             p.linha(0.74, 0.05, 0.84, 0.14, 0.016, ACO_CLARO)                                      // a alavanca do ferrolho
             p.disco(0.85, 0.15, 0.024, ACO_CLARO)
             p.madeira(listOf(0.74, -0.05, 0.74, -0.34, 0.9, -0.36, 0.9, -0.05))                   // a empunhadura de madeira
@@ -487,10 +498,38 @@ object SpritesDeArmas {
 
         fun linha(s0: Double, h0: Double, s1: Double, h1: Double, l: Double, base: Int) = desenhar(capsula(0.5 + h0, s0, 0.5 + h1, s1, l), Tinta { _, _, t, _, b -> borda(mod(base, 0.8 + 0.4 * t), b) })
 
-        // mãos
+        // mãos: luva de couro, dedos que afinam, cada um com o seu contorno (é o que os separa e os faz ler como dedos)
 
-        private val luva = cor(96, 84, 70)
+        private val luva = cor(210, 154, 108)
+        private val couro = cor(96, 56, 34)
         private val manga = cor(46, 68, 96)
+
+        /** Uma cápsula que afina de [l0] a [l1] de largura, do ponto (u0, v0) ao (u1, v1). */
+        private fun afilada(u0: Double, v0: Double, u1: Double, v1: Double, l0: Double, l1: Double): Forma {
+            val dx = u1 - u0; val dy = v1 - v0
+            val q = dx * dx + dy * dy
+            val m = max(l0, l1) / 2
+            return Forma(
+                { u, v ->
+                    val k = (((u - u0) * dx + (v - v0) * dy) / q).coerceIn(0.0, 1.0)
+                    hypot(u - (u0 + k * dx), v - (v0 + k * dy)) <= (l0 + (l1 - l0) * k) / 2
+                },
+                min(u0, u1) - m, min(v0, v1) - m, max(u0, u1) + m, max(v0, v1) + m,
+            )
+        }
+
+        /** Um dedo (ou o polegar) de luva, da raiz ([s0], [h0]) à ponta ([s1], [h1]): contorno escuro, couro fosco sombreado pelo través e a ponta mais clara. */
+        private fun dedoDeLuva(s0: Double, h0: Double, s1: Double, h1: Double, l0: Double, l1: Double) {
+            val u0 = 0.5 + h0; val u1 = 0.5 + h1
+            val dx = u1 - u0; val dy = s1 - s0
+            val comp = hypot(dx, dy)
+            desenhar(afilada(u0, s0, u1, s1, l0 + 0.018, l1 + 0.018), Tinta { _, _, _, _, _ -> couro })
+            desenhar(afilada(u0, s0, u1, s1, l0, l1), Tinta { u, v, _, _, _ ->
+                val k = (((u - u0) * dx + (v - s0) * dy) / (comp * comp)).coerceIn(0.0, 1.0)
+                val lado = (((u - u0) * dy - (v - s0) * dx) / comp / ((l0 + (l1 - l0) * k) / 2)).coerceIn(-1.0, 1.0)
+                mod(luva, 1.08 - 0.34 * (lado + 1) / 2 + 0.16 * k)
+            })
+        }
 
         /** A manga: uma cápsula longa e sombreada que sai do pulso, com a faixa do punho e duas dobras. */
         private fun antebraco(s: Double, h: Double, ds: Double, dh: Double, l: Double) {
@@ -501,48 +540,32 @@ object SpritesDeArmas {
                 val cx = s + ds * a; val cy = h + dh * a
                 linha(cx - dh / n * l * 0.4, cy + ds / n * l * 0.4, cx + dh / n * l * 0.4, cy - ds / n * l * 0.4, 0.012, mod(manga, 0.45))
             }
-            dedo(s - 0.01, h + 0.0, s + 0.04, h - 0.015, l * 1.04, cor(78, 70, 60))
-        }
-
-        /** Um dedo de luva: cápsula sombreada de ([s0], [h0]) a ([s1], [h1]), com a junta (um vinco) e o brilho do nó na ponta [s0]. */
-        private fun dedoDeLuva(s0: Double, h0: Double, s1: Double, h1: Double, l: Double) {
-            dedo(s0, h0, s1, h1, l, luva)
-            val m = 0.45
-            val cx = s0 + (s1 - s0) * m; val cy = h0 + (h1 - h0) * m
-            linha(cx, cy - l * 0.4, cx, cy + l * 0.4, 0.007, mod(luva, 0.4))
-            disco(s0 + (s1 - s0) * 0.12, h0 + l * 0.14, l * 0.17, mod(luva, 1.45))
+            dedo(s - 0.01, h + 0.0, s + 0.04, h - 0.015, l * 1.04, couro) // o punho da luva
         }
 
         /**
-         * A mão da empunhadura, vista da esquerda, centrada no cabo em ([s], [h]): a palma e o punho atrás, quatro dedos enluvados
-         * empilhados (o indicador de cima, esticado à frente até o gatilho; os outros três dão a volta no cabo), o polegar deitado por
-         * cima, e a manga.
+         * A mão da empunhadura, vista da esquerda, centrada no cabo em ([s], [h]): o dorso e o punho atrás, quatro dedos que dão a volta
+         * no cabo (do mais comprido, o médio, ao mínimo), o indicador esticado até o gatilho, o polegar por cima, e a manga.
          */
         fun maoDireita(s: Double, h: Double) {
             antebraco(s + 0.1, h - 0.08, 0.85, -0.3, 0.27)
-            elipse(s + 0.1, h, 0.075, 0.15, luva, 0.1)                                              // a palma e o calcanhar da mão
-            dedoDeLuva(s - 0.22, h + 0.1, s + 0.07, h + 0.1, 0.068)                                 // o indicador, no gatilho
-            dedoDeLuva(s - 0.11, h + 0.03, s + 0.07, h + 0.03, 0.07)
-            dedoDeLuva(s - 0.1, h - 0.04, s + 0.07, h - 0.04, 0.068)
-            dedoDeLuva(s - 0.08, h - 0.11, s + 0.07, h - 0.11, 0.062)
-            dedoDeLuva(s - 0.12, h + 0.19, s + 0.14, h + 0.17, 0.07)                                // o polegar, por cima
-            disco(s - 0.115, h + 0.19, 0.017, mod(luva, 1.6))                                      // a unha
+            desenhar(elipseF(0.5 + h, s + 0.1, 0.155, 0.095), Tinta { _, _, t, _, _ -> mod(luva, 0.7 + 0.35 * t) })   // o dorso da mão
+            dedoDeLuva(s + 0.08, h + 0.1, s - 0.25, h + 0.105, 0.074, 0.058)                           // o indicador, no gatilho
+            dedoDeLuva(s + 0.07, h + 0.025, s - 0.11, h + 0.03, 0.08, 0.068)                           // o médio
+            dedoDeLuva(s + 0.07, h - 0.05, s - 0.1, h - 0.052, 0.078, 0.066)                           // o anular
+            dedoDeLuva(s + 0.07, h - 0.12, s - 0.065, h - 0.122, 0.07, 0.058)                          // o mínimo, menor
+            dedoDeLuva(s + 0.15, h + 0.19, s - 0.12, h + 0.215, 0.088, 0.066)                          // o polegar, por cima
+            disco(s - 0.105, h + 0.217, 0.017, cor(250, 216, 184))                                      // a unha
+            repeat(4) { disco(s + 0.045, h + 0.025 - it * 0.073, 0.014, mod(luva, 1.3)) }               // os nós dos dedos
         }
 
-        /** A mão de apoio sob o cano ou o guarda-mão (a parte de baixo em ([s], [h])): as costas da mão, quatro dedos que sobem e abraçam, o polegar à frente, e a manga que desce. */
+        /** A mão de apoio sob o cano ou o guarda-mão (a parte de baixo em ([s], [h])): o dorso, quatro dedos que sobem e abraçam, o polegar à frente, e a manga que desce. */
         fun maoApoio(s: Double, h: Double) {
             antebraco(s + 0.05, h - 0.1, 0.12, -0.85, 0.24)
-            elipse(s + 0.02, h - 0.05, 0.14, 0.08, luva, 0.1)                                       // as costas da mão
-            for (i in 0 until 4) dedoDeLuva2(s - 0.1 + i * 0.065, h - 0.1, s - 0.115 + i * 0.065, h + 0.04, 0.056 - i * 0.002)
-            dedo(s + 0.13, h - 0.02, s - 0.14, h + 0.02, 0.06, luva)                                // o polegar, à frente
-            disco(s - 0.135, h + 0.02, 0.016, mod(luva, 1.6))
-        }
-
-        /** Dedo que sobe (o nó embaixo, a ponta em cima): igual ao [dedoDeLuva], com o brilho do nó na ponta [s0]. */
-        private fun dedoDeLuva2(s0: Double, h0: Double, s1: Double, h1: Double, l: Double) {
-            dedo(s0, h0, s1, h1, l, luva)
-            linha(s0 - l * 0.4, h0 + (h1 - h0) * 0.5, s0 + l * 0.4, h0 + (h1 - h0) * 0.5, 0.007, mod(luva, 0.4))
-            disco(s0, h0 + 0.015, l * 0.2, mod(luva, 1.45))
+            desenhar(elipseF(0.5 + h - 0.05, s + 0.02, 0.095, 0.155), Tinta { _, _, t, _, _ -> mod(luva, 0.7 + 0.35 * t) })
+            for (i in 0 until 4) dedoDeLuva(s - 0.09 + i * 0.068, h - 0.1, s - 0.108 + i * 0.068, h + 0.05 - (if (i == 3) 0.03 else 0.0), 0.07 - i * 0.003, 0.056 - i * 0.003)
+            dedoDeLuva(s + 0.13, h - 0.03, s - 0.15, h + 0.01, 0.07, 0.054)                                // o polegar, à frente
+            disco(s - 0.135, h + 0.012, 0.015, cor(250, 216, 184))
         }
 
         /** O guarda-mato, um aro com espessura sob a caixa: do alto à frente ([s0], [h0]) ao alto atrás ([s1], [h0]), descendo até [h1]; com o gatilho dentro. */
@@ -597,8 +620,9 @@ object SpritesDeArmas {
         }
 
         fun piloto() {
-            elipse(-0.06, 0.0, 0.03, 0.03, cor(255, 150, 40))                                                                   // a chama piloto
-            desenhar(elipseF(0.5, -0.06, 0.016, 0.022), Tinta { _, _, _, q, _ -> mix(cor(255, 250, 200), cor(255, 190, 60), q) })
+            elipse(-0.08, 0.0, 0.06, 0.04, cor(255, 120, 30))                                                                   // a chama piloto: uma gota de fogo à frente do bico
+            elipse(-0.075, 0.0, 0.04, 0.026, cor(255, 190, 60))
+            desenhar(elipseF(0.5, -0.07, 0.016, 0.034), Tinta { _, _, _, q, _ -> mix(cor(255, 250, 215), cor(255, 200, 80), q) })
         }
 
         // acabamento
