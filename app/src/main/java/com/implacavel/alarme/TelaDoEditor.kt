@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -26,10 +29,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.Typography
@@ -58,7 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * A tela pra criar ou editar um alarme. Não grava nada: devolve o alarme pronto em [onSalvar]. [onSons] abre a escolha do
- * som, com o [atual] marcado, e chama [aoEscolher] com o escolhido. Um alarme novo abre às 04:00, em todos os dias.
+ * som, com o [atual] marcado, e chama [aoEscolher] com o escolhido. Um alarme [novo] abre como [inicial] vem (a tela principal manda 04:00, todos os dias).
  */
 @Composable
 fun TelaDoEditor(
@@ -68,8 +73,18 @@ fun TelaDoEditor(
     onExcluir: () -> Unit,
     onCancelar: () -> Unit,
     onSons: (atual: String?, aoEscolher: (String?) -> Unit) -> Unit,
+) = ComLinhaInteira { CorpoDoEditor(inicial, novo, onSalvar, onExcluir, onCancelar, onSons) }
+
+@Composable
+private fun CorpoDoEditor(
+    inicial: Alarme,
+    novo: Boolean,
+    onSalvar: (Alarme) -> Unit,
+    onExcluir: () -> Unit,
+    onCancelar: () -> Unit,
+    onSons: (atual: String?, aoEscolher: (String?) -> Unit) -> Unit,
 ) {
-    val base = remember { if (novo) inicial.copy(hora = 4, minuto = 0, dias = ORDEM_SEMANA.toSet()) else inicial }
+    val base = remember { inicial }
     var hora by remember { mutableIntStateOf(base.hora) }
     var minuto by remember { mutableIntStateOf(base.minuto) }
     var rotulo by remember { mutableStateOf(base.rotulo) }
@@ -81,6 +96,7 @@ fun TelaDoEditor(
     var mudandoHora by remember { mutableStateOf(false) }
     var excluindo by remember { mutableStateOf(false) }
     var descartando by remember { mutableStateOf(false) }
+    val biblioteca by Sons.lista.collectAsStateWithLifecycle()
     val rolagem = rememberScrollState()
     val foco = remember { FocusRequester() }
     val tirarFoco = LocalFocusManager.current
@@ -94,36 +110,40 @@ fun TelaDoEditor(
             CampoDaHora(hhmm(hora, minuto), Modifier.padding(start = Espaco.margem, top = Espaco.conteudo, end = Espaco.margem)) { mudandoHora = true }
             SeletorDias(dias, Modifier.padding(top = Espaco.bloco)) { dias = it }
             Spacer(Modifier.height(FOLGA_DOS_DIAS))
-            Linha(onClick = { onSons(som) { som = it } }, fim = { Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Cores.tinta3) }) {
-                Text("Sound", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
-                Text(som ?: "Default", style = MaterialTheme.typography.bodyLarge)
+            Linha(onClick = { tirarFoco.clearFocus(); onSons(som) { som = it } }, fim = { Icon(painterResource(R.drawable.ic_seta), contentDescription = null, tint = Cores.tinta3) }) {
+                Text("Sound", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
+                Text(som?.let { nomeDoSom(it, biblioteca.map(Sons.Som::nome)) } ?: "Default", style = tipo(MaterialTheme.typography.bodyLarge))
             }
             Linha(onClick = { foco.requestFocus() }, divisor = false) {
-                Text("Label", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+                Text("Label", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
                 BasicTextField(
                     value = rotulo,
                     onValueChange = { rotulo = it.take(40) },
                     modifier = Modifier.fillMaxWidth().focusRequester(foco),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta),
+                    textStyle = tipo(MaterialTheme.typography.bodyLarge).copy(color = Cores.tinta),
                     cursorBrush = SolidColor(Cores.tinta),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { tirarFoco.clearFocus() }),
                     decorationBox = { campo ->
-                        if (rotulo.isEmpty()) Text("No label", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta3)
+                        if (rotulo.isEmpty()) Text("No label", style = tipo(MaterialTheme.typography.bodyLarge), color = Cores.tinta3)
                         campo()
                     },
                 )
             }
             EditorDaCorrente(corrente, { corrente = it }, antes = FOLGA_DO_CABECALHO)
             if (!novo) {
-                BotaoDeTexto(
-                    "Delete alarm",
+                // como o .tbtn da maquete: sem recuo, a lixeira 3 dp à esquerda (ajuste óptico) e 8 dp até o texto
+                TextButton(
                     { excluindo = true },
-                    Modifier.padding(start = Espaco.conteudo, top = Espaco.conteudo),
-                    cor = Cores.tinta2,
-                    icone = R.drawable.ic_lixeira,
-                )
+                    Modifier.padding(start = Espaco.margem, top = Espaco.conteudo).offset(x = -FOLGA_DA_LIXEIRA).height(48.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = Cores.tinta2),
+                ) {
+                    Icon(painterResource(R.drawable.ic_lixeira), contentDescription = null, Modifier.size(24.dp))
+                    Spacer(Modifier.width(Espaco.pequeno))
+                    Text("Delete alarm")
+                }
             }
         }
         RodapeFixo("Save") {
@@ -139,15 +159,16 @@ fun TelaDoEditor(
         }
     }
     if (excluindo) {
-        Dialogo(
+        DialogoComScrim(
             "Delete this alarm?",
             onFechar = { excluindo = false },
+            topo = 202.dp,
             confirmar = { BotaoDeTexto("Delete", onExcluir, cor = Cores.destaque) },
             cancelar = { BotaoDeTexto("Cancel", { excluindo = false }) },
         ) { Text("${base.nome} at ${base.horario} will be removed.") }
     }
     if (descartando) {
-        Dialogo(
+        DialogoComScrim(
             "Discard changes?",
             onFechar = { descartando = false },
             confirmar = { BotaoDeTexto("Discard", onCancelar, cor = Cores.destaque) },
@@ -162,6 +183,7 @@ private val ORDEM_SEMANA = (1..7).toList()
 // Compensam o padding vertical de 8 dp da Linha, que a maquete não tem; não são tokens do ui.md.
 private val FOLGA_DOS_DIAS = 3.dp // entre os dias e a linha Sound
 private val FOLGA_DO_CABECALHO = 23.dp // acima do "Chain"
+private val FOLGA_DA_LIXEIRA = 3.dp // a lixeira de "Delete alarm" sai da margem, pra o desenho dela alinhar com ela
 
 /** O campo da hora: 96 dp, contorno e a hora em 48; o toque abre a [EscolhaDaHora]. */
 @Composable
@@ -172,8 +194,8 @@ private fun CampoDaHora(hora: String, modifier: Modifier, onClick: () -> Unit) {
             .clickable(onClickLabel = "Change the time", onClick = onClick).padding(top = Espaco.pequeno),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(hora, style = MaterialTheme.typography.displayMedium)
-        Text("Tap to change", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2, modifier = Modifier.padding(top = Espaco.minimo))
+        Text(hora, style = tipo(MaterialTheme.typography.displayMedium))
+        Text("Tap to change", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2, modifier = Modifier.padding(top = Espaco.minimo))
     }
 }
 
@@ -182,7 +204,7 @@ private fun CampoDaHora(hora: String, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun EscolhaDaHora(hora: Int, minuto: Int, onFechar: () -> Unit, onEscolher: (Int, Int) -> Unit) {
     val relogio = rememberTimePickerState(initialHour = hora, initialMinute = minuto, is24Hour = true)
-    Dialogo(
+    DialogoComScrim(
         "Time",
         onFechar = onFechar,
         confirmar = { BotaoDeTexto("OK", { onEscolher(relogio.hour, relogio.minute) }) },
@@ -193,10 +215,10 @@ private fun EscolhaDaHora(hora: Int, minuto: Int, onFechar: () -> Unit, onEscolh
     }
 }
 
-/** Sete círculos de 40 dp (MON a SUN) em colunas iguais (44 dp numa tela de 360) que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
+/** Sete círculos de 40 dp (MON a SUN) em colunas iguais a 26 da borda (44 dp a 360 dp), como a régua da principal, que ligam e desligam cada dia: ligado leva borda de 2 dp, o visto e a sigla em Bold. */
 @Composable
 private fun SeletorDias(dias: Set<Int>, modifier: Modifier, onMudar: (Set<Int>) -> Unit) {
-    Row(modifier.padding(horizontal = Espaco.margem)) {
+    Row(modifier.padding(horizontal = 26.dp)) {
         ORDEM_SEMANA.forEach { dia ->
             val marcado = dia in dias
             Column(
@@ -215,7 +237,7 @@ private fun SeletorDias(dias: Set<Int>, modifier: Modifier, onMudar: (Set<Int>) 
                 }
                 Text(
                     NOME_CURTO_DIA.getValue(dia).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = tipo(MaterialTheme.typography.labelSmall),
                     fontWeight = if (marcado) FontWeight.Bold else FontWeight.Normal,
                     color = if (marcado) Cores.tinta else Cores.tinta3,
                     modifier = Modifier.padding(top = Espaco.minimo),
@@ -236,7 +258,10 @@ private fun RodapeFixo(texto: String, onClick: () -> Unit) {
 
 /** O teste da corrente: monta uma corrente qualquer (o mesmo editor dos alarmes, gravada em [Ajustes]) e toca em 10 s, com cada etapa bem mais curta. Nada é salvo num alarme. */
 @Composable
-fun TelaDoTeste(onVoltar: () -> Unit) {
+fun TelaDoTeste(onVoltar: () -> Unit) = ComLinhaInteira { CorpoDoTeste(onVoltar) }
+
+@Composable
+private fun CorpoDoTeste(onVoltar: () -> Unit) {
     val ctx = LocalContext.current
     val corrente by Ajustes.correnteDoTeste.collectAsStateWithLifecycle()
     // A IA do celular está pronta: o modelo copiado pro celular e memória livre
@@ -248,7 +273,7 @@ fun TelaDoTeste(onVoltar: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rolagem).padding(bottom = Espaco.bloco)) {
             Text(
                 "Nothing is saved.",
-                style = MaterialTheme.typography.bodyLarge,
+                style = tipo(MaterialTheme.typography.bodyLarge),
                 color = Cores.tinta2,
                 modifier = Modifier.padding(start = Espaco.margem, top = Espaco.conteudo, end = Espaco.margem),
             )
@@ -256,7 +281,7 @@ fun TelaDoTeste(onVoltar: () -> Unit) {
             if (!iaPronta) {
                 Text(
                     "Without the phone AI, Talk becomes Walk.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = tipo(MaterialTheme.typography.bodySmall),
                     color = Cores.tinta3,
                     modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem),
                 )

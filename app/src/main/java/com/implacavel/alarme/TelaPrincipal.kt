@@ -3,9 +3,12 @@ package com.implacavel.alarme
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,31 +17,38 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,15 +62,20 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle as EstiloDeTexto
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
@@ -110,7 +125,19 @@ private val DIA_LONGO = DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLIS
 
 /** A tela principal. [onEditar] recebe o alarme a editar, ou um novo (id de [Alarmes.novoId], ainda fora da lista); [onAjustes] abre os ajustes. */
 @Composable
-fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
+fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) = ComLinhaInteira { CorpoDaPrincipal(onEditar, onAjustes) }
+
+/** O tipo do tema com a linha do ui.md inteira (sem aparar a primeira e a última), só nas telas da principal, do editor e dos sons. */
+@Composable
+internal fun ComLinhaInteira(conteudo: @Composable () -> Unit) =
+    ProvideTextStyle(EstiloDeTexto(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)), conteudo)
+
+/** [base] por cima do estilo em vigor: um `style =` explícito troca o [LocalTextStyle], e a linha inteira de [ComLinhaInteira] se perderia. */
+@Composable
+internal fun tipo(base: EstiloDeTexto) = LocalTextStyle.current.merge(base)
+
+@Composable
+private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
     val ctx = LocalContext.current
     val alarmes by Alarmes.lista.collectAsStateWithLifecycle()
     val tocando by AlarmeService.tocando.collectAsStateWithLifecycle()
@@ -138,6 +165,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
         // o snackbar de 5 s: sem o limite, ficaria até o dono tocar
         // no escopo da tela, não no efeito: outra mudança na lista nesses 5 s reinicia o efeito e não pode cancelar o desfazer
         escopo.launch {
+            avisos.currentSnackbarData?.dismiss() // o 2º aviso não espera a vez do 1º (a espera comeria os 5 s dele)
             val resposta = withTimeoutOrNull(5_000) { avisos.showSnackbar("Deleted.", "Undo", duration = SnackbarDuration.Indefinite) }
             if (resposta == SnackbarResult.ActionPerformed) {
                 salvarEAgendar(ctx, excluido)
@@ -168,7 +196,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
                 item {
                     Text(
                         if (dia == hoje) "Today, ${dia.format(DIA_CURTO)}" else dia.format(DIA_LONGO),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = tipo(MaterialTheme.typography.titleMedium),
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.bloco, bottom = Espaco.conteudo),
                     )
                 }
@@ -184,16 +212,29 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
                 }
                 if (itens.isEmpty()) {
                     item {
-                        Column(Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = 36.dp), verticalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
+                        Column(Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = 36.dp)) {
                             Text("No alarms ${if (dia == hoje) "today" else "on ${dia.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}"}.")
+                            Spacer(Modifier.height(Espaco.conteudo)) // 12 entre as linhas: a maquete as cola, fora do ritmo 12/24
                             Text("Tap + to add one.", color = Cores.tinta2)
                         }
                     }
                 }
             }
         }
-        // ao lado do "+"; o Snackbar do Material já traz 12 dp de folga por fora, que o offset tira à esquerda (a faixa fica a 24 da borda, e a de baixo é o que dá os 12 da barra do sistema)
-        FaixaDeAviso(avisos, Modifier.align(Alignment.BottomStart).navigationBarsPadding().offset(-Espaco.conteudo).padding(end = 44.dp))
+        // ao lado do "+" (56 de largura, a 24 da borda, e 12 de vão), a 12 da barra do sistema
+        SnackbarHost(avisos, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = Espaco.margem, end = 56.dp + Espaco.margem + Espaco.conteudo, bottom = Espaco.conteudo)) { dados ->
+            // chapada e com o "Undo" a 16 da borda (a FaixaDeAviso da fundação é o Snackbar do Material: sombra e 20 de recuo)
+            Surface(shape = MaterialTheme.shapes.small, color = Cores.tinta, contentColor = Cores.fundo) {
+                Row(Modifier.height(48.dp).padding(start = Espaco.medio, end = Espaco.minimo), verticalAlignment = Alignment.CenterVertically) {
+                    Text(dados.visuals.message, Modifier.weight(1f), style = tipo(MaterialTheme.typography.bodyMedium))
+                    dados.visuals.actionLabel?.let {
+                        TextButton(dados::performAction, contentPadding = PaddingValues(horizontal = Espaco.conteudo), colors = ButtonDefaults.textButtonColors(contentColor = Cores.sobreTintaDestaque)) {
+                            Text(it, style = tipo(MaterialTheme.typography.bodyMedium).copy(fontWeight = FontWeight.Medium))
+                        }
+                    }
+                }
+            }
+        }
         FloatingActionButton(
             onClick = { onEditar(Alarme(id = Alarmes.novoId(), hora = 4, minuto = 0, dias = (1..7).toSet())) },
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = Espaco.margem, bottom = Espaco.medio),
@@ -210,36 +251,60 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) {
     }
 }
 
-/**
- * Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it". É o Dialogo da fundação, mas de 24 a W-24 (o
- * Dialogo usa a largura padrão da plataforma, e a lista de trás aparece nas laterais) e com o scrim da maquete, que deixa a semana visível.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it" (sem outra saída: não se fecha tocando fora). */
 @Composable
 private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
-    BasicAlertDialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0.32f)
-        Surface(Modifier.fillMaxWidth().padding(horizontal = Espaco.margem), shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta) {
-            Column(Modifier.padding(start = Espaco.bloco, top = Espaco.bloco, end = Espaco.bloco, bottom = Espaco.conteudo)) {
-                Text("Medicine reminders moved", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(Espaco.conteudo))
-                Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-                Spacer(Modifier.height(Espaco.bloco))
-                avisos.forEachIndexed { i, aviso ->
-                    Column(
-                        Modifier.fillMaxWidth().height(if (i < avisos.lastIndex) 72.dp else 60.dp)
-                            .drawBehind { if (i < avisos.lastIndex) drawLine(Cores.linha, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
-                            .padding(top = Espaco.conteudo),
-                    ) {
-                        Row {
-                            Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
-                            Text(hhmm(aviso.hora, aviso.minuto), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
-                        }
-                        Text(resumoDias(aviso.dias), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+    DialogoComScrim("Medicine reminders moved", onFechar = {}, topo = 184.dp, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
+        Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.")
+        Spacer(Modifier.height(Espaco.bloco))
+        avisos.forEachIndexed { i, aviso ->
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                    .drawBehind { if (i < avisos.lastIndex) drawLine(Cores.linha, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+                    .padding(vertical = Espaco.conteudo),
+            ) {
+                Row {
+                    Text(aviso.rotulo.ifBlank { "Medicine" }, Modifier.weight(1f), color = Cores.tinta)
+                    Text(hhmm(aviso.hora, aviso.minuto), color = Cores.tinta)
+                }
+                // a maquete separa os dias por espaço, sem vírgula
+                Text(resumoDias(aviso.dias).replace(",", ""), style = tipo(MaterialTheme.typography.bodyMedium), color = Cores.tinta2)
+            }
+        }
+    }
+}
+
+/** Abaixo disso (celular deitado) o [topo] do diálogo comeria o espaço dos botões: centra. */
+private val ALTURA_PARA_FIXAR_NO_ALTO = 560.dp
+
+/**
+ * O Dialogo da fundação como a maquete o desenha: de 24 a W-24 (o da fundação usa a largura padrão da plataforma), o scrim de tinta
+ * a 32% (o escurecimento da janela é preto) e o texto do botão da direita alinhado à coluna de 24. O [conteudo] rola se não couber,
+ * com os botões sempre à vista. [topo] (além da barra do sistema de 24 e da margem de 24: y da maquete menos 48) fixa o diálogo no alto, como na maquete; sem ele, ou em tela baixa, fica centrado.
+ */
+@Composable
+internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, topo: Dp? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+    // Dialog, não BasicAlertDialog: este limita o conteúdo a 560 dp e o scrim não cobriria a tela deitada
+    Dialog(onFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+        BoxWithConstraints(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).pointerInput(Unit) { detectTapGestures { onFechar() } }, Alignment.Center) {
+            val noAlto = topo != null && maxHeight >= ALTURA_PARA_FIXAR_NO_ALTO
+            Surface(
+                Modifier.align(if (noAlto) Alignment.TopCenter else Alignment.Center).safeDrawingPadding().padding(top = if (noAlto) topo!! else 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
+                shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
+            ) {
+                Column(Modifier.padding(Espaco.bloco)) {
+                    Text(titulo, style = tipo(MaterialTheme.typography.titleLarge))
+                    Spacer(Modifier.height(Espaco.conteudo))
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                        ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta2)) { conteudo() }
+                    }
+                    // o botão de texto tem 12 dp de respiro de cada lado: o offset leva o texto do último à coluna de 24 e a 36 do fundo
+                    Row(Modifier.fillMaxWidth().offset(Espaco.conteudo, Espaco.conteudo), horizontalArrangement = Arrangement.End) {
+                        cancelar?.invoke()
+                        confirmar()
                     }
                 }
-                // o offset tira o respiro interno do botão de texto: o "Got it" fecha na mesma vertical das horas
-                BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio, Modifier.align(Alignment.End).offset(x = Espaco.conteudo))
             }
         }
     }
@@ -248,8 +313,7 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
 /** A semana: sete colunas de 44 dp com a sigla, a data (hoje: cheio em destaque; escolhido: anel de tinta) e as marcas, que não dependem do dia escolhido. */
 @Composable
 private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate, comAlarme: Set<LocalDate>, comChiron: Set<LocalDate>, onEscolher: (LocalDate) -> Unit) {
-    // o bottom completa os 78 dp da coluna da maquete
-    Row(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = Espaco.pequeno, bottom = 2.5.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = Espaco.pequeno)) {
         semana.forEach { d ->
             val ehHoje = d == hoje
             Column(
@@ -258,7 +322,7 @@ private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(NOME_CURTO_DIA.getValue(d.dayOfWeek.value).uppercase(), style = MaterialTheme.typography.labelSmall, color = Cores.tinta3)
+                Text(NOME_CURTO_DIA.getValue(d.dayOfWeek.value).uppercase(), style = tipo(MaterialTheme.typography.labelSmall), color = Cores.tinta3)
                 Box(
                     Modifier.padding(top = Espaco.minimo).size(36.dp)
                         .drawBehind { if (d == escolhido) drawCircle(Cores.tinta, radius = 21.dp.toPx(), style = Stroke(2.dp.toPx())) }
@@ -267,7 +331,7 @@ private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate
                 ) {
                     Text(
                         "${d.dayOfMonth}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = tipo(MaterialTheme.typography.labelMedium),
                         color = if (ehHoje) Cores.sobreDestaque else Cores.tinta,
                         fontWeight = if (ehHoje) FontWeight.Bold else null,
                     )
@@ -286,10 +350,14 @@ private fun Regua(semana: List<LocalDate>, hoje: LocalDate, escolhido: LocalDate
 @Composable
 private fun HoraERotulo(hora: String, rotulo: String, corHora: Color, corRotulo: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
-        Text(hora, Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium, color = corHora)
-        Text(rotulo, Modifier.weight(1f, fill = false).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = corRotulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(hora, Modifier.alignByBaseline(), style = tipo(MaterialTheme.typography.headlineMedium), color = corHora)
+        Text(rotulo, Modifier.weight(1f, fill = false).alignByBaseline(), style = tipo(MaterialTheme.typography.bodyLarge), color = corRotulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** A corrente na linha, como na maquete: o Repeat sem a unidade ("Repeat 10"), que a linha de 312 dp não comporta. */
+private fun List<Etapa>.resumoDaLinha() =
+    joinToString { "${it.atividade.rotulo} ${it.valor}" + if (it.atividade == Atividade.REPEAT) "" else " ${it.atividade.unidade}" }.ifEmpty { "No activities" }
 
 /** A linha de um alarme: hora e rótulo, a corrente em vírgulas e o interruptor; desligado, tudo em tinta3. */
 @Composable
@@ -310,7 +378,7 @@ private fun LinhaDoAlarme(alarme: Alarme, divisor: Boolean, onLigar: (Boolean) -
         },
     ) {
         HoraERotulo(alarme.horario, alarme.rotulo, if (apagado) Cores.tinta3 else Cores.tinta, if (apagado) Cores.tinta3 else Cores.tinta2)
-        Text(alarme.corrente.resumo(), style = MaterialTheme.typography.bodyMedium, color = if (apagado) Cores.tinta3 else Cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(alarme.corrente.resumoDaLinha(), style = tipo(MaterialTheme.typography.bodyMedium), color = if (apagado) Cores.tinta3 else Cores.tinta2, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -336,6 +404,6 @@ private fun LinhaDoChiron(l: LembreteDoChiron, divisor: Boolean) {
     val ctx = LocalContext.current
     Linha(onClick = { LembretesDoChiron.abrir(ctx) }, divisor = divisor) {
         HoraERotulo(l.hora, l.titulo, Cores.tinta, Cores.tinta2)
-        Text(if (l.feito) "Chiron, done" else "Chiron", style = MaterialTheme.typography.labelMedium, color = Cores.chiron)
+        Text(if (l.feito) "Chiron, done" else "Chiron", style = tipo(MaterialTheme.typography.labelMedium), color = Cores.chiron)
     }
 }

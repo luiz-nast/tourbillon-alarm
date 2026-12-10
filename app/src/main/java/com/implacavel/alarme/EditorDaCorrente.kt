@@ -50,6 +50,7 @@ import androidx.compose.ui.zIndex
 // Estes números compensam o padding vertical de 8 dp da Linha (a maquete não tem) e o de 6 dp dos botões de texto; não são tokens do ui.md.
 private val FOLGA_DA_LINHA = 12.dp // cabeçalho "Chain" cede isto à 1ª linha; o campo da linha aberta sobe isto, colado ao cabeçalho
 private val FOLGA_DO_BOTAO = 6.dp // padding horizontal dos botões da linha aberta: o texto do 1º alinha na margem se o botão recuar isto
+private val FOLGA_DO_REMOVE = 11.dp // vão antes do Remove: 12 não cabe nos 312 dp e quebraria o botão
 private val FOLGA_DO_ADD = 3.dp // "Add a step" desce isto abaixo da última linha
 
 /**
@@ -67,7 +68,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     // A 1ª linha tem folga própria: o cabeçalho cede parte do espaço dele pra ela, como na maquete
     Text(
         "Chain",
-        style = MaterialTheme.typography.titleMedium,
+        style = tipo(MaterialTheme.typography.titleMedium),
         modifier = Modifier.padding(start = Espaco.margem, top = antes).layout { medida, restricoes ->
             val texto = medida.measure(restricoes)
             layout(texto.width, texto.height - FOLGA_DA_LINHA.roundToPx()) { texto.place(0, 0) }
@@ -76,9 +77,9 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
     if (corrente.isEmpty()) {
         Text(
             "No activities. Add one below.",
-            style = MaterialTheme.typography.bodyLarge,
+            style = tipo(MaterialTheme.typography.bodyLarge),
             color = Cores.tinta2,
-            modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem, bottom = Espaco.bloco),
+            modifier = Modifier.padding(start = Espaco.margem, top = Espaco.bloco, end = Espaco.margem, bottom = Espaco.medio - FOLGA_DO_ADD),
         )
     }
     corrente.forEachIndexed { i, etapa ->
@@ -117,8 +118,9 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                     ) { Icon(painterResource(R.drawable.ic_alca), contentDescription = "Drag to reorder", tint = Cores.tinta3) }
                 },
             ) {
-                Text(etapa.atividade.rotulo, style = MaterialTheme.typography.bodyLarge)
-                Text(descricao(etapa, teste), style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+                Text(etapa.atividade.rotulo, style = tipo(MaterialTheme.typography.bodyLarge))
+                // aberta, o subtítulo segue completo ("10 phrases"): só a unidade ficaria como rótulo órfão acima do campo
+                Text(descricao(etapa, teste), style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
             }
             if (aberta == i) {
                 Linha(divisor = !ultima) {
@@ -130,7 +132,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                         }
                         BotaoDaLinha("Move up", Cores.tinta2, habilitado = i > 0) { mover(i, i - 1); aberta = i - 1 }
                         BotaoDaLinha("Move down", Cores.tinta2, habilitado = !ultima) { mover(i, i + 1); aberta = i + 1 }
-                        Spacer(Modifier.size(Espaco.pequeno)) // 12 não cabe nos 312 dp (quebraria o Remove)
+                        Spacer(Modifier.size(FOLGA_DO_REMOVE))
                         BotaoDaLinha("Remove", Cores.destaque) {
                             onMudar(corrente.toMutableList().also { l -> l.removeAt(i) })
                             aberta = null
@@ -141,7 +143,7 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
         }
     }
     Column(Modifier.padding(start = Espaco.margem, top = FOLGA_DO_ADD, end = Espaco.margem)) {
-        Text("Add a step", style = MaterialTheme.typography.bodySmall, color = Cores.tinta2)
+        Text("Add a step", style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
         Spacer(Modifier.height(Espaco.conteudo))
         // Três colunas iguais, como na maquete
         Atividade.entries.chunked(3).forEachIndexed { r, grupo ->
@@ -170,7 +172,7 @@ private fun CampoDoValor(valor: Int, onValor: (Int) -> Unit) {
             texto.toIntOrNull()?.let { onValor(it.coerceIn(FAIXA_DA_ETAPA)) }
         },
         modifier = Modifier.size(56.dp, 48.dp).clip(forma).background(Cores.superficie).border(1.dp, Cores.contorno, forma),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+        textStyle = tipo(MaterialTheme.typography.bodyLarge).copy(color = Cores.tinta, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(Cores.tinta),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
