@@ -11,7 +11,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
- * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir true` (e o bot dirige) e `--ei segundos N` (fecha
+ * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir true` (e o bot dirige), `--ef x`/`--ef y`/`--ef graus` (onde o jogador nasce e para onde olha) e `--ei segundos N` (fecha
  * sozinho). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -24,12 +24,15 @@ class AtividadeTeste : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        val antes = System.nanoTime()
         tela = TelaDoJogoNova(this, 0, intent.getIntExtra("meta", 70), intent.getStringExtra("mapa") ?: "exemplo") { _, _ -> }.apply {
             tag = TAG
             piloto = intent.getBooleanExtra("piloto", false)
             pilotoDirige = intent.getBooleanExtra("dirigir", false)
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
+            if (intent.hasExtra("x")) posicionar(intent.getFloatExtra("x", 0f).toDouble(), intent.getFloatExtra("y", 0f).toDouble(), intent.getFloatExtra("graus", 0f).toDouble())
         }
+        Log.i(TAG, "Partida montada em ${(System.nanoTime() - antes) / 1_000_000} ms")
         setContentView(tela)
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }
     }
