@@ -10,10 +10,18 @@ data class Lugar(val nome: String, val x: Double, val y: Double, val raio: Doubl
 /** Para onde a bússola aponta: o altar a vista ou o próximo lugar do circuito. */
 data class Destino(val nome: String, val x: Double, val y: Double, val altar: Boolean)
 
-object Bussola {
+class Bussola(private val p: Partida) {
+    // Um Destino por alvo, criado uma vez: a tela lê a bússola a cada quadro e não pode alocar
+    private var altarVisto: Altar? = null
+    private var doAltar: Destino? = null
+    private val dosLugares = arrayOfNulls<Destino>(p.mapa.lugares.size)
+
     /** O altar, se há um; senão o primeiro lugar à frente no circuito, sem contar aquele em que o jogador está. Sem nenhum dos dois, `null`. */
-    fun destino(p: Partida): Destino? {
-        p.altar?.let { return Destino("Altar", it.x, it.y, true) }
+    fun destino(): Destino? {
+        p.altar?.let {
+            if (it !== altarVisto) { altarVisto = it; doAltar = Destino("Altar", it.x, it.y, true) }
+            return doAltar
+        }
         val n = p.mapa.trilha.size
         var i = -1
         var menor = Int.MAX_VALUE
@@ -23,7 +31,7 @@ object Bussola {
             if (d < menor) { i = k; menor = d }
         }
         if (i < 0) return null
-        return p.mapa.lugares[i].let { Destino(it.nome, it.x, it.y, false) }
+        return dosLugares[i] ?: p.mapa.lugares[i].let { Destino(it.nome, it.x, it.y, false) }.also { dosLugares[i] = it }
     }
 }
 

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +37,15 @@ class HudTest {
         val d = p.destino!!
         assertTrue(d.altar)
         assertEquals(p.altar!!.x, d.x, 1e-9)
+        assertSame("o mesmo objeto enquanto o altar é o mesmo", d, p.destino)
+        p.jogador.x = d.x // chega ao altar: ele some e a bússola volta a um lugar do circuito
+        p.jogador.y = d.y
+        p.passo(dt, Entrada())
+        assertNull(p.altar)
+        val volta = p.destino!!
+        assertFalse(volta.altar)
+        assertTrue(volta.nome in p.mapa.lugares.map { it.nome })
+        assertSame(volta, p.destino)
     }
 
     @Test fun bussolaSemLugaresNemAltarNaoApontaNada() {
@@ -121,6 +131,25 @@ class HudTest {
         longe.bichos += Bicho(RASTEJO, longe.jogador.x + 3, longe.jogador.y + 2.0) // bem fora do cone
         longe.passo(dt, Entrada(atirar = true))
         assertEquals(0.0, longe.projeteis.single().vy, 1e-9)
+    }
+
+    @Test fun bichoEscondidoAtrasDaQuinaNaoRoubaOMagnetismoDoVisivel() {
+        val p = partida()
+        p.jogador.x = 10.5
+        p.jogador.y = 8.7
+        p.jogador.angulo = 0.0
+        val escondido = Bicho(RASTEJO, 22.5, 10.05) // dentro do cone, atrás da casa de tijolo
+        val visivel = Bicho(RASTEJO, 28.5, 8.7) // no centro da mira
+        assertFalse(p.linhaLivre(10.5, 8.7, 22.5, 10.05))
+        assertTrue(p.linhaLivre(10.5, 8.7, 28.5, 8.7))
+        p.bichos += escondido
+        p.passo(dt, Entrada())
+        assertFalse("só o escondido: a mira não acende", p.bichoNaMira)
+        p.bichos += visivel
+        val e = p.passo(dt, Entrada(atirar = true))
+        assertTrue(e.eventos.any { it.tipo == TipoDeEvento.ACERTO })
+        assertTrue(visivel.vida < RASTEJO.vida)
+        assertEquals(RASTEJO.vida, escondido.vida)
     }
 
     @Test fun atritoSoComAlvoNaMira() {

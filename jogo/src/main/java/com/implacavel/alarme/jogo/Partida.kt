@@ -126,7 +126,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** O lugar com nome em que o jogador está, se está em algum. */
     val lugar: Lugar? get() = mapa.lugares.firstOrNull { it.contem(jogador.x, jogador.y) }
     /** Para onde a bússola aponta agora. */
-    val destino: Destino? get() = Bussola.destino(this)
+    private val bussola = Bussola(this)
+    val destino: Destino? get() = bussola.destino()
 
     private var armaVista = jogador.arma
     private var anterior: Arma? = null
@@ -284,7 +285,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     /**
-     * O alvo mais perto na linha da mira, mais perto que a parede; o magnetismo da arma alarga a linha em cone. Com [soBichos], o
+     * O alvo mais perto na linha da mira, mais perto que a parede e à vista (sem quina no meio); o magnetismo da arma alarga a linha em cone. Com [soBichos], o
      * barril não conta (o tiro o acerta, mas a mira, o atrito e o auto-fire só reagem a bicho). Sem alocar: roda a cada quadro.
      */
     internal fun alvoNaMira(a: Arma, soBichos: Boolean = false): Alvo? {
@@ -298,7 +299,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         for (i in 0 until bichos.size + if (soBichos) 0 else objetos.size) {
             val it: Alvo = if (i < bichos.size) bichos[i] else objetos[i - bichos.size]
             val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
-            if (frente in 0.0..parede && frente < menor && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone) { melhor = it; menor = frente }
+            if (frente in 0.0..parede && frente < menor && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone && linhaLivre(j.x, j.y, it.x, it.y)) { melhor = it; menor = frente }
         }
         return melhor
     }
