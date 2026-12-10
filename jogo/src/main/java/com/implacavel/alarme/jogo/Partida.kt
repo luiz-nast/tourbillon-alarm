@@ -44,7 +44,7 @@ data class Entrada(
 )
 
 /** Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_MORREU). */
-enum class TipoDeEvento { TIRO, ACERTO, AVISO_DE_BICHO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA }
+enum class TipoDeEvento { TIRO, ACERTO, AVISO_DE_BICHO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, VIDRO }
 
 data class Evento(val tipo: TipoDeEvento, val quem: String = "")
 
@@ -117,6 +117,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     var escondido = false
     var visibilidade = 1.0
     var multChao = 1.0
+    /** Pedidos ao render: [tremor] (0..1) e [dor] (0..1, o vermelho de quem levou dano) decaem sozinhos; [particulas] voam e caem. */
+    var tremor = 0.0
+        private set
+    var dor = 0.0
+        private set
+    val particulas = Particulas()
+    /** 1 = normal; menos que 1 é câmera lenta (o detector e o tempo de voltar seguem em tempo real). A morte do chefe pede [cameraLenta]. */
+    var escalaDeTempo = 1.0
+    private var lentoRestante = 0.0
     /** Índice do ponto da [Mapa.trilha] mais perto do jogador. */
     var progresso = 0
         private set
@@ -149,11 +158,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     fun passo(dt: Double, entrada: Entrada): Estado {
         eventos = mutableListOf()
+        if (lentoRestante > 0) { lentoRestante -= dt; if (lentoRestante <= 0) escalaDeTempo = 1.0 }
+        tremor = maxOf(0.0, tremor - dt * DECAIMENTO_DO_TREMOR)
+        dor = maxOf(0.0, dor - dt * DECAIMENTO_DA_DOR)
+        particulas.passo(dt * escalaDeTempo)
         if (voltandoEm > 0) {
             voltandoEm -= dt
             if (voltandoEm <= 0) renascer()
         } else {
-            val t = if (escolha != null) dt * CAMERA_LENTA else dt
+            val t = dt * escalaDeTempo * (if (escolha != null) CAMERA_LENTA else 1.0)
             escolher(entrada.escolher)
             escondido = false
             visibilidade = 1.0
@@ -180,6 +193,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private val podeDirigir get() = veiculo == null && veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
 
     fun evento(tipo: TipoDeEvento, quem: String = "") { eventos += Evento(tipo, quem) }
+
+    /** A tela treme com [forca] (0..1), se for mais que o tremor em curso. */
+    fun tremer(forca: Double) { if (forca > tremor) tremor = minOf(1.0, forca) }
+
+    /** O tempo anda a [escala] do normal por [segundos] reais. */
+    fun cameraLenta(segundos: Double, escala: Double) { lentoRestante = segundos; escalaDeTempo = escala }
 
     private fun perto(x: Double, y: Double, raio: Double) = hypot(jogador.x - x, jogador.y - y) < raio
 
@@ -241,6 +260,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         evento(TipoDeEvento.TIRO, a.id)
         val dano = a.dano + j.danoExtra
         autor = a.id
+        if (dano >= TIRO_FORTE) tremer(minOf(0.5, 0.25 + (dano - TIRO_FORTE) * 0.03))
+        if (a.velocidadeProjetil == 0.0) quebrarVidros()
         a.disparar(this, dano)
         autor = AMBIENTE
     }
@@ -259,7 +280,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
-    fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).altura >= ALTURA_QUE_FECHA_A_VISTA
+    fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).let { it.altura >= ALTURA_QUE_FECHA_A_VISTA && !it.janela }
 
     /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang] (DDA). */
     fun distanciaParede(x: Double, y: Double, ang: Double): Double {
@@ -287,6 +308,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Dano a quem recebe: a vida é decimal para a lava gastar aos poucos; o evento só sai de golpes inteiros. */
     fun ferir(dano: Double) {
         jogador.vida -= dano * dificuldade.dano
+        dor = maxOf(dor, if (dano >= 1) minOf(1.0, 0.45 + dano / 40) else DOR_DA_LAVA)
         if (dano >= 1) evento(TipoDeEvento.DANO)
     }
 
@@ -340,6 +362,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         mortes++
         abatidos.merge(autor, 1, Int::plus)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
+        particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.tipo), 18)
+        if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
         if (sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
         if (jogador.arma.municao >= 0) itens += Item(b.x, b.y, TipoDeItem.MUNICAO)
     }
@@ -352,6 +376,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
     fun explodir(x: Double, y: Double, raio: Double, dano: Int) {
         evento(TipoDeEvento.EXPLOSAO)
+        particulas.fogo(x, y, raio)
+        tremer(1.2 - hypot(jogador.x - x, jogador.y - y) / 8)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) }
         if (perto(x, y, raio)) ferir(dano.toDouble())
     }
@@ -372,14 +398,40 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         projeteis -= p
         if (alvo == null) bater(floor(p.x).toInt(), floor(p.y).toInt())
         autor = p.autor
-        if (alvo != null) acertar()
+        if (alvo != null) acertar(alvo)
         if (p.area > 0) explodir(p.x, p.y, p.area, p.dano) else alvo?.levar(p.dano, this)
         autor = AMBIENTE
     }
 
-    /** Tiro que bateu na célula (cx, cy): se ela é `quebravel`, abre. */
+    /** Tiro que bateu na célula (cx, cy): solta lascas da cor dela e, se é `quebravel`, abre (a janela vira cacos). */
     private fun bater(cx: Int, cy: Int) {
-        if (bloqueia(cx, cy) && mapa.celula(cx, cy).quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar() }
+        val c = mapa.celula(cx, cy)
+        if (!bloqueia(cx, cy)) return
+        if (c.janela) { quebrarVidro(cx, cy); return }
+        val j = jogador
+        val d = hypot(j.x - cx - 0.5, j.y - cy - 0.5).coerceAtLeast(0.01)
+        particulas.faisca(cx + 0.5 + (j.x - cx - 0.5) / d * 0.55, cy + 0.5 + (j.y - cy - 0.5) / d * 0.55, 0.5, Particulas.corDaParede(c.parede ?: return), 7)
+        if (c.quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(null) }
+    }
+
+    /** O vidro da janela (cx, cy) quebra: a abertura fica livre e os cacos voam. */
+    private fun quebrarVidro(cx: Int, cy: Int) {
+        abertura[cy * mapa.largura + cx] = 1f
+        particulas.faisca(cx + 0.5, cy + 0.5, 0.85, COR_DO_VIDRO, 16)
+        evento(TipoDeEvento.VIDRO)
+    }
+
+    /** O tiro instantâneo atravessa o vidro e o quebra: a primeira janela inteira na linha da mira, antes da parede que barra a vista. */
+    private fun quebrarVidros() {
+        val j = jogador
+        val fim = distanciaParede(j.x, j.y, j.angulo)
+        var d = 0.0
+        while (d < fim) {
+            d += 0.2
+            val cx = floor(j.x + cos(j.angulo) * d).toInt()
+            val cy = floor(j.y + sin(j.angulo) * d).toInt()
+            if (mapa.celula(cx, cy).janela && bloqueia(cx, cy)) { quebrarVidro(cx, cy); return }
+        }
     }
 
     /** O tiro instantâneo sem alvo: se a primeira parede na mira é `quebravel`, quebra. */
@@ -390,8 +442,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     /** O tiro do jogador acertou algo: a mira e o som do acerto. */
-    internal fun acertar() {
+    internal fun acertar(alvo: Alvo? = alvoNaMira(jogador.arma)) {
         evento(TipoDeEvento.ACERTO)
+        if (alvo != null) particulas.faisca(alvo.x, alvo.y, 0.5, Particulas.corDoAlvo(alvo), 6)
     }
 
     private fun item(i: Item, dt: Double) {
@@ -505,6 +558,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         /** Com a escolha do altar aberta, o jogo anda a esta fração do tempo. */
         private const val CAMERA_LENTA = 0.2
         private const val ALTURA_QUE_FECHA_A_VISTA = 1.5f
+        /** Dano de um tiro a partir do qual a tela treme. */
+        private const val TIRO_FORTE = 3
+        private const val DECAIMENTO_DO_TREMOR = 2.5
+        private const val DECAIMENTO_DA_DOR = 1.5
+        /** O vermelho fraco de quem fica em cima de lava. */
+        private const val DOR_DA_LAVA = 0.2
+        private const val COR_DO_VIDRO = 0xFFBFE3F5.toInt()
         private const val ALCANCE_DO_TIRO = 40.0
         private const val ALCANCE_DO_VEICULO = 1.5
         private const val ATROPELA = 0.8

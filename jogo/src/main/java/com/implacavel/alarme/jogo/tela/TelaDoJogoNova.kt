@@ -74,9 +74,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
 
     // O que a thread do jogo guarda entre quadros, pro desenho
     @Volatile private var estado: Estado? = null
-    private var flashDoTiro = 0.0
     private var marcaDeAcerto = 0.0
-    private var flashDoDano = 0.0
 
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; setShadowLayer(4f, 0f, 2f, Color.BLACK) }
@@ -156,7 +154,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             msMotor += (t1 - t0) / 1e6; msTela += (System.nanoTime() - t1) / 1e6
             quadros++
             if (inicio - desde >= 5_000_000_000L) {
-                Log.i(tag, "Jogo: ${"%.1f".format(quadros * 1e9 / (inicio - desde))} quadros por segundo (motor ${"%.1f".format(msMotor / quadros)} ms, tela ${"%.1f".format(msTela / quadros)} ms por quadro)")
+                Log.i(tag, "Jogo: ${"%.1f".format(quadros * 1e9 / (inicio - desde))} quadros por segundo (motor ${"%.1f".format(msMotor / quadros)} ms, tela ${"%.1f".format(msTela / quadros)} ms por quadro; motor: ${render.resumoDasFases()})")
                 desde = inicio
                 quadros = 0
                 msMotor = 0.0
@@ -168,18 +166,10 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     }
 
     private fun reagir(e: Estado, dt: Double) {
-        flashDoTiro -= dt
         marcaDeAcerto -= dt
-        flashDoDano -= dt
         for (ev in e.eventos) {
             sons.tocar(ev)
-            when (ev.tipo) {
-                TipoDeEvento.TIRO -> flashDoTiro = 0.07
-                TipoDeEvento.ACERTO -> marcaDeAcerto = 0.18
-                TipoDeEvento.DANO -> flashDoDano = 0.3
-                TipoDeEvento.MORREU -> flashDoDano = 0.6
-                else -> Unit
-            }
+            if (ev.tipo == TipoDeEvento.ACERTO) marcaDeAcerto = 0.18
         }
     }
 
@@ -191,8 +181,6 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val w = c.width.toFloat()
             val h = c.height.toFloat()
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
-            if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
-            if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
             if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
             hud(c, w, h, e)
             controles(c, w, h, e)
