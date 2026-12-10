@@ -37,7 +37,7 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 - **Tema:** uma linha em `TEMAS` (céu, névoa, luz, som, bichos, chefe, regras).
 - **Textura:** uma linha em `Paredes.todas` ou `Pisos.todas`; o nome vai na legenda do mapa.
 - **Mapa:** um arquivo em `resources/mapas/` e o id no `indice.txt`. **Sem código novo**; o `NucleoTest` já carrega todo mapa do índice e confere os pontos, e o `SimulacaoTest` joga cada um.
-- **Evento:** um valor em `TipoDeEvento` (e `partida.evento(tipo, quem, x, y)` onde ele acontece, com a posição para o som ter volume e lado); a `Sons` e a tela reagem. `BICHO_FERIDO`, `QUEBROU` (parede quebrada: soa pedra) e `VIDRO` (janela quebrada: soa vidro) e `ATROPELO` já saem da `Partida`.
+- **Evento:** um valor em `TipoDeEvento` (e `partida.evento(tipo, quem, x, y)` onde ele acontece, com a posição para o som ter volume e lado); a `Sons` e a tela reagem. `BICHO_FERIDO`, `QUEBROU` (parede quebrada: soa pedra) e `ATROPELOU` já saem da `Partida`. `VIDRO` (soa vidro) existe para a fatia dos objetos emitir quando a janela quebrar: hoje ninguém o emite.
 
 ## O arquivo de mapa
 ```

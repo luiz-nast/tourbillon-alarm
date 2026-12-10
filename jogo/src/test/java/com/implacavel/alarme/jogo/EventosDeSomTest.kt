@@ -55,7 +55,7 @@ class EventosDeSomTest {
         p.passo(dt, Entrada(dirigir = true))
         val bicho = Bicho(RASTEJO, p.jogador.x + 1.0, p.jogador.y).also { p.bichos += it }
         val eventos = (1..10).flatMap { p.passo(dt, Entrada()).eventos }
-        val atropelo = eventos.first { it.tipo == TipoDeEvento.ATROPELO }
+        val atropelo = eventos.first { it.tipo == TipoDeEvento.ATROPELOU }
         assertEquals(bicho.y, atropelo.y, 1e-9)
         assertTrue(p.mortes == 1)
     }
@@ -87,7 +87,6 @@ class EventosDeSomTest {
         p.jogador.angulo = 0.0
         val eventos = (1..10).flatMap { p.passo(dt, Entrada(atirar = true)).eventos }
         val quebrou = eventos.first { it.tipo == TipoDeEvento.QUEBROU }
-        assertEquals("pedra", quebrou.quem)
         assertEquals(3.5, quebrou.x, 1e-9)
         assertEquals(1.5, quebrou.y, 1e-9)
     }

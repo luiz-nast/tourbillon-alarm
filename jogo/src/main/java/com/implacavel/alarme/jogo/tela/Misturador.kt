@@ -75,7 +75,6 @@ class Misturador {
             v.idade = ++relogio
             v.inicio = quadros
             v.passo = passo
-            v.alvoPasso = passo
             definir(v, volume, lado)
             v.esquerda = v.alvoEsquerda
             v.direita = v.alvoDireita
@@ -84,13 +83,13 @@ class Misturador {
     }
 
     /** Liga (ou ajusta) o laço do [slot]: ele muda de volume e tom aos poucos, sem estalo. [som] nulo o desliga; trocar ou desligar baixa o volume antes (sem corte seco). */
-    fun laco(slot: Int, som: Som?, ganho: Double, lado: Double = 0.0, passo: Double = 1.0) {
+    fun laco(slot: Int, som: Som?, passo: Double = 1.0) {
         synchronized(this) {
             val v = lacos[slot]
             v.alvoSom = som
             if (v.som == null && som != null) { v.som = som; v.posicao = 0.0; v.esquerda = 0f; v.direita = 0f; v.passo = passo }
             v.alvoPasso = passo
-            definir(v, if (som == null || som !== v.som) 0.0 else ganho * som.ganho, lado)
+            definir(v, if (som == null || som !== v.som) 0.0 else som.ganho, 0.0)
         }
     }
 

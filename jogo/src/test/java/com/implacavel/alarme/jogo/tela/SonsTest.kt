@@ -157,7 +157,7 @@ class SonsTest {
         val onda = Som(FloatArray(2205) { kotlin.math.sin(2 * Math.PI * 440 * it / TAXA).toFloat() }, 0, laco = true)
         fun zeros(passo: Double): Int {
             val m = Misturador()
-            m.laco(1, onda, 1.0, 0.0, passo)
+            m.laco(1, onda, passo)
             m.misturar(ShortArray(2 * 4096), 4096) // deixa o ganho e o tom assentarem
             val s = ShortArray(2 * 2205)
             m.misturar(s, 2205)
@@ -166,9 +166,9 @@ class SonsTest {
         val grave = zeros(1.0)
         val agudo = zeros(2.0)
         assertTrue("passo 2 tem de dobrar o tom: $grave $agudo", agudo in (grave * 1.8).toInt()..(grave * 2.2).toInt())
-        mesa.laco(1, onda, 1.0)
+        mesa.laco(1, onda)
         mesa.misturar(ShortArray(2 * 4096), 4096)
-        mesa.laco(1, null, 1.0)
+        mesa.laco(1, null)
         val s = ShortArray(2 * 16384)
         mesa.misturar(s, 16384)
         val salto = (1 until 16384).maxOf { abs(s[2 * it] - s[2 * it - 2]) }
@@ -197,15 +197,43 @@ class SonsTest {
         assertEquals(energia(pedra).first, energiaDe(TipoDeEvento.QUEBROU), 1e-9)
     }
 
-    @Test fun amisturaNuncaPassaDeUm() {
+    @Test fun oLimitadorSeguraASomaSemDarAVolta() {
         val mesa = Misturador()
-        banco.todos.values.filter { !it.laco }.forEach { mesa.tocar(it, 1.0, 0.0) }
-        banco.motor.values.forEach { mesa.laco(1, it, 1.0) }
-        val saida = ShortArray(2 * 8192)
-        repeat(6) {
-            mesa.misturar(saida, 8192)
-            assertTrue(saida.all { abs(it.toInt()) <= Short.MAX_VALUE })
+        repeat(10) { mesa.tocar(Som(FloatArray(TAXA) { 1f }, 0), 1.0, 0.0) } // 10 x 0,7 = 7: sem limitador, dá a volta no Short
+        val saida = ShortArray(2 * 2048)
+        mesa.misturar(saida, 2048)
+        assertTrue("soma deu a volta", saida.all { it > 0 })
+        assertTrue("limitador não satura perto de 1: ${saida.max()}", saida.all { it > 0.99 * Short.MAX_VALUE })
+
+        val baixo = Misturador().also { it.tocar(Som(FloatArray(TAXA) { 1f }, 0), 0.5, 0.0) } // 0,35: abaixo do limiar
+        val passou = ShortArray(2 * 2048).also { baixo.misturar(it, 2048) }
+        val esperado = 0.5 * 0.7 * Math.cos(Math.PI / 4) * Short.MAX_VALUE // ganho x mestre x centro
+        assertTrue("abaixo do limiar passa inteiro", passou.all { abs(it - esperado) < 2 })
+    }
+
+    @Test fun oTomDoMotorSobeComAVelocidade() {
+        fun saida(andar: Double, dirigir: Boolean): ShortArray {
+            val mesa = Misturador()
+            val sons = Sons(mesa, { banco })
+            val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+            val buggy = p.veiculos.single()
+            p.jogador.x = buggy.x
+            p.jogador.y = buggy.y
+            if (dirigir) p.passo(1.0 / 30, Entrada(dirigir = true))
+            repeat(400) { p.jogador.x += andar; sons.passo(p, 1.0 / 30) }
+            mesa.misturar(ShortArray(2 * 4096), 4096) // o tom assenta aos poucos
+            return ShortArray(2 * 4096).also { mesa.misturar(it, 4096) }
         }
+        // a mistura é linear abaixo do limiar: tirar a mesma cena sem o veículo deixa só o motor
+        fun cruzamentos(andar: Double): Int {
+            val com = saida(andar, true)
+            val sem = saida(andar, false)
+            val motor = IntArray(4096) { com[2 * it] - sem[2 * it] }
+            return (1 until 4096).count { (motor[it] >= 0) != (motor[it - 1] >= 0) }
+        }
+        val parado = cruzamentos(0.0)
+        val rapido = cruzamentos(0.3)
+        assertTrue("o tom tem de subir com a velocidade: $parado $rapido", rapido > parado * 1.3)
     }
 
     // ---- do evento ao som
@@ -295,7 +323,7 @@ class SonsTest {
         )
         for (q in 0 until cena.size / bloco.size) {
             eventos[q]?.let { sons.tocar(it, eu) }
-            mesa.laco(0, banco.ambiente.getValue("vento"), 1.0)
+            mesa.laco(0, banco.ambiente.getValue("vento"))
             mesa.misturar(bloco, 512)
             bloco.copyInto(cena, q * bloco.size)
         }

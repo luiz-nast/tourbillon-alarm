@@ -45,10 +45,10 @@ data class Entrada(
 
 /**
  * Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_FERIDO,
- * BICHO_MORREU) ou a textura da parede (QUEBROU). VIDRO é o vidro de uma janela quebrando.
+ * BICHO_MORREU); os outros não levam id. VIDRO é o vidro de uma janela quebrando.
  */
 enum class TipoDeEvento {
-    TIRO, ACERTO, AVISO_DE_BICHO, BICHO_FERIDO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, QUEBROU, VIDRO, ATROPELO,
+    TIRO, ACERTO, AVISO_DE_BICHO, BICHO_FERIDO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, QUEBROU, VIDRO, ATROPELOU,
 }
 
 data class Evento(val tipo: TipoDeEvento, val quem: String = "") {
@@ -232,7 +232,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         // Um eixo de cada vez: bater de lado numa parede desliza em vez de parar.
         if (cabe(j.x + dx, j.y)) j.x += dx
         if (cabe(j.x, j.y + dy)) j.y += dy
-        if (v != null && v.atropela) bichos.filter { perto(it.x, it.y, ATROPELA) }.forEach { evento(TipoDeEvento.ATROPELO, "", it.x, it.y); it.levar(it.vida, this) }
+        if (v != null && v.atropela) bichos.filter { perto(it.x, it.y, ATROPELA) }.forEach { evento(TipoDeEvento.ATROPELOU, "", it.x, it.y); it.levar(it.vida, this) }
     }
 
     private fun atirar(dt: Double, e: Entrada) {
@@ -390,7 +390,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Tiro que bateu na célula (cx, cy): se ela é `quebravel`, abre. */
     private fun bater(cx: Int, cy: Int) {
-        if (bloqueia(cx, cy) && mapa.celula(cx, cy).quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(); evento(TipoDeEvento.QUEBROU, mapa.celula(cx, cy).parede.orEmpty(), cx + 0.5, cy + 0.5) }
+        if (bloqueia(cx, cy) && mapa.celula(cx, cy).quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(); evento(TipoDeEvento.QUEBROU, "", cx + 0.5, cy + 0.5) }
     }
 
     /** O tiro instantâneo sem alvo: se a primeira parede na mira é `quebravel`, quebra. */
