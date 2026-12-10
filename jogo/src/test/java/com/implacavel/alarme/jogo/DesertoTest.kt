@@ -243,6 +243,20 @@ class DesertoTest {
         }
     }
 
+    @Test fun quemAfundaNaAreiaVeAAreiaSubirPelaBaseDaTela() {
+        fun baseDoQuadro(afundo: Double): List<Int> {
+            val p = partida()
+            p.jogador.x = 40.5; p.jogador.y = 56.5; p.afundo = afundo
+            val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+            val pixels = IntArray(320 * 180)
+            Render(executor).renderizar(pixels, 320, 180, p)
+            executor.shutdownNow()
+            return (0 until 320).map { pixels[179 * 320 + it] }
+        }
+        assertTrue("solto: o chão de sempre", baseDoQuadro(0.0).toSet().size > 20)
+        assertTrue("afundado: a faixa de areia cobre a última linha", baseDoQuadro(RegraDoDeserto.AFUNDO).toSet().size <= 2)
+    }
+
     @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {
         OBJETOS_DO_DESERTO.forEach { assertNotNull(it.id, it.sprite) }
         val usados = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).mapNotNull { x -> mapa.celula(x, y).objeto } }.toSet()

@@ -188,7 +188,19 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         if (v != null) Capo.desenhar(buf, largura, altura, p)
         nsDaFase[EFEITOS] += System.nanoTime() - t1
         if (flash > 0 || dor > 0) paralelo(EFEITOS, h)
+        if (p.afundo > 0.02) bordaDeAreia(p.afundo)
         quadrosMedidos++
+    }
+
+    /** Quem afunda na areia vê a borda dela subir pela base da tela, rasgada e mexendo: a regra fica legível até num quadro parado. */
+    private fun bordaDeAreia(afundo: Double) {
+        val faixa = (afundo * altura * 0.55).toInt()
+        val clara = sombra(nevoaCor, 190, 0)
+        val escura = sombra(nevoaCor, 120, 0)
+        for (x in 0 until largura) {
+            val topo = altura - faixa + (sin(x * 0.21 + quadro * 0.15) * faixa * 0.18 + sin(x * 0.07) * faixa * 0.12).toInt()
+            for (y in maxOf(0, topo) until altura) buf[y * largura + x] = if (y < topo + 3) clara else escura
+        }
     }
 
     private fun tabelas(w: Int, h: Int) {
