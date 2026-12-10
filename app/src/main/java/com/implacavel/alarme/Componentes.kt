@@ -154,8 +154,8 @@ fun Campo(
         singleLine = umaLinha,
         decorationBox = { campo ->
             Row(
-                Modifier.fillMaxSize().background(Cores.superficie, forma).border(1.dp, Cores.contorno, forma).padding(horizontal = Espaco.medio, vertical = Espaco.pequeno),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxSize().background(Cores.superficie, forma).border(1.dp, Cores.contorno, forma).padding(horizontal = Espaco.medio, vertical = if (umaLinha) Espaco.pequeno else Espaco.conteudo),
+                verticalAlignment = if (umaLinha) Alignment.CenterVertically else Alignment.Top, // o texto de várias linhas começa no topo, com o recuo do campo
             ) {
                 Box(Modifier.weight(1f)) {
                     if (valor.isEmpty() && dica != null) Text(dica, style = estilo, color = Cores.tinta3)
