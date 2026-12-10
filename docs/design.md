@@ -79,8 +79,8 @@ Shared ones live in `Componentes.kt`; the week ruler and the step pop-up belong 
 5. **Switch** (Main): on = ink track and a white thumb with a check; off = bg track with a 2 dp outline.
 6. **Field** (`Campo`): 1 dp outline, radius 12, surface. Only the hour and the number of an open chain row have an outline; Sound and
    Label are plain rows.
-7. **Dialog** (`Dialogo`): surface, radius 12, padding 24; "Delete" in accent, "Cancel" in ink.
-8. **Notice strip**: the snackbar (`FaixaDeAviso`: ink, radius 12, "Undo" in `sobreTintaDestaque`) and the step pop-up (40 dp, radius 12,
+7. **Dialog** (`Dialogo`): surface, radius 12, padding 24, over an ink scrim at 32%; "Delete" in accent, "Cancel" in ink.
+8. **Notice strip**: the snackbar (`FaixaDeAviso`: flat ink, 48 dp tall, radius 12, "Undo" in `sobreTintaDestaque`) and the step pop-up (40 dp, radius 12,
    seven segments 4 dp wide and 8..24 dp tall; the shake shows the level it came from as a 1.5 dp outline).
 
 The app bar (`BarraDoApp`) is 56 dp: title in `title`, optional back arrow, actions on the right, and the 1 dp divider while scrolled.
