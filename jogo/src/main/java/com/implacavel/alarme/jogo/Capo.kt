@@ -34,10 +34,10 @@ object Capo {
     /** O capô do carro: um trapézio de tinta que sobe no meio, com brilho de céu, vinco e sombra nos cantos; colunas e teto em volta. Devolve o y do topo no meio. */
     private fun capo(buf: IntArray, w: Int, h: Int, v: VeiculoNoMapa, balanco: Int): Int {
         val meio = w / 2
-        val topoMeio = (h * 0.78).toInt() + balanco
+        val topoMeio = (h * 0.73).toInt() + balanco
         for (x in 0 until w) {
             val dx = abs(x - meio) / (w / 2.0)
-            val topo = topoMeio + (h * 0.10 * dx.pow(1.7)).toInt()
+            val topo = topoMeio + (h * 0.13 * dx.pow(1.7)).toInt()
             for (y in topo until h) {
                 val fundo = (y - topo) / (h - topo).coerceAtLeast(1).toDouble()
                 val brilho = 1.15 - 0.55 * fundo - 0.5 * dx * dx + 0.35 * (1 - ((x - meio * 0.7) / (w * 0.14)).pow(2)).coerceAtLeast(0.0) * (1 - fundo)
@@ -60,7 +60,7 @@ object Capo {
     /** O buggy: focinho estreito, volante e a gaiola de tubos. */
     private fun focinho(buf: IntArray, w: Int, h: Int, v: VeiculoNoMapa, balanco: Int): Int {
         val meio = w / 2
-        val topoMeio = (h * 0.86).toInt() + balanco
+        val topoMeio = (h * 0.8).toInt() + balanco
         for (x in (meio - w * 0.34).toInt() until (meio + w * 0.34).toInt()) {
             val dx = abs(x - meio) / (w * 0.34)
             val topo = topoMeio + (h * 0.07 * dx.pow(2)).toInt()
@@ -109,11 +109,11 @@ object Capo {
             val idade = ((v.tempo * 0.9 + k * 0.143) % 1.0)
             val cx = w / 2 + sin(v.tempo * 1.7 + k * 2.3) * w * 0.07 * (0.4 + idade)
             val cy = topo - idade * h * 0.28
-            val r = h * (0.025 + 0.07 * idade)
+            val r = h * (0.04 + 0.1 * idade)
             val cor = if (fogo && idade < 0.45) 0xFF8A1E else 0x5A5A60
             for (y in (cy - r).toInt()..(cy + r).toInt()) for (x in (cx - r).toInt()..(cx + r).toInt()) {
                 val d = hypot(x - cx, y - cy) / r
-                if (d < 1) misturar(buf, w, h, x, y, cor, (1 - d) * (1 - idade) * 0.85)
+                if (d < 1) misturar(buf, w, h, x, y, cor, (1 - d.pow(2)) * (1 - idade * 0.6))
             }
         }
     }
@@ -127,6 +127,7 @@ object Capo {
             (w / 2 - (w * 0.03).toInt() - larg) to ((v.vida / v.tipo.vida).coerceIn(0.0, 1.0)),
             (w / 2 + (w * 0.03).toInt()) to (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0),
         )
+        for (y in (h * 0.925).toInt() until h) for (x in w / 2 - larg - (w * 0.05).toInt() until w / 2 + larg + (w * 0.05).toInt()) misturar(buf, w, h, x, y, 0x0C0C10, 0.92)
         for ((i, b) in barras.withIndex()) {
             val (x0, frac) = b
             for (y in y0 - 1..y1 + 1) for (x in x0 - 1..x0 + larg) misturar(buf, w, h, x, y, 0x050507, 0.85)
