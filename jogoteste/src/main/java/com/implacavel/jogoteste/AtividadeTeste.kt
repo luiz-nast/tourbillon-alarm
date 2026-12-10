@@ -11,7 +11,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
- * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga) e `--ei segundos N` (fecha
+ * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir true` (e o bot dirige) e `--ei segundos N` (fecha
  * sozinho). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -27,6 +27,7 @@ class AtividadeTeste : Activity() {
         tela = TelaDoJogoNova(this, 0, intent.getIntExtra("meta", 70), intent.getStringExtra("mapa") ?: "exemplo") { _, _ -> }.apply {
             tag = TAG
             piloto = intent.getBooleanExtra("piloto", false)
+            pilotoDirige = intent.getBooleanExtra("dirigir", false)
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
         }
         setContentView(tela)

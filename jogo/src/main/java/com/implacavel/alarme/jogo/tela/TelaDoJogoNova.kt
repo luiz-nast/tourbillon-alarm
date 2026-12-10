@@ -47,6 +47,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
     private val bot = Piloto()
+    /** Só para teste: o bot entra num veículo e o dirige. */
+    var pilotoDirige by bot::dirige
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
     private var render = Render(executor, NUCLEOS)
     private val sons = Sons()
@@ -269,7 +271,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val b = botaoDirigir(w, h)
             tinta.color = 0xCC3C9AFF.toInt()
             c.drawCircle(b.x, b.y, RAIO_DO_TIRO * dp, tinta)
-            c.drawText("DRIVE", b.x, b.y + 7 * dp, texto)
+            c.drawText(if (e.emVeiculo) "EXIT" else "DRIVE", b.x, b.y + 7 * dp, texto)
         }
     }
 
