@@ -144,7 +144,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
 
     override fun surfaceChanged(h: SurfaceHolder, formato: Int, w: Int, alturaTela: Int) {
         sair()
-        largura = (ALTURA * w / (alturaTela - faixa)).toInt().coerceAtLeast(ALTURA)
+        largura = (ALTURA * w / (alturaTela - faixa).coerceAtLeast(ALTURA.toFloat())).toInt().coerceAtLeast(ALTURA)
         pixels = IntArray(largura * ALTURA)
         quadro = createBitmap(largura, ALTURA)
         val recorte = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.displayCutout())
@@ -332,8 +332,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         if (!ativo) rotulo(c, "Walk", cx, rotulos)
         val girar = pontoDeGirar(w, h)
         circulo(c, girar.x, girar.y, RAIO_DO_GIRAR * dp, virando, FUNDO_DO_BOTAO)
-        icone(c, SETA_ESQUERDA, girar.x - 7 * dp, girar.y, 24)
-        icone(c, SETA_DIREITA, girar.x + 7 * dp, girar.y, 24)
+        icone(c, SETA_DUPLA, girar.x, girar.y, 24)
         rotulo(c, "Turn", girar.x, rotulos)
         for ((i, b) in botoesDeTiro(w, h).withIndex()) {
             circulo(c, b.x, b.y, RAIO_DO_BOTAO_DE_TIRO * dp, atirando > 0, FUNDO_DO_BOTAO)
@@ -390,7 +389,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
                 val y = e.getY(i)
                 when {
                     botaoDificuldade.contains(x, y) -> trocarDificuldade()
-                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ } // antes da faixa: o Fire de cima chega a ela
+                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
                     y < faixa -> Unit // a faixa do HUD não anda nem vira
                     x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
                     else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
@@ -447,11 +446,10 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         const val LARGURA_DA_PILULA = 94f // "Normal" (a mais longa) com 16 dp de cada lado
         const val LARGURA_DA_VIDA = 128f
         const val FUNDO_DO_DIRECIONAL = 0x8C17110F.toInt() // game-hud a 55%
-        const val FUNDO_DO_BOTAO = 0xCC17110F.toInt() // game-hud a 80%, sobre o direcional
+        const val FUNDO_DO_BOTAO = 0xD917110F.toInt() // game-hud a 85%, sobre o direcional
         val SETA_CIMA: Path = PathParser.createPathFromPathData("M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z")
         val SETA_BAIXO: Path = PathParser.createPathFromPathData("M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z")
-        val SETA_ESQUERDA: Path = PathParser.createPathFromPathData("M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z")
-        val SETA_DIREITA: Path = PathParser.createPathFromPathData("M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z")
+        val SETA_DUPLA: Path = PathParser.createPathFromPathData("M7 8 3 12l4 4v-3h10v3l4-4-4-4v3H7z") // ↔: o Turn é um controle só, de arrastar
         val MIRA: Path = PathParser.createPathFromPathData(
             "M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
         )
