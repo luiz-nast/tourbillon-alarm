@@ -23,6 +23,7 @@ class RegraDoDeserto : RegraDoTema {
     override fun passo(p: Partida, dt: Double) {
         tempo += dt
         p.visibilidade = visibilidade(tempo)
+        p.tempestade = (1 - p.visibilidade) / (1 - MINIMA)
         val aqui = p.mapa.celula(p.jogador.x.toInt(), p.jogador.y.toInt()).prende
         if (aqui && !naAreia) preso = PRISAO
         naAreia = aqui

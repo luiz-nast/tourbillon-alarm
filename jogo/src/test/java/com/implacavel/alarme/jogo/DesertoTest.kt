@@ -200,6 +200,7 @@ class DesertoTest {
         fun ceuNoTopo(visibilidade: Double): Int {
             val p = partida()
             p.visibilidade = visibilidade
+            p.tempestade = (1 - visibilidade) / (1 - RegraDoDeserto.MINIMA)
             val pixels = IntArray(320 * 180)
             Render(executor).renderizar(pixels, 320, 180, p)
             return pixels[40 * 320 + 160]
@@ -261,6 +262,7 @@ class DesertoTest {
         fun mudou(visibilidade: Double): Int {
             val p = partida()
             p.visibilidade = visibilidade
+            p.tempestade = (1 - visibilidade) / (1 - RegraDoDeserto.MINIMA)
             val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
             val render = Render(executor)
             val antes = IntArray(320 * 180).also { render.renderizar(it, 320, 180, p) }

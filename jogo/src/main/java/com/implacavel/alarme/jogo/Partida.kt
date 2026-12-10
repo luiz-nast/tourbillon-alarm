@@ -148,6 +148,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
      */
     var escondido = false
     var visibilidade = 1.0
+    /** [tempestade] (0..1): o céu se cobre de areia e riscos cruzam a tela (só o Deserto liga; a [visibilidade] sozinha é a névoa de quem a usa, como a moita e a rua escura). */
+    var tempestade = 0.0
     var multChao = 1.0
     var afundo = 0.0
     /** Pedidos ao render: [tremor] (0..1) e [dor] (0..1, o vermelho de quem levou dano) decaem sozinhos; [particulas] voam e caem. */
@@ -241,6 +243,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             escolher(entrada.escolher)
             escondido = false
             visibilidade = 1.0
+            tempestade = 0.0
             multChao = 1.0
             afundo = 0.0
             regras.forEach { it.passo(this, t) }
