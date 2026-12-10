@@ -177,11 +177,13 @@ private fun TelaAlarme(alarme: Alarme) {
         val testes: (@Composable () -> Unit)? = noTeste?.let { e ->
             { BotoesDoTeste(e.indice, Cores.tinta, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
         }
-        val pagina: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Centro, heroi) }
-        // O herói colado ao topo (a Camera: a linha de status faz parte dele e fica a 20 dp do nome, a sobra vai pro vão de baixo)
-        val paginaNoTopo: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Topo, heroi) }
-        // O herói com toda a altura que sobra (a Walk no prazo: as ondas ficam presas ao pé)
-        val paginaCheia: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Cheio, heroi) }
+        val pagina: Pagina = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Centro, heroi) }
+        // O herói colado ao topo (a Walk depois do prazo: o status fica logo abaixo do nome, a sobra vai pro vão de baixo)
+        val paginaNoTopo: Pagina = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Topo, heroi) }
+        // O herói reparte a sobra com os próprios pesos, antes do pop-up e do rodapé (a Camera: o visor toma a sobra)
+        val paginaCheia: Pagina = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Cheio, heroi) }
+        // O mesmo, até o pé, sem pop-up nem rodapé (a Walk no prazo: as ondas ficam presas ao pé)
+        val paginaAtePe: Pagina = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.AtePe, heroi) }
         when {
             comemorando -> EtapaFim(alarme, duracao, onFeito = { AlarmeService.desligar(ctx) })
             liberado -> TelaDoAlarmeTocando(alarme, agora) { BotaoCheio("Turn off", { AlarmeService.desligar(ctx) }, Modifier.width(160.dp)) }
@@ -192,7 +194,7 @@ private fun TelaAlarme(alarme: Alarme) {
             verificacao != null -> verificacao?.let { passo -> pagina { EtapaVerificacao(passo) } }
             conversa != null -> conversa?.let { c -> pagina { EtapaConversa(c) } }
             caminhada != null -> caminhada?.let { c ->
-                (if (relogio < c.prazoAte) paginaCheia else paginaNoTopo) {
+                (if (relogio < c.prazoAte) paginaAtePe else paginaNoTopo) {
                     // Tudo vem do serviço, que soma e bipa com a tela fechada também
                     val s = sentidos
                     if (s == null) {
@@ -218,7 +220,7 @@ private fun TelaAlarme(alarme: Alarme) {
                 onDefeito = { AlarmeService.encerrarSemMissao(ctx) },
                 youtube = youtube,
                 pagina = pagina,
-                paginaNoTopo = paginaNoTopo,
+                paginaCheia = paginaCheia,
                 rolagem = rolagem,
                 camera = camera,
                 leituraDaCamera = leituraDaCamera,
@@ -277,14 +279,22 @@ fun TelaDoAlarmeTocando(
     }
 }
 
-/** Onde a [Casca] põe o herói: no meio do que sobra, colado ao topo ou ocupando toda a sobra. */
-private enum class PosicaoDoHeroi { Centro, Topo, Cheio }
+/** O que a [Casca] recebe do herói: ele emite direto na coluna da casca, então os pesos dele repartem a sobra e, faltando lugar, a coluna rola. */
+internal typealias Pagina = @Composable (heroi: @Composable ColumnScope.() -> Unit) -> Unit
 
 /**
- * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói com a altura natural no meio do que sobra (ou colado
- * ao topo, ou com toda a sobra, conforme a [posicao]), a faixa
- * reservada de 56 dp do pop-up do degrau (vazia até o degrau 1), o [rodape] (os dois só fora do herói cheio) e, nos testes, os botões de etapa ([testes]). Numa
- * coluna rolável com a altura da tela ([alturaMinima]): se o herói não couber (celular deitado ou pequeno), a coluna cresce e rola.
+ * Onde a [Casca] põe o herói: [Centro] (altura natural, no meio do que sobra), [Topo] (natural, colado ao topo), [Cheio] (os pesos do
+ * próprio herói tomam a sobra, antes do pop-up e do rodapé) e [AtePe] (o mesmo, até o pé: sem pop-up nem rodapé).
+ */
+private enum class PosicaoDoHeroi { Centro, Topo, Cheio, AtePe }
+
+/** A altura abaixo da qual o herói de pesos ([Cheio], [AtePe]) não encolhe mais: o celular deitado ou pequeno rola a coluna em vez de espremer o herói. */
+private val PISO_DO_HEROI_CHEIO = 640.dp
+
+/**
+ * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói (na [posicao]), a faixa reservada de 56 dp do
+ * pop-up do degrau (vazia até o degrau 1), o [rodape] (os dois, só fora do [PosicaoDoHeroi.AtePe]) e, nos testes, os botões de
+ * etapa ([testes]). Numa coluna rolável com a altura da tela ([alturaMinima]): se o conteúdo não couber (celular deitado ou pequeno), a coluna cresce e rola.
  */
 @Composable
 private fun Casca(
@@ -295,22 +305,21 @@ private fun Casca(
     aviso: AvisoDaEscada?,
     testes: (@Composable () -> Unit)?,
     posicao: PosicaoDoHeroi,
-    heroi: @Composable () -> Unit,
+    heroi: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = alturaMinima).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
+    val cheio = posicao == PosicaoDoHeroi.Cheio || posicao == PosicaoDoHeroi.AtePe
+    val minima = if (cheio) maxOf(alturaMinima, PISO_DO_HEROI_CHEIO) else alturaMinima
+    Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = minima).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
         Column(Modifier.padding(vertical = Espaco.pequeno)) {
             topo?.let { (passo, nome) ->
                 Text(passo, style = MaterialTheme.typography.bodyMedium.entrelinhaCentrada(), color = Cores.tinta3)
                 Text(nome, style = MaterialTheme.typography.titleLarge.entrelinhaCentrada(), color = Cores.tinta)
             }
         }
-        if (posicao == PosicaoDoHeroi.Cheio) {
-            // Sem pop-up nem rodapé (o prazo da Walk não bipa): o herói vai até o pé
-            Box(Modifier.weight(1f).fillMaxWidth()) { heroi() }
-        } else {
-            if (posicao == PosicaoDoHeroi.Centro) Spacer(Modifier.weight(1f))
-            heroi()
-            Spacer(Modifier.weight(1f))
+        if (posicao == PosicaoDoHeroi.Centro) Spacer(Modifier.weight(1f))
+        heroi()
+        if (posicao == PosicaoDoHeroi.Centro || posicao == PosicaoDoHeroi.Topo) Spacer(Modifier.weight(1f))
+        if (posicao != PosicaoDoHeroi.AtePe) {
             // O pop-up encosta na base da faixa; o ar de cima da linha do rodapé (o número 48/56 tem mais que o title-l) fecha os ~23 dp de tinta até ele
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) { aviso?.let { PopupDoDegrau(it) } }
             Spacer(Modifier.height(if (rodape?.unidade == null) Espaco.medio else Espaco.conteudo))

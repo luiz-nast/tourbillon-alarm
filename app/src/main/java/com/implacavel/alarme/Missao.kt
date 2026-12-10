@@ -386,7 +386,7 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
  *
  * Tocando na bolha do YouTube ou deslizando pra direita, a página do [youtube]: a câmera vira uma bolinha no canto
  * (CameraMovel) e continua valendo. Lá o deslize de lado fica desligado (o dedo é dos vídeos: um Short puxado pra cima
- * um pouco torto passava de página); volta-se tocando na bolinha ou no voltar. [pagina] é a casca das telas do alarme ([paginaNoTopo]: com o herói colado ao topo, pra Camera)
+ * um pouco torto passava de página); volta-se tocando na bolinha ou no voltar. [pagina] é a casca das telas do alarme ([paginaCheia]: a Camera, em que o visor toma a sobra)
  * (topo e rodapé), que rola com [rolagem].
  */
 @Composable
@@ -394,8 +394,8 @@ fun EtapaOlhar(
     metaMs: Long,
     onDefeito: () -> Unit,
     youtube: YoutubeDaMissao,
-    pagina: @Composable (conteudo: @Composable () -> Unit) -> Unit,
-    paginaNoTopo: @Composable (conteudo: @Composable () -> Unit) -> Unit,
+    pagina: Pagina,
+    paginaCheia: Pagina,
     rolagem: ScrollState,
     camera: CameraDaMissao?,
     leituraDaCamera: LeituraDaCamera,
@@ -443,16 +443,14 @@ fun EtapaOlhar(
                     aviso?.let { PopupDoDegrau(it, Modifier.safeDrawingPadding().padding(start = Espaco.margem, top = Espaco.pequeno, end = Espaco.margem)) }
                 }
             } else {
-                paginaNoTopo {
-                    Column {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.ic_olho), contentDescription = null, modifier = Modifier.size(20.dp), tint = Cores.tinta2)
-                            Text(mensagem, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-                        }
-                        Spacer(Modifier.height(Espaco.medio))
-                        // O lugar da câmera: ela é desenhada por cima (CameraMovel), pra poder virar a bolinha
-                        Spacer(Modifier.fillMaxWidth().height(VISOR).onGloballyPositioned { lugarDaCamera = Rect(it.positionInRoot(), it.size.toSize()) })
+                paginaCheia {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_olho), contentDescription = null, modifier = Modifier.size(20.dp), tint = Cores.tinta2)
+                        Text(mensagem, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
                     }
+                    Spacer(Modifier.height(Espaco.medio))
+                    // O lugar da câmera (ela é desenhada por cima, em CameraMovel, pra poder virar a bolinha): o visor toma a sobra, até a faixa do pop-up
+                    Spacer(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { lugarDaCamera = Rect(it.positionInRoot(), it.size.toSize()) })
                 }
             }
         }
@@ -645,7 +643,7 @@ fun pedirPoder(poder: Poder, onLiberada: () -> Unit = {}): () -> Unit {
 /** Aviso curto com um botão embaixo: os pedidos e as saídas da etapa da câmera. */
 @Composable
 private fun AvisoComBotao(aviso: String, botao: String, onClick: () -> Unit) {
-    // Onde ficaria a câmera: logo abaixo do topo, 48 dp depois do nome
+    // Centrado na sobra da casca, com 48 dp de ar em cima
     Column(Modifier.fillMaxSize().padding(top = Espaco.grupo)) {
         Text(aviso, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
         Spacer(Modifier.height(Espaco.bloco))

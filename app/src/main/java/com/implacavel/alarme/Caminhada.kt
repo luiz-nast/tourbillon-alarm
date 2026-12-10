@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -357,7 +358,7 @@ fun rememberSentidosDaCaminhada(): SentidosDaCaminhada {
  * das ondas ([ondasMudas], [onOndas]): quem não quer ouvir o mar emudece nesta manhã.
  */
 @Composable
-fun EtapaCaminhada(
+fun ColumnScope.EtapaCaminhada(
     sentidos: SentidosDaCaminhada,
     andadoMs: Long,
     conferindoMs: Long,
@@ -380,56 +381,53 @@ fun EtapaCaminhada(
         else -> retorno(recente(sentidos.leitura, agora))
     }
     val naPrazo = !detalhar && agora < prazoAte
-    // No prazo a coluna toma a altura que a casca dá (herói de altura cheia), pra um peso empurrar as ondas ao pé
-    Column(Modifier.fillMaxWidth().then(if (naPrazo) Modifier.fillMaxHeight() else Modifier)) {
-        if (naPrazo) {
-            Spacer(Modifier.height(Espaco.grupo * 2)) // a maquete põe o bloco a 176 dp do topo
-            Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-            Text(tempoAndado(prazoAte - agora + 999), style = MaterialTheme.typography.displayLarge, color = Cores.tinta)
-            Spacer(Modifier.height(Espaco.conteudo))
-            Text("Put on your shoes", style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
-            Spacer(Modifier.height(Espaco.conteudo))
-            Text(if (ondasMudas) "Sound of waves is muted" else "Sound of waves is playing", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
-            // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
-            if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, Modifier.offset(x = -Espaco.conteudo), Cores.tinta2)
-        } else {
-            Spacer(Modifier.height(Espaco.minimo)) // o status fica 4 dp mais longe do título, como na maquete
-            // Problema: o mesmo texto em Medium e na tinta; o accent fica só na barra do rodapé
-            Text(
-                status, style = MaterialTheme.typography.bodyLarge.let { if (vaiBem) it else it.copy(fontWeight = FontWeight.Medium) },
-                color = if (vaiBem) Cores.tinta2 else Cores.tinta,
-            )
-            Spacer(Modifier.height(Espaco.medio))
-            Rota(sentidos.rota)
-            Spacer(Modifier.height(Espaco.medio))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.bloco)) {
-                Medida(String.format(Locale.US, "%,d", sentidos.passos), "steps", Modifier.weight(1f))
-                Medida(String.format(Locale.US, "%.1f", sentidos.distanciaM / 1_000), "kilometers", Modifier.weight(1f))
-            }
-            if (detalhar) {
-                Text("GPS test: no beeps", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
-                Spacer(Modifier.height(Espaco.bloco))
-                RodapeDaAtividade(rodapeDoTempo(andadoMs, metaMs, conferindoMs))
-            }
+    if (naPrazo) {
+        Spacer(Modifier.height(Espaco.grupo * 2)) // a maquete põe o bloco a 176 dp do topo
+        Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+        Text(tempoAndado(prazoAte - agora + 999), style = MaterialTheme.typography.displayLarge, color = Cores.tinta)
+        Spacer(Modifier.height(Espaco.conteudo))
+        Text("Put on your shoes", style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
+        Spacer(Modifier.height(Espaco.conteudo))
+        Text(if (ondasMudas) "Sound of waves is muted" else "Sound of waves is playing", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+        // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
+        if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, Modifier.offset(x = -Espaco.conteudo), Cores.tinta2)
+    } else {
+        Spacer(Modifier.height(Espaco.minimo)) // o status fica 4 dp mais longe do título, como na maquete
+        // Problema: o mesmo texto em Medium e na tinta; o accent fica só na barra do rodapé
+        Text(
+            status, style = MaterialTheme.typography.bodyLarge.let { if (vaiBem) it else it.copy(fontWeight = FontWeight.Medium) },
+            color = if (vaiBem) Cores.tinta2 else Cores.tinta,
+        )
+        Spacer(Modifier.height(Espaco.medio))
+        Rota(sentidos.rota)
+        Spacer(Modifier.height(Espaco.medio))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.bloco)) {
+            Medida(String.format(Locale.US, "%,d", sentidos.passos), "steps", Modifier.weight(1f))
+            Medida(String.format(Locale.US, "%.1f", sentidos.distanciaM / 1_000), "kilometers", Modifier.weight(1f))
         }
-        // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
-        if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
+        if (detalhar) {
+            Text("GPS test: no beeps", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
             Spacer(Modifier.height(Espaco.bloco))
-            Text("Heavy rain outside. Prefer to stay in? Do the camera task instead.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
-            BotaoDeTexto("Switch to camera", onTrocarCamera, Modifier.offset(x = -Espaco.conteudo))
+            RodapeDaAtividade(rodapeDoTempo(andadoMs, metaMs, conferindoMs))
         }
-        if (!sentidos.permitida) {
-            Spacer(Modifier.height(Espaco.bloco))
-            BotaoCheio("Allow location", pedirPoder(Poder.LOCALIZACAO))
-        } else if (!ligada) {
-            Spacer(Modifier.height(Espaco.bloco))
-            BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
-        }
-        // As ondas têm a altura da maquete, 260 dp; com a casca de herói cheio o peso as prende ao pé (numa casca de altura natural, o peso é 0)
-        if (naPrazo) {
-            Spacer(Modifier.weight(1f))
-            Ondas(Modifier.fillMaxWidth().height(260.dp))
-        }
+    }
+    // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
+    if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
+        Spacer(Modifier.height(Espaco.bloco))
+        Text("Heavy rain outside. Prefer to stay in? Do the camera task instead.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+        BotaoDeTexto("Switch to camera", onTrocarCamera, Modifier.offset(x = -Espaco.conteudo))
+    }
+    if (!sentidos.permitida) {
+        Spacer(Modifier.height(Espaco.bloco))
+        BotaoCheio("Allow location", pedirPoder(Poder.LOCALIZACAO))
+    } else if (!ligada) {
+        Spacer(Modifier.height(Espaco.bloco))
+        BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
+    }
+    // As ondas têm a altura da maquete, 260 dp; com a casca de herói cheio o peso as prende ao pé (numa casca de altura natural, o peso é 0)
+    if (naPrazo) {
+        Spacer(Modifier.weight(1f))
+        Ondas(Modifier.fillMaxWidth().height(260.dp))
     }
 }
 
@@ -441,7 +439,8 @@ fun EtapaCaminhada(
 private fun Rota(rota: List<Pair<Double, Double>>) {
     Canvas(Modifier.fillMaxWidth().height(248.dp).clip(RoundedCornerShape(12.dp)).background(Cores.superficie)) {
         // Ruas só de enfeite, como na maquete (o cartão não é um mapa e não leva dado)
-        for ((x0, y0, x1, y1) in RUAS) drawLine(Cores.anel, Offset(size.width * x0, size.height * y0), Offset(size.width * x1, size.height * y1), 2.dp.toPx())
+        val dp = density
+        withTransform({ scale(dp, dp, Offset.Zero) }) { drawPath(RUAS, Cores.anel, style = Stroke(10f)) }
         if (rota.isEmpty()) return@Canvas
         val margem = 24.dp.toPx()
         val minX = rota.minOf { it.first }
@@ -461,8 +460,16 @@ private fun Rota(rota: List<Pair<Double, Double>>) {
     }
 }
 
-/** As ruas de enfeite do cartão do percurso (x0, y0, x1, y1, em fração do cartão). */
-private val RUAS = listOf(listOf(0f, 0.3f, 1f, 0.22f), listOf(0f, 0.72f, 1f, 0.8f), listOf(0.35f, 0f, 0.28f, 1f))
+/** As ruas de enfeite do cartão do percurso, as 3 do SVG da maquete (em dp, num cartão de 312 × 248). */
+private val RUAS = Path().apply {
+    moveTo(0f, 164f)
+    cubicTo(60f, 154f, 90f, 204f, 150f, 184f)
+    cubicTo(210f, 164f, 250f, 104f, 312f, 124f)
+    moveTo(60f, -36f)
+    relativeCubicTo(20f, 120f, 10f, 170f, 40f, 270f)
+    moveTo(200f, -36f)
+    relativeCubicTo(-10f, 110f, 30f, 150f, 20f, 270f)
+}
 
 /** Um número grande (num 48) e a unidade embaixo ("1,284" e "steps"). */
 @Composable
