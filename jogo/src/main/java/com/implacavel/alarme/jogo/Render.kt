@@ -474,7 +474,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val inc = lado * 65536 / h
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
                 val atras = pz >= zLonge[x]
-                if (atras && (!sAlto[s] || !fechaFora[x])) continue // o que é alto (árvore, torre, marco) atrás da parede, vista de fora, aparece acima do topo dela; o baixo, e tudo visto de dentro de um teto, some
+                if (atras && (!sAlto[s] || !fechaFora[x] || (prof > ALCANCE_DA_COPA && !sMarco[s]))) continue // o que é alto (árvore, torre, marco) atrás da parede, vista de fora, aparece acima do topo dela; o baixo, o de longe e tudo visto de dentro de um teto, some
                 val atrasDaJanela = pz >= zJanela[x]
                 val ate = if (pz < zPerto[x]) altura else if (atras) minOf(topoPerto[x], topoFecha[x]) else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
@@ -546,11 +546,11 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     c = (((c and 0xFF00FF) * (256 - a) ushr 8 and 0xFF00FF) or ((c and 0xFF00) * (256 - a) ushr 8 and 0xFF00)) + ((a * 170 shr 8) shl 16) or OPACO
                 }
                 if (folhas > 0) {
-                    // A moldura de folhas: pontas de folha viradas para o centro em volta da borda, com contorno escuro e nervura
+                    // A moldura de folhas: lóbulos de folha com a ponta para o centro em volta da borda, com contorno escuro e nervura
                     val d = maxOf(ex[x], ey[y]) * folhas shr 8
                     val ao = if (ex[x] >= ey[y]) y else x
                     val onda = abs(ao % FOLHA - FOLHA / 2) // 0 no meio da folha, FOLHA / 2 na junção com a vizinha
-                    val limite = 120 + onda * 4
+                    val limite = 116 + onda * onda / 4
                     if (d >= limite - 6) {
                         val fundo = d - limite
                         val verde = if (fundo < 0) 0x0F2A16 else if (onda < 2) 0x3C8A3E else TONS_DA_FOLHA[ao / FOLHA % TONS_DA_FOLHA.size]
@@ -611,7 +611,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         /** O sprite com esta altura (em células) ou mais, atrás de uma parede, aparece acima do topo dela (a parede fecha a vista só até 1,5). */
         const val ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE = 3.0
 
-        /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
+        /** Até onde (em células) a copa atrás de uma parede se desenha acima dela: mais longe custa muito overdraw e ninguém repara (o marco não conta). */
+    const val ALCANCE_DA_COPA = 14.0
+
+    /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
         const val PERTO_DEMAIS = 1.2
 
         /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */

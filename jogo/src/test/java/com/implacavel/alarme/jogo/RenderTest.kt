@@ -350,4 +350,12 @@ class RenderTest {
         p.objetos += ObjetoVivo(PINHEIRO_ALTO, 1.5, 0.5)
         assertTrue(diferentes(sem, quadro(p, 1.5, 5.0, -PI / 2)) > 30)
     }
+
+    @Test fun arvoreAltaAtrasDeParedeAlemDaCopaNaoApareceAcimaDela() {
+        val linhas = arrayOf("...", "###") + Array(17) { "..." }
+        val p = Partida(sala(".: piso=grama\n#: parede=tijolo altura=1.5", *linhas), 10, Dificuldade.NORMAL, 1)
+        val sem = quadro(p, 1.5, 17.5, -PI / 2)
+        p.objetos += ObjetoVivo(PINHEIRO_ALTO, 1.5, 0.5)
+        assertArrayEquals(sem, quadro(p, 1.5, 17.5, -PI / 2))
+    }
 }
