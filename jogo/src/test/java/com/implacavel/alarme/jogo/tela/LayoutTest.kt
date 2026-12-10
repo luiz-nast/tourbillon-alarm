@@ -75,4 +75,10 @@ class LayoutTest {
     @Test fun faixaNaoCobreOTiroDeCima() {
         for (l in telas) assertTrue(l.tiroE.y - l.alcanceDoTiro >= l.faixa.b - 0.01f)
     }
+
+    @Test fun vidaDoGanchoDeTesteNaoEstouraOTextoDoHud() {
+        assertTrue(cabeNoTexto(100) && cabeNoTexto(999) && cabeNoTexto(0))
+        assertFalse("um bilhão não cabe: vira ∞", cabeNoTexto(1_000_000_000))
+        assertFalse(cabeNoTexto(1000))
+    }
 }

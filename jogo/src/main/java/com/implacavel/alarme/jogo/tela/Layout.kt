@@ -11,6 +11,9 @@ class Ret(val e: Float, val t: Float, val d: Float, val b: Float) {
     fun contem(x: Float, y: Float) = x in e..d && y in t..b
 }
 
+/** Até 3 dígitos de vida cabem no texto do HUD; mais que isso (o gancho de teste dá um bilhão) aparece como "∞", para não passar da caixa. */
+internal fun cabeNoTexto(vida: Int) = vida in 0..999
+
 class Circulo(val x: Float, val y: Float, val r: Float) {
     fun contem(px: Float, py: Float, folga: Float = 0f) = hypot(px - x, py - y) <= r + folga
 }

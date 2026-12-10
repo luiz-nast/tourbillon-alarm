@@ -92,6 +92,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private var armaDaLista: Arma? = null
     private var totalDeArmas = 0
     private val toque = Toque()
+    @Volatile private var jaAndou = false // o primeiro toque na metade esquerda apaga a dica do direcional
+    @Volatile private var jaVirou = false // e o da direita, a do virar
 
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val hud = Hud(ctx)
@@ -227,6 +229,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             if (partida.dirigindo == null) armaNaTela.desenhar(c, c.width.toFloat(), c.height.toFloat(), partida) // dentro do veículo, o capô (no render) toma o lugar da arma
             toque.andarAtivo = andarAtivo; toque.centroX = centroX; toque.centroY = centroY; toque.andarX = andarX; toque.andarY = andarY
             toque.atirando = atirando > 0; toque.virando = virando; toque.fileiraAberta = gesto.aberta
+            toque.dicaDeAndar = !jaAndou; toque.dicaDeVirar = !jaVirou
             hud.desenhar(c, layout, partida, e, toque, outras)
         } finally {
             val t = System.nanoTime()
@@ -268,8 +271,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                         when {
                             l.tiroD.contem(x, y, l.alcanceDoTiro - l.tiroD.r) || l.tiroE.contem(x, y, l.alcanceDoTiro - l.tiroE.r) -> { papeis[id] = Papel.ATIRAR; atirando++ } // antes da faixa: o Fire de cima chega a ela
                             l.dificuldade.contem(x, y) -> trocarDificuldade()
-                            x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
-                            else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
+                            x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true; jaAndou = true }
+                            else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x; jaVirou = true }
                         }
                     }
                 }
