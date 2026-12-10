@@ -447,7 +447,7 @@ while fila:
 for y in range(H):
     for x in range(W):
         c = g[y][x]
-        if (x, y) not in vistos and andavel(c) and not (c['objeto'] == 'altar-extra'):
+        if (x, y) not in vistos and andavel(c) and livre_de_movel(c) and not (c['objeto'] == 'altar-extra'):
             if c['teto'] and c['piso'] == 'laje-obsidiana' and x > TX1: continue  # o cômodo do segredo, atrás da parede rachada
             c.update(parede='basalto', altura=1.5, flags=frozenset(), objeto=None, teto=None, piso='basalto-chao', dano=0)
 
