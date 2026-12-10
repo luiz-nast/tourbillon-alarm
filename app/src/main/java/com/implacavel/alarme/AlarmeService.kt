@@ -380,6 +380,8 @@ class AlarmeService : Service() {
     private var falasDaIa = 0 // cada fala da IA grava num arquivo seu
     private var ultimoTique = 0L
     private var andado = 0L // tempo andando na etapa Walk
+    private var passosAndados = 0 // os passos e os metros do andado: sobrevivem aos sentidos, que a música voltando desliga
+    private var metrosAndados = 0.0
     private var mortes = 0 // mortes do jogo na etapa Game
     private var andandoNoJogo = false // o jogador anda no mapa ([jogou]): é o "fazendo" do Game
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
@@ -1625,6 +1627,7 @@ class AlarmeService : Service() {
     /** Os sentidos da caminhada do serviço, ligados (ou religados, se a localização foi liberada no meio). */
     private fun ligarSentidos(): SentidosDaCaminhada {
         val s = sentidosDoServico ?: SentidosDaCaminhada().also {
+            it.retomar(passosAndados, metrosAndados)
             sentidosDoServico = it
             _sentidos.value = it
             handler.reagendar(relerLocalizacao, RELER_LOCALIZACAO_MS)
@@ -1660,6 +1663,7 @@ class AlarmeService : Service() {
         contador = null
         if (!comGps) return
         handler.removeCallbacks(relerLocalizacao)
+        sentidosDoServico?.let { passosAndados = it.passos; metrosAndados = it.distanciaM }
         sentidosDoServico?.desligar()
         sentidosDoServico = null
         _sentidos.value = null
@@ -1864,6 +1868,8 @@ class AlarmeService : Service() {
         extras = 0
         falhas = 0
         andado = 0
+        passosAndados = 0
+        metrosAndados = 0.0
         mortes = 0
         prazoAte = 0
         transcricao.clear()

@@ -1,7 +1,8 @@
 // A tela da atividade Game: uma SurfaceView que roda o motor ([Jogo]) numa thread só, escala o quadro de baixa resolução pra
-// tela inteira e desenha por cima a mira, o HUD e os controles de toque. Em paisagem, pra dois polegares: andar à esquerda
+// área sob a faixa do HUD e desenha por cima a mira e os controles de toque. Em paisagem, pra dois polegares: andar à esquerda
 // (direcional que nasce onde o dedo toca), virar arrastando a metade direita, atirar nos dois botões (um de cada lado, pra
-// atirar com a mão que não vira) e a dificuldade no canto de cima. O serviço só recebe as mortes e se está andando ([AlarmeService.jogou]).
+// atirar com a mão que não vira) e a dificuldade na faixa de cima. A única casca escura do design ([CoresDoGame], sem destaque),
+// com a Roboto embutida. O serviço só recebe as mortes e se está andando ([AlarmeService.jogou]).
 package com.implacavel.alarme
 
 import android.annotation.SuppressLint
@@ -11,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
@@ -22,10 +24,15 @@ import android.view.SurfaceView
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -59,18 +66,19 @@ fun EtapaJogo(partida: Partida) {
             atividade?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
+    val total = AlarmeService.tocando.value?.corrente?.size ?: (partida.etapa + 1)
     AndroidView(
-        factory = { ctx -> JogoView(ctx, partida.mortes, partida.meta) { mortes, andando -> AlarmeService.jogou(ctx, partida.etapa, mortes, andando) } },
+        factory = { ctx -> JogoView(ctx, partida.mortes, partida.meta, "Step ${partida.etapa + 1} of $total") { mortes, andando -> AlarmeService.jogou(ctx, partida.etapa, mortes, andando) } },
         modifier = Modifier.fillMaxSize(),
     )
 }
 
 /**
  * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (o [Jogo] daqui começa do zero),
- * [meta] o que a etapa pede, e [aoJogar] recebe as mortes de tudo e se o jogador anda, a cada mudança.
+ * [meta] o que a etapa pede, [etapa] o "Step 3 of 3" da faixa, e [aoJogar] recebe as mortes de tudo e se o jogador anda, a cada mudança.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-private class JogoView(ctx: Context, private val base: Int, private val meta: Int, private val aoJogar: (Int, Boolean) -> Unit) :
+private class JogoView(ctx: Context, private val base: Int, private val meta: Int, private val etapa: String, private val aoJogar: (Int, Boolean) -> Unit) :
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     private val jogo = Jogo()
@@ -105,10 +113,31 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     private var voltandoEm = 0.0
     private var mortes = 0
 
+    @Volatile private var virando = false // um dedo arrastando a metade da direita
+
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; setShadowLayer(4f, 0f, 2f, Color.BLACK) }
+    // Um Paint por peso, com a variação posta uma vez: trocar o peso no laço do desenho cria um Typeface novo a cada chamada
+    private val roboto = ResourcesCompat.getFont(ctx, R.font.roboto) ?: Typeface.DEFAULT
+    private val texto400 = textoDePeso(400)
+    private val texto500 = textoDePeso(500)
+    private val corHud = CoresDoGame.hud.toArgb()
+    private val corTexto = CoresDoGame.texto.toArgb()
+    private val corApagada = CoresDoGame.apagado.toArgb()
+    private val corTrilho = CoresDoGame.trilho.toArgb()
+    private val corContorno = CoresDoGame.contorno.toArgb()
+    private val fundoDoDirecional = CoresDoGame.hud.copy(alpha = 0.55f).toArgb()
+    private val fundoDoBotao = CoresDoGame.hud.copy(alpha = 0.85f).toArgb()
+    private val faixa = FAIXA * dp
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val botaoDificuldade = RectF()
+    private var esquerda = 24 * dp // a margem de 24 dp de cada lado, mais o recorte da tela (câmera) em paisagem
+    private var direita = 24 * dp
+
+    private fun textoDePeso(peso: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = roboto
+        fontFeatureSettings = "tnum"
+        fontVariationSettings = "'wght' $peso"
+    }
 
     init {
         holder.addCallback(this)
@@ -118,11 +147,13 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
 
     override fun surfaceChanged(h: SurfaceHolder, formato: Int, w: Int, alturaTela: Int) {
         sair()
-        largura = (ALTURA * w / alturaTela.toFloat()).toInt().coerceAtLeast(ALTURA)
+        largura = (ALTURA * w / (alturaTela - faixa).coerceAtLeast(ALTURA.toFloat())).toInt().coerceAtLeast(ALTURA)
         pixels = IntArray(largura * ALTURA)
         quadro = createBitmap(largura, ALTURA)
-        val tamanhoDoBotao = 48 * dp
-        botaoDificuldade.set(w - 20 * dp - 112 * dp, 14 * dp, w - 20 * dp, 14 * dp + tamanhoDoBotao)
+        val recorte = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.displayCutout())
+        esquerda = 24 * dp + (recorte?.left ?: 0)
+        direita = 24 * dp + (recorte?.right ?: 0)
+        botaoDificuldade.set(w - direita - LARGURA_DA_PILULA * dp, (faixa - 48 * dp) / 2, w - direita, (faixa + 48 * dp) / 2)
         rodando = true
         thread = Thread(this, "jogo").also { it.start() }
     }
@@ -217,11 +248,11 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         try {
             val w = c.width.toFloat()
             val h = c.height.toFloat()
-            c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            c.drawBitmap(bitmap, null, Rect(0, faixa.toInt(), c.width, c.height), semFiltro)
             if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
             if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
             if (morto) pintar(c, 0xAA300000.toInt(), w, h)
-            if (!morto) mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
+            if (!morto) mira(c, w / 2, (faixa + h) / 2) // a cruz cortaria o "Back in N s"
             hud(c, w, h, morto)
             controles(c, w, h)
         } finally {
@@ -251,51 +282,101 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         }
     }
 
+    /** A faixa game-hud: "Step 3 of 3" e as mortes à esquerda; a vida e a dificuldade (48 dp, raio 28, borda de 2 dp) à direita. */
     private fun hud(c: Canvas, w: Float, h: Float, morto: Boolean) {
-        texto.textAlign = Paint.Align.LEFT
-        texto.color = Color.WHITE
-        texto.textSize = 30 * dp
-        c.drawText("$mortes / $meta", 24 * dp, 48 * dp, texto)
-        // Vida: barra que vai do verde ao vermelho
-        val fracao = vida / Jogo.VIDA_MAX.toFloat()
-        val barra = RectF(24 * dp, 60 * dp, 24 * dp + 160 * dp, 74 * dp)
+        pintar(c, corHud, w, faixa)
+        escrever(c, etapa, esquerda, 27 * dp, 14, 400, corApagada)
+        escrever(c, "$mortes of $meta kills", esquerda, 53 * dp, 22, 500, corTexto)
+        val vidaX = botaoDificuldade.left - 24 * dp - LARGURA_DA_VIDA * dp
+        escrever(c, "Health", vidaX, 34 * dp, 16, 500, corTexto)
+        escrever(c, "$vida", vidaX + LARGURA_DA_VIDA * dp, 34 * dp, 16, 500, corTexto, Paint.Align.RIGHT)
+        val trilho = RectF(vidaX, 48 * dp, vidaX + LARGURA_DA_VIDA * dp, 56 * dp)
         tinta.style = Paint.Style.FILL
-        tinta.color = 0x99000000.toInt()
-        c.drawRoundRect(barra, 7 * dp, 7 * dp, tinta)
-        tinta.color = Color.rgb((255 * (1 - fracao)).toInt().coerceAtLeast(60), (220 * fracao).toInt().coerceAtLeast(40), 40)
-        c.drawRoundRect(RectF(barra.left, barra.top, barra.left + barra.width() * fracao, barra.bottom), 7 * dp, 7 * dp, tinta)
-        // Dificuldade
-        tinta.color = 0xAA1E1A2E.toInt()
-        c.drawRoundRect(botaoDificuldade, 24 * dp, 24 * dp, tinta)
-        texto.textAlign = Paint.Align.CENTER
-        texto.textSize = 18 * dp
-        c.drawText(jogo.dificuldade.name, botaoDificuldade.centerX(), botaoDificuldade.centerY() + 6.5f * dp, texto)
+        tinta.color = corTrilho
+        c.drawRoundRect(trilho, 4 * dp, 4 * dp, tinta)
+        tinta.color = corTexto
+        c.drawRoundRect(RectF(trilho.left, trilho.top, trilho.left + trilho.width() * vida / Jogo.VIDA_MAX, trilho.bottom), 4 * dp, 4 * dp, tinta)
+        tinta.style = Paint.Style.STROKE
+        tinta.strokeWidth = 2 * dp
+        tinta.color = corContorno
+        c.drawRoundRect(RectF(botaoDificuldade).apply { inset(dp, dp) }, 28 * dp, 28 * dp, tinta)
+        val nome = jogo.dificuldade.name.lowercase().replaceFirstChar(Char::titlecase)
+        escrever(c, nome, botaoDificuldade.centerX(), botaoDificuldade.centerY() + 5.5f * dp, 16, 500, corTexto, Paint.Align.CENTER)
         if (morto) {
-            texto.textSize = 44 * dp
-            c.drawText("You died", w / 2, h * 0.4f, texto)
-            texto.textSize = 26 * dp
-            c.drawText("Back in ${ceil(voltandoEm).toInt()} s", w / 2, h * 0.4f + 40 * dp, texto)
+            val meio = (faixa + h) * 0.45f
+            escrever(c, "You died", w / 2, meio, 44, 500, corTexto, Paint.Align.CENTER, sombra = true)
+            escrever(c, "Back in ${ceil(voltandoEm).toInt()} s", w / 2, meio + 40 * dp, 26, 400, corTexto, Paint.Align.CENTER, sombra = true)
         }
     }
 
+    /** Um texto na Roboto, de [tamanho] dp e [peso] (400 ou 500); [sombra] pra ler por cima do jogo. */
+    private fun escrever(c: Canvas, s: String, x: Float, y: Float, tamanho: Int, peso: Int, cor: Int, alinhar: Paint.Align = Paint.Align.LEFT, sombra: Boolean = false) {
+        val texto = if (peso == 400) texto400 else texto500
+        texto.textSize = tamanho * dp
+        texto.color = cor
+        texto.textAlign = alinhar
+        if (sombra) texto.setShadowLayer(3 * dp, 0f, dp, Color.BLACK) else texto.clearShadowLayer()
+        c.drawText(s, x, y, texto)
+    }
+
+    /** O direcional (nasce onde o dedo toca), virar (a metade da direita, arrastando) e atirar: círculos de borda 2 dp, sem destaque. */
     private fun controles(c: Canvas, w: Float, h: Float) {
-        tinta.style = Paint.Style.FILL
         val ativo = andarAtivo
-        val (cx, cy) = if (ativo) centroX to centroY else (120 * dp) to (h - 110 * dp)
-        tinta.color = if (ativo) 0x55FFFFFF else 0x22FFFFFF
-        c.drawCircle(cx, cy, RAIO_DO_DIRECIONAL * dp, tinta)
-        tinta.color = if (ativo) 0xAAFFFFFF.toInt() else 0x44FFFFFF
-        c.drawCircle(cx + (if (ativo) andarX else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp, cy - (if (ativo) andarY else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp, 30 * dp, tinta)
+        // Em repouso, Walk e Fire de baixo têm o centro na mesma linha e o Turn, a base do Fire; cada rótulo fica a 8 dp da borda do seu círculo
+        val fila = h - FILA_DOS_CONTROLES * dp
+        val (cx, cy) = if (ativo) centroX to centroY else (esquerda + RAIO_DO_DIRECIONAL * dp) to fila
+        circulo(c, cx, cy, RAIO_DO_DIRECIONAL * dp, ativo, fundoDoDirecional)
+        val px = cx + (if (ativo) andarX else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp
+        val py = cy - (if (ativo) andarY else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp
+        circulo(c, px, py, 28 * dp, ativo, fundoDoBotao)
+        icone(c, SETA_CIMA, px, py - 6 * dp, 24)
+        icone(c, SETA_BAIXO, px, py + 6 * dp, 24)
+        if (!ativo) rotulo(c, "Walk", cx, cy + RAIO_DO_DIRECIONAL * dp)
+        val girar = pontoDeGirar(w, h)
+        circulo(c, girar.x, girar.y, RAIO_DO_GIRAR * dp, virando, fundoDoBotao)
+        icone(c, SETA_DUPLA, girar.x, girar.y, 24)
+        rotulo(c, "Turn", girar.x, girar.y + RAIO_DO_GIRAR * dp)
         for (b in botoesDeTiro(w, h)) {
-            tinta.color = if (atirando > 0) 0xCCFF5A3C.toInt() else 0x88FF5A3C.toInt()
-            c.drawCircle(b.x, b.y, RAIO_DO_TIRO * dp, tinta)
-            texto.textSize = 20 * dp
-            texto.textAlign = Paint.Align.CENTER
-            c.drawText("FIRE", b.x, b.y + 7 * dp, texto)
+            circulo(c, b.x, b.y, RAIO_DO_BOTAO_DE_TIRO * dp, atirando > 0, fundoDoBotao)
+            icone(c, MIRA, b.x, b.y, 36)
+            rotulo(c, "Fire", b.x, b.y + RAIO_DO_BOTAO_DE_TIRO * dp)
         }
     }
 
-    private fun botoesDeTiro(w: Float, h: Float) = listOf(PointF(w - 96 * dp, h - 96 * dp), PointF(72 * dp, h * 0.32f))
+    /** Um círculo translúcido game-hud de borda 2 dp: game-outline, e game-text enquanto [aceso] (um dedo nele). */
+    private fun circulo(c: Canvas, x: Float, y: Float, raio: Float, aceso: Boolean, fundo: Int) {
+        tinta.style = Paint.Style.FILL
+        tinta.color = fundo
+        c.drawCircle(x, y, raio, tinta)
+        tinta.style = Paint.Style.STROKE
+        tinta.strokeWidth = 2 * dp
+        tinta.color = if (aceso) corTexto else corContorno
+        c.drawCircle(x, y, raio - dp, tinta)
+    }
+
+    /** Um ícone vetorial de 24 unidades, de [tamanho] dp, centrado em ([x], [y]). */
+    private fun icone(c: Canvas, desenho: Path, x: Float, y: Float, tamanho: Int) {
+        val escala = tamanho * dp / 24
+        tinta.style = Paint.Style.FILL
+        tinta.color = corTexto
+        c.withTranslation(x - 12 * escala, y - 12 * escala) {
+            scale(escala, escala)
+            drawPath(desenho, tinta)
+        }
+    }
+
+    /** O nome do controle, 8 dp abaixo da borda de [baixo]. */
+    private fun rotulo(c: Canvas, nome: String, x: Float, baixo: Float) = escrever(c, nome, x, baixo + 19 * dp, 14, 500, corTexto, Paint.Align.CENTER, sombra = true)
+
+    /** O Fire de baixo (borda direita na margem, alinhado à pílula) e o de cima (borda esquerda na margem, 24 dp abaixo da faixa). */
+    private fun botoesDeTiro(w: Float, h: Float) = listOf(
+        PointF(w - direita - RAIO_DO_BOTAO_DE_TIRO * dp, h - FILA_DOS_CONTROLES * dp),
+        PointF(esquerda + RAIO_DO_BOTAO_DE_TIRO * dp, faixa + (24 + RAIO_DO_BOTAO_DE_TIRO) * dp),
+    )
+
+    /** O "Turn": só a marca do arrastar da direita, ao lado do tiro de baixo, 24 dp entre as bordas e a base na dele (os dois rótulos na mesma linha). */
+    private fun pontoDeGirar(w: Float, h: Float) =
+        PointF(w - direita - (RAIO_DO_BOTAO_DE_TIRO * 2 + 24 + RAIO_DO_GIRAR) * dp, h - FILA_DOS_CONTROLES * dp + (RAIO_DO_BOTAO_DE_TIRO - RAIO_DO_GIRAR) * dp)
 
     // ---- toque
 
@@ -309,11 +390,13 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
                 val x = e.getX(i)
                 val y = e.getY(i)
                 when {
-                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
                     botaoDificuldade.contains(x, y) -> trocarDificuldade()
+                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
+                    y < faixa -> Unit // a faixa do HUD não anda nem vira
                     x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
                     else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
                 }
+                virando = papeis.containsValue(Papel.VIRAR)
             }
             MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
                 val id = e.getPointerId(i)
@@ -341,6 +424,7 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
                 }
                 ultimoX.remove(id)
                 if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false }
+                virando = papeis.containsValue(Papel.VIRAR)
             }
         }
         return true
@@ -356,7 +440,19 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         const val ALTURA = 180
         const val QUADRO_NS = 1_000_000_000L / 60
         const val RAIO_DO_DIRECIONAL = 56f
-        const val RAIO_DO_TIRO = 44f
+        const val RAIO_DO_TIRO = 44f // a área de toque do tiro; o botão desenhado é menor (RAIO_DO_BOTAO_DE_TIRO), o toque não piora
+        const val RAIO_DO_BOTAO_DE_TIRO = 32f // Fire de 64 dp; Walk (polegar) e Turn têm 56
+        const val FAIXA = 72f // a altura da faixa do HUD, dp
+        const val RAIO_DO_GIRAR = 28f
+        const val FILA_DOS_CONTROLES = 99f // do pé ao centro de Walk, Turn e Fire: 24 de margem, o rótulo (19) e o raio do direcional (56)
+        const val LARGURA_DA_PILULA = 94f // "Normal" (a mais longa) com 16 dp de cada lado
+        const val LARGURA_DA_VIDA = 128f
+        val SETA_CIMA: Path = PathParser.createPathFromPathData("M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z")
+        val SETA_BAIXO: Path = PathParser.createPathFromPathData("M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z")
+        val SETA_DUPLA: Path = PathParser.createPathFromPathData("M7 8 3 12l4 4v-3h10v3l4-4-4-4v3H7z") // ↔: o Turn é um controle só, de arrastar
+        val MIRA: Path = PathParser.createPathFromPathData(
+            "M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+        )
         /** Arrastar a largura da tela inteira vira esta volta, em radianos: a metade da tela vira 143 graus. */
         const val RAD_POR_TELA = 5.0
     }

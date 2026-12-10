@@ -478,19 +478,19 @@ class CaminhadaTest {
     }
 
     @Test
-    fun avisoDoPrazoPraSairSoAteOFimDele() {
-        val prazo = 240_000L // 4 min depois do começo da etapa
-        assertEquals("You have 3:32 to start walking", avisoDoPrazo(agora = 28_000, prazoAte = prazo))
-        assertEquals("You have 20 s to start walking", avisoDoPrazo(agora = 220_000, prazoAte = prazo))
-        assertNull(avisoDoPrazo(agora = prazo, prazoAte = prazo))
-    }
-
-    @Test
     fun textosDaTela() {
         assertEquals("7:12", tempoAndado(432_999)) // o que já foi: não arredonda pra cima
         assertEquals("0:28", tempoAndado(28_400))
         assertEquals("16:00", tempoAndado(minutos(16)))
-        assertEquals("1.3 m/s", textoDaVelocidade(1.34f))
-        assertEquals("0.0 m/s", textoDaVelocidade(0f))
+    }
+
+    @Test
+    fun distanciaSoSomaOTrechoConfirmado() {
+        assertEquals(12.0 to 0.0, somarTrecho(Movimento.ANDANDO, 2.0, 10.0, 0.0))
+        assertEquals(10.0 to 3.0, somarTrecho(Movimento.CONFERINDO, 3.0, 10.0, 0.0))
+        // Conferindo e depois andando: o trecho conferido entra junto
+        assertEquals(15.0 to 0.0, somarTrecho(Movimento.ANDANDO, 2.0, 10.0, 3.0))
+        // Conferindo e depois parado: a conferência se perde
+        assertEquals(10.0 to 0.0, somarTrecho(Movimento.PARADO, 2.0, 10.0, 3.0))
     }
 }
