@@ -166,23 +166,17 @@ fun TipoSemCorte(conteudo: @Composable () -> Unit) {
  */
 @Composable
 private fun Grupo(titulo: String, duasLinhas: Boolean, recuoFim: Dp = 0.dp, linhas: @Composable () -> Unit) {
-    Column(Modifier.encurtar(recuoFim)) {
+    val sobe = if (duasLinhas) 10.dp else 20.dp
+    Column(Modifier.ajustar(recuoFim)) {
         Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = Espaco.margem))
-        Column(Modifier.sobrepor(if (duasLinhas) 10.dp else 20.dp)) { linhas() }
+        Column(Modifier.ajustar(sobe, sobe)) { linhas() }
     }
 }
 
-/** Tira [quanto] da altura que o conteúdo ocupa no layout, sem cortá-lo. */
-private fun Modifier.encurtar(quanto: Dp) = layout { medido, restricoes ->
+/** Muda em [altura] a que o conteúdo ocupa no layout (negativa alonga), sem cortá-lo, e o sobe em [sobe]. */
+private fun Modifier.ajustar(altura: Dp, sobe: Dp = 0.dp) = layout { medido, restricoes ->
     val p = medido.measure(restricoes)
-    layout(p.width, p.height - quanto.roundToPx()) { p.place(0, 0) }
-}
-
-/** Sobe o conteúdo em [quanto] e deixa o resto do layout seguir pra cima junto. */
-private fun Modifier.sobrepor(quanto: Dp) = layout { medido, restricoes ->
-    val p = medido.measure(restricoes)
-    val sobe = quanto.roundToPx()
-    layout(p.width, p.height - sobe) { p.place(0, -sobe) }
+    layout(p.width, p.height - altura.roundToPx()) { p.place(0, -sobe.roundToPx()) }
 }
 
 /** Alarga o conteúdo em [lado] de cada lado: o controle reserva meio polegar nas pontas, e assim o trilho vai de 24 a 336 exatos. */
