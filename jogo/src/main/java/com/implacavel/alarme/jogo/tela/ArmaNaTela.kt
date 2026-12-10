@@ -101,8 +101,8 @@ class ArmaNaTela {
         for (i in 0 until 6) {
             val a = (i - 2.5f) * 0.17f + sin(t * 4 + i) * 0.06f
             val d = comp * (1.02f + 0.1f * ((i * 7 + agora / 90) % 5) / 4f)
-            fogo.color = cor(0x4A4440, 0.35f)
-            c.drawCircle(cos(a) * d, sin(a) * d, tam * (0.05f + 0.012f * i), fogo)
+            fogo.color = cor(0x4A4440, 0.2f)
+            c.drawCircle(cos(a) * d, sin(a) * d, tam * (0.06f + 0.016f * i), fogo)
         }
         fogo.color = cor(0xFF8A1E, 0.55f)
         c.drawCircle(tam * 0.01f, 0f, tam * 0.11f, fogo)
@@ -110,7 +110,7 @@ class ArmaNaTela {
             val f = i / (LINGUAS - 1f) - 0.5f
             val a = f * 0.66f + (acaso(i, agora / 45) - 0.5f) * 0.1f
             val len = comp * (0.7f + 0.3f * acaso(i + 9, agora / 60)) * (1 - abs(f) * 0.4f)
-            val larg = tam * 0.085f * (1 - abs(f) * 0.55f)
+            val larg = tam * 0.11f * (1 - abs(f) * 0.55f)
             c.save()
             c.rotate(Math.toDegrees(a.toDouble()).toFloat())
             for (k in 0 until CAMADAS.size) {

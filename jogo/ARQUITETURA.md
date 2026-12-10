@@ -21,7 +21,7 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Piloto.kt` | o bot: `Piloto().entrada(partida): Entrada` |
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
-`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço, o toque, o HUD mínimo), `ArmaNaTela` (a arma na mão em resolução cheia, pela `SpritesDeArmas.pose`) e `Sons` (AudioTrack).
+`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço, o toque, o HUD mínimo), `ArmaNaTela` (a arma na mão em resolução cheia, pela `SpritesDeArmas.pose`, o jato de fogo do Lança-chamas e o arco do Raio, projetado com `Render.paraTela` a partir de `partida.efeitos.relampago`) e `Sons` (AudioTrack).
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)
@@ -78,3 +78,5 @@ adb shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es mapa exemplo
 adb logcat -d -s JogoTeste        # quadros por segundo a cada 5 s e, ao fechar, "Métricas: ..."
 ```
 Extras: `--es mapa <id>`, `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho), `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelar MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente).
+
+`:jogoteste`: `TelaDoJogoNova.pedir(f)` põe um pedido na fila da partida; `entradaDeTeste` e `congelado` são os ganchos de teste; `cercar`, `--es arma` e `--ei congelar` vivem na `AtividadeTeste`.
