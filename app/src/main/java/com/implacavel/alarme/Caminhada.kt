@@ -281,9 +281,10 @@ class ContadorDaCaminhada(
         }
     }
 
-    fun ligar() {
+    /** [manter]: o alarme já tinha andado (a música voltou); os sentidos vivos de uma Walk anterior não contam, quem sabe é o serviço. */
+    fun ligar(manter: Boolean = andadoMs > 0) {
         Log.i(TAG, "Caminhada: começou, ${andadoMs / 1000} s já andados de ${metaMs() / 1000}")
-        sentidos.zerarContagem(manter = andadoMs > 0 || sentidos.passos > 0)
+        sentidos.zerarContagem(manter)
         sentidos.aoAvaliar = { avaliacao ->
             andadoMs += avaliacao.soma
             conferindoMs = avaliacao.conferindo

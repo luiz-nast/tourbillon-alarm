@@ -1621,7 +1621,7 @@ class AlarmeService : Service() {
                 Log.w(TAG, "Caminhada: o celular não tem GPS, defeito: o alarme desliga")
                 concluir(comemorar = false)
             },
-        ).also { it.ligar() }
+        ).also { it.ligar(manter = andado > 0 || passosAndados > 0) }
     }
 
     /** Os sentidos da caminhada do serviço, ligados (ou religados, se a localização foi liberada no meio). */
