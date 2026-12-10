@@ -128,12 +128,12 @@ object Capo {
         barra(buf, w, h, esq, larg, vida, ((255 * (1 - vida)).toInt().coerceAtLeast(60) shl 16) or ((210 * vida).toInt().coerceAtLeast(40) shl 8) or 40)
         barra(buf, w, h, dir, larg, (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0), 0x30D0E8)
         val y1 = (h * 0.975).toInt()
-        val u = ((y1 - (h * 0.945).toInt()) / 4).coerceAtLeast(1)
+        val u = ((y1 - (h * 0.945).toInt()) / 2).coerceAtLeast(2)
         // o carrinho: corpo, cabine e duas rodas
         val cx = esq - 5 * u
         for (y in y1 - 2 * u..y1) for (x in cx..cx + 4 * u) misturar(buf, w, h, x, y, 0xE8E8EC, 1.0)
         for (y in y1 - 3 * u until y1 - 2 * u) for (x in cx + u..cx + 3 * u) misturar(buf, w, h, x, y, 0xE8E8EC, 1.0)
-        for (x in listOf(cx + u / 2, cx + 3 * u)) for (y in y1 - u / 2..y1 + u / 2) for (dx in 0 until u) misturar(buf, w, h, x + dx, y, 0x050507, 1.0)
+        for (x in listOf(cx, cx + 3 * u)) for (y in y1 - u / 2..y1 + u / 2) for (dx in 0 until u) misturar(buf, w, h, x + dx, y, 0x050507, 1.0)
         // as setas da velocidade: dois chevrons para a direita
         for (k in 0..1) for (i in 0..2 * u) {
             val x = dir + larg + 2 * u + k * 2 * u + minOf(i, 2 * u - i)

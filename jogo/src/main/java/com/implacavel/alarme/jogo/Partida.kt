@@ -146,7 +146,6 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val objeto = OBJETOS.firstOrNull { it.id == nome }
             if (objeto != null) objetos += ObjetoVivo(objeto, cx + 0.5, cy + 0.5) else veiculos += frota.vaga(VEICULOS.first { it.id == nome }, cx, cy)
         }
-        veiculos.map { it.tipo }.distinct().forEach { it.sprites } // fotografa agora, não no meio de um quadro
         achar(mapa.trilha.size)
     }
 
@@ -179,6 +178,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, andando, dirigindo != null, podeDirigir, escolha, eventos,
         )
     }
+
+    /** Fotografa já os 8 ângulos dos veículos do mapa (custa de 0,4 s a 2 s): a tela chama na thread do laço, antes do primeiro quadro, e não no meio de um. */
+    fun prepararSprites() = veiculos.map { it.tipo }.distinct().forEach { it.sprites }
 
     /** O botão DRIVE vale: dentro de um veículo (para sair) ou perto de um parado (para entrar). */
     val podeDirigir get() = dirigindo != null || veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }

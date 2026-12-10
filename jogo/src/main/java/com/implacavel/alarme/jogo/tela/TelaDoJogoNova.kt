@@ -136,6 +136,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     /** O laço do jogo, no máximo 60 quadros por segundo; o tempo de cada passo é o real (no máximo 50 ms, pra um engasgo não atravessar parede). */
     override fun run() {
         val bitmap = quadro ?: return
+        partida.prepararSprites()
         var antes = System.nanoTime()
         var desde = antes
         var quadros = 0
