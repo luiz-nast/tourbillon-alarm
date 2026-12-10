@@ -10,7 +10,7 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Partida.kt` | `Partida(mapa, meta, dificuldade, semente, mortesIniciais).passo(dt, Entrada): Estado`; `Dificuldade`, `Entrada`, `Evento`, `Estado`; encontros, altares, chefe, tiro, projéteis, itens, portas, morrer e voltar |
 | `Mapa.kt` | `Mapa` (lê o arquivo de texto), `Celula`, BFS, `trilha` |
 | `Tema.kt` | `Tema`, `RegraDoTema` (+ `RegraDaLava`), lista `TEMAS` |
-| `Bichos.kt` | `TipoDeBicho` (fases ANDAR, AVISO, RECUO, MORRENDO), `Bicho` (com `elite`), `Alvo`; os 7 tipos: `RASTEJO`, `LIGEIRO`, `CUSPIDOR`, `CASCO`, `BOLHA`, `ESPREITA` e o `Chefe` (`CHEFE`); `chanceDeElite` |
+| `Bichos.kt` | `TipoDeBicho` (fases ANDAR, AVISO, RECUO, MORRENDO), `Bicho` (com `elite`), `Alvo`; os 7 tipos: `RASTEJO`, `LIGEIRO`, `CUSPIDOR`, `CASCO`, `BOLHA`, `ESPREITA` e o `Chefe` (`CHEFE_DO_EXEMPLO`); `chanceDeElite` |
 | `Flanco.kt` | a IA de flanco: cada bicho escolhe um lado de chegada e contorna o jogador pelo caminho da grade; `recuar` para quem mantém distância |
 | `Armas.kt`, `Melhorias.kt` | `Arma`, `PISTOLA`, lista `ARMAS`; `Melhoria`, lista `MELHORIAS_GERAIS` |
 | `Objetos.kt` | `Objeto` (`BARRIL`), lista `OBJETOS`; `Veiculo` (`BUGGY`), lista `VEICULOS` |

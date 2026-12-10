@@ -10,7 +10,8 @@ interface Alvo {
     val x: Double
     val y: Double
     val raio: Double
-    fun levar(dano: Int, p: Partida)
+    /** [area]: o dano vem de explosão, que o casco fechado do Casco não amortece. */
+    fun levar(dano: Int, p: Partida, area: Boolean = false)
 }
 
 /** A fase do bicho: anda até o jogador, avisa (parado), golpeia e recua; MORRENDO é só o corpo caindo, fora da luta. */
@@ -45,10 +46,10 @@ class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Doubl
     /** Começa espalhado pela posição, para um encontro inteiro não refazer o contorno no mesmo quadro. */
     var reavaliar = Flanco.sorte(x, y) * Flanco.REAVALIAR
 
-    override fun levar(dano: Int, p: Partida) {
+    override fun levar(dano: Int, p: Partida, area: Boolean) {
         if (vida <= 0) return
         dor = 0.0
-        vida -= tipo.danoRecebido(this, dano)
+        vida -= tipo.danoRecebido(this, dano, area)
         if (vida <= 0) p.matar(this)
     }
 }
@@ -85,8 +86,8 @@ open class TipoDeBicho(
         else -> q.normal
     }
 
-    /** Quanto de vida o golpe [dano] tira: o Casco fechado muda isto. */
-    open fun danoRecebido(b: Bicho, dano: Int) = dano
+    /** Quanto de vida o golpe [dano] tira: o Casco fechado muda isto, menos contra [area]. */
+    open fun danoRecebido(b: Bicho, dano: Int, area: Boolean) = dano
 
     /** Roda quando a vida acaba (depois de sair da lista): a Bolha explode. */
     open fun aoMorrer(b: Bicho, p: Partida) = Unit
@@ -200,11 +201,11 @@ val CUSPIDOR = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alca
 }
 
 /**
- * O tanque: lento, 8 de vida. Fechado (andando), o golpe vale um terço (no mínimo 1); só aberto, ao avisar e ao recuar do
+ * O tanque: lento, 8 de vida. Fechado (andando), o golpe vale um terço (no mínimo 1; explosão, o dano cheio); só aberto, ao avisar e ao recuar do
  * golpe, leva o dano cheio e mais: quatro vezes, a janela de quem desviou. Com a pistola, 8 tiros fechado e 2 aberto.
  */
 val CASCO = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 1.4, aviso = 0.7, recuo = 1.2, dano = 18, raio = 0.55) {
-    override fun danoRecebido(b: Bicho, dano: Int) = if (b.fase == Fase.ANDAR) (dano / 3).coerceAtLeast(1) else dano * 4
+    override fun danoRecebido(b: Bicho, dano: Int, area: Boolean) = if (b.fase != Fase.ANDAR) dano * 4 else if (area) dano else (dano / 3).coerceAtLeast(1)
 
     /** O casco fica aberto o recuo todo, não só no instante do golpe. */
     override fun sprite(b: Bicho): Sprite = if (b.fase == Fase.RECUO && b.tempo >= TEMPO_DO_GOLPE) quadro(b, quadros.aviso[0]) else super.sprite(b)
@@ -237,7 +238,7 @@ val ESPREITA = object : TipoDeBicho("espreita", vida = 2, velocidade = 1.7, alca
         val k = if (d > ALCANCE_DO_BOTE) (d - ALCANCE_DO_BOTE) / d else 0.0
         val x = b.x + (b.mira.x - b.x) * k
         val y = b.y + (b.mira.y - b.y) * k
-        if (p.linhaLivre(b.x, b.y, x, y)) { b.x = x; b.y = y }
+        if (p.caminhoLivre(b.x, b.y, x, y) && !p.bloqueia(x.toInt(), y.toInt())) { b.x = x; b.y = y }
         if (hypot(p.jogador.x - b.x, p.jogador.y - b.y) < alcance / 3) p.ferir(dano.toDouble())
     }
 
@@ -266,4 +267,4 @@ class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcan
     }
 }
 
-val CHEFE = Chefe("chefe")
+val CHEFE_DO_EXEMPLO = Chefe("chefe")

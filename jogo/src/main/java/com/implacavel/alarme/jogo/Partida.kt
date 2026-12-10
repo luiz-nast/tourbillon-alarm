@@ -139,10 +139,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var chefeNasceu = false
     private val vistos = mutableSetOf<TipoDeBicho>()
     private var ultimoAltar = mapa.nascer
-    /** Os campos de distância por célula de destino (os últimos), para não refazer a busca a cada passo de cada bicho. */
-    private val campos = object : LinkedHashMap<Int, IntArray>(32, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, IntArray>) = size > MAX_CAMPOS
-    }
+    /** O campo de distâncias até a célula do jogador, refeito (no mesmo array) só quando ele troca de célula. */
+    private val campo = IntArray(mapa.largura * mapa.altura)
+    private var campoCelula = -1
 
     init {
         for (cy in 0 until mapa.altura) for (cx in 0 until mapa.largura) {
@@ -294,6 +293,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Dá para ver (x1, y1) a partir de (x0, y0), sem parede no meio? */
     fun linhaLivre(x0: Double, y0: Double, x1: Double, y1: Double) = distanciaParede(x0, y0, atan2(y1 - y0, x1 - x0)) >= hypot(x1 - x0, y1 - y0)
 
+    /** O corpo passa em linha reta de (x0, y0) a (x1, y1)? Nenhuma célula do caminho [bloqueia] (a mureta barra o corpo, não a vista). */
+    fun caminhoLivre(x0: Double, y0: Double, x1: Double, y1: Double): Boolean {
+        val passos = ceil(hypot(x1 - x0, y1 - y0) / 0.25).toInt()
+        return (1..passos).none { bloqueia((x0 + (x1 - x0) * it / passos).toInt(), (y0 + (y1 - y0) * it / passos).toInt()) }
+    }
+
     /** Dano a quem recebe: a vida é decimal para a lava gastar aos poucos; o evento só sai de golpes inteiros. */
     fun ferir(dano: Double) {
         jogador.vida -= dano * dificuldade.dano
@@ -324,11 +329,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     // ---- bichos, tiros e itens
 
-    /** O campo de distâncias (BFS) até a célula de [alvo]: cada célula tem os passos até ele, -1 onde não chega. */
-    fun campoAte(x: Double, y: Double): IntArray {
-        val cx = x.toInt()
-        val cy = y.toInt()
-        return campos.getOrPut(cx + cy * mapa.largura) { mapa.distancias(cx, cy) }
+    /** O campo de distâncias (BFS) até a célula do jogador: cada célula tem os passos até ele, -1 onde não chega. */
+    fun campoDoJogador(): IntArray {
+        val celula = jogador.x.toInt() + jogador.y.toInt() * mapa.largura
+        if (celula != campoCelula) { mapa.distancias(jogador.x.toInt(), jogador.y.toInt(), campo); campoCelula = celula }
+        return campo
     }
 
     /** A vizinha (4 vizinhos) de [cx], [cy] de menor valor no [campo], abaixo de [aqui] (mais perto do alvo) ou, com [afastar], de maior valor acima dele; o índice da célula, ou -1. */
@@ -352,21 +357,16 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (d > 0) { b.x += (x - b.x) / d * andou; b.y += (y - b.y) / d * andou }
     }
 
-    /**
-     * Anda [passo] em direção a [alvo] (o jogador, se não vier): na célula dele vai nele; senão, ao centro da vizinha mais perto
-     * dele pelo BFS. Devolve false, sem andar, se não há caminho.
-     */
-    fun aproximar(b: Bicho, passo: Double, x: Double = jogador.x, y: Double = jogador.y): Boolean {
-        val campo = campoAte(x, y)
+    /** Anda [passo] até o jogador: na célula dele vai nele; senão, ao centro da vizinha mais perto dele pelo BFS (parado se não há caminho). */
+    fun aproximar(b: Bicho, passo: Double) {
+        val campo = campoDoJogador()
         val cx = b.x.toInt()
         val cy = b.y.toInt()
-        if (cx == x.toInt() && cy == y.toInt()) { mover(b, x, y, passo); return true }
+        if (cx == jogador.x.toInt() && cy == jogador.y.toInt()) return mover(b, jogador.x, jogador.y, passo)
         val aqui = campo.getOrElse(cy * mapa.largura + cx) { -1 }
-        if (aqui < 0) return false
+        if (aqui < 0) return
         val i = vizinha(campo, cx, cy, aqui, afastar = false)
-        if (i < 0) return false
-        mover(b, i % mapa.largura + 0.5, i / mapa.largura + 0.5, passo)
-        return true
+        if (i >= 0) mover(b, i % mapa.largura + 0.5, i / mapa.largura + 0.5, passo)
     }
 
     /** O bicho cai. Com [contar] falso (a Bolha que estoura sozinha) não vai para a meta, os abatidos nem solta loot. */
@@ -394,7 +394,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
     fun explodir(x: Double, y: Double, raio: Double, dano: Int) {
         evento(TipoDeEvento.EXPLOSAO)
-        alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) }
+        alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this, area = true) }
         if (perto(x, y, raio)) ferir(dano.toDouble())
     }
 
@@ -571,7 +571,6 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private val VIZINHA_X = intArrayOf(1, -1, 0, 0)
         private val VIZINHA_Y = intArrayOf(0, 0, 1, -1)
         private const val MAX_TIPOS_POR_ENCONTRO = 2
-        private const val MAX_CAMPOS = 8
         private const val DISTANCIA_MIN = 10
         private const val DISTANCIA_MAX = 16
         private const val JANELA_DA_TRILHA = 25

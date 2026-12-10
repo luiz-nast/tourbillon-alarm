@@ -58,9 +58,9 @@ class Mapa private constructor(
     /** A fila da busca, reaproveitada (a busca só roda na thread do jogo). */
     private val fila = IntArray(largura * altura)
 
-    /** BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. */
-    fun distancias(cx: Int, cy: Int): IntArray {
-        val campo = IntArray(largura * altura) { -1 }
+    /** BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. Refaz o [campo] dado, se vier. */
+    fun distancias(cx: Int, cy: Int, campo: IntArray = IntArray(largura * altura)): IntArray {
+        campo.fill(-1)
         if (!celula(cx, cy).passavel) return campo
         var inicio = 0
         var fim = 0

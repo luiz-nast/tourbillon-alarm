@@ -75,7 +75,7 @@ class NucleoTest {
         assertNull(p.altar) // 14, 28 e 42 já passaram; o próximo é o de 56
         val chefe = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 63)
         chefe.passo(dt, Entrada())
-        assertTrue(chefe.bichos.any { it.tipo === CHEFE })
+        assertTrue(chefe.bichos.any { it.tipo === CHEFE_DO_EXEMPLO })
     }
 
     @Test fun bichoQueAtiraFereOJogadorEMaisNinguem() {

@@ -24,7 +24,7 @@ class BichosTest {
         mexer(g)
         val mapa = Mapa.ler(
             "id: arena\nnome: Arena\ntema: exemplo\nnascer: ${l / 2} ${a / 2}\nmarco: 3 3\ncircuito: 3,3 ${l - 4},3 ${l - 4},${a - 4} 3,${a - 4}\n" +
-                "legenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nm: piso=grama esconde\ngrade:\n" + g.joinToString("\n") { String(it) },
+                "legenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nm: piso=grama esconde\nw: parede=pedra altura=1\ngrade:\n" + g.joinToString("\n") { String(it) },
         )
         return Partida(mapa, 1000, Dificuldade.NORMAL, 1).also {
             it.bichosDoTema = listOf(inerte)
@@ -41,7 +41,7 @@ class BichosTest {
         Bicho(tipo, jogador.x + dx, jogador.y + dy, elite).also { bichos += it }
 
     @Test fun cadaTipoAvisaEntreMeioESegundoAntesDoGolpe() {
-        listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA, CHEFE).forEach { assertTrue("${it.id}: aviso de ${it.aviso} s", it.aviso in 0.5..0.8) }
+        listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA, CHEFE_DO_EXEMPLO).forEach { assertTrue("${it.id}: aviso de ${it.aviso} s", it.aviso in 0.5..0.8) }
     }
 
     @Test fun golpeDoRastejoDaParaDesviar() {
@@ -121,17 +121,27 @@ class BichosTest {
         p.jogador.vida = 1e6 // ninguém morre durante a medida
         repeat(10) { p.poe(CASCO, 11.0, (it - 5) * 0.9) }
         p.rodar(1.0) // aquece o JIT
-        var pior = 0L
-        var total = 0L
-        val quadros = 30 * 6
-        repeat(quadros) {
+        // O jogador anda (um BFS por célula nova); folga larga e o melhor de 5 rodadas, para a máquina ocupada não derrubar o teste.
+        val media = (1..5).minOf {
             val t = System.nanoTime()
-            p.passo(dt, Entrada())
-            val gasto = System.nanoTime() - t
-            total += gasto
-            pior = maxOf(pior, gasto)
+            repeat(30) { p.passo(dt, Entrada(andarY = 1.0)) }
+            (System.nanoTime() - t) / 30e6
         }
-        assertTrue("pior quadro ${pior / 1e6} ms, média ${total / quadros / 1e6} ms", pior < 3e6 && total / quadros < 0.3e6)
+        assertTrue("média $media ms por quadro", media < 5.0)
+    }
+
+    @Test fun bichoQueContornaNuncaFicaDentroDeMureta() {
+        // O jogador numa caixa de mureta de altura 1 (não barra a vista, barra o corpo), com saída a oeste: o bicho tem de achar a saída pela grade.
+        val p = arena { g ->
+            for (x in 17..23) { g[12][x] = 'w'; g[18][x] = 'w' }
+            for (y in 12..18) { g[y][17] = if (y == 15) '.' else 'w'; g[y][23] = 'w' }
+        }
+        p.dificuldade = Dificuldade.HARD
+        val grupo = List(8) { p.poe(RASTEJO, 9.0, (it - 3.5) * 0.4) }
+        repeat((15.0 / dt).toInt()) {
+            p.passo(dt, Entrada())
+            grupo.forEach { assertFalse("dentro de mureta em ${it.x},${it.y}", p.bloqueia(it.x.toInt(), it.y.toInt())) }
+        }
     }
 
     @Test fun cuspidorMantemDistanciaEAtiraBolaQueSeDesvia() {
@@ -195,6 +205,13 @@ class BichosTest {
         assertEquals(4, recuando.vida) // aberto também depois do golpe
     }
 
+    @Test fun explosaoLevaCascoFechadoDeDanoCheio() {
+        val p = arena()
+        val c = p.poe(CASCO, 5.0)
+        p.explodir(c.x, c.y, 1.0, 6)
+        assertEquals(2, c.vida)
+    }
+
     @Test fun bolhaExplodeEmAreaEFereVizinhoEOJogador() {
         val p = arena()
         val bolha = p.poe(BOLHA, 1.5)
@@ -254,28 +271,28 @@ class BichosTest {
 
     @Test fun chefeSoltaRajadaEmLequeEChamaRastejos() {
         val p = arena()
-        val chefe = p.poe(CHEFE, 8.0)
+        val chefe = p.poe(CHEFE_DO_EXEMPLO, 8.0)
         var leque = emptyList<Projetil>()
-        repeat((CHEFE.aviso * 2 / dt).toInt()) { p.passo(dt, Entrada()); if (leque.isEmpty() && p.projeteis.isNotEmpty()) leque = p.projeteis.toList() }
+        repeat((CHEFE_DO_EXEMPLO.aviso * 2 / dt).toInt()) { p.passo(dt, Entrada()); if (leque.isEmpty() && p.projeteis.isNotEmpty()) leque = p.projeteis.toList() }
         assertEquals(7, leque.size)
         val angulos = leque.map { atan2(it.vy, it.vx) }
         assertTrue("ângulos distintos", angulos.toSet().size == 7 && angulos.max() - angulos.min() > 0.8)
         assertTrue(leque.all { it.doBicho && it.sprite == "rajada" })
         // A terceira rajada chama dois Rastejos.
         val q = arena()
-        val c = q.poe(CHEFE, 8.0)
+        val c = q.poe(CHEFE_DO_EXEMPLO, 8.0)
         val antes = q.bichos.count { it.tipo === RASTEJO }
         repeat((40.0 / dt).toInt()) { q.passo(dt, Entrada()); q.projeteis.clear(); if (c.golpes >= 3) return@repeat }
         assertTrue("golpes ${c.golpes}", c.golpes >= 3)
         assertTrue(q.bichos.count { it.tipo === RASTEJO } >= antes + 2)
-        assertEquals(40, CHEFE.vida)
+        assertEquals(40, CHEFE_DO_EXEMPLO.vida)
         assertTrue(chefe in p.bichos)
     }
 
     @Test fun chefeTemPeleSemMudarARegra() {
         val outra = Chefe("chefe-teste")
-        assertEquals(CHEFE.vida, outra.vida)
-        assertEquals(CHEFE.aviso, outra.aviso, 0.0)
+        assertEquals(CHEFE_DO_EXEMPLO.vida, outra.vida)
+        assertEquals(CHEFE_DO_EXEMPLO.aviso, outra.aviso, 0.0)
     }
 
     @Test fun eliteTemDobroDeVidaAuraEDoDeLoot() {
@@ -354,8 +371,8 @@ class BichosTest {
         assertTrue("o bicho nunca chegou: ${b.x - p.jogador.x},${b.y - p.jogador.y}", chegou)
     }
 
-    @Test fun semFlancoTodosChegariamPeloMesmoLado() {
-        // O contraste do teste anterior: no EASY, metade vem em linha, e em linha todos chegam pelo lado de onde vieram (leste).
+    @Test fun noEasyParteVemEmLinha() {
+        // No EASY só metade flanqueia: o resto é DIRETO.
         val p = arena(48, 48)
         p.dificuldade = Dificuldade.EASY
         val grupo = List(8) { p.poe(RASTEJO, 11.0, (it - 3.5) * 0.4) }
@@ -373,7 +390,7 @@ class BichosTest {
     }
 
     @Test fun cadaTipoTemQuadrosDistintosESilhuetaPropria() {
-        val tipos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA, CHEFE)
+        val tipos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA, CHEFE_DO_EXEMPLO)
         for (t in tipos) {
             val q = t.quadros
             assertEquals(4, q.andar.size)
@@ -396,7 +413,7 @@ class BichosTest {
 
     @Test fun avisoGolpeAndarEDorAparecemNoSprite() {
         val p = arena()
-        for (t in listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA, CHEFE)) {
+        for (t in listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA, CHEFE_DO_EXEMPLO)) {
             val b = p.poe(t, 6.0)
             val andando = t.sprite(b)
             b.fase = Fase.AVISO

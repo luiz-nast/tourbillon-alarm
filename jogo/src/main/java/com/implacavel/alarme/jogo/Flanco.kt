@@ -43,8 +43,8 @@ object Flanco {
         val passo = b.tipo.velocidade * p.dificuldade.velocidade * dt
         val passagem = b.passagem
         if (passagem != null) b.folegoDeFlanco -= dt
-        // Com linha livre, anda reto ao ponto; sem ela, segue o campo do jogador (um BFS só, em cache) em vez de um por ponto.
-        if (passagem != null && p.linhaLivre(b.x, b.y, passagem.x, passagem.y)) p.mover(b, passagem.x, passagem.y, passo) else p.aproximar(b, passo)
+        // Com o corpo livre até o ponto, anda reto; sem isso, segue o campo do jogador (um BFS só, em cache) em vez de um por ponto.
+        if (passagem != null && p.caminhoLivre(b.x, b.y, passagem.x, passagem.y)) p.mover(b, passagem.x, passagem.y, passo) else p.aproximar(b, passo)
     }
 
     /** Um número de 0 a 1 que só depende da posição: o sorteio sem estado, para a simulação repetir igual. */
@@ -88,7 +88,7 @@ object Flanco {
 
     /** Afasta [passo] do jogador pela célula vizinha mais longe dele; false se está encurralado. */
     fun recuar(b: Bicho, p: Partida, passo: Double): Boolean {
-        val campo = p.campoAte(p.jogador.x, p.jogador.y)
+        val campo = p.campoDoJogador()
         val cx = b.x.toInt()
         val cy = b.y.toInt()
         val i = p.vizinha(campo, cx, cy, campo.getOrElse(cy * p.mapa.largura + cx) { -1 }, afastar = true)
