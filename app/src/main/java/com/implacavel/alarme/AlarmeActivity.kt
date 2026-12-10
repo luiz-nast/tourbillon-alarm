@@ -57,7 +57,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -332,7 +331,7 @@ private fun Casca(
 }
 
 /** A entrelinha inteira, repartida meio por cima, meio por baixo como no CSS das maquetes (a padrão do Compose junta as linhas). */
-fun TextStyle.entrelinhaCentrada() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+fun TextStyle.entrelinhaCentrada() = copy(lineHeightStyle = LinhaInteira)
 
 /** O rodapé: o número com a unidade na mesma linha de base, 12 dp e a barra de 4 dp em destaque sobre o trilho. */
 @Composable

@@ -6,32 +6,38 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -45,11 +51,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 
 /**
  * A linha de 72 dp (cresce com o conteúdo): o [conteudo] à esquerda e o [fim] (interruptor, seta, alça) em x=336. O divisor
@@ -167,20 +179,36 @@ fun Campo(
     )
 }
 
-/** O diálogo: surface, raio 12, padding 24; o título, o [conteudo] e os botões de texto ([cancelar] e [confirmar], à direita). */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Abaixo disso (celular deitado) o [topo] do diálogo comeria o espaço dos botões: centra. */
+private val ALTURA_PARA_FIXAR_NO_ALTO = 560.dp
+
+/**
+ * O diálogo como a maquete o desenha: de 24 a W-24 (sem a largura padrão da plataforma), o scrim de tinta
+ * a 32% (o escurecimento da janela é preto) e o texto do botão da direita alinhado à coluna de 24. O [conteudo] rola se não couber,
+ * com os botões sempre à vista. [topo] (além da barra do sistema de 24 e da margem de 24: y da maquete menos 48) fixa o diálogo no alto, como na maquete; sem ele, ou em tela baixa, fica centrado.
+ */
 @Composable
-fun Dialogo(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, conteudo: @Composable () -> Unit) {
-    BasicAlertDialog(onDismissRequest = onFechar) {
-        Surface(shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta) {
-            Column(Modifier.padding(Espaco.bloco)) {
-                Text(titulo, style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(Espaco.conteudo))
-                ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta2), conteudo)
-                Spacer(Modifier.height(Espaco.bloco))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    cancelar?.invoke()
-                    confirmar()
+fun Dialogo(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, topo: Dp? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+    // Dialog, não BasicAlertDialog: este limita o conteúdo a 560 dp e o scrim não cobriria a tela deitada
+    Dialog(onFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+        BoxWithConstraints(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).pointerInput(Unit) { detectTapGestures { onFechar() } }, Alignment.Center) {
+            val noAlto = topo != null && maxHeight >= ALTURA_PARA_FIXAR_NO_ALTO
+            Surface(
+                Modifier.align(if (noAlto) Alignment.TopCenter else Alignment.Center).safeDrawingPadding().padding(top = if (noAlto) topo!! else 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
+                shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
+            ) {
+                Column(Modifier.padding(Espaco.bloco)) {
+                    Text(titulo, style = tipo(MaterialTheme.typography.titleLarge))
+                    Spacer(Modifier.height(Espaco.conteudo))
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                        ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta2)) { conteudo() }
+                    }
+                    // o botão de texto tem 12 dp de respiro de cada lado: o offset leva o texto do último à coluna de 24 e a 36 do fundo
+                    Row(Modifier.fillMaxWidth().offset(Espaco.conteudo, Espaco.conteudo), horizontalArrangement = Arrangement.End) {
+                        cancelar?.invoke()
+                        confirmar()
+                    }
                 }
             }
         }
@@ -221,10 +249,19 @@ fun BarraDoApp(
     }
 }
 
-/** A faixa de aviso (snackbar): tinta escura, raio 12, a ação ("Undo") em sobreTintaDestaque. Mostre com [estado]. */
+/** A faixa de aviso (snackbar): tinta escura chapada, raio 12, a ação ("Undo") em sobreTintaDestaque a 16 da borda. Mostre com [estado]. */
 @Composable
 fun FaixaDeAviso(estado: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(estado, modifier.padding(horizontal = Espaco.margem)) { dados ->
-        Snackbar(dados, shape = MaterialTheme.shapes.small, containerColor = Cores.tinta, contentColor = Cores.fundo, actionColor = Cores.sobreTintaDestaque)
+    SnackbarHost(estado, modifier.padding(start = Espaco.margem)) { dados ->
+        Surface(shape = MaterialTheme.shapes.small, color = Cores.tinta, contentColor = Cores.fundo) {
+            Row(Modifier.height(48.dp).padding(start = Espaco.medio, end = Espaco.minimo), verticalAlignment = Alignment.CenterVertically) {
+                Text(dados.visuals.message, Modifier.weight(1f), style = tipo(MaterialTheme.typography.bodyMedium))
+                dados.visuals.actionLabel?.let {
+                    TextButton(dados::performAction, contentPadding = PaddingValues(horizontal = Espaco.conteudo), colors = ButtonDefaults.textButtonColors(contentColor = Cores.sobreTintaDestaque)) {
+                        Text(it, style = tipo(MaterialTheme.typography.bodyMedium).copy(fontWeight = FontWeight.Medium))
+                    }
+                }
+            }
+        }
     }
 }

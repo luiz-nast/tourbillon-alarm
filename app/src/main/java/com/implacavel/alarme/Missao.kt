@@ -363,7 +363,7 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
                 alarme.corrente.forEach {
                     Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(24.dp), tint = Cores.tinta)
-                        Text("${it.atividade.rotulo} ${it.valor} ${it.atividade.unidade}", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
+                        Text("${it.atividade.rotulo} ${if (alarme.deTeste) descricao(it, true) else "${it.valor} ${it.atividade.unidade}"}", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
                     }
                 }
             }

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -95,6 +96,9 @@ val Tipo = Typography(
     labelMedium = estilo(14, 20, 500),
     labelSmall = estilo(12, 16, 500, 0.5f),
 )
+
+/** A linha do ui.md inteira (sem aparar a primeira e a última). Cada tela aplica onde a maquete pede: [ComLinhaInteira], [TipoSemCorte] e [entrelinhaCentrada]. */
+val LinhaInteira = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 /** Três raios: 12 (campo, botão cheio, diálogo, pop-up), 28 (chip, pílula) e o círculo (CircleShape). */
 val Formas = Shapes(

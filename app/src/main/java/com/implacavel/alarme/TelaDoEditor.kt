@@ -159,7 +159,7 @@ private fun CorpoDoEditor(
         }
     }
     if (excluindo) {
-        DialogoComScrim(
+        Dialogo(
             "Delete this alarm?",
             onFechar = { excluindo = false },
             topo = 202.dp,
@@ -168,7 +168,7 @@ private fun CorpoDoEditor(
         ) { Text("${base.nome} at ${base.horario} will be removed.") }
     }
     if (descartando) {
-        DialogoComScrim(
+        Dialogo(
             "Discard changes?",
             onFechar = { descartando = false },
             confirmar = { BotaoDeTexto("Discard", onCancelar, cor = Cores.destaque) },
@@ -204,7 +204,7 @@ private fun CampoDaHora(hora: String, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun EscolhaDaHora(hora: Int, minuto: Int, onFechar: () -> Unit, onEscolher: (Int, Int) -> Unit) {
     val relogio = rememberTimePickerState(initialHour = hora, initialMinute = minuto, is24Hour = true)
-    DialogoComScrim(
+    Dialogo(
         "Time",
         onFechar = onFechar,
         confirmar = { BotaoDeTexto("OK", { onEscolher(relogio.hour, relogio.minute) }) },

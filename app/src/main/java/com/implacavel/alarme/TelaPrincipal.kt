@@ -3,12 +3,9 @@ package com.implacavel.alarme
 
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,19 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -41,14 +33,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,22 +51,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle as EstiloDeTexto
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,7 +112,7 @@ fun TelaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) = ComLinhaI
 /** O tipo do tema com a linha do ui.md inteira (sem aparar a primeira e a última), só nas telas da principal, do editor e dos sons. */
 @Composable
 internal fun ComLinhaInteira(conteudo: @Composable () -> Unit) =
-    ProvideTextStyle(EstiloDeTexto(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)), conteudo)
+    ProvideTextStyle(EstiloDeTexto(lineHeightStyle = LinhaInteira), conteudo)
 
 /** [base] por cima do estilo em vigor: um `style =` explícito troca o [LocalTextStyle], e a linha inteira de [ComLinhaInteira] se perderia. */
 @Composable
@@ -222,19 +204,7 @@ private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) 
             }
         }
         // ao lado do "+" (56 de largura, a 24 da borda, e 12 de vão), a 12 da barra do sistema
-        SnackbarHost(avisos, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = Espaco.margem, end = 56.dp + Espaco.margem + Espaco.conteudo, bottom = Espaco.conteudo)) { dados ->
-            // chapada e com o "Undo" a 16 da borda (a FaixaDeAviso da fundação é o Snackbar do Material: sombra e 20 de recuo)
-            Surface(shape = MaterialTheme.shapes.small, color = Cores.tinta, contentColor = Cores.fundo) {
-                Row(Modifier.height(48.dp).padding(start = Espaco.medio, end = Espaco.minimo), verticalAlignment = Alignment.CenterVertically) {
-                    Text(dados.visuals.message, Modifier.weight(1f), style = tipo(MaterialTheme.typography.bodyMedium))
-                    dados.visuals.actionLabel?.let {
-                        TextButton(dados::performAction, contentPadding = PaddingValues(horizontal = Espaco.conteudo), colors = ButtonDefaults.textButtonColors(contentColor = Cores.sobreTintaDestaque)) {
-                            Text(it, style = tipo(MaterialTheme.typography.bodyMedium).copy(fontWeight = FontWeight.Medium))
-                        }
-                    }
-                }
-            }
-        }
+        FaixaDeAviso(avisos, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(end = 56.dp + Espaco.margem + Espaco.conteudo, bottom = Espaco.conteudo))
         FloatingActionButton(
             onClick = { onEditar(Alarme(id = Alarmes.novoId(), hora = 4, minuto = 0, dias = (1..7).toSet())) },
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = Espaco.margem, bottom = Espaco.medio),
@@ -254,7 +224,7 @@ private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) 
 /** Os lembretes de remédio que saíram da lista na migração: uma vez só, até o "Got it" (sem outra saída: não se fecha tocando fora). */
 @Composable
 private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
-    DialogoComScrim("Medicine reminders moved", onFechar = {}, topo = 184.dp, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
+    Dialogo("Medicine reminders moved", onFechar = {}, topo = 184.dp, confirmar = { BotaoDeTexto("Got it", Ajustes::descartarAvisosDeRemedio) }) {
         Text("Tourbillon no longer sends medicine reminders. Recreate them in Chiron.")
         Spacer(Modifier.height(Espaco.bloco))
         avisos.forEachIndexed { i, aviso ->
@@ -269,42 +239,6 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
                 }
                 // a maquete separa os dias por espaço, sem vírgula
                 Text(resumoDias(aviso.dias).replace(",", ""), style = tipo(MaterialTheme.typography.bodyMedium), color = Cores.tinta2)
-            }
-        }
-    }
-}
-
-/** Abaixo disso (celular deitado) o [topo] do diálogo comeria o espaço dos botões: centra. */
-private val ALTURA_PARA_FIXAR_NO_ALTO = 560.dp
-
-/**
- * O Dialogo da fundação como a maquete o desenha: de 24 a W-24 (o da fundação usa a largura padrão da plataforma), o scrim de tinta
- * a 32% (o escurecimento da janela é preto) e o texto do botão da direita alinhado à coluna de 24. O [conteudo] rola se não couber,
- * com os botões sempre à vista. [topo] (além da barra do sistema de 24 e da margem de 24: y da maquete menos 48) fixa o diálogo no alto, como na maquete; sem ele, ou em tela baixa, fica centrado.
- */
-@Composable
-internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, topo: Dp? = null, conteudo: @Composable ColumnScope.() -> Unit) {
-    // Dialog, não BasicAlertDialog: este limita o conteúdo a 560 dp e o scrim não cobriria a tela deitada
-    Dialog(onFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
-        BoxWithConstraints(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).pointerInput(Unit) { detectTapGestures { onFechar() } }, Alignment.Center) {
-            val noAlto = topo != null && maxHeight >= ALTURA_PARA_FIXAR_NO_ALTO
-            Surface(
-                Modifier.align(if (noAlto) Alignment.TopCenter else Alignment.Center).safeDrawingPadding().padding(top = if (noAlto) topo!! else 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
-                shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
-            ) {
-                Column(Modifier.padding(Espaco.bloco)) {
-                    Text(titulo, style = tipo(MaterialTheme.typography.titleLarge))
-                    Spacer(Modifier.height(Espaco.conteudo))
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                        ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(color = Cores.tinta2)) { conteudo() }
-                    }
-                    // o botão de texto tem 12 dp de respiro de cada lado: o offset leva o texto do último à coluna de 24 e a 36 do fundo
-                    Row(Modifier.fillMaxWidth().offset(Espaco.conteudo, Espaco.conteudo), horizontalArrangement = Arrangement.End) {
-                        cancelar?.invoke()
-                        confirmar()
-                    }
-                }
             }
         }
     }
