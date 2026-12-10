@@ -6,13 +6,21 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
+import com.implacavel.alarme.jogo.Bicho
 import com.implacavel.alarme.jogo.Dificuldade
+import com.implacavel.alarme.jogo.Entrada
+import com.implacavel.alarme.jogo.Partida
+import com.implacavel.alarme.jogo.RASTEJO
 import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
  * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--es em x,y,angulo`
- * (onde o jogador nasce, ângulo em radianos) e `--ei segundos N` (fecha sozinho). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
+ * (onde o jogador nasce, ângulo em radianos), `--ei segundos N` (fecha sozinho) e `--es cena vidro|flash|impacto|dano`: uma cena
+ * parada no quadro certo, para o print (espera 0,8 s, atira ou leva dano e congela: `vidro` atira numa janela com um bicho 5 células atrás, e para com os cacos no ar;
+ * `flash` atira num bicho 3 células à frente, no quadro do tiro; `impacto` atira na parede à frente; `dano` leva 20 de dano e para com o vermelho nas bordas). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
  * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra. Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -29,10 +37,42 @@ class AtividadeTeste : Activity() {
             tag = TAG
             piloto = intent.getBooleanExtra("piloto", false)
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
+            intent.getStringExtra("cena")?.let { roteiro = roteiroDa(it) }
             intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
         }
         setContentView(tela)
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }
+    }
+
+    /** O gancho da cena [cena] (ver acima): devolve a entrada de cada quadro e, quando a cena está no ponto do print, nulo (congela). */
+    private fun roteiroDa(cena: String): (Partida) -> Entrada? {
+        var inicio = 0L
+        var agiu = false
+        return { p ->
+            if (inicio == 0L) inicio = System.nanoTime()
+            when {
+                System.nanoTime() - inicio < 800_000_000L -> Entrada()
+                !agiu -> {
+                    agiu = true
+                    val j = p.jogador
+                    val distancia = if (cena == "vidro") 5.0 else 3.0
+                    when (cena) {
+                        "dano" -> p.ferir(20.0)
+                        "vidro", "flash" -> p.bichos += Bicho(RASTEJO, j.x + cos(j.angulo) * distancia, j.y + sin(j.angulo) * distancia)
+                    }
+                    Entrada(atirar = cena != "dano")
+                }
+                noPonto(cena, p) -> null
+                else -> Entrada()
+            }
+        }
+    }
+
+    private fun noPonto(cena: String, p: Partida) = when (cena) {
+        "vidro" -> p.vidroQuebrado.any { it } && p.desdeOTiro > 0.1 // os cacos no ar
+        "impacto" -> p.desdeOTiro > 0.06 // as lascas no ar
+        "flash" -> p.desdeOTiro < 0.02 // o quadro do tiro
+        else -> true
     }
 
     override fun onDestroy() {
