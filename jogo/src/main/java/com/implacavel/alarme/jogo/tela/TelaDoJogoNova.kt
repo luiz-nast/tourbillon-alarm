@@ -94,6 +94,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     @Volatile private var jaAndou = false // o primeiro toque na metade esquerda apaga a dica do direcional
     @Volatile private var jaVirou = false // e o da direita, a do virar
 
+    private val tela = Rect()
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val hud = Hud(ctx)
     private val gesto = GestoDaArma()
@@ -224,7 +225,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private fun desenhar(bitmap: Bitmap, e: Estado) {
         val c = holder.lockHardwareCanvas() ?: return
         try {
-            c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            tela.set(0, 0, c.width, c.height)
+            c.drawBitmap(bitmap, null, tela, semFiltro)
             toque.dicaDeVirar = !jaVirou
             hud.dicaDeVirar(c, layout, toque)
             if (partida.dirigindo == null) armaNaTela.desenhar(c, c.width.toFloat(), c.height.toFloat(), partida) // dentro do veículo, o capô (no render) toma o lugar da arma
