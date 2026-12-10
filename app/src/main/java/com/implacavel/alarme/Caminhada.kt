@@ -104,7 +104,7 @@ class SentidosDaCaminhada {
     var leitura by mutableStateOf<LeituraGps?>(null)
         private set
 
-    /** Os passos e os metros que contaram desde que o [ContadorDaCaminhada] ligou (antes, o caminho anda sem contar); zerados a cada ligada dele ([zerarContagem]). */
+    /** Os passos do acelerômetro (todo pico do detector, andando ou não) e os metros que contaram desde que o [ContadorDaCaminhada] ligou (antes, o caminho anda sem contar); zerados a cada ligada dele ([zerarContagem]). */
     var passos by mutableIntStateOf(0)
         private set
     var distanciaM by mutableDoubleStateOf(0.0)
@@ -424,18 +424,20 @@ fun EtapaCaminhada(
             Spacer(Modifier.height(Espaco.bloco))
             BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
         }
-        // A casca dá ao herói a altura natural (ela rola): as ondas têm altura própria, nunca a que sobra
-        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(212.dp))
+        // A casca dá ao herói a altura natural (ela rola): as ondas têm a altura da maquete, 260 dp, e ficam no pé quando a casca põe o herói no topo
+        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(260.dp))
     }
 }
 
 /**
  * O cartão do percurso (a maquete: 312 × 248 dp, raio 12, fundo `superficie`): a [rota] desta caminhada, de ponta a ponta,
- * cabendo no cartão com o norte em cima. Traço `tinta` de 4 dp, o ponto de saída em `tinta3` e o de agora branco com borda `tinta`. Sem mapa de ruas: é só o rastro do GPS.
+ * cabendo no cartão com o norte em cima. Traço `tinta` de 4 dp, o ponto de saída em `tinta3` e o de agora branco com borda `tinta`. As ruas em `anel` são só enfeite: o dado é o rastro do GPS.
  */
 @Composable
 private fun Rota(rota: List<Pair<Double, Double>>) {
     Canvas(Modifier.fillMaxWidth().height(248.dp).clip(RoundedCornerShape(12.dp)).background(Cores.superficie)) {
+        // Ruas só de enfeite, como na maquete (o cartão não é um mapa e não leva dado)
+        for ((x0, y0, x1, y1) in RUAS) drawLine(Cores.anel, Offset(size.width * x0, size.height * y0), Offset(size.width * x1, size.height * y1), 2.dp.toPx())
         if (rota.isEmpty()) return@Canvas
         val margem = 24.dp.toPx()
         val minX = rota.minOf { it.first }
@@ -454,6 +456,9 @@ private fun Rota(rota: List<Pair<Double, Double>>) {
         drawCircle(Cores.tinta, 8.dp.toPx(), ponto(rota.last()), style = Stroke(3.dp.toPx()))
     }
 }
+
+/** As ruas de enfeite do cartão do percurso (x0, y0, x1, y1, em fração do cartão). */
+private val RUAS = listOf(listOf(0f, 0.3f, 1f, 0.22f), listOf(0f, 0.72f, 1f, 0.8f), listOf(0.35f, 0f, 0.28f, 1f))
 
 /** Um número grande (num 48) e a unidade embaixo ("1,284" e "steps"). */
 @Composable
@@ -481,8 +486,8 @@ private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
 }
 
 /**
- * A faixa de ondas do prazo: senoides de 2 dp na cor `anel`, 52 dp uma da outra e cada uma deslocada da vizinha, a de baixo
- * a 40 dp do pé da faixa (a maquete tem 60 dp de vão e 260 de faixa; aqui 212, pra o herói caber inteiro na tela de 360 × 780 sem rolar).
+ * A faixa de ondas do prazo: senoides de 2 dp na cor `anel`, 62 dp uma da outra e cada uma deslocada da vizinha, a de baixo
+ * a 40 dp do pé da faixa (a faixa da maquete: 260 dp).
  * Vai de borda a borda, sobre a margem de 24 dp da casca.
  */
 @Composable
@@ -490,7 +495,7 @@ private fun Ondas(modifier: Modifier) {
     Canvas(modifier) {
         val margem = Espaco.margem.toPx()
         for (i in 0 until 4) {
-            val centro = size.height - (40 + 52 * (3 - i)).dp.toPx()
+            val centro = size.height - (40 + 62 * (3 - i)).dp.toPx()
             if (centro < 14.dp.toPx()) continue
             val onda = Path()
             var x = -margem
