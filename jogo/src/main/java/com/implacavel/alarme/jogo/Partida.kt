@@ -43,10 +43,21 @@ data class Entrada(
     val escolher: Int = -1,
 )
 
-/** Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_MORREU). */
-enum class TipoDeEvento { TIRO, ACERTO, AVISO_DE_BICHO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA }
+/**
+ * Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_FERIDO,
+ * BICHO_MORREU) ou a textura da parede (QUEBROU).
+ */
+enum class TipoDeEvento {
+    TIRO, ACERTO, AVISO_DE_BICHO, BICHO_FERIDO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, QUEBROU, ATROPELO,
+}
 
-data class Evento(val tipo: TipoDeEvento, val quem: String = "")
+data class Evento(val tipo: TipoDeEvento, val quem: String = "") {
+    /** Onde aconteceu, em células (NaN: junto do jogador): a tela dá volume e lado por aqui. Fora do `equals`, que compara só o fato. */
+    var x = Double.NaN
+        internal set
+    var y = Double.NaN
+        internal set
+}
 
 /** O que a tela precisa depois de cada passo. [voltandoEm] é o tempo que falta, em segundos, quando [morto]; [escolha] são as cartas do altar. */
 data class Estado(
@@ -179,7 +190,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     private val podeDirigir get() = veiculo == null && veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
 
-    fun evento(tipo: TipoDeEvento, quem: String = "") { eventos += Evento(tipo, quem) }
+    fun evento(tipo: TipoDeEvento, quem: String = "", x: Double = Double.NaN, y: Double = Double.NaN) { eventos += Evento(tipo, quem).also { it.x = x; it.y = y } }
 
     private fun perto(x: Double, y: Double, raio: Double) = hypot(jogador.x - x, jogador.y - y) < raio
 
@@ -221,7 +232,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         // Um eixo de cada vez: bater de lado numa parede desliza em vez de parar.
         if (cabe(j.x + dx, j.y)) j.x += dx
         if (cabe(j.x, j.y + dy)) j.y += dy
-        if (v != null && v.atropela) bichos.filter { perto(it.x, it.y, ATROPELA) }.forEach { it.levar(it.vida, this) }
+        if (v != null && v.atropela) bichos.filter { perto(it.x, it.y, ATROPELA) }.forEach { evento(TipoDeEvento.ATROPELO, "", it.x, it.y); it.levar(it.vida, this) }
     }
 
     private fun atirar(dt: Double, e: Entrada) {
@@ -339,7 +350,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         bichos -= b
         mortes++
         abatidos.merge(autor, 1, Int::plus)
-        evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
+        evento(TipoDeEvento.BICHO_MORREU, b.tipo.id, b.x, b.y)
         if (sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
         if (jogador.arma.municao >= 0) itens += Item(b.x, b.y, TipoDeItem.MUNICAO)
     }
@@ -351,7 +362,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
     fun explodir(x: Double, y: Double, raio: Double, dano: Int) {
-        evento(TipoDeEvento.EXPLOSAO)
+        evento(TipoDeEvento.EXPLOSAO, "", x, y)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) }
         if (perto(x, y, raio)) ferir(dano.toDouble())
     }
@@ -379,7 +390,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Tiro que bateu na célula (cx, cy): se ela é `quebravel`, abre. */
     private fun bater(cx: Int, cy: Int) {
-        if (bloqueia(cx, cy) && mapa.celula(cx, cy).quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar() }
+        if (bloqueia(cx, cy) && mapa.celula(cx, cy).quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(); evento(TipoDeEvento.QUEBROU, mapa.celula(cx, cy).parede.orEmpty(), cx + 0.5, cy + 0.5) }
     }
 
     /** O tiro instantâneo sem alvo: se a primeira parede na mira é `quebravel`, quebra. */
@@ -417,7 +428,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val antes = abertura[i]
             val passo = (VELOCIDADE_DA_PORTA * dt).toFloat()
             abertura[i] = if (alguem) minOf(1f, antes + passo) else maxOf(0f, antes - passo)
-            if (antes == 0f && abertura[i] > 0f) evento(TipoDeEvento.PORTA)
+            if (antes == 0f && abertura[i] > 0f) evento(TipoDeEvento.PORTA, "", cx, cy)
         }
     }
 
@@ -450,13 +461,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
             bichos += Bicho(tema.bichos.random(sorteio), ponto.x, ponto.y)
         }
-        evento(TipoDeEvento.NASCEU_ENCONTRO)
+        evento(TipoDeEvento.NASCEU_ENCONTRO, "", centro.x, centro.y)
     }
 
     private fun nascerChefe() {
         chefeNasceu = true
         bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y)
-        evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id)
+        evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id, mapa.marco.x, mapa.marco.y)
     }
 
     private fun altares() {
@@ -465,14 +476,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (proximoAltar < limiares.size && mortes >= limiares[proximoAltar]) {
                 val p = mapa.trilha[(progresso + DISTANCIA_DO_ALTAR).mod(mapa.trilha.size)]
                 altar = Altar(p.x, p.y, proximoAltar++)
-                evento(TipoDeEvento.ALTAR_A_VISTA)
+                evento(TipoDeEvento.ALTAR_A_VISTA, "", p.x, p.y)
             }
             return
         }
         if (!perto(a.x, a.y, ALCANCE_DO_ALTAR)) return
         altar = null
         ultimoAltar = Ponto(a.x, a.y)
-        evento(TipoDeEvento.ALTAR_PEGO)
+        evento(TipoDeEvento.ALTAR_PEGO, "", a.x, a.y)
         // Os altares 1 e 3 dão uma arma nova; os 2 e 4 (e o 1 e o 3 sem arma para dar), uma escolha entre duas melhorias.
         val nova = if (a.indice % 2 == 0) ARMAS.filter { it !in jogador.armas }.randomOrNull(sorteio) else null
         if (nova != null) {
