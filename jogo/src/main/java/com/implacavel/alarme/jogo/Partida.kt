@@ -742,7 +742,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         return Projetil(p.x, p.y, cos(a) * VOO_DO_ESTILHACO, sin(a) * VOO_DO_ESTILHACO, maxOf(1, p.dano / 2), 1.0, p.autor, voo = 2.5, figura = SpritesDeArmas.efeitos.getValue("traco").first())
     }
 
-    /** Tiro que bateu na célula (cx, cy): solta lascas da cor dela e, se é `quebravel`, abre (a janela vira cacos). */
+    /** Tiro que bateu na célula (cx, cy): solta lascas da cor dela e, se é `quebravel`, abre; a janela só perde o vidro (`quebrarVidro`). */
     private fun bater(cx: Int, cy: Int) {
         val c = mapa.celula(cx, cy)
         if (!bloqueia(cx, cy)) return
