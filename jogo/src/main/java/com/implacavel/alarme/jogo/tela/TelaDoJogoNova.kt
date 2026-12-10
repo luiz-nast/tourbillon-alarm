@@ -14,6 +14,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import com.implacavel.alarme.jogo.ARMAS
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Estado
@@ -23,6 +24,7 @@ import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.Piloto
 import com.implacavel.alarme.jogo.Render
 import com.implacavel.alarme.jogo.TipoDeEvento
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,15 +43,19 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
+    /** Teste: segura o tiro, como um dedo no FIRE. */
+    @Volatile var atirarSempre = false
     @Volatile var dificuldade = Dificuldade.NORMAL
     var tag = "Jogo"
 
     private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
+    private val pedidos = ConcurrentLinkedQueue<(Partida) -> Unit>() // o que outra thread pede à partida: só a do jogo mexe nela
     private val bot = Piloto()
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
     private var render = Render(executor, NUCLEOS)
     private val sons = Sons()
+    private val armaNaTela = ArmaNaTela()
     private val dp = resources.displayMetrics.density
     private var thread: Thread? = null
     @Volatile private var rodando = false
@@ -116,6 +122,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         executor.shutdownNow()
     }
 
+    /** Teste: dá a arma de [id] ao jogador (munição cheia) e a põe na mão. */
+    fun darArma(id: String) { pedidos += { p -> ARMAS.first { it.id == id }.let(p::receber) } }
+
     fun encerrar(): String {
         sair()
         return medidor.resultado().toString()
@@ -136,8 +145,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05)
             antes = inicio
             partida.dificuldade = dificuldade
+            while (true) (pedidos.poll() ?: break)(partida)
             partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
-            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
+            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0 || atirarSempre, dirigir.getAndSet(false), escolhida.getAndSet(-1))
             val e = partida.passo(dt, entrada)
             estado = e
             medidor.passo(dt, e)
@@ -191,6 +201,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val w = c.width.toFloat()
             val h = c.height.toFloat()
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            armaNaTela.desenhar(c, w, h, partida)
             if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
             if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
             if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
