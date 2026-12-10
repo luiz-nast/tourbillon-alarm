@@ -43,6 +43,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     @Volatile var piloto = false
     @Volatile var dificuldade = Dificuldade.NORMAL
     var tag = "Jogo"
+    /** Gancho de teste (o `:jogoteste` usa): roda na thread do jogo antes de cada passo e devolve a [Entrada] do quadro, ou nulo para congelar a cena (o laço segue desenhando o mesmo quadro). */
+    @Volatile var roteiro: ((Partida) -> Entrada?)? = null
 
     private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
@@ -74,9 +76,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
 
     // O que a thread do jogo guarda entre quadros, pro desenho
     @Volatile private var estado: Estado? = null
-    private var flashDoTiro = 0.0
     private var marcaDeAcerto = 0.0
-    private var flashDoDano = 0.0
+    private var nsPostar = 0L // quanto do desenho é o unlockCanvasAndPost: onde a tela espera o vsync e o compositor
 
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; setShadowLayer(4f, 0f, 2f, Color.BLACK) }
@@ -116,6 +117,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         executor.shutdownNow()
     }
 
+    /** Põe o jogador em (x, y) olhando para [angulo] (radianos); só antes de a tela abrir (o gancho de teste usa). */
+    fun posicionar(x: Double, y: Double, angulo: Double) = partida.jogador.run { this.x = x; this.y = y; this.angulo = angulo }
+
     fun encerrar(): String {
         sair()
         return medidor.resultado().toString()
@@ -130,6 +134,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         var andando = false
         var mortesAvisadas = -1
         var msMotor = 0.0
+        var msCopia = 0.0
         var msTela = 0.0
         while (rodando) {
             val inicio = System.nanoTime()
@@ -137,11 +142,14 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             antes = inicio
             partida.dificuldade = dificuldade
             partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
-            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
-            val e = partida.passo(dt, entrada)
+            val gancho = roteiro
+            val entrada = if (gancho != null) gancho(partida) else if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
+            val e = entrada?.let { partida.passo(dt, it) } ?: estado ?: partida.passo(0.0, Entrada()) // sem entrada, o gancho congelou a cena
             estado = e
-            medidor.passo(dt, e)
-            reagir(e, dt)
+            if (entrada != null) {
+                medidor.passo(dt, e)
+                reagir(e, dt)
+            }
             val mortes = e.mortes
             if (mortes != mortesAvisadas || e.andando != andando) {
                 mortesAvisadas = mortes
@@ -150,17 +158,20 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             }
             val t0 = System.nanoTime()
             render.renderizar(pixels, largura, ALTURA, partida)
-            bitmap.setPixels(pixels, 0, largura, 0, 0, largura, ALTURA)
             val t1 = System.nanoTime()
+            bitmap.setPixels(pixels, 0, largura, 0, 0, largura, ALTURA)
+            val t2 = System.nanoTime()
             desenhar(bitmap, e)
-            msMotor += (t1 - t0) / 1e6; msTela += (System.nanoTime() - t1) / 1e6
+            msMotor += (t1 - t0) / 1e6; msCopia += (t2 - t1) / 1e6; msTela += (System.nanoTime() - t2) / 1e6
             quadros++
             if (inicio - desde >= 5_000_000_000L) {
-                Log.i(tag, "Jogo: ${"%.1f".format(quadros * 1e9 / (inicio - desde))} quadros por segundo (motor ${"%.1f".format(msMotor / quadros)} ms, tela ${"%.1f".format(msTela / quadros)} ms por quadro)")
+                Log.i(tag, "Jogo: ${"%.1f".format(quadros * 1e9 / (inicio - desde))} quadros por segundo (motor ${"%.1f".format(msMotor / quadros)} ms, cópia ${"%.1f".format(msCopia / quadros)} ms, tela ${"%.1f".format(msTela / quadros)} ms, dos quais ${"%.1f".format(nsPostar / 1e6 / quadros)} no unlockCanvasAndPost, por quadro; motor: ${render.resumoDasFases()})")
                 desde = inicio
                 quadros = 0
                 msMotor = 0.0
+                msCopia = 0.0
                 msTela = 0.0
+                nsPostar = 0
             }
             val sobra = QUADRO_NS - (System.nanoTime() - inicio)
             if (sobra > 1_000_000) Thread.sleep(sobra / 1_000_000)
@@ -168,18 +179,10 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     }
 
     private fun reagir(e: Estado, dt: Double) {
-        flashDoTiro -= dt
         marcaDeAcerto -= dt
-        flashDoDano -= dt
         for (ev in e.eventos) {
             sons.tocar(ev)
-            when (ev.tipo) {
-                TipoDeEvento.TIRO -> flashDoTiro = 0.07
-                TipoDeEvento.ACERTO -> marcaDeAcerto = 0.18
-                TipoDeEvento.DANO -> flashDoDano = 0.3
-                TipoDeEvento.MORREU -> flashDoDano = 0.6
-                else -> Unit
-            }
+            if (ev.tipo == TipoDeEvento.ACERTO) marcaDeAcerto = 0.18
         }
     }
 
@@ -191,14 +194,14 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val w = c.width.toFloat()
             val h = c.height.toFloat()
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
-            if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
-            if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
             if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
             hud(c, w, h, e)
             controles(c, w, h, e)
             e.escolha?.let { cartas(c, w, h, it.map { m -> m.nome to m.custo }) }
         } finally {
+            val t = System.nanoTime()
             holder.unlockCanvasAndPost(c)
+            nsPostar += System.nanoTime() - t
         }
     }
 
