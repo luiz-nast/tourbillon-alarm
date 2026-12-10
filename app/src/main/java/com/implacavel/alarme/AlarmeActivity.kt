@@ -311,9 +311,9 @@ private fun Casca(
             if (posicao == PosicaoDoHeroi.Centro) Spacer(Modifier.weight(1f))
             heroi()
             Spacer(Modifier.weight(1f))
-            // O pop-up encosta na base da faixa: com os 16 dp de baixo e o ar de cima da linha do número, ~24 dp de tinta até ele
+            // O pop-up encosta na base da faixa; o ar de cima da linha do rodapé (o número 48/56 tem mais que o title-l) fecha os ~23 dp de tinta até ele
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) { aviso?.let { PopupDoDegrau(it) } }
-            Spacer(Modifier.height(Espaco.medio))
+            Spacer(Modifier.height(if (rodape?.unidade == null) Espaco.medio else Espaco.conteudo))
             rodape?.let { RodapeDaAtividade(it) }
             Spacer(Modifier.height(Espaco.conteudo))
         }
