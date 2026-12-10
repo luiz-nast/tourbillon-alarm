@@ -54,16 +54,16 @@ class Medidor(private val p: Partida) {
     }
 }
 
-/** Joga uma [Partida] inteira com o [Piloto], a 30 passos por segundo e sem desenhar, até a meta ou o [limite] em segundos. */
+/** Joga uma [Partida] inteira com o [Piloto], a 30 passos por segundo e sem desenhar, até a meta ou o [limite] em segundos ([pararNaMeta] falso segue até o limite, para ver bichos presos). */
 object Simulacao {
     const val PASSO = 1.0 / 30
 
-    fun rodar(mapa: Mapa, meta: Int, dificuldade: Dificuldade, semente: Long = 1, limite: Double = 900.0): Metricas {
+    fun rodar(mapa: Mapa, meta: Int, dificuldade: Dificuldade, semente: Long = 1, limite: Double = 900.0, pararNaMeta: Boolean = true): Metricas {
         val partida = Partida(mapa, meta, dificuldade, semente)
         val piloto = Piloto()
         val medidor = Medidor(partida)
         var tempo = 0.0
-        while (tempo < limite && partida.mortes < meta) {
+        while (tempo < limite && (!pararNaMeta || partida.mortes < meta)) {
             medidor.passo(PASSO, partida.passo(PASSO, piloto.entrada(partida)))
             tempo += PASSO
         }

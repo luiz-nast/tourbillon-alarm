@@ -12,8 +12,25 @@ class SimulacaoTest {
             val m = Simulacao.rodar(Mapa.carregar(id), 10, d, limite = 300.0)
             println("$id $d: $m")
             assertTrue("$id $d não chegou a 10 em 300 s: $m", m.ate != null)
+        }
+    }
+
+    /** Segue além da meta por 150 s: a janela de bicho preso é de 60 s, mais que o tempo até 10 mortes. */
+    @Test fun nenhumBichoFicaPresoEmCadaDificuldade() {
+        for (id in Mapa.ids) for (d in Dificuldade.entries) {
+            val m = Simulacao.rodar(Mapa.carregar(id), 10_000, d, limite = 150.0, pararNaMeta = false)
             assertEquals("$id $d: bicho preso: $m", 0, m.presos)
         }
+    }
+
+    @Test fun medidorAcusaBichoEmBolsaoIsolado() {
+        val p = Partida(Mapa.carregar("exemplo"), 10_000, Dificuldade.NORMAL, 1)
+        val parede = (0 until p.mapa.largura * p.mapa.altura).first { p.mapa.celula(it % p.mapa.largura, it / p.mapa.largura).parede != null && !p.mapa.celula(it % p.mapa.largura, it / p.mapa.largura).passa }
+        p.bichos += Bicho(RASTEJO, parede % p.mapa.largura + 0.5, parede / p.mapa.largura + 0.5) // sem caminho até o jogador
+        p.jogador.vida = 1e9 // parado, sem morrer: morrer limpa os bichos
+        val medidor = Medidor(p)
+        repeat(30 * 130) { medidor.passo(1.0 / 30, p.passo(1.0 / 30, Entrada())) }
+        assertTrue(medidor.resultado().presos >= 1)
     }
 
     @Test fun simulacaoDeSetentaMortesTambemTermina() {

@@ -4,6 +4,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,9 +13,10 @@ class NucleoTest {
     private val dt = 1.0 / 30
 
     @Test fun nucleoNaoImportaAndroid() {
-        val fontes = File("src/main/java/com/implacavel/alarme/jogo").listFiles { f -> f.extension == "kt" }!!
+        val base = File("src/main/java/com/implacavel/alarme/jogo")
+        val fontes = base.walkTopDown().filter { it.extension == "kt" && !it.startsWith(File(base, "tela")) }.toList()
         assertTrue(fontes.size > 10)
-        fontes.forEach { assertFalse("${it.name} usa android.", it.readText().contains("android.")) }
+        fontes.forEach { assertFalse("${it.name} usa android", Regex("\\bandroidx?\\.").containsMatchIn(it.readText())) }
     }
 
     @Test fun todoMapaCarregaECabe() {
@@ -38,7 +40,7 @@ class NucleoTest {
     }
 
     @Test fun mortesSoSobemEMorrerVoltaNoAltarEmQuatroSegundos() {
-        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1, mortesIniciais = 3)
         p.bichos += Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y)
         p.jogador.vida = 0.0
         val morreu = p.passo(dt, Entrada())
@@ -48,6 +50,53 @@ class NucleoTest {
         assertFalse(p.passo(dt, Entrada()).morto)
         assertEquals(p.jogador.vidaMax.toDouble(), p.jogador.vida, 1e-9)
         assertTrue(p.bichos.isEmpty())
+        assertEquals(3, p.mortes)
+        assertEquals(p.mapa.nascer.x, p.jogador.x, 1e-9)
+    }
+
+    @Test fun morrerVoltaNoAltarPego() {
+        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1, mortesIniciais = 1)
+        p.bichos += Bicho(RASTEJO, p.jogador.x + 4, p.jogador.y)
+        repeat(30) { p.passo(dt, Entrada(atirar = true)) }
+        val altar = p.altar!!
+        p.jogador.x = altar.x
+        p.jogador.y = altar.y
+        p.passo(dt, Entrada())
+        p.jogador.vida = 0.0
+        repeat((Partida.TEMPO_VOLTA / dt).toInt() + 5) { p.passo(dt, Entrada()) }
+        assertEquals(altar.x, p.jogador.x, 1e-9)
+        assertEquals(altar.y, p.jogador.y, 1e-9)
+    }
+
+    @Test fun mortesIniciaisContamNosMarcos() {
+        val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 50)
+        repeat(3) { p.passo(dt, Entrada()) }
+        assertEquals(50, p.mortes)
+        assertNull(p.altar) // 14, 28 e 42 já passaram; o próximo é o de 56
+        val chefe = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 63)
+        chefe.passo(dt, Entrada())
+        assertTrue(chefe.bichos.any { it.tipo === CHEFE_DO_EXEMPLO })
+    }
+
+    @Test fun bichoQueAtiraFereOJogadorEMaisNinguem() {
+        val atirador = object : TipoDeBicho("rastejo", vida = 2, velocidade = 0.0, alcance = 9.0, aviso = 0.1, recuo = 9.0, dano = 7) {
+            override fun golpe(b: Bicho, p: Partida, distancia: Double) {
+                p.projeteis += Projetil(b.x, b.y, -8.0, 0.0, dano, 0.0, id, doBicho = true)
+            }
+        }
+        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        val b = Bicho(atirador, p.jogador.x + 4, p.jogador.y).also { p.bichos += it }
+        repeat(60) { p.passo(dt, Entrada()) }
+        assertTrue(p.jogador.vida < 100)
+        assertTrue(b in p.bichos)
+        assertEquals(0, p.mortes)
+    }
+
+    @Test fun paredeQuebravelAbreComAbertura() {
+        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        val i = (0 until p.mapa.largura * p.mapa.altura).first { p.bloqueia(it % p.mapa.largura, it / p.mapa.largura) && it !in p.mapa.portas }
+        p.abertura[i] = 1f
+        assertFalse(p.bloqueia(i % p.mapa.largura, i / p.mapa.largura))
     }
 
     @Test fun tiroMataOBichoNaMiraEContaUma() {
@@ -130,11 +179,26 @@ class NucleoTest {
         assertEquals(88.0, p.jogador.vida, 0.5)
     }
 
-    @Test fun dificuldadeTrocaSemMexerNaMeta() {
-        val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1)
+    @Test fun dificuldadeTrocaSemMexerNaMetaNemNasMortes() {
+        val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 20)
         p.dificuldade = Dificuldade.HARD
-        p.passo(dt, Entrada())
+        repeat(30) { p.passo(dt, Entrada()) }
         assertEquals(70, p.meta)
+        assertEquals(20, p.mortes)
+        assertNull(p.altar)
+    }
+
+    @Test fun veiculoContaUmTercoDaDistanciaNoDetector() {
+        val aPe = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        assertTrue((1..45).map { aPe.passo(dt, Entrada(andarY = 1.0)).andando }.last()) // 4,5 células
+        val buggy = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        val v = buggy.veiculos.single()
+        buggy.jogador.x = v.x
+        buggy.jogador.y = v.y
+        buggy.passo(dt, Entrada(dirigir = true))
+        // 6 células em 0,9 s: inteiras passariam do limiar de 3, em terço (2) não
+        assertFalse((1..27).any { buggy.passo(dt, Entrada()).andando })
+        assertTrue(buggy.jogador.x - v.x > 5)
     }
 
     @Test fun altarEscolhaEMelhoriaFuncionamJuntos() {
