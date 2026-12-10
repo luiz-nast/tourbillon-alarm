@@ -30,12 +30,12 @@ import kotlin.math.hypot
 
 /**
  * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (a [Partida] conta a partir delas),
- * [meta] o que a etapa pede, [mapa] o id de um mapa de `mapas/` e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
+ * [meta] o que a etapa pede, [mapa] o id de um mapa de `mapas/` (sem ele, o sorteio de [MapaSorteado]) e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
  * cada mudança. [piloto] liga o bot (só para teste), [dificuldade] vale a qualquer momento e [tag] é a do logcat.
  * [encerrar] para o laço e devolve as métricas da partida.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private val aoJogar: (Int, Boolean) -> Unit) :
+class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, private val aoJogar: (Int, Boolean) -> Unit) :
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
@@ -48,7 +48,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     /** Gancho de teste (o `:jogoteste` usa): roda na thread do jogo antes de cada passo e devolve a [Entrada] do quadro, ou nulo para congelar a cena (o laço segue desenhando o mesmo quadro). */
     @Volatile var roteiro: ((Partida) -> Entrada?)? = null
 
-    val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
+    val partida = Partida(Mapa.carregar(mapa ?: MapaSorteado.sortear(ctx)), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
     private val pedidos = ConcurrentLinkedQueue<(Partida) -> Unit>() // o que outra thread pede à partida: só a do jogo mexe nela
     private val bot = Piloto()
