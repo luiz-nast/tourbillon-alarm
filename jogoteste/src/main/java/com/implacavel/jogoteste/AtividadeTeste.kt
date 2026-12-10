@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
+import com.implacavel.alarme.jogo.ARMAS
 import com.implacavel.alarme.jogo.Bicho
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Entrada
@@ -27,7 +28,8 @@ import kotlin.math.sin
  * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra.
  * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
- * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
+ * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
+ * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
     private lateinit var tela: TelaDoJogoNova
@@ -45,6 +47,14 @@ class AtividadeTeste : Activity() {
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
             intent.getStringExtra("cena")?.let { roteiro = roteiroDa(it) }
             intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
+            intent.getStringExtra("arma")?.let { id -> pedir { it.receber(ARMAS.first { a -> a.id == id }) } }
+            if (intent.getBooleanExtra("alvos", false)) pedir { cercar(it) }
+            val atirar = intent.getBooleanExtra("atirar", false)
+            val congelarMs = intent.getIntExtra("congelarTiro", -1)
+            if (atirar || congelarMs >= 0) entradaDeTeste = { p, e ->
+                if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs) congelado = true
+                e.copy(atirar = e.atirar || atirar)
+            }
         }
         intent.getStringExtra("bicho")?.let { id ->
             val tipo = TEMAS.flatMap { it.bichos + it.chefe }.first { it.id == id }
@@ -109,6 +119,14 @@ class AtividadeTeste : Activity() {
         "impacto" -> p.desdeOTiro > 0.06 // as lascas no ar
         "flash" -> p.desdeOTiro < 0.02 // o quadro do tiro
         else -> true
+    }
+
+    /** Quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */
+    private fun cercar(p: Partida) {
+        p.jogador.vida = 1e9
+        listOf(3.0 to 0.0, 4.5 to 0.9, 5.5 to -0.8, 7.0 to 0.3).forEach { (dx, dy) ->
+            Bicho(RASTEJO, p.jogador.x + dx, p.jogador.y + dy).also { it.vida = 99; p.bichos += it; p.estados.atordoar(it, 999.0) }
+        }
     }
 
     override fun onDestroy() {

@@ -22,7 +22,7 @@ import kotlin.math.sqrt
  * no [executor] que a tela entrega, em [faixas] partes: o chamador roda a primeira e espera as outras (no teste, uma só).
  * O alcance de desenho é a névoa: onde ela cobre tudo, nada mais se calcula. Depois de aquecido o render não aloca nada por quadro
  * (o executor da tela, ao receber as faixas, aloca um nó de fila por faixa e por fase: poucas centenas de bytes).
- * Um quadro por vez: guarda o estado do quadro em campos.
+ * A arma na mão não é daqui: a tela a desenha em resolução cheia (`ArmaNaTela`), e os efeitos das armas (chama, raio, brasa) entram como sprites. Um quadro por vez: guarda o estado do quadro em campos.
  */
 class Render(private val executor: ExecutorService, private val faixas: Int = 1) {
     private class Faixa {
@@ -105,9 +105,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private val pCor = IntArray(Particulas.MAX)
     private var nParticulas = 0
 
-    private var armaTex = IntArray(0)
-    private var armaLado = 0
-    private var bocaY = 0
+    /** A linha da boca da arma na tela, onde o flash do cano centra. */
+    private val bocaY get() = altura * 17 / 32
     private var flash = 0
     private var dor = 0
 
@@ -161,7 +160,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         nsDaFase[SPRITES] += System.nanoTime() - t0
         paralelo(SPRITES, w)
         val t1 = System.nanoTime()
-        armaNaMao()
         nsDaFase[EFEITOS] += System.nanoTime() - t1
         if (flash > 0 || dor > 0) paralelo(EFEITOS, h)
         quadrosMedidos++
@@ -385,7 +383,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     // ---- sprites e partículas
 
-    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double) {
+    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0) {
         if (nSprites == MAX_SPRITES) return
         val sx = x - px
         val sy = y - py
@@ -398,7 +396,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
         val i = nSprites++
         sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra
-        sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * s.alt).toInt(); sTex[i] = s.pixels
+        sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
 
@@ -409,10 +407,11 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         for (i in 0 until p.objetos.size) p.objetos[i].let { projetar(it.x, it.y, it.tipo.sprite, true, inversa) }
         for (i in 0 until p.veiculos.size) p.veiculos[i].let { projetar(it.x, it.y, it.tipo.sprite, true, inversa) }
         for (i in 0 until p.itens.size) p.itens[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.tipo.sprite), true, inversa) }
-        for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.sprite), false, inversa) }
+        for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, it.figura ?: SpritesDeObjetos.todas.getValue(it.sprite), false, inversa, it.elevacao) }
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar"), true, inversa) }
         for (i in 0 until p.mortos.size) p.mortos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
         for (i in 0 until p.bichos.size) p.bichos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
+        for (i in 0 until p.efeitos.vivos) p.efeitos[i].let { projetar(it.x, it.y, it.figura, false, inversa, it.elev) }
         java.util.Arrays.sort(chaves, 0, nSprites) // do mais perto ao mais longe; o desenho vai do fim para o começo
     }
 
@@ -511,27 +510,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     // ---- arma e efeitos de tela
 
-    /** A arma na mão, embaixo no meio, que recua quando atira. */
-    private fun armaNaMao() {
-        val a = partida.jogador.arma.sprite
-        if (a !== armaTex) { armaTex = a; armaLado = sqrt(a.size.toDouble()).toInt() }
-        val tamanho = altura * 3 / 5
-        val x0 = largura / 2 - tamanho / 2
-        val recuo = ((1 - partida.desdeOTiro / 0.12).coerceIn(0.0, 1.0) * tamanho / 8).toInt()
-        val y0 = altura - tamanho + recuo + tamanho / 10
-        bocaY = (y0 + tamanho / 8).coerceIn(0, altura - 1)
-        val inc = armaLado * 65536 / tamanho
-        for (y in maxOf(0, y0) until minOf(altura, y0 + tamanho)) {
-            val linha = ((y - y0) * armaLado / tamanho) * armaLado
-            var u = (maxOf(0, x0) - x0) * inc
-            for (x in maxOf(0, x0) until minOf(largura, x0 + tamanho)) {
-                val c = a[linha + (u shr 16)]
-                if (c ushr 24 != 0) buf[y * largura + x] = c
-                u += inc
-            }
-        }
-    }
-
     /** O flash do cano (clareia e esquenta em volta da boca da arma) e o vermelho do dano (escurece as bordas), nas linhas [y0] a [y1]. */
     private fun efeitos(y0: Int, y1: Int) {
         val raio2 = (largura * 6 / 10).let { it * it }
@@ -575,9 +553,21 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     /** A cor [c] vezes [m]/256 mais [soma], dois canais por multiplicação (sem passar de 255 em canal nenhum). */
     private fun sombra(c: Int, m: Int, soma: Int) = (((c and 0xFF00FF) * m ushr 8 and 0xFF00FF) or ((c and 0xFF00) * m ushr 8 and 0xFF00)) + soma or OPACO
 
-    private companion object {
+    companion object {
         /** Meia largura do plano da câmera: campo de visão horizontal de uns 74 graus. */
         const val PLANO = 0.75
+
+        /** Onde o ponto ([x], [y]) do mundo, à altura [z], cai numa tela de [w] x [h] (a mesma conta do quadro); escreve em [saida] e devolve false se está atrás de quem olha. */
+        fun paraTela(j: Jogador, x: Double, y: Double, z: Double, w: Float, h: Float, saida: FloatArray): Boolean {
+            val sx = x - j.x
+            val sy = y - j.y
+            val prof = cos(j.angulo) * sx + sin(j.angulo) * sy
+            if (prof < 0.2) return false
+            val lateral = (cos(j.angulo) * sy - sin(j.angulo) * sx) / PLANO
+            saida[0] = (w / 2 * (1 + lateral / prof)).toFloat()
+            saida[1] = (h / 2 + (OLHO - z) * w / (2 * PLANO) / prof).toFloat()
+            return true
+        }
         const val ALCANCE = 26.0
         const val OLHO = 0.5
         const val ALTA = 1.5f

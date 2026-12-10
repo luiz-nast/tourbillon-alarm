@@ -23,6 +23,7 @@ import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.Piloto
 import com.implacavel.alarme.jogo.Render
 import com.implacavel.alarme.jogo.TipoDeEvento
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,6 +42,10 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
+    /** Só para teste (`:jogoteste`): muda a entrada de cada quadro, na thread do jogo. */
+    @Volatile var entradaDeTeste: ((Partida, Entrada) -> Entrada)? = null
+    /** Só para teste: congela o jogo (o desenho segue), para o print pegar o clarão. */
+    @Volatile var congelado = false
     @Volatile var dificuldade = Dificuldade.NORMAL
     var tag = "Jogo"
     /** Gancho de teste (o `:jogoteste` usa): roda na thread do jogo antes de cada passo e devolve a [Entrada] do quadro, ou nulo para congelar a cena (o laço segue desenhando o mesmo quadro). */
@@ -48,10 +53,12 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
 
     val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
+    private val pedidos = ConcurrentLinkedQueue<(Partida) -> Unit>() // o que outra thread pede à partida: só a do jogo mexe nela
     private val bot = Piloto()
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
     private var render = Render(executor, NUCLEOS)
     private val sons = Sons()
+    private val armaNaTela = ArmaNaTela()
     private val dp = resources.displayMetrics.density
     private var thread: Thread? = null
     @Volatile private var rodando = false
@@ -120,6 +127,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     /** Põe o jogador em (x, y) olhando para [angulo] (radianos); só antes de a tela abrir (o gancho de teste usa). */
     fun posicionar(x: Double, y: Double, angulo: Double) = partida.jogador.run { this.x = x; this.y = y; this.angulo = angulo }
 
+    /** Pede à [Partida] que faça [f] no próximo quadro: só a thread do jogo mexe nela (o HUD chama `trocarArma` assim). */
+    fun pedir(f: (Partida) -> Unit) { pedidos += f }
+
     fun encerrar(): String {
         sair()
         return medidor.resultado().toString()
@@ -141,12 +151,14 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05)
             antes = inicio
             partida.dificuldade = dificuldade
+            while (true) (pedidos.poll() ?: break)(partida)
             partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
             val gancho = roteiro
-            val entrada = if (gancho != null) gancho(partida) else if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
-            val e = entrada?.let { partida.passo(dt, it) } ?: estado ?: partida.passo(0.0, Entrada()) // sem entrada, o gancho congelou a cena
-            estado = e
-            if (entrada != null) {
+            val bruta = if (gancho != null) gancho(partida) else if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
+            val entrada = bruta?.let { entradaDeTeste?.invoke(partida, it) ?: it }
+            val e = if (congelado) estado!! else entrada?.let { partida.passo(dt, it) } ?: estado ?: partida.passo(0.0, Entrada()) // sem entrada, o gancho congelou a cena
+            if (!congelado && entrada != null) {
+                estado = e
                 medidor.passo(dt, e)
                 reagir(e, dt)
             }
@@ -194,6 +206,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val w = c.width.toFloat()
             val h = c.height.toFloat()
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            armaNaTela.desenhar(c, w, h, partida)
             if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
             hud(c, w, h, e)
             controles(c, w, h, e)

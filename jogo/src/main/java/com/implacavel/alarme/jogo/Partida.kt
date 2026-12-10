@@ -68,11 +68,18 @@ class Altar(val x: Double, val y: Double, val indice: Int)
 class Projetil(
     var x: Double, var y: Double, val vx: Double, val vy: Double, val dano: Int, val area: Double, val autor: String,
     val doBicho: Boolean = false, val sprite: String = "projetil",
-)
+    /** > 0: vai em arco por cima dos bichos e explode depois de voar tantas células. [figura] troca o sprite pelo id; [queima] (s) põe fogo em quem a explosão pega; [estilhacos] saem da explosão em arcos curtos. */
+    val voo: Double = 0.0, val figura: Sprite? = null, val queima: Double = 0.0, val estilhacos: Int = 0,
+) {
+    var percorrido = 0.0
+    /** Altura do pé do sprite: sobe e desce em parábola durante o [voo]. */
+    val elevacao get() = if (voo > 0) 0.3 + 3.2 * (percorrido / voo) * (1 - percorrido / voo) else 0.0
+}
 
 enum class TipoDeItem(val sprite: String) { VIDA("vida"), MUNICAO("municao") }
 
-class Item(var x: Double, var y: Double, val tipo: TipoDeItem)
+/** Um item no chão. A munição leva o id da [arma] a que pertence (vazio: a da mão quando for pega). */
+class Item(var x: Double, var y: Double, val tipo: TipoDeItem, val arma: String = "")
 
 /**
  * O jogo inteiro, sem Android: jogador, bichos, tiros, encontros, altares e contagem. A tela chama [passo] a cada quadro e
@@ -135,10 +142,26 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Índice do ponto da [Mapa.trilha] mais perto do jogador. */
     var progresso = 0
         private set
+    /** Só desenho: chamas, faíscas, relâmpagos. */
+    val efeitos = Bando()
+    /** Fogo e atordoamento dos alvos. */
+    val estados = Estados(this)
+    /** Distância andada desde o começo, em células: o balanço da arma na mão sai daqui. [balanco] vai de 0 (parado) a 1 (andando). */
+    var caminhado = 0.0
+        private set
+    var balanco = 0.0
+        private set
+    /** Segundos desde que a arma da mão mudou, e a que saiu: a troca (0,3 s) desce uma e sobe a outra. */
+    var desdeATroca = 99.0
+        private set
+    var armaSaindo: Arma = jogador.arma
+        private set
 
     private val sorteio = Random(semente)
+    /** O sorteio do jogo: as armas o usam para o erro de pontaria. */
+    internal val acaso get() = sorteio
     private val detector = DetectorDeMovimento()
-    private val limiares = listOf(0.2, 0.4, 0.6, 0.8).map { ceil(meta * it).toInt() }
+    private val limiares = Progressao.limiares(meta)
     private val limiarDoChefe = ceil(meta * 0.9).toInt()
     private var eventos = mutableListOf<Evento>()
     private var autor = AMBIENTE
@@ -182,10 +205,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             visibilidade = 1.0
             multChao = 1.0
             regras.forEach { it.passo(this, t) }
+            estados.passo(t)
+            efeitos.passo(t)
             andar(t, entrada)
             atirar(t, entrada)
             projeteis.toList().forEach { projetil(it, t) }
-            bichos.toList().forEach { it.tipo.passo(it, this, t) }
+            bichos.toList().forEach { if (!estados.atordoado(it)) it.tipo.passo(it, this, t) }
             mortos.removeAll { it.tempo += t; it.tempo > TipoDeBicho.DURACAO_DA_MORTE }
             itens.toList().forEach { item(it, t) }
             portas(t)
@@ -193,6 +218,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             altares()
             if (jogador.vida <= 0) morrer()
         }
+        desdeATroca += dt
         val escala = if (veiculo != null) 1.0 / 3 else 1.0
         val andando = detector.passo(dt, jogador.x, jogador.y, escala)
         parado = if (andando) 0.0 else parado + dt
@@ -211,9 +237,51 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** O tempo anda a [escala] do normal por [segundos] reais. */
     fun cameraLenta(segundos: Double, escala: Double) { lentoRestante = segundos; escalaDeTempo = escala }
 
+    /** Roda [f] com [id] como autor das mortes que ela causar (o fogo credita a arma que o acendeu). */
+    internal fun comoAutor(id: String, f: () -> Unit) {
+        val antes = autor
+        autor = id
+        f()
+        autor = antes
+    }
+
+    // ---- troca de arma
+
+    /** Põe [a] na mão, com o tempo da troca (0,3 s) antes do próximo tiro. */
+    private fun naMao(a: Arma) {
+        if (a === jogador.arma) return
+        jogador.anterior = jogador.arma
+        armaSaindo = jogador.arma
+        jogador.arma = a
+        desdeATroca = 0.0
+        recarga = maxOf(recarga, TEMPO_DA_TROCA)
+    }
+
+    private fun comMunicao(a: Arma) = a.municao < 0 || (jogador.municao[a.id] ?: 0) > 0
+
+    /** Troca para a arma anterior (as duas últimas se alternam); sem anterior, para a próxima da lista. Arma sem munição não entra na mão. */
+    fun trocarArma() {
+        val armas = jogador.armas
+        val proxima = jogador.anterior?.takeIf { it in armas && comMunicao(it) }
+            ?: (1 until armas.size).map { armas[(armas.indexOf(jogador.arma) + it) % armas.size] }.firstOrNull(::comMunicao)
+        proxima?.let(::naMao)
+    }
+
+    /** Põe na mão a arma de [id], se o jogador a tem e ela tem munição. */
+    fun escolherArma(id: String) {
+        jogador.armas.firstOrNull { it.id == id && comMunicao(it) }?.let(::naMao)
+    }
+
+    /** O jogador ganha [arma] (munição cheia) e a põe na mão; se já a tinha, só enche a munição. */
+    fun receber(arma: Arma) {
+        if (arma !in jogador.armas) jogador.armas += arma
+        if (arma.municao >= 0) jogador.municao[arma.id] = arma.municao
+        naMao(arma)
+    }
+
     private fun perto(x: Double, y: Double, raio: Double) = hypot(jogador.x - x, jogador.y - y) < raio
 
-    private fun alvos(): List<Alvo> = bichos + objetos
+    internal fun alvos(): List<Alvo> = bichos + objetos
 
     // ---- jogador
 
@@ -249,8 +317,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val dx = cos(j.angulo) * frente - sin(j.angulo) * lado
         val dy = sin(j.angulo) * frente + cos(j.angulo) * lado
         // Um eixo de cada vez: bater de lado numa parede desliza em vez de parar.
+        val ax = j.x
+        val ay = j.y
         if (cabe(j.x + dx, j.y)) j.x += dx
         if (cabe(j.x, j.y + dy)) j.y += dy
+        val andou = hypot(j.x - ax, j.y - ay)
+        caminhado += andou
+        balanco += ((if (andou > 0) 1.0 else 0.0) - balanco) * minOf(1.0, dt * 8)
         if (v != null && v.atropela) bichos.filter { perto(it.x, it.y, ATROPELA) }.forEach { it.levar(it.vida, this) }
     }
 
@@ -260,34 +333,42 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         desdeOTiro += dt
         recarga -= dt
         if (recarga > 0) return
-        if (!e.atirar && !(dificuldade.autoFire && alvoNaMira(a) != null)) return
+        if (!e.atirar && !(dificuldade.autoFire && alvoAlcancavel(a))) return
         if (a.municao >= 0) {
             val resta = j.municao[a.id] ?: 0
-            if (resta <= 0) { j.arma = j.armas.first(); return }
+            if (resta <= 0) { naMao(j.armas.first()); return }
             j.municao[a.id] = resta - 1
         }
-        recarga = a.intervalo * j.multIntervalo
+        recarga = a.intervaloCom(j)
         desdeOTiro = 0.0
         evento(TipoDeEvento.TIRO, a.id)
-        val dano = a.dano + j.danoExtra
-        autor = a.id
+        val dano = j.danoDoTiro(a.danoCom(j))
         if (dano >= TIRO_FORTE) tremer(minOf(0.5, 0.25 + (dano - TIRO_FORTE) * 0.03))
         if (a.velocidadeProjetil == 0.0) quebrarVidros(a)
-        a.disparar(this, dano)
-        autor = AMBIENTE
+        comoAutor(a.id) { a.disparar(this, dano) }
+        if (a.municao >= 0 && j.municao[a.id] == 0) naMao(j.armas.first()) // acabou: volta à Pistola
+    }
+
+    /** Tem alvo na mira dentro do alcance da arma? O auto-fire só atira nesse caso. */
+    private fun alvoAlcancavel(a: Arma): Boolean {
+        val alcance = a.alcanceCom(jogador)
+        return alvosNaMira(a, jogador.angulo).any { hypot(it.x - jogador.x, it.y - jogador.y) <= alcance }
     }
 
     /** O alvo mais perto na linha da mira, mais perto que a parede; o magnetismo da arma alarga a linha em cone. */
-    internal fun alvoNaMira(a: Arma): Alvo? {
+    internal fun alvoNaMira(a: Arma): Alvo? = alvosNaMira(a, jogador.angulo).firstOrNull()
+
+    /** Os alvos na linha da mira em [ang], do mais perto ao mais longe, até a parede; o [magnetismo] (o da arma, se não for dado) alarga a linha em cone. */
+    internal fun alvosNaMira(a: Arma, ang: Double, magnetismo: Double = a.magnetismo, paredes: Int = 0): List<Alvo> {
         val j = jogador
-        val dx = cos(j.angulo)
-        val dy = sin(j.angulo)
-        val parede = distanciaParede(j.x, j.y, j.angulo)
-        val cone = tan(a.magnetismo)
+        val dx = cos(ang)
+        val dy = sin(ang)
+        val parede = distanciaParede(j.x, j.y, ang, paredes)
+        val cone = tan(magnetismo)
         return alvos().filter {
             val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
             frente in 0.0..parede && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone
-        }.minByOrNull { (it.x - j.x) * dx + (it.y - j.y) * dy }
+        }.sortedBy { (it.x - j.x) * dx + (it.y - j.y) * dy }
     }
 
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
@@ -312,10 +393,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         }
     }
 
-    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang]. */
-    fun distanciaParede(x: Double, y: Double, ang: Double): Double {
+    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang]. [furar] células dessas o tiro atravessa: com 1, uma parede fina passa e uma grossa (duas células seguidas) barra; a borda do mapa sempre barra. */
+    fun distanciaParede(x: Double, y: Double, ang: Double, furar: Int = 0): Double {
         var achou = ALCANCE_DO_TIRO
-        percorrer(x, y, ang, ALCANCE_DO_TIRO) { cx, cy, d -> barraVista(cx, cy).also { if (it) achou = d } }
+        var restam = furar
+        percorrer(x, y, ang, ALCANCE_DO_TIRO) { cx, cy, d ->
+            (cx !in 0 until mapa.largura || cy !in 0 until mapa.altura || (barraVista(cx, cy) && restam-- <= 0)).also { if (it) achou = d }
+        }
         return achou
     }
 
@@ -330,7 +414,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Dano a quem recebe: a vida é decimal para a lava gastar aos poucos; o evento só sai de golpes inteiros. */
     fun ferir(dano: Double) {
-        jogador.vida -= dano * dificuldade.dano
+        jogador.vida -= dano * dificuldade.dano * (1 + jogador.extra(VULNERAVEL))
         dor = maxOf(dor, if (dano >= 1) minOf(1.0, 0.45 + dano / 40) else DOR_DA_LAVA)
         if (dano >= 1) evento(TipoDeEvento.DANO)
     }
@@ -349,7 +433,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         jogador.vida = jogador.vidaMax.toDouble()
         bichos.clear()
         mortos.clear()
+        estados.limpar()
         projeteis.clear()
+        efeitos.limpar()
         veiculo = null
         tempoEncontro = RESPIRO
         detector.reiniciar()
@@ -405,6 +491,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         b.fase = Fase.MORRENDO
         b.tempo = 0.0
         mortos += b
+        estados.esquecer(b)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
         particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.tipo), 18)
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
@@ -413,31 +500,39 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             abatidos.merge(autor, 1, Int::plus)
             // O elite sempre solta vida e munição em dobro.
             if (b.elite || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
-            if (jogador.arma.municao >= 0) repeat(if (b.elite) 2 else 1) { itens += Item(b.x, b.y, TipoDeItem.MUNICAO) }
+            armaDaMunicao()?.let { repeat(if (b.elite) 2 else 1) { n -> itens += Item(b.x, b.y, TipoDeItem.MUNICAO, it.id) } }
+            jogador.curaPorMorte.takeIf { it > 0 }?.let { jogador.vida = minOf(jogador.vidaMax.toDouble(), jogador.vida + it) }
         }
         b.tipo.aoMorrer(b, this)
     }
 
+    /** A arma que recebe a munição de uma morte: a da mão, ou (com a Pistola na mão) a que está com menos munição. */
+    private fun armaDaMunicao(): Arma? = jogador.arma.takeIf { it.municao >= 0 }
+        ?: jogador.armas.filter { it.municao >= 0 }.minByOrNull { (jogador.municao[it.id] ?: 0).toDouble() / it.municao }
+
     internal fun quebrar(o: ObjetoVivo) {
         objetos -= o
+        estados.esquecer(o)
         o.tipo.aoQuebrar(this, o)
     }
 
-    /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
-    fun explodir(x: Double, y: Double, raio: Double, dano: Int) {
+    /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador se [doJogador] (a granada dele não o fere: o Morteiro vale no meio do bando). */
+    fun explodir(x: Double, y: Double, raio: Double, dano: Int, doJogador: Boolean = true) {
         evento(TipoDeEvento.EXPLOSAO)
         particulas.fogo(x, y, raio)
         tremer(1.2 - hypot(jogador.x - x, jogador.y - y) / 8)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this, area = true) }
-        if (perto(x, y, raio)) ferir(dano.toDouble())
+        if (doJogador && perto(x, y, raio)) ferir(dano.toDouble())
     }
 
     private fun projetil(p: Projetil, dt: Double) {
         p.x += p.vx * dt
         p.y += p.vy * dt
+        p.percorrido += hypot(p.vx, p.vy) * dt
+        val arco = p.voo > 0
         val cx = floor(p.x).toInt()
         val cy = floor(p.y).toInt()
-        val parede = bloqueia(cx, cy) && !(mapa.celula(cx, cy).janela && vidroQuebrado[cy * mapa.largura + cx]) // o vidro quebrado deixa o projétil passar
+        val parede = if (arco) barraVista(cx, cy) else bloqueia(cx, cy) && !(mapa.celula(cx, cy).janela && vidroQuebrado[cy * mapa.largura + cx]) // o vidro quebrado deixa o projétil passar
         if (p.doBicho) {
             val jogador = perto(p.x, p.y, RAIO_JOGADOR)
             if (!jogador && !parede) return
@@ -445,14 +540,24 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (jogador) ferir(p.dano.toDouble())
             return
         }
-        val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio }
-        if (alvo == null && !parede) return
+        val alvo = if (arco) null else alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio }
+        if (alvo == null && !parede && !(arco && p.percorrido >= p.voo)) return
         projeteis -= p
         if (alvo == null) bater(cx, cy)
-        autor = p.autor
-        if (alvo != null) acertar(alvo)
-        if (p.area > 0) explodir(p.x, p.y, p.area, p.dano) else alvo?.levar(p.dano, this)
-        autor = AMBIENTE
+        comoAutor(p.autor) {
+            if (alvo != null) acertar(alvo)
+            if (p.area > 0) {
+                if (p.queima > 0) alvos().filter { hypot(it.x - p.x, it.y - p.y) < p.area + it.raio }.forEach { estados.queimar(it, p.queima, p.autor) }
+                explodir(p.x, p.y, p.area, p.dano, doJogador = false)
+                repeat(p.estilhacos) { projeteis += estilhaco(p, it) }
+            } else alvo?.levar(p.dano, this)
+        }
+    }
+
+    /** O [i]-ésimo estilhaço da explosão de [p]: um arco curto, de explosão pequena e meio dano. */
+    private fun estilhaco(p: Projetil, i: Int): Projetil {
+        val a = (i + 0.5) * 2 * PI / p.estilhacos
+        return Projetil(p.x, p.y, cos(a) * VOO_DO_ESTILHACO, sin(a) * VOO_DO_ESTILHACO, maxOf(1, p.dano / 2), 1.0, p.autor, voo = 2.5, figura = SpritesDeArmas.efeitos.getValue("traco").first())
     }
 
     /** Tiro que bateu na célula (cx, cy): solta lascas da cor dela e, se é `quebravel`, abre (a janela vira cacos). */
@@ -495,7 +600,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     /** O tiro do jogador acertou [alvo] (ou a parede, se nulo): a mira, o som do acerto e as faíscas no alvo. */
-    internal fun acertar(alvo: Alvo?) {
+    internal fun acertar(alvo: Alvo? = null) {
         evento(TipoDeEvento.ACERTO)
         if (alvo != null) particulas.faisca(alvo.x, alvo.y, 0.5, Particulas.corDoAlvo(alvo), 6)
     }
@@ -507,7 +612,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             itens -= i
             when (i.tipo) {
                 TipoDeItem.VIDA -> j.vida = minOf(j.vidaMax.toDouble(), j.vida + VIDA_DO_ITEM)
-                TipoDeItem.MUNICAO -> if (j.arma.municao >= 0) j.municao.merge(j.arma.id, j.arma.municao / 4 + 1, Int::plus)
+                TipoDeItem.MUNICAO -> (j.armas.firstOrNull { it.id == i.arma } ?: j.arma).takeIf { it.municao >= 0 }?.let {
+                    j.municao[it.id] = minOf(it.municao, (j.municao[it.id] ?: 0) + it.municao / 4 + 1)
+                }
             }
         } else if (d <= j.ima) {
             i.x += (j.x - i.x) / d * VOO_DO_ITEM * dt
@@ -587,19 +694,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         altar = null
         ultimoAltar = Ponto(a.x, a.y)
         evento(TipoDeEvento.ALTAR_PEGO)
-        // Os altares 1 e 3 dão uma arma nova; os 2 e 4 (e o 1 e o 3 sem arma para dar), uma escolha entre duas melhorias.
-        val nova = if (a.indice % 2 == 0) ARMAS.filter { it !in jogador.armas }.randomOrNull(sorteio) else null
-        if (nova != null) {
-            jogador.armas += nova
-            jogador.arma = nova
-            if (nova.municao >= 0) jogador.municao[nova.id] = nova.municao
-        } else {
-            val cartas = listOfNotNull(
-                jogador.arma.melhorias.filter { it !in jogador.melhorias }.randomOrNull(sorteio),
-                MELHORIAS_GERAIS.filter { it !in jogador.melhorias }.randomOrNull(sorteio),
-            )
-            escolha = cartas.ifEmpty { null }
-        }
+        // Ver Progressao: arma nova nos altares de índice par, escolha entre duas melhorias (uma com custo) nos outros.
+        val nova = Progressao.arma(jogador, a.indice, sorteio)
+        if (nova != null) receber(nova) else escolha = Progressao.cartas(jogador, sorteio).ifEmpty { null }
     }
 
     private fun escolher(i: Int) {
@@ -616,6 +713,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         /** Segundos de "morto" até voltar. */
         const val TEMPO_VOLTA = 4.0
         const val AMBIENTE = "ambiente"
+        /** Segundos de troca de arma: desce a que estava na mão, sobe a nova. */
+        const val TEMPO_DA_TROCA = 0.3
         /** Com a escolha do altar aberta, o jogo anda a esta fração do tempo. */
         private const val CAMERA_LENTA = 0.2
         private const val ALTURA_QUE_FECHA_A_VISTA = 1.5f
@@ -635,6 +734,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val DISTANCIA_DO_ALTAR = 12
         private const val COLETA = 0.4
         private const val VOO_DO_ITEM = 8.0
+        private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
         private const val RESPIRO = 8.0
