@@ -1,6 +1,5 @@
 package com.implacavel.alarme.jogo
 
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -23,9 +22,49 @@ class Efeito {
     val figura: Sprite get() = quadros[(idade / vida * quadros.size).toInt().coerceAtMost(quadros.size - 1)]
 }
 
-/** Um bando fixo de [MAXIMO] [Efeito]s, pré-alocado: nada é alocado por quadro. Cheio, o novo é descartado. */
+/**
+ * O arco do Raio: os pontos (x, y no mundo) do cano até o último bicho atingido. A tela o projeta e o desenha por cima do quadro
+ * como uma linha quebrada brilhante, em resolução cheia. É um só, reaproveitado: nada é alocado por quadro.
+ */
+class Relampago {
+    val x = DoubleArray(MAXIMO)
+    val y = DoubleArray(MAXIMO)
+    var n = 0
+        private set
+    var idade = VIDA
+        private set
+
+    /** 0 (acabou de sair) a 1 (apagou). */
+    val fase get() = (idade / VIDA).coerceAtMost(1.0)
+    val vivo get() = idade < VIDA
+
+    /** Um arco novo, saindo de ([x], [y]). */
+    fun iniciar(x: Double, y: Double) {
+        n = 0
+        idade = 0.0
+        ponto(x, y)
+    }
+
+    fun ponto(x: Double, y: Double) {
+        if (n == MAXIMO) return
+        this.x[n] = x; this.y[n] = y; n++
+    }
+
+    fun passo(dt: Double) { idade += dt }
+
+    fun limpar() { idade = VIDA }
+
+    private companion object {
+        const val VIDA = 0.2
+        /** O cano mais os 4 bichos, e mais 2 com a melhoria de saltos. */
+        const val MAXIMO = 8
+    }
+}
+
+/** Um bando fixo de [MAXIMO] [Efeito]s, pré-alocado: nada é alocado por quadro. Cheio, o novo é descartado. Leva também o [relampago]. */
 class Bando {
     private val todos = Array(MAXIMO) { Efeito() }
+    val relampago = Relampago()
     var vivos = 0
         private set
 
@@ -41,6 +80,7 @@ class Bando {
     }
 
     fun passo(dt: Double) {
+        relampago.passo(dt)
         var i = 0
         while (i < vivos) {
             val e = todos[i]
@@ -53,7 +93,7 @@ class Bando {
         }
     }
 
-    fun limpar() { vivos = 0 }
+    fun limpar() { vivos = 0; relampago.limpar() }
 
     private companion object { const val MAXIMO = 160 }
 }
@@ -125,13 +165,13 @@ class Estados(private val p: Partida) {
 object Efeitos {
     private val acaso = Random.Default
 
-    /** O jato do lança-chamas: línguas baixas que nascem no bico e se abrem em cone até [alcance]. */
+    /** O fogo do lança-chamas no mundo: bolhas cheias que nascem à frente do jogador e se abrem em cone até [alcance] (o jato do bico é desenhado pela tela). */
     fun chama(p: Partida, alcance: Double) {
         val j = p.jogador
-        repeat(6) {
+        repeat(4) {
             val a = j.angulo + acaso.nextDouble(-0.22, 0.22)
             val v = alcance / 0.4 * acaso.nextDouble(0.6, 1.0)
-            p.efeitos.soltar("chama", j.x + cos(j.angulo) * 0.5, j.y + sin(j.angulo) * 0.5, 0.14, cos(a) * v, sin(a) * v, acaso.nextDouble(0.0, 0.25), 0.4)
+            p.efeitos.soltar("chama", j.x + cos(j.angulo) * 1.2, j.y + sin(j.angulo) * 1.2, 0.14, cos(a) * v, sin(a) * v, acaso.nextDouble(0.0, 0.25), 0.4)
         }
     }
 
@@ -139,15 +179,13 @@ object Efeitos {
     fun brasa(p: Partida, x: Double, y: Double) =
         p.efeitos.soltar("brasa", x + acaso.nextDouble(-0.2, 0.2), y + acaso.nextDouble(-0.2, 0.2), 0.05, 0.0, 0.0, 0.8, 0.4)
 
-    /** Pontos de [id] de (x0, y0) a (x1, y1), de [passo] em [passo] células, à altura do cano; [tremor] é o desvio de lado (relâmpago). */
-    fun trilha(p: Partida, id: String, x0: Double, y0: Double, x1: Double, y1: Double, passo: Double, vida: Double, tremor: Double = 0.0, elev: Double = 0.38) {
+    /** Pontos de [id] de (x0, y0) a (x1, y1), de [passo] em [passo] células, à altura do cano. */
+    fun trilha(p: Partida, id: String, x0: Double, y0: Double, x1: Double, y1: Double, passo: Double, vida: Double, elev: Double = 0.38) {
         val d = hypot(x1 - x0, y1 - y0)
         val n = (d / passo).toInt().coerceIn(1, 60)
-        val a = atan2(y1 - y0, x1 - x0) + Math.PI / 2
         for (i in 1..n) {
             val t = i / n.toDouble() * d
-            val lado = if (tremor > 0) acaso.nextDouble(-tremor, tremor) else 0.0
-            p.efeitos.soltar(id, x0 + (x1 - x0) / d * t + cos(a) * lado, y0 + (y1 - y0) / d * t + sin(a) * lado, elev, 0.0, 0.0, 0.0, vida)
+            p.efeitos.soltar(id, x0 + (x1 - x0) / d * t, y0 + (y1 - y0) / d * t, elev, 0.0, 0.0, 0.0, vida)
         }
     }
 }

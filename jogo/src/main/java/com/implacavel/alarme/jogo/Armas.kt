@@ -163,9 +163,10 @@ class Raio : Arma(
         val j = p.jogador
         val alcance = alcanceCom(j)
         val primeiro = p.alvoNaMira(this)?.takeIf { hypot(it.x - j.x, it.y - j.y) <= alcance }
+        val arco = p.efeitos.relampago.also { it.iniciar(j.x, j.y) }
         if (primeiro == null) {
             val fim = min(alcance, p.distanciaParede(j.x, j.y, j.angulo))
-            Efeitos.trilha(p, "raio", j.x, j.y, j.x + cos(j.angulo) * fim, j.y + sin(j.angulo) * fim, 0.28, 0.12, tremor = 0.12)
+            arco.ponto(j.x + cos(j.angulo) * fim, j.y + sin(j.angulo) * fim)
             p.baterNaMira()
             return
         }
@@ -173,7 +174,7 @@ class Raio : Arma(
         var de = Ponto(j.x, j.y)
         var atual: Alvo? = primeiro
         while (atual != null) {
-            Efeitos.trilha(p, "raio", de.x, de.y, atual.x, atual.y, 0.28, 0.12, tremor = 0.12)
+            arco.ponto(atual.x, atual.y)
             de = Ponto(atual.x, atual.y)
             val aqui = de
             atual = if (atingidos.size >= SALTOS + j.extra("$id.saltos").toInt()) null else p.alvos()

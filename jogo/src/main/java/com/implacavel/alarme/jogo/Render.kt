@@ -251,13 +251,25 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             ((g + ((((n shr 8) and 255) - g) * nev shr 8)) shl 8) or (b + (((n and 255) - b) * nev shr 8))
     }
 
-    private companion object {
+    companion object {
         /** Meia largura do plano da câmera: campo de visão horizontal de uns 74 graus. */
-        const val PLANO = 0.75
-        const val ALCANCE = 26.0
-        const val OLHO = 0.5
-        const val ALTA = 1.5f
-        const val MAX_BATIDAS = 8
-        const val MAX_SPRITES = 512
+        private const val PLANO = 0.75
+
+        /** Onde o ponto ([x], [y]) do mundo, à altura [z], cai numa tela de [w] x [h] (a mesma conta do quadro); escreve em [saida] e devolve false se está atrás de quem olha. */
+        fun paraTela(j: Jogador, x: Double, y: Double, z: Double, w: Float, h: Float, saida: FloatArray): Boolean {
+            val sx = x - j.x
+            val sy = y - j.y
+            val prof = cos(j.angulo) * sx + sin(j.angulo) * sy
+            if (prof < 0.2) return false
+            val lateral = (cos(j.angulo) * sy - sin(j.angulo) * sx) / PLANO
+            saida[0] = (w / 2 * (1 + lateral / prof)).toFloat()
+            saida[1] = (h / 2 + (OLHO - z) * w / (2 * PLANO) / prof).toFloat()
+            return true
+        }
+        private const val ALCANCE = 26.0
+        private const val OLHO = 0.5
+        private const val ALTA = 1.5f
+        private const val MAX_BATIDAS = 8
+        private const val MAX_SPRITES = 512
     }
 }

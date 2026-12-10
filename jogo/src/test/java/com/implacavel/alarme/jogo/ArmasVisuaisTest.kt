@@ -4,6 +4,8 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +32,42 @@ class ArmasVisuaisTest {
             val uniao = ma.indices.count { ma[it] || mb[it] }
             assertTrue("${a.id} e ${b.id} têm silhuetas parecidas (${dif * 100 / uniao}% de diferença)", dif * 100 / uniao >= 15)
         }
+    }
+
+    @Test fun cadaArmaTemSeuFormatoDeClaraoELancaChamasNaoTem() {
+        val formas = ARMAS.filter { it.id != "lanca-chamas" }.map { a -> a.id to a.arte.flashes.map { it.contentHashCode() } }
+        ARMAS.filter { it.id != "lanca-chamas" }.forEach { assertEquals("${it.id}: 3 quadros", 3, it.arte.flashes.size) }
+        assertEquals("os clarões são todos diferentes entre as armas", formas.size, formas.map { it.second }.toSet().size)
+        assertTrue("o lança-chamas desenha o jato na tela, sem clarão de bala", LANCA_CHAMAS.arte.flashes.isEmpty())
+    }
+
+    @Test fun arpaoEMorteiroFicamSemProjetilAteRecarregar() {
+        for (arma in listOf(ARPAO, MORTEIRO)) {
+            assertTrue("${arma.id}: arte sem o projétil", arma.arte.vazia != null && !arma.arte.vazia.contentEquals(arma.arte.pixels))
+            val p = Partida(Mapa.carregar("exemplo"), 1000, Dificuldade.NORMAL, 2).also { it.jogador.vida = 1e9; it.receber(arma); it.passo(1.0, Entrada()) }
+            assertTrue("pronta: com o projétil", SpritesDeArmas.pose(p).carregada)
+            p.passo(dt, Entrada(atirar = true))
+            assertFalse("${arma.id}: logo depois do tiro, sem o projétil", SpritesDeArmas.pose(p).carregada)
+            repeat(40) { p.passo(dt, Entrada()) }
+            assertTrue("${arma.id}: recarregada", SpritesDeArmas.pose(p).carregada)
+        }
+        assertNull(PISTOLA.arte.vazia)
+    }
+
+    @Test fun raioDesenhaOArcoPelosBichosAtingidosEApagaEm02Segundos() {
+        val p = Partida(Mapa.carregar("exemplo"), 1000, Dificuldade.NORMAL, 2).also { it.jogador.vida = 1e9; it.jogador.angulo = 0.0; it.receber(RAIO); it.passo(1.0, Entrada()) }
+        listOf(3.0 to 0.0, 4.5 to 0.9, 5.5 to -0.8, 7.0 to 0.3).forEach { (dx, dy) -> p.bichos += Bicho(RASTEJO, p.jogador.x + dx, p.jogador.y + dy).also { it.vida = 99 } }
+        p.passo(dt, Entrada(atirar = true))
+        val arco = p.efeitos.relampago
+        assertTrue(arco.vivo)
+        assertEquals("o cano e os 4 bichos", 5, arco.n)
+        assertEquals(p.jogador.x, arco.x[0], 1e-9)
+        val tela = FloatArray(2)
+        assertTrue(Render.paraTela(p.jogador, arco.x[1], arco.y[1], 0.45, 800f, 400f, tela))
+        assertEquals("o primeiro bicho está na mira, no meio da tela", 400f, tela[0], 1f)
+        assertFalse("atrás de quem olha não projeta", Render.paraTela(p.jogador, p.jogador.x - 3, p.jogador.y, 0.45, 800f, 400f, tela))
+        repeat(8) { p.passo(dt, Entrada()) }
+        assertFalse("apagou", arco.vivo)
     }
 
     /** Com `JOGO_PNG`, uma cena por arma (o render do núcleo com os efeitos, e a arma por cima como a tela faz) para ver se o tiro é bonito. */
