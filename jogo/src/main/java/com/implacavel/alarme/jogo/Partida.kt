@@ -121,6 +121,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     var progresso = 0
         private set
 
+    /** A sequência de mortes rápidas (o ×2 e o ×3 da tela). */
+    val combo = Combo()
+    /** O lugar com nome em que o jogador está, se está em algum. */
+    val lugar: Lugar? get() = mapa.lugares.firstOrNull { it.contem(jogador.x, jogador.y) }
+    /** Para onde a bússola aponta agora. */
+    val destino: Destino? get() = Bussola.destino(this)
+
+    private var armaVista = jogador.arma
+    private var anterior: Arma? = null
     private val sorteio = Random(semente)
     private val detector = DetectorDeMovimento()
     private val limiares = listOf(0.2, 0.4, 0.6, 0.8).map { ceil(meta * it).toInt() }
@@ -167,8 +176,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             portas(t)
             encontros(t)
             altares()
+            combo.passo(t)
             if (jogador.vida <= 0) morrer()
         }
+        if (jogador.arma !== armaVista) { anterior = armaVista; armaVista = jogador.arma }
         val escala = if (veiculo != null) 1.0 / 3 else 1.0
         val andando = detector.passo(dt, jogador.x, jogador.y, escala)
         parado = if (andando) 0.0 else parado + dt
@@ -176,6 +187,20 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, andando, veiculo != null, podeDirigir, escolha, eventos,
         )
     }
+
+    /** Troca para a arma anterior (as duas últimas se alternam); sem anterior, para a próxima da lista. */
+    fun trocarArma() {
+        val armas = jogador.armas
+        (anterior?.takeIf { it in armas } ?: armas[(armas.indexOf(jogador.arma) + 1) % armas.size]).let { escolherArma(it.id) }
+    }
+
+    /** Põe na mão a arma de [id], se o jogador a tem. */
+    fun escolherArma(id: String) {
+        jogador.armas.firstOrNull { it.id == id }?.let { jogador.arma = it }
+    }
+
+    /** O quanto a câmera resiste ao arrastar quando há alvo na mira: 1 solto, menos que 1 mais preso ao bicho. */
+    val atrito get() = if (alvoNaMira(jogador.arma) != null) ATRITO_NO_ALVO else 1.0
 
     private val podeDirigir get() = veiculo == null && veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
 
@@ -241,7 +266,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         evento(TipoDeEvento.TIRO, a.id)
         val dano = a.dano + j.danoExtra
         autor = a.id
+        // Magnetismo: o tiro sai para o alvo dentro do cone da arma, não para onde a mira passou raspando.
+        val mira = j.angulo
+        alvoNaMira(a)?.let { j.angulo = atan2(it.y - j.y, it.x - j.x) }
         a.disparar(this, dano)
+        j.angulo = mira
         autor = AMBIENTE
     }
 
@@ -293,6 +322,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun morrer() {
         jogador.vida = 0.0
         voltandoEm = TEMPO_VOLTA
+        combo.zerar()
         mortesDoJogador++
         evento(TipoDeEvento.MORREU)
     }
@@ -338,6 +368,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     internal fun matar(b: Bicho) {
         bichos -= b
         mortes++
+        combo.matou()
         abatidos.merge(autor, 1, Int::plus)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
         if (sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
@@ -504,6 +535,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         const val AMBIENTE = "ambiente"
         /** Com a escolha do altar aberta, o jogo anda a esta fração do tempo. */
         private const val CAMERA_LENTA = 0.2
+        private const val ATRITO_NO_ALVO = 0.6
         private const val ALTURA_QUE_FECHA_A_VISTA = 1.5f
         private const val ALCANCE_DO_TIRO = 40.0
         private const val ALCANCE_DO_VEICULO = 1.5

@@ -1,0 +1,54 @@
+package com.implacavel.alarme.jogo
+
+import kotlin.math.hypot
+
+/** Um lugar com nome do mapa (uma praça, um mercado): o nome aparece ao entrar. Linha `lugar: x y raio Nome` no cabeçalho do mapa. */
+data class Lugar(val nome: String, val x: Double, val y: Double, val raio: Double) {
+    fun contem(px: Double, py: Double) = hypot(px - x, py - y) < raio
+}
+
+/** Para onde a bússola aponta: o altar a vista ou o próximo lugar do circuito. */
+data class Destino(val nome: String, val x: Double, val y: Double, val altar: Boolean)
+
+object Bussola {
+    /** O altar, se há um; senão o primeiro lugar à frente no circuito, sem contar aquele em que o jogador está. Sem nenhum dos dois, `null`. */
+    fun destino(p: Partida): Destino? {
+        p.altar?.let { return Destino("Altar", it.x, it.y, true) }
+        val n = p.mapa.trilha.size
+        val ativo = p.mapa.lugares.indices.filter { !p.mapa.lugares[it].contem(p.jogador.x, p.jogador.y) }
+        val i = ativo.minByOrNull { (p.mapa.posicaoDosLugares[it] - p.progresso).mod(n) } ?: return null
+        return p.mapa.lugares[i].let { Destino(it.nome, it.x, it.y, false) }
+    }
+}
+
+/** Mortes em sequência rápida: cada morte dentro de [JANELA] s da anterior sobe a sequência; passada a janela, zera. */
+class Combo {
+    var sequencia = 0
+        private set
+    /** Segundos que faltam para a sequência zerar. */
+    var resta = 0.0
+        private set
+
+    /** 1 (sem combo), 2 a partir da 2ª morte da sequência, 3 a partir da 4ª. */
+    val multiplicador get() = if (sequencia >= 4) 3 else if (sequencia >= 2) 2 else 1
+
+    fun matou() {
+        sequencia++
+        resta = JANELA
+    }
+
+    fun passo(dt: Double) {
+        if (resta <= 0) return
+        resta -= dt
+        if (resta <= 0) zerar()
+    }
+
+    fun zerar() {
+        sequencia = 0
+        resta = 0.0
+    }
+
+    companion object {
+        const val JANELA = 2.5
+    }
+}
