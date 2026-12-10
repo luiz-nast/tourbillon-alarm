@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.DoubleAdder
 import kotlin.math.ceil
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (a [Partida] conta a partir delas),
@@ -79,6 +80,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private var flashDoTiro = 0.0
     private var marcaDeAcerto = 0.0
     private var flashDoDano = 0.0
+    /** Segundos de tremor da tela depois de um atropelo. */
+    private var tremor = 0.0
 
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; setShadowLayer(4f, 0f, 2f, Color.BLACK) }
@@ -116,6 +119,13 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         thread?.join()
         thread = null
         executor.shutdownNow()
+    }
+
+    /** Só para teste: põe o jogador em (x, y) olhando para [graus] (0 = leste, 90 = sul), antes do primeiro quadro. */
+    fun posicionar(x: Double, y: Double, graus: Double) {
+        partida.jogador.x = x
+        partida.jogador.y = y
+        partida.jogador.angulo = Math.toRadians(graus)
     }
 
     fun encerrar(): String {
@@ -173,6 +183,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         flashDoTiro -= dt
         marcaDeAcerto -= dt
         flashDoDano -= dt
+        tremor -= dt
         for (ev in e.eventos) {
             sons.tocar(ev)
             when (ev.tipo) {
@@ -180,6 +191,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                 TipoDeEvento.ACERTO -> marcaDeAcerto = 0.18
                 TipoDeEvento.DANO -> flashDoDano = 0.3
                 TipoDeEvento.MORREU -> flashDoDano = 0.6
+                TipoDeEvento.ATROPELOU -> tremor = 0.2
                 else -> Unit
             }
         }
@@ -192,7 +204,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         try {
             val w = c.width.toFloat()
             val h = c.height.toFloat()
-            c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            val balanco = if (tremor > 0) (sin(tremor * 150) * tremor * 40 * dp).toInt() else 0
+            c.drawBitmap(bitmap, null, Rect(balanco, -balanco / 2, c.width + balanco, c.height - balanco / 2), semFiltro)
             if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
             if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
             if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
@@ -238,6 +251,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         tinta.color = 0x99000000.toInt()
         c.drawRoundRect(barra, 7 * dp, 7 * dp, tinta)
         tinta.color = Color.rgb((255 * (1 - fracao)).toInt().coerceAtLeast(60), (220 * fracao).toInt().coerceAtLeast(40), 40)
+        if (e.emVeiculo) tinta.alpha = 70 // dentro do veículo quem apanha é ele: a vida de quem dirige não é a que cai
         c.drawRoundRect(RectF(barra.left, barra.top, barra.left + barra.width() * fracao, barra.bottom), 7 * dp, 7 * dp, tinta)
         tinta.color = 0xAA1E1A2E.toInt()
         c.drawRoundRect(botaoDificuldade, 24 * dp, 24 * dp, tinta)

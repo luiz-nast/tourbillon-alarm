@@ -80,9 +80,9 @@ object Capo {
         }
         // A gaiola: dois tubos que sobem das pontas para o meio e a barra do teto
         val tubo = h * 0.018
-        for (lado in listOf(-1, 1)) tubo(buf, w, h, meio + lado * w * 0.47, h * 1.0, meio + lado * w * 0.36, 0.0, tubo)
+        for (lado in -1..1 step 2) tubo(buf, w, h, meio + lado * w * 0.47, h * 1.0, meio + lado * w * 0.36, 0.0, tubo)
         tubo(buf, w, h, 0.0, h * 0.045, w.toDouble(), h * 0.045, tubo * 1.3)
-        for (lado in listOf(-1, 1)) tubo(buf, w, h, meio + lado * w * 0.20, 0.0, meio + lado * w * 0.42, h * 0.55, tubo * 0.7)
+        for (lado in -1..1 step 2) tubo(buf, w, h, meio + lado * w * 0.20, 0.0, meio + lado * w * 0.42, h * 0.55, tubo * 0.7)
         return topoMeio
     }
 
@@ -118,21 +118,34 @@ object Capo {
         }
     }
 
-    /** No painel, embaixo: a vida do veículo à esquerda (verde que vira vermelho) e a velocidade à direita (ciano). */
+    /** No painel, embaixo: a vida do veículo à esquerda (verde que vira vermelho, com um carrinho de marca) e a velocidade à direita (ciano, com setas). */
     private fun painel(buf: IntArray, w: Int, h: Int, v: VeiculoNoMapa) {
+        val larg = (w * 0.17).toInt()
+        val esq = w / 2 - (w * 0.03).toInt() - larg
+        val dir = w / 2 + (w * 0.03).toInt()
+        for (y in (h * 0.925).toInt() until h) for (x in w / 2 - larg - (w * 0.075).toInt() until w / 2 + larg + (w * 0.075).toInt()) misturar(buf, w, h, x, y, 0x0C0C10, 0.92)
+        val vida = (v.vida / v.tipo.vida).coerceIn(0.0, 1.0)
+        barra(buf, w, h, esq, larg, vida, ((255 * (1 - vida)).toInt().coerceAtLeast(60) shl 16) or ((210 * vida).toInt().coerceAtLeast(40) shl 8) or 40)
+        barra(buf, w, h, dir, larg, (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0), 0x30D0E8)
+        val y1 = (h * 0.975).toInt()
+        val u = ((y1 - (h * 0.945).toInt()) / 4).coerceAtLeast(1)
+        // o carrinho: corpo, cabine e duas rodas
+        val cx = esq - 5 * u
+        for (y in y1 - 2 * u..y1) for (x in cx..cx + 4 * u) misturar(buf, w, h, x, y, 0xE8E8EC, 1.0)
+        for (y in y1 - 3 * u until y1 - 2 * u) for (x in cx + u..cx + 3 * u) misturar(buf, w, h, x, y, 0xE8E8EC, 1.0)
+        for (x in listOf(cx + u / 2, cx + 3 * u)) for (y in y1 - u / 2..y1 + u / 2) for (dx in 0 until u) misturar(buf, w, h, x + dx, y, 0x050507, 1.0)
+        // as setas da velocidade: dois chevrons para a direita
+        for (k in 0..1) for (i in 0..2 * u) {
+            val x = dir + larg + 2 * u + k * 2 * u + minOf(i, 2 * u - i)
+            misturar(buf, w, h, x, y1 - 3 * u + i, 0x30D0E8, 1.0)
+        }
+    }
+
+    /** Uma barra de [larg] a partir de [x0], cheia até [frac], da [cor], com o fundo escuro. */
+    private fun barra(buf: IntArray, w: Int, h: Int, x0: Int, larg: Int, frac: Double, cor: Int) {
         val y0 = (h * 0.945).toInt()
         val y1 = (h * 0.975).toInt()
-        val larg = (w * 0.17).toInt()
-        val barras = listOf(
-            (w / 2 - (w * 0.03).toInt() - larg) to ((v.vida / v.tipo.vida).coerceIn(0.0, 1.0)),
-            (w / 2 + (w * 0.03).toInt()) to (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0),
-        )
-        for (y in (h * 0.925).toInt() until h) for (x in w / 2 - larg - (w * 0.05).toInt() until w / 2 + larg + (w * 0.05).toInt()) misturar(buf, w, h, x, y, 0x0C0C10, 0.92)
-        for ((i, b) in barras.withIndex()) {
-            val (x0, frac) = b
-            for (y in y0 - 1..y1 + 1) for (x in x0 - 1..x0 + larg) misturar(buf, w, h, x, y, 0x050507, 0.85)
-            val cor = if (i == 0) ((255 * (1 - frac)).toInt().coerceAtLeast(60) shl 16) or ((210 * frac).toInt().coerceAtLeast(40) shl 8) or 40 else 0x30D0E8
-            for (y in y0..y1) for (x in x0 until x0 + (larg * frac).toInt()) misturar(buf, w, h, x, y, tom(cor, if (y == y0) 1.3 else 1.0), 1.0)
-        }
+        for (y in y0 - 1..y1 + 1) for (x in x0 - 1..x0 + larg) misturar(buf, w, h, x, y, 0x050507, 0.85)
+        for (y in y0..y1) for (x in x0 until x0 + (larg * frac).toInt()) misturar(buf, w, h, x, y, tom(cor, if (y == y0) 1.3 else 1.0), 1.0)
     }
 }
