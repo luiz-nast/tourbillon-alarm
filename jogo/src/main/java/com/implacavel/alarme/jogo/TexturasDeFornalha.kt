@@ -51,14 +51,17 @@ object TexturasDeFornalha {
 
     // ---- pisos
 
-    private val BASALTO = cor(46, 41, 54)
+    private val BASALTO = cor(58, 44, 52)
 
+    /** Basalto quente: placas rachadas com veios de brasa nas juntas (uma em cada três placas) e seixos. */
     private fun basalto(x: Int, y: Int): Int {
         val seixo = mancha(x, y, 16, 3)
-        val brasinha = ruido(x, y, 100, 17) > 97 && mancha(x, y, 32, 4) > 120
+        val placa = placas(x, y, 4, 61)
+        val veio = placa.borda < 1.6 && placa.id % 3 == 0
         return when {
-            brasinha -> brasa(255, 120, 30)
-            seixo > 60 -> pedra(cor(70, 64, 76), x, y).let { tom(it, seixo / 12 - 12) }
+            veio -> brasa(150 + suave(x, y, 16, 30, 5) / 2, 50, 16) // brasa funda: vermelho escuro, para a lava seguir sendo a única coisa laranja do chão
+            placa.borda < 2.6 -> cor(26, 18, 24)
+            seixo > 60 -> pedra(cor(86, 68, 74), x, y).let { tom(it, seixo / 12 - 12) }
             else -> pedra(BASALTO, x, y)
         }
     }
@@ -66,7 +69,7 @@ object TexturasDeFornalha {
     private fun cinza(x: Int, y: Int): Int {
         val laje = ruido(x / 32, y / 32, 14, 6)
         val junta = x % 32 < 1 || y % 32 < 1
-        return if (junta) cor(52, 48, 56) else tom(cor(104, 98, 104), laje + suave(x, y, 16, 10, 2) + ruido(x, y, 6) - (if (mancha(x, y, 16, 8) > 150) 18 else 0))
+        return if (junta) (if (ruido(x / 32, y / 32, 100, 7) > 0) brasa(130, 44, 14) else cor(52, 36, 40)) else tom(cor(112, 98, 100), laje + suave(x, y, 16, 10, 2) + ruido(x, y, 6) - (if (mancha(x, y, 16, 8) > 150) 18 else 0))
     }
 
     /** A beira da lava: basalto chamuscado, partido em placas por rachaduras que brilham. */
@@ -205,7 +208,7 @@ object TexturasDeFornalha {
         return when {
             brasaNaFresta -> fogo(0.3 + (y % 64) / 120.0)
             xd == 0 || fratura -> cor(24, 20, 28)
-            else -> tom(cor(66, 60, 72), tomDaColuna + luz + ruido(x, y, 7) + suave(x, y, 16, 8, 2))
+            else -> tom(cor(82, 62, 68), tomDaColuna + luz + ruido(x, y, 7) + suave(x, y, 16, 8, 2))
         }
     }
 
@@ -323,14 +326,15 @@ object TexturasDeFornalha {
         val altura = horizonte - y
         if (altura < topo) {
             val rasgo = topo - altura // quanto abaixo do contorno da montanha
-            val flanco = abs(dx) < LARGURA_DO_CONE * 0.7 && cone > serra
-            val rio = flanco && abs(dx) < 14 && (abs(dx) + ruido(y, 0, 3, 6)) % 7 < 1.6 && rasgo > 3 // os veios de lava no flanco
+            val flanco = abs(dx) < LARGURA_DO_CONE * 0.85 && cone > serra
+            val meandro = sin(rasgo * 0.07 + dx * 0.5) * 0.8
+            val rio = flanco && rasgo > 1.5 && (abs(dx) + meandro + 70) % 7.0 < 2.3 // escorridos de lava que descem da boca, mais vermelhos quanto mais longe dela
             val cratera = abs(dx) < 6 && rasgo < 9 && cone > serra
             return when {
-                cratera -> cor(255, (150 + 90 * acesso).toInt(), (40 + 80 * acesso * acesso).toInt())
-                rio -> cor((190 + 60 * acesso).toInt(), (66 + 70 * acesso).toInt(), 20)
+                cratera -> cor(255, (120 + 40 * rasgo / 9 + 90 * acesso).toInt().coerceAtMost(255), (30 + 80 * acesso * acesso).toInt())
+                rio -> (altura / ALTURA_DO_CONE).coerceIn(0.0, 1.0).let { q -> cor((205 + 50 * q + 30 * acesso).toInt(), (50 + 130 * q * q + 40 * acesso).toInt(), (16 + 40 * q * q).toInt()) }
                 rasgo < 1.6 -> cor((120 + 90 * acesso).toInt(), (44 + 40 * acesso).toInt(), 24) // o contorno aceso
-                else -> cor(18 + ruido(x, y, 3) + rasgo.toInt() / 6, 11 + ruido(x, y, 3, 1), 18 + ruido(x, y, 3, 2))
+                else -> cor(30 + ruido(x, y, 3) + rasgo.toInt() / 5 + (if (flanco) 8 else 0), 16 + ruido(x, y, 3, 1), 20 + ruido(x, y, 3, 2))
             }
         }
         // A pluma de fumaça do vulcão: sobe da cratera, se alarga e entorta com o vento, acesa por baixo
