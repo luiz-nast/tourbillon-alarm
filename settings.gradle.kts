@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "TourbillonAlarm"
-include(":app")
+include(":app", ":jogo", ":jogoteste")
