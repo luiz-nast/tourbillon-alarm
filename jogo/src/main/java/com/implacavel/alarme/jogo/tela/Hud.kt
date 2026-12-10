@@ -202,10 +202,10 @@ class Hud(ctx: Context) {
         pastilha(c, dp, l.margemE - 14 * dp, l.topo + 8 * dp, l.margemE + 140 * dp, l.topo + 64 * dp)
         escrever(c, "Kills", l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
         escrever(c, textoDasMortes.obter(e.mortes.toLong() shl 32 or p.meta.toLong()) { "${e.mortes} of ${p.meta}" }, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
-        if (destino != null) pastilha(c, dp, l.bussola.e - 8 * dp, l.topo + 8 * dp, l.bussola.d + 8 * dp, l.topo + 64 * dp)
+        if (destino != null) pastilha(c, dp, l.bussola.e - 4 * dp, l.topo + 8 * dp, l.bussola.d + 4 * dp, l.topo + 64 * dp)
         bussola(c, l, p)
         val v = l.vida
-        pastilha(c, dp, v.e - 14 * dp, l.topo + 8 * dp, v.d + 14 * dp, l.topo + 64 * dp)
+        pastilha(c, dp, v.e - 8 * dp, l.topo + 8 * dp, v.d + 12 * dp, l.topo + 64 * dp)
         escrever(c, "Health", v.e, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, dp = dp)
         escrever(c, if (cabeNoTexto(e.vida)) numero(e.vida) else "∞", v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
         retf.set(v.e, l.topo + 44 * dp, v.d, l.topo + 52 * dp)
