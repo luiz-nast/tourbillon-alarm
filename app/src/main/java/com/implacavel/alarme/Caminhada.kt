@@ -384,7 +384,7 @@ fun EtapaCaminhada(
     // No prazo a coluna toma a altura que a casca dá (herói de altura cheia), pra um peso empurrar as ondas ao pé
     Column(Modifier.fillMaxWidth().then(if (naPrazo) Modifier.fillMaxHeight() else Modifier)) {
         if (naPrazo) {
-            Spacer(Modifier.height(Espaco.grupo))
+            Spacer(Modifier.height(Espaco.grupo + Espaco.bloco + Espaco.conteudo)) // a maquete põe o bloco a 176 dp do topo
             Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
             Text(tempoAndado(prazoAte - agora + 999), style = MaterialTheme.typography.displayLarge, color = Cores.tinta)
             Spacer(Modifier.height(Espaco.conteudo))

@@ -283,7 +283,7 @@ private enum class PosicaoDoHeroi { Centro, Topo, Cheio }
 /**
  * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói com a altura natural no meio do que sobra (ou colado
  * ao topo, ou com toda a sobra, conforme a [posicao]), a faixa
- * reservada de 56 dp do pop-up do degrau (vazia até o degrau 1), o [rodape] e, nos testes, os botões de etapa ([testes]). Numa
+ * reservada de 56 dp do pop-up do degrau (vazia até o degrau 1), o [rodape] (os dois só fora do herói cheio) e, nos testes, os botões de etapa ([testes]). Numa
  * coluna rolável com a altura da tela ([alturaMinima]): se o herói não couber (celular deitado ou pequeno), a coluna cresce e rola.
  */
 @Composable
@@ -305,17 +305,18 @@ private fun Casca(
             }
         }
         if (posicao == PosicaoDoHeroi.Cheio) {
+            // Sem pop-up nem rodapé (o prazo da Walk não bipa): o herói vai até o pé
             Box(Modifier.weight(1f).fillMaxWidth()) { heroi() }
         } else {
             if (posicao == PosicaoDoHeroi.Centro) Spacer(Modifier.weight(1f))
             heroi()
             Spacer(Modifier.weight(1f))
+            // O pop-up encosta na base da faixa: com os 16 dp de baixo e o ar de cima da linha do número, ~24 dp de tinta até ele
+            Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) { aviso?.let { PopupDoDegrau(it) } }
+            Spacer(Modifier.height(Espaco.medio))
+            rodape?.let { RodapeDaAtividade(it) }
+            Spacer(Modifier.height(Espaco.conteudo))
         }
-        // O pop-up encosta na base da faixa: com os 16 dp de baixo e o ar de cima da linha do número, ~24 dp de tinta até ele
-        Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) { aviso?.let { PopupDoDegrau(it) } }
-        Spacer(Modifier.height(Espaco.medio))
-        rodape?.let { RodapeDaAtividade(it) }
-        Spacer(Modifier.height(Espaco.conteudo))
         testes?.invoke()
     }
 }
