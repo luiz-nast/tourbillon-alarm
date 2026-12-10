@@ -159,16 +159,13 @@ object TexturasDeDeserto {
         return tom(if (listra) a else b, trama + ruido(x, y, 6) - (if (costura) 30 else 0) - (if (barra) 34 else 0) + suave(x, y, 32, 8, 29))
     }
 
-    /** Osso grande: fibras compridas, poros escuros e uma rachadura. */
+    /** Osso grande: marfim liso, redondo (o meio claro e as bordas escuras de cada face), fibras compridas, uma junta a cada 64 linhas e raros poros. */
     private fun osso(x: Int, y: Int): Int {
-        val fibra = ruido(x / 2, y / 32, 100, 30) > 50
-        val poro = mancha(x, y, 16, 31) > 200
-        val rachado = ruido(x / 4, y / 4, 100, 32) > 90
-        return when {
-            rachado -> cor(104, 90, 68)
-            poro -> tom(cor(150, 134, 104), ruido(x, y, 6))
-            else -> tom(cor(238, 230, 208), (if (fibra) -14 else 0) + suave(x, y, 32, 16, 33) + suave(x, y, 8, 8, 40) + ruido(x, y, 8))
-        }
+        val redondo = (sin(PI * (x % 128 + 0.5) / 128) * 34).toInt() - 34
+        val junta = if (y % 64 < 4) -24 else if (y % 64 > 58) 8 else 0
+        val fibra = if (ruido(x / 3, 1, 100, 30) > 62) -9 else 0
+        val poro = if (mancha(x, y, 32, 31) > 235) -50 else 0
+        return tom(cor(244, 234, 208), redondo + junta + fibra + poro + suave(x, y, 32, 8, 33) + ruido(x, y, 3))
     }
 
     /** Chapa ondulada de posto velho: nervuras verticais, ferrugem escorrida e restos de tinta azul. */

@@ -213,10 +213,18 @@ class DesertoTest {
         assertTrue("no auge o céu é quase a cor da areia: ${distancia(auge, nevoa)}", distancia(auge, nevoa) < 60)
     }
 
+    @Test fun oMarcoEUmaPiramideAltaComOFarolEOCemiterioTemCostelasGigantes() {
+        val altas = (22..38).sumOf { y -> (72..88).count { x -> mapa.celula(x, y).let { it.parede != null && it.altura >= 3f } } }
+        assertTrue("a pirâmide tem paredes de altura 3 ou 4: $altas", altas >= 20)
+        assertEquals("o farol está no marco", "farol", mapa.celula(80, 30).objeto)
+        val costelas = (74..112).sumOf { y -> (8..46).count { x -> mapa.celula(x, y).objeto == "costela" } }
+        assertTrue("o cemitério tem costelas gigantes: $costelas", costelas >= 12)
+    }
+
     @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {
         OBJETOS_DO_DESERTO.forEach { assertNotNull(it.id, it.sprite) }
         val usados = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).mapNotNull { x -> mapa.celula(x, y).objeto } }.toSet()
-        listOf("cacto", "palmeira", "coluna-quebrada", "tenda-vermelha", "cranio", "poco", "farol", "buggy", "altar-extra", "bomba").forEach { assertTrue("$it no mapa", it in usados) }
+        listOf("cacto", "palmeira", "coluna-quebrada", "tenda-vermelha", "cranio", "poco", "farol", "arbusto", "costela", "buggy", "altar-extra", "bomba").forEach { assertTrue("$it no mapa", it in usados) }
     }
 
     @Test fun simulaDezEEtentaMortesNasTresDificuldades() {

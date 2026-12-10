@@ -175,7 +175,7 @@ for pts in TRILHAS + [CIRCUITO + [CIRCUITO[0]]]:
 # ---------------------------------------------------------------- 1. o oásis
 OX, OY = 30, 44
 def grama(x, y, d):
-    if c(x, y)['parede'] is None: c(x, y)['piso'] = 'grama' if d < 0.8 or sn(x, y, 2, 20) > 0.5 else 'areia-clara'
+    if c(x, y)['parede'] is None: c(x, y)['piso'] = 'grama' if sn(x, y, 2, 20) > max(0.0, (d - 0.5) * 2) and sn(x, y, 4, 25) < 0.8 else 'areia-clara'   # a borda se mistura com a areia, e manchas secas no meio
 blob(OX, OY, 16, 12, grama, wob=0.25, sal=20)
 blob(OX - 2, OY - 1, 9, 6, lambda x, y, d: c(x, y).update(piso='agua-rasa'), wob=0.35, sal=21)
 blob(OX - 2, OY - 1, 6, 3.6, lambda x, y, d: c(x, y).update(piso='agua'), wob=0.3, sal=22)
@@ -194,7 +194,7 @@ for k in range(15):  # palmeiras em volta da água
     if dentro(x, y) and c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] in ('grama', 'areia-clara', 'duna'): obj(x, y, 'palmeira')
 for (x, y) in [(26, 36), (31, 37), (36, 40), (22, 47), (34, 49), (20, 41)]:  # moitas junto da água
     for dx, dy in [(0, 0), (1, 0), (0, 1)]:
-        if c(x + dx, y + dy)['parede'] is None and c(x + dx, y + dy)['objeto'] is None and c(x + dx, y + dy)['piso'] in ('grama', 'areia-clara'): parede(x + dx, y + dy, 'sebe', 1.0)
+        if c(x + dx, y + dy)['parede'] is None and c(x + dx, y + dy)['objeto'] is None and c(x + dx, y + dy)['piso'] in ('grama', 'areia-clara'): obj(x + dx, y + dy, 'arbusto')
 for (x, y, o) in [(38, 49, 'tenda-ocre'), (40, 46, 'jarro'), (39, 52, 'jarro'), (41, 49, 'caixa'), (24, 50, 'pedra'), (36, 35, 'pedra'), (18, 44, 'pedra'), (33, 48, 'ossada')]:
     if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': obj(x, y, o)
 
@@ -207,10 +207,14 @@ for y in (44, 47, 50):
 for (x, y, o) in [(78, 40, 'estatua'), (82, 40, 'estatua'), (73, 44, 'coluna-quebrada'), (87, 46, 'coluna-quebrada'), (72, 49, 'coluna-quebrada'), (88, 42, 'coluna-quebrada'),
                   (74, 55, 'pedra'), (90, 50, 'cacto'), (70, 44, 'cacto'), (91, 38, 'pedra'), (70, 36, 'ossada')]:
     if c(x, y)['parede'] is None and c(x, y)['objeto'] is None: obj(x, y, o)
-for (x0, x1, alt) in [(72, 88, 0.5), (74, 86, 1.0), (76, 84, 1.5)]:  # os três degraus, de fora para dentro
+for (x0, x1, alt) in [(72, 88, 2.0), (74, 86, 3.0), (76, 84, 4.0)]:  # os três degraus, de fora para dentro: a pirâmide sobe até 4 e se vê de longe
     d = (x0 - 72) // 2
     y0, y1 = 22 + d, 38 - d
     moldura(x0, y0, x1, y1, 'templo', alt); moldura(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 'templo', alt)
+for y in range(22, 39):  # o topo partido: pedaços do alto desabaram, um degrau mais baixo
+    for x in range(72, 89):
+        k = c(x, y)
+        if k['parede'] == 'templo' and k['altura'] >= 3.0 and nz(x, y, 77) > 0.55: k['altura'] -= 1.0 if nz(x, y, 78) > 0.4 else 2.0
 piso(78, 28, 82, 32, 'laje-templo'); piso(79, 33, 81, 38, 'laje-templo')
 limpar(79, 33, 81, 38, 'laje-templo')            # a fenda sul, larga, por onde o chefe sai
 limpar(72, 30, 77, 31, 'laje-templo')            # a porta oeste
@@ -348,10 +352,16 @@ limpar(50, 120, 51, 131, 'cascalho')   # a fenda do norte (a terceira entrada)
 linha([(70, 140), (60, 140), (60, 132), (42, 132), (42, 146), (28, 146), (28, 121)], 2, 'estrada')
 for (x, y) in [(48, 133), (56, 134), (44, 138), (60, 136), (36, 146), (31, 144), (40, 130), (62, 132), (50, 125), (28, 130), (30, 138), (58, 139), (43, 143), (33, 148)]:
     if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': obj(x, y, 'pedra')
-for (x, y, alt) in [(48, 130, 1.0), (49, 130, 1.0), (52, 135, 0.5), (53, 135, 1.0), (46, 148, 0.5), (34, 144, 1.0), (35, 144, 0.5), (30, 130, 0.5), (26, 128, 1.0)]:
+for (x, y, alt) in [(48, 130, 3.0), (49, 130, 3.0), (52, 135, 2.0), (53, 135, 3.0), (46, 148, 2.0), (34, 144, 3.0), (35, 144, 2.0), (30, 130, 2.0), (26, 128, 3.0)]:   # as agulhas de rocha: os pontos altos do cânion
     if c(x, y)['parede'] is None and c(x, y)['piso'] != 'estrada': parede(x, y, 'arenito-escuro', alt, p='cascalho')
 for (x, y) in [(55, 133), (45, 136), (38, 147), (27, 135), (60, 143), (32, 145)]:
     if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': obj(x, y, 'ossada')
+for y in (129, 130, 134):  # a garganta: o corredor aperta para três células entre paredões altos
+    for x in range(47, 51): parede(x, y, 'arenito-escuro', 3.0, p='cascalho')
+for (x, y, o) in [(55, 131, 'pedra'), (41, 134, 'pedra'), (58, 135, 'pedra'), (38, 132, 'pedra'), (34, 147, 'pedra'), (44, 145, 'pedra'), (29, 142, 'pedra'), (26, 133, 'pedra'),
+                  (46, 133, 'costela'), (36, 133, 'costela'), (31, 147, 'costela'), (62, 134, 'cranio'), (40, 148, 'cranio'), (54, 131, 'ossada'), (47, 146, 'ossada'), (30, 136, 'ossada'),
+                  (57, 133, 'cacto'), (39, 145, 'cacto'), (66, 139, 'cacto'), (24, 124, 'pedra'), (52, 137, 'vertebra'), (45, 131, 'vertebra')]:
+    if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': obj(x, y, o)
 reservar(18, 118, 72, 156)
 
 # ---------------------------------------------------------------- 8. o cemitério de ossos gigantes
@@ -359,13 +369,13 @@ GX, GY = 28, 92
 def pooss(x, y, d):
     if c(x, y)['parede'] is None and c(x, y)['piso'] != 'estrada': c(x, y)['piso'] = 'terra-de-ossos'
 blob(GX, GY, 19, 20, pooss, wob=0.25, sal=60)
-def esqueleto_a():  # o grande, deitado de leste a oeste: espinha, costelas e caveira
+def esqueleto_a():  # o grande, deitado de leste a oeste: espinha baixa, costelas gigantes (arcos de sprite) dos dois lados e a caveira
     for x in range(12, 27):
         if x % 4 != 0: parede(x, 96, 'osso', 1.0, p='terra-de-ossos')
-    for x in (13, 17, 21):
-        for dy in (1, 2, 3, 4):
-            alt = 1.5 if dy in (2, 3) else 1.0
-            parede(x, 96 - dy, 'osso', alt, p='terra-de-ossos'); parede(x, 96 + dy, 'osso', alt, p='terra-de-ossos')
+    for x in (13, 17, 21, 25):
+        for dy in (-3, 3): obj(x, 96 + dy, 'costela')
+    for x in (15, 19, 23):
+        for dy in (-5, 5): obj(x, 96 + dy, 'costela')
     obj(9, 96, 'cranio')
     for x in (12, 16, 20, 24): obj(x, 96, 'vertebra')
 esqueleto_a()
@@ -373,16 +383,16 @@ def esqueleto_b():  # o do leste, de norte a sul
     for y in range(77, 90):
         if y % 4 != 1: parede(38, y, 'osso', 1.0, p='terra-de-ossos')
     for y in (79, 82, 85, 88):
-        for dx in (1, 2, 3, 4):
-            alt = 1.5 if dx in (2, 3) else 1.0
-            parede(38 - dx, y, 'osso', alt, p='terra-de-ossos'); parede(38 + dx, y, 'osso', alt, p='terra-de-ossos')
+        for dx in (-3, 3): obj(38 + dx, y, 'costela')
+    for y in (80, 86):
+        for dx in (-5, 5): obj(38 + dx, y, 'costela')
     obj(38, 74, 'cranio')
 esqueleto_b()
-for (x, y) in [(10, 74), (14, 78), (18, 82), (22, 74), (12, 106), (18, 110), (35, 104), (40, 108), (42, 80), (8, 88), (24, 102), (34, 98)]:   # presas (marfim) soltas
-    if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': parede(x, y, 'osso', 1.5, p='terra-de-ossos')
+for (x, y) in [(10, 74), (14, 78), (18, 82), (22, 74), (12, 106), (18, 110), (35, 104), (40, 108), (42, 80), (8, 88), (24, 102), (34, 98)]:   # presas (marfim) soltas: pilares altos
+    if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': parede(x, y, 'osso', 3.0, p='terra-de-ossos')
 for x in range(44, 46):   # a cerca de marfim do lado leste, com vãos de uma célula
     for y in range(74, 112, 2):
-        if not (88 <= y <= 94) and c(x, y)['parede'] is None: parede(x, y, 'osso', 1.5, p='terra-de-ossos')
+        if not (88 <= y <= 94) and c(x, y)['parede'] is None: parede(x, y, 'osso', 2.0, p='terra-de-ossos')
 for (x, y, o) in [(8, 82, 'costela'), (16, 104, 'costela'), (34, 110, 'costela'), (42, 96, 'costela'), (14, 88, 'costela'), (36, 72, 'costela'), (24, 80, 'ossada'), (30, 104, 'ossada'), (20, 90, 'ossada'),
                   (12, 100, 'ossada'), (40, 92, 'ossada'), (33, 84, 'vertebra'), (22, 108, 'vertebra'), (10, 110, 'cranio'), (41, 86, 'vertebra'), (26, 78, 'vertebra'), (32, 108, 'pedra'), (18, 72, 'cacto')]:
     if c(x, y)['parede'] is None and c(x, y)['objeto'] is None and c(x, y)['piso'] != 'estrada': obj(x, y, o)
@@ -437,7 +447,7 @@ for (x, y) in [(46, 53), (68, 51), (110, 63), (132, 84), (127, 121), (102, 141),
     k['objeto'] = 'buggy'
 
 # ---------------------------------------------------------------- confere: nada preso, o circuito livre, cada objeto com acesso
-OBSTACULOS = {'cacto', 'palmeira', 'coluna', 'coluna-quebrada', 'estatua', 'tenda-vermelha', 'tenda-azul', 'tenda-ocre', 'banca', 'pedra', 'cranio', 'vertebra', 'poco', 'farol',
+OBSTACULOS = {'cacto', 'arbusto', 'costela', 'palmeira', 'coluna', 'coluna-quebrada', 'estatua', 'tenda-vermelha', 'tenda-azul', 'tenda-ocre', 'banca', 'pedra', 'cranio', 'vertebra', 'poco', 'farol',
               'mesa', 'escrivaninha', 'mesa-professora', 'sofa', 'cama', 'estante', 'geladeira', 'fogao', 'balcao-cozinha', 'balcao-caixa', 'prateleira', 'bomba', 'bloco', 'banco', 'poste',
               'carro-parado', 'carro-parado-azul', 'carro-parado-amarelo', 'fonte', 'arvore-praca'}
 

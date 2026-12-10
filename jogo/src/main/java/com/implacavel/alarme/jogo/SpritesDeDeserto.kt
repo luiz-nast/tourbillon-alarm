@@ -9,7 +9,7 @@ import kotlin.math.sin
 
 /**
  * O que é só do Deserto: as peles dos bichos que moram nele (o mesmo desenho com a paleta do tema) e os sprites dos objetos
- * (cacto, palmeira, coluna quebrada, tenda, ossos gigantes, o farol do marco). Pintados com o [Pincel] de pixel art, como os bichos.
+ * (cacto, palmeira, arbusto, coluna quebrada, tenda, ossos gigantes, o farol do marco). Pintados com o [Pincel] de pixel art, como os bichos.
  */
 object SpritesDeDeserto {
     /** Quadros dos bichos do tema, por [TipoDeBicho.pele]: a cor muda (bicho de areia não some na areia), a regra e a voz não. */
@@ -116,12 +116,14 @@ object SpritesDeDeserto {
             pintar(elipse(20.0, 46.0, 14.0, 12.0), 0xC8A468)
             risco(30.0, 30.0, 40.0, 44.0, 1.2, 0x7A5A38)
         },
-        "costela" to desenhar(1.8, 2.4) {
-            arco(34.0, 60.0, 24.0, 54.0, 180.0, 330.0, 4.2, 2.2, 0xDCD2B6)
-            arco(34.0, 60.0, 18.0, 46.0, 180.0, 330.0, 4.0, 2.0, OSSO)
-            pintar(elipse(12.0, 59.0, 8.0, 3.5), OSSO)
+        "costela" to desenhar(3.0, 3.4) {
+            sombra(32.0, 60.0, 30.0, 3.0)
+            arco(32.0, 60.0, 28.0, 58.0, 180.0, 360.0, 5.0, 5.0, 0xC8BC9C)
+            arco(32.0, 60.0, 21.0, 47.0, 180.0, 360.0, 4.6, 4.6, 0xDCD2B6)
+            arco(32.0, 60.0, 14.0, 35.0, 180.0, 360.0, 4.2, 4.2, OSSO)
+            for (x in listOf(4.0, 60.0, 11.0, 53.0, 18.0, 46.0)) pintar(elipse(x, 59.0, 4.5, 3.0), OSSO)
         },
-        "cranio" to desenhar(2.0, 1.6) {
+        "cranio" to desenhar(3.4, 2.8) {
             sombra(32.0, 60.0, 30.0, 3.0)
             arco(32.0, 30.0, 27.0, 20.0, 195.0, 255.0, 4.5, 2.0, OSSO)
             arco(32.0, 30.0, 27.0, 20.0, 285.0, 345.0, 2.0, 4.5, OSSO)
@@ -146,6 +148,14 @@ object SpritesDeDeserto {
             pintar(disco(10.0, 44.0, 4.5), OSSO)
             pintar(disco(52.0, 52.0, 4.5), OSSO)
         },
+        "arbusto" to desenhar(1.0, 0.8) {
+            sombra(32.0, 60.0, 26.0, 3.0)
+            pintar(elipse(32.0, 42.0, 26.0, 18.0), 0x2F7A3A)
+            pintar(elipse(21.0, 44.0, 16.0, 13.0), 0x3E8A4C)
+            pintar(elipse(43.0, 40.0, 15.0, 13.0), 0x4C9A56)
+            pintar(elipse(32.0, 31.0, 13.0, 10.0), 0x58A862)
+            for ((x, y) in listOf(18.0 to 36.0, 44.0 to 34.0, 30.0 to 24.0, 36.0 to 46.0, 24.0 to 48.0)) pintar(disco(x, y, 2.4), 0xF05A9C, liso = true)
+        },
         "poco" to desenhar(1.2, 1.1) {
             sombra(32.0, 60.0, 26.0, 3.0)
             pintar(poligono(9.0, 36.0, 55.0, 36.0, 55.0, 58.0, 9.0, 58.0), 0xB8946A)
@@ -167,7 +177,7 @@ object SpritesDeDeserto {
             risco(6.0, 14.0, 12.0, 27.0, 1.5, 0x8A5A38)
         },
         // O marco: a torre do farol que sai do alto da pirâmide quebrada. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa.
-        "farol" to desenhar(2.2, 5.2) {
+        "farol" to desenhar(2.4, 9.0) {
             pintar(poligono(18.0, 63.0, 46.0, 63.0, 40.0, 24.0, 24.0, 24.0), 0xE4D2A4)
             for (y in listOf(28.0, 40.0, 52.0)) pintar(poligono(24.0 - (y - 28) / 12.0, y, 40.0 + (y - 28) / 12.0, y, 40.0 + (y - 20) / 12.0, y + 6.0, 24.0 - (y - 20) / 12.0, y + 6.0), 0x1AA6A0, liso = true)
             pintar(poligono(20.0, 20.0, 44.0, 20.0, 44.0, 25.0, 20.0, 25.0), 0x6A4A32)
