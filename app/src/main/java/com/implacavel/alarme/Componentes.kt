@@ -1,4 +1,4 @@
-// Os componentes do design (docs/design.md) que mais de uma tela usa: linha, botões, chip, campo, diálogo, barra do app e faixa de aviso.
+// Os componentes do design (docs/design.md) que mais de uma tela usa: linha, botões, chip, campo, diálogo, barra do app, faixa de aviso e interruptor.
 // Tudo em tokens de Tema.kt; a régua da semana e o pop-up do degrau são de uma tela só e ficam com ela.
 package com.implacavel.alarme
 
@@ -263,9 +263,9 @@ fun FaixaDeAviso(estado: SnackbarHostState, modifier: Modifier = Modifier) {
     }
 }
 
-/** O interruptor do design: ligado, trilho em tinta e a bolinha branca com o visto; desligado, trilho no fundo com contorno de 2 dp. */
+/** O interruptor do design (com [onMudou] nulo, quem o contém é que reage ao toque, como a linha do "Ring first"): ligado, trilho em tinta e a bolinha branca com o visto; desligado, trilho no fundo com contorno de 2 dp. */
 @Composable
-fun Interruptor(ligado: Boolean, onMudou: (Boolean) -> Unit, modifier: Modifier = Modifier) = Switch(
+fun Interruptor(ligado: Boolean, onMudou: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) = Switch(
     ligado, onMudou, modifier,
     thumbContent = if (ligado) ({ Icon(painterResource(R.drawable.ic_visto), contentDescription = null, Modifier.size(16.dp)) }) else null,
     colors = SwitchDefaults.colors(
