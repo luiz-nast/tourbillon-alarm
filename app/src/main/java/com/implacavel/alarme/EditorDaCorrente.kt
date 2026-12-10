@@ -119,8 +119,8 @@ fun EditorDaCorrente(corrente: List<Etapa>, onMudar: (List<Etapa>) -> Unit, ante
                 },
             ) {
                 Text(etapa.atividade.rotulo, style = tipo(MaterialTheme.typography.bodyLarge))
-                // aberta, o número está no campo: a linha fica só com a unidade, como na maquete
-                Text(descricao(etapa, teste).let { if (aberta == i && !teste) it.substringAfter(' ') else it }, style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
+                // aberta, o subtítulo segue completo ("10 phrases"): só a unidade ficaria como rótulo órfão acima do campo
+                Text(descricao(etapa, teste), style = tipo(MaterialTheme.typography.bodySmall), color = Cores.tinta2)
             }
             if (aberta == i) {
                 Linha(divisor = !ultima) {

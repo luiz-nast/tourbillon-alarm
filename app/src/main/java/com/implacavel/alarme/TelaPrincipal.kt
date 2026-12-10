@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -213,6 +214,7 @@ private fun CorpoDaPrincipal(onEditar: (Alarme) -> Unit, onAjustes: () -> Unit) 
                     item {
                         Column(Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = 36.dp)) {
                             Text("No alarms ${if (dia == hoje) "today" else "on ${dia.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}"}.")
+                            Spacer(Modifier.height(Espaco.conteudo)) // 12 entre as linhas: a maquete as cola, fora do ritmo 12/24
                             Text("Tap + to add one.", color = Cores.tinta2)
                         }
                     }
@@ -272,19 +274,23 @@ private fun DialogoDoRemedio(avisos: List<AvisoDeRemedio>) {
     }
 }
 
+/** Abaixo disso (celular deitado) o [topo] do diálogo comeria o espaço dos botões: centra. */
+private val ALTURA_PARA_FIXAR_NO_ALTO = 560.dp
+
 /**
  * O Dialogo da fundação como a maquete o desenha: de 24 a W-24 (o da fundação usa a largura padrão da plataforma), o scrim de tinta
  * a 32% (o escurecimento da janela é preto) e o texto do botão da direita alinhado à coluna de 24. O [conteudo] rola se não couber,
- * com os botões sempre à vista. [topo] (além da barra do sistema de 24 e da margem de 24: y da maquete menos 48) fixa o diálogo no alto, como na maquete; sem ele fica centrado.
+ * com os botões sempre à vista. [topo] (além da barra do sistema de 24 e da margem de 24: y da maquete menos 48) fixa o diálogo no alto, como na maquete; sem ele, ou em tela baixa, fica centrado.
  */
 @Composable
 internal fun DialogoComScrim(titulo: String, onFechar: () -> Unit, confirmar: @Composable () -> Unit, cancelar: (@Composable () -> Unit)? = null, topo: Dp? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     // Dialog, não BasicAlertDialog: este limita o conteúdo a 560 dp e o scrim não cobriria a tela deitada
     Dialog(onFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
-        Box(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).pointerInput(Unit) { detectTapGestures { onFechar() } }, if (topo == null) Alignment.Center else Alignment.TopCenter) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Cores.tinta.copy(alpha = 0.32f)).pointerInput(Unit) { detectTapGestures { onFechar() } }, Alignment.Center) {
+            val noAlto = topo != null && maxHeight >= ALTURA_PARA_FIXAR_NO_ALTO
             Surface(
-                Modifier.safeDrawingPadding().padding(top = topo ?: 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
+                Modifier.align(if (noAlto) Alignment.TopCenter else Alignment.Center).safeDrawingPadding().padding(top = if (noAlto) topo!! else 0.dp).padding(Espaco.margem).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }, // o toque dentro não fecha
                 shape = MaterialTheme.shapes.small, color = Cores.superficie, contentColor = Cores.tinta,
             ) {
                 Column(Modifier.padding(Espaco.bloco)) {
