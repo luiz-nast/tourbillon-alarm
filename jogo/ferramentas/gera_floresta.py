@@ -633,10 +633,10 @@ def mancha_de_moita(cx, cy, r, dens):
 for t in range(1400):
     x, y = rnd.randrange(6, W - 6), rnd.randrange(6, H - 6)
     d = dtrilha[y][x]
-    if 2.4 < d < 5.2 and not clareira[y][x] and rnd.random() < 0.05 and c(x, y).parede is None:
-        mancha_de_moita(x, y, rnd.uniform(1.6, 2.6), 0.62)
-for cx, cy, r in [(60, 46, 5), (88, 72, 5), (58, 88, 5), (84, 36, 4), (70, 100, 4), (14, 74, 4), (60, 18, 4), (92, 52, 4)]:
-    mancha_de_moita(cx, cy, r, 0.5)
+    if 2.4 < d < 5.2 and not clareira[y][x] and rnd.random() < 0.12 and c(x, y).parede is None:
+        mancha_de_moita(x, y, rnd.uniform(1.8, 3.0), 0.92)
+for cx, cy, r in [(60, 46, 6), (88, 72, 6), (58, 88, 6), (84, 36, 5), (70, 100, 5), (14, 74, 5), (60, 18, 5), (92, 52, 5)]:
+    mancha_de_moita(cx, cy, r, 0.88)
 
 for y in range(H):
     for x in range(W):
