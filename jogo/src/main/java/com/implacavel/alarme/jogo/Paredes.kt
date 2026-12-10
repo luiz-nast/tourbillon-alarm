@@ -40,5 +40,5 @@ object Paredes {
                 else -> cor(112 + n, 66 + n, 38 + n)
             }
         },
-    )
+    ) + Predios.paredes
 }

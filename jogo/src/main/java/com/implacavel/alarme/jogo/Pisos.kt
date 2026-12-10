@@ -23,5 +23,5 @@ object Pisos {
             val n = ruido(x, y, 10)
             cor(220 + brilho / 2 + n, 90 + brilho + n, 20 + n)
         },
-    )
+    ) + Predios.pisos
 }
