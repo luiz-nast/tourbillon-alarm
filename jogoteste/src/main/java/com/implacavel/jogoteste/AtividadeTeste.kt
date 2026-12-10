@@ -11,7 +11,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
- * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro) e `--ei segundos N` (fecha
+ * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelar MS` (congela o jogo MS depois do 1º tiro, para o print), `--ez alvos true` (4 bichos parados à frente) e `--ei segundos N` (fecha
  * sozinho). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -30,6 +30,8 @@ class AtividadeTeste : Activity() {
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
             intent.getStringExtra("arma")?.let(::darArma)
             atirarSempre = intent.getBooleanExtra("atirar", false)
+            congelarMs = intent.getIntExtra("congelar", -1)
+            if (intent.getBooleanExtra("alvos", false)) cercar()
         }
         setContentView(tela)
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }
