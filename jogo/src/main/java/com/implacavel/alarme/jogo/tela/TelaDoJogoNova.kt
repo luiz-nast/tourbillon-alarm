@@ -3,17 +3,15 @@ package com.implacavel.alarme.jogo.tela
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.PointF
 import android.graphics.Rect
-import android.graphics.RectF
-import android.graphics.Typeface
+import android.os.Build
 import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.WindowInsets
+import com.implacavel.alarme.jogo.Arma
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Estado
@@ -22,12 +20,11 @@ import com.implacavel.alarme.jogo.Medidor
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.Piloto
 import com.implacavel.alarme.jogo.Render
-import com.implacavel.alarme.jogo.TipoDeEvento
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.DoubleAdder
-import kotlin.math.ceil
 import kotlin.math.hypot
 
 /**
@@ -59,7 +56,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private var quadro: Bitmap? = null
 
     // Toque (a thread principal escreve, a do jogo lê)
-    private enum class Papel { ANDAR, VIRAR, ATIRAR }
+    private enum class Papel { ANDAR, VIRAR, ATIRAR, ICONE }
     private val papeis = mutableMapOf<Int, Papel>()
     @Volatile private var centroX = 0f
     @Volatile private var centroY = 0f
@@ -67,21 +64,22 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     @Volatile private var andarX = 0.0
     @Volatile private var andarY = 0.0
     @Volatile private var atirando = 0 // quantos dedos nos botões de tiro
+    @Volatile private var virando = false // um dedo arrastando a metade da direita
     private val escolhida = AtomicInteger(-1) // a carta do altar tocada, até a thread do jogo gastar
     private val dirigir = AtomicBoolean(false)
     private val giro = DoubleAdder() // o arrastar da direita, em radianos, até a thread do jogo gastar
     private val ultimoX = HashMap<Int, Float>()
 
-    // O que a thread do jogo guarda entre quadros, pro desenho
+    // O que a thread do jogo guarda entre quadros, pro desenho e pro toque
     @Volatile private var estado: Estado? = null
-    private var flashDoTiro = 0.0
-    private var marcaDeAcerto = 0.0
-    private var flashDoDano = 0.0
+    @Volatile private var armas: List<Arma> = emptyList() // as armas do jogador, para a fileira (o toque as lê da thread principal)
 
-    private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD; setShadowLayer(4f, 0f, 2f, Color.BLACK) }
     private val semFiltro = Paint().apply { isFilterBitmap = false }
-    private val botaoDificuldade = RectF()
+    private val hud = Hud(ctx)
+    private val gesto = GestoDaArma()
+    private val trocarArma = AtomicBoolean(false)
+    private val armaEscolhida = AtomicReference<String?>(null)
+    @Volatile private var layout = Layout(0f, 0f, dp)
 
     init {
         holder.addCallback(this)
@@ -96,7 +94,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         largura = (ALTURA * w / alturaTela.toFloat()).toInt().coerceAtLeast(ALTURA)
         pixels = IntArray(largura * ALTURA)
         quadro = Bitmap.createBitmap(largura, ALTURA, Bitmap.Config.ARGB_8888)
-        botaoDificuldade.set(w - 20 * dp - 112 * dp, 14 * dp, w - 20 * dp, 14 * dp + 48 * dp)
+        layout = criarLayout(w.toFloat(), alturaTela.toFloat())
         rodando = true
         thread = Thread(this, "jogo").also { it.start() }
     }
@@ -136,12 +134,17 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05)
             antes = inicio
             partida.dificuldade = dificuldade
-            partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
+            gesto.passo(inicio / 1_000_000)
+            if (trocarArma.getAndSet(false)) partida.trocarArma()
+            armaEscolhida.getAndSet(null)?.let(partida::escolherArma)
+            partida.jogador.angulo += giro.sumThenReset() * partida.atrito // o arrastar vira 1:1 (menos, de leve, com bicho na mira), sem o limite do giro do piloto
             val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
             val e = partida.passo(dt, entrada)
             estado = e
+            if (armas.size != partida.jogador.armas.size) armas = partida.jogador.armas.toList()
             medidor.passo(dt, e)
-            reagir(e, dt)
+            e.eventos.forEach(sons::tocar)
+            hud.passo(partida, e, dt)
             val mortes = e.mortes
             if (mortes != mortesAvisadas || e.andando != andando) {
                 mortesAvisadas = mortes
@@ -167,163 +170,63 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         }
     }
 
-    private fun reagir(e: Estado, dt: Double) {
-        flashDoTiro -= dt
-        marcaDeAcerto -= dt
-        flashDoDano -= dt
-        for (ev in e.eventos) {
-            sons.tocar(ev)
-            when (ev.tipo) {
-                TipoDeEvento.TIRO -> flashDoTiro = 0.07
-                TipoDeEvento.ACERTO -> marcaDeAcerto = 0.18
-                TipoDeEvento.DANO -> flashDoDano = 0.3
-                TipoDeEvento.MORREU -> flashDoDano = 0.6
-                else -> Unit
-            }
-        }
-    }
-
-    // ---- desenho
-
     private fun desenhar(bitmap: Bitmap, e: Estado) {
         val c = holder.lockHardwareCanvas() ?: return
         try {
-            val w = c.width.toFloat()
-            val h = c.height.toFloat()
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
-            if (flashDoTiro > 0) pintar(c, 0x33FFE08A, w, h)
-            if (flashDoDano > 0) pintar(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, w, h)
-            if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
-            hud(c, w, h, e)
-            controles(c, w, h, e)
-            e.escolha?.let { cartas(c, w, h, it.map { m -> m.nome to m.custo }) }
+            hud.desenhar(c, layout, partida, e, Toque(andarAtivo, centroX, centroY, andarX, andarY, atirando > 0, virando, gesto.aberta), armas)
         } finally {
             holder.unlockCanvasAndPost(c)
         }
     }
 
-    private fun pintar(c: Canvas, cor: Int, w: Float, h: Float) {
-        tinta.style = Paint.Style.FILL
-        tinta.color = cor
-        c.drawRect(0f, 0f, w, h, tinta)
+    /** A geometria do HUD, com o recorte da câmera (a área segura) quando o aparelho tem um. */
+    private fun criarLayout(w: Float, h: Float): Layout {
+        val corte = if (Build.VERSION.SDK_INT >= 28) rootWindowInsets?.displayCutout else null
+        return Layout(w, h, dp, (corte?.safeInsetLeft ?: 0).toFloat(), (corte?.safeInsetRight ?: 0).toFloat(), (corte?.safeInsetTop ?: 0).toFloat())
     }
 
-    /** Uma cruz branca com borda preta (aparece em qualquer fundo), que fica vermelha e maior quando o tiro acerta. */
-    private fun mira(c: Canvas, x: Float, y: Float) {
-        val acertou = marcaDeAcerto > 0
-        val folga = (if (acertou) 12 else 7) * dp
-        val ponta = (if (acertou) 28 else 20) * dp
-        for ((largura, cor) in listOf(5 * dp to Color.BLACK, 2.5f * dp to if (acertou) Color.rgb(255, 60, 60) else Color.WHITE)) {
-            tinta.style = Paint.Style.STROKE
-            tinta.strokeWidth = largura
-            tinta.color = cor
-            c.drawLine(x - ponta, y, x - folga, y, tinta)
-            c.drawLine(x + folga, y, x + ponta, y, tinta)
-            c.drawLine(x, y - ponta, x, y - folga, tinta)
-            c.drawLine(x, y + folga, x, y + ponta, tinta)
-        }
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        if (width > 0) layout = criarLayout(width.toFloat(), height.toFloat())
+        return super.onApplyWindowInsets(insets)
     }
-
-    /** O HUD mínimo: mortes / meta, a barra de vida, a dificuldade e o "You died". O HUD bom é de uma fatia própria. */
-    private fun hud(c: Canvas, w: Float, h: Float, e: Estado) {
-        texto.textAlign = Paint.Align.LEFT
-        texto.color = Color.WHITE
-        texto.textSize = 30 * dp
-        c.drawText("${e.mortes} / ${partida.meta}", 24 * dp, 48 * dp, texto)
-        val fracao = (e.vida / e.vidaMax.toFloat()).coerceIn(0f, 1f)
-        val barra = RectF(24 * dp, 60 * dp, 24 * dp + 160 * dp, 74 * dp)
-        tinta.style = Paint.Style.FILL
-        tinta.color = 0x99000000.toInt()
-        c.drawRoundRect(barra, 7 * dp, 7 * dp, tinta)
-        tinta.color = Color.rgb((255 * (1 - fracao)).toInt().coerceAtLeast(60), (220 * fracao).toInt().coerceAtLeast(40), 40)
-        c.drawRoundRect(RectF(barra.left, barra.top, barra.left + barra.width() * fracao, barra.bottom), 7 * dp, 7 * dp, tinta)
-        tinta.color = 0xAA1E1A2E.toInt()
-        c.drawRoundRect(botaoDificuldade, 24 * dp, 24 * dp, tinta)
-        texto.textAlign = Paint.Align.CENTER
-        texto.textSize = 18 * dp
-        c.drawText(partida.dificuldade.name, botaoDificuldade.centerX(), botaoDificuldade.centerY() + 6.5f * dp, texto)
-        if (e.morto) {
-            texto.textSize = 44 * dp
-            c.drawText("You died", w / 2, h * 0.4f, texto)
-            texto.textSize = 26 * dp
-            c.drawText("Back in ${ceil(e.voltandoEm).toInt()} s", w / 2, h * 0.4f + 40 * dp, texto)
-        }
-    }
-
-    private fun controles(c: Canvas, w: Float, h: Float, e: Estado) {
-        tinta.style = Paint.Style.FILL
-        val ativo = andarAtivo
-        val (cx, cy) = if (ativo) centroX to centroY else (120 * dp) to (h - 110 * dp)
-        tinta.color = if (ativo) 0x55FFFFFF else 0x22FFFFFF
-        c.drawCircle(cx, cy, RAIO_DO_DIRECIONAL * dp, tinta)
-        tinta.color = if (ativo) 0xAAFFFFFF.toInt() else 0x44FFFFFF
-        c.drawCircle(cx + (if (ativo) andarX else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp, cy - (if (ativo) andarY else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp, 30 * dp, tinta)
-        texto.textAlign = Paint.Align.CENTER
-        texto.textSize = 20 * dp
-        for (b in botoesDeTiro(w, h)) {
-            tinta.color = if (atirando > 0) 0xCCFF5A3C.toInt() else 0x88FF5A3C.toInt()
-            c.drawCircle(b.x, b.y, RAIO_DO_TIRO * dp, tinta)
-            c.drawText("FIRE", b.x, b.y + 7 * dp, texto)
-        }
-        if (e.podeDirigir) {
-            val b = botaoDirigir(w, h)
-            tinta.color = 0xCC3C9AFF.toInt()
-            c.drawCircle(b.x, b.y, RAIO_DO_TIRO * dp, tinta)
-            c.drawText("DRIVE", b.x, b.y + 7 * dp, texto)
-        }
-    }
-
-    /** As duas cartas do altar, grandes: nome e, em baixo, o custo. */
-    private fun cartas(c: Canvas, w: Float, h: Float, cartas: List<Pair<String, String?>>) {
-        texto.textAlign = Paint.Align.CENTER
-        cartas.forEachIndexed { i, (nome, custo) ->
-            val r = carta(i, w, h)
-            tinta.style = Paint.Style.FILL
-            tinta.color = 0xEE1E1A2E.toInt()
-            c.drawRoundRect(r, 20 * dp, 20 * dp, tinta)
-            texto.textSize = 20 * dp
-            c.drawText(nome, r.centerX(), r.centerY(), texto)
-            if (custo != null) {
-                texto.textSize = 16 * dp
-                c.drawText(custo, r.centerX(), r.bottom - 24 * dp, texto)
-            }
-        }
-    }
-
-    private fun carta(i: Int, w: Float, h: Float) = RectF(w * (0.1f + 0.42f * i), h * 0.25f, w * (0.48f + 0.42f * i), h * 0.75f)
-
-    private fun botoesDeTiro(w: Float, h: Float) = listOf(PointF(w - 96 * dp, h - 96 * dp), PointF(72 * dp, h * 0.32f))
-
-    private fun botaoDirigir(w: Float, h: Float) = PointF(w - 96 * dp, h - 210 * dp)
 
     // ---- toque
 
-    private fun noTiro(x: Float, y: Float) = botoesDeTiro(width.toFloat(), height.toFloat()).any { hypot(x - it.x, y - it.y) <= (RAIO_DO_TIRO + 8) * dp }
-
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        val l = layout
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = e.actionIndex
                 val id = e.getPointerId(i)
                 val x = e.getX(i)
                 val y = e.getY(i)
-                val carta = estado?.escolha?.indices?.firstOrNull { carta(it, width.toFloat(), height.toFloat()).contains(x, y) }
-                val drive = botaoDirigir(width.toFloat(), height.toFloat()).let { hypot(x - it.x, y - it.y) <= RAIO_DO_TIRO * dp }
+                val carta = estado?.escolha?.indices?.firstOrNull { l.carta(it).contem(x, y) }
+                val naFileira = if (gesto.aberta) l.fileira(armas.size).indexOfFirst { it.contem(x, y) } else -1
                 when {
                     carta != null -> escolhida.set(carta)
-                    drive && estado?.podeDirigir == true -> dirigir.set(true)
-                    noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
-                    botaoDificuldade.contains(x, y) -> trocarDificuldade()
-                    x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
-                    else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
+                    naFileira >= 0 -> { armaEscolhida.set(armas[naFileira].id); gesto.fechar() }
+                    l.icone.contem(x, y) -> if (gesto.aberta) gesto.fechar() else { papeis[id] = Papel.ICONE; gesto.apertou(System.nanoTime() / 1_000_000) }
+                    estado?.podeDirigir == true && !gesto.aberta && l.dirigir.contem(x, y) -> dirigir.set(true)
+                    else -> {
+                        gesto.fechar() // tocar fora da fileira a fecha, e o toque segue o seu papel
+                        when {
+                            l.tiroD.contem(x, y, l.alcanceDoTiro - l.tiroD.r) || l.tiroE.contem(x, y, l.alcanceDoTiro - l.tiroE.r) -> { papeis[id] = Papel.ATIRAR; atirando++ } // antes da faixa: o Fire de cima chega a ela
+                            l.dificuldade.contem(x, y) -> trocarDificuldade()
+                            y < l.faixa.b -> Unit // a faixa do HUD não anda nem vira
+                            x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
+                            else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
+                        }
+                    }
                 }
+                virando = papeis.containsValue(Papel.VIRAR)
             }
             MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
                 val id = e.getPointerId(i)
                 when (papeis[id]) {
                     Papel.ANDAR -> {
-                        val dx = (e.getX(i) - centroX) / (RAIO_DO_DIRECIONAL * dp)
-                        val dy = (centroY - e.getY(i)) / (RAIO_DO_DIRECIONAL * dp)
+                        val dx = (e.getX(i) - centroX) / l.direcional.r
+                        val dy = (centroY - e.getY(i)) / l.direcional.r
                         val tamanho = hypot(dx, dy).coerceAtLeast(1f)
                         andarX = (dx / tamanho).toDouble()
                         andarY = (dy / tamanho).toDouble()
@@ -340,10 +243,12 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                 when (papeis.remove(id)) {
                     Papel.ANDAR -> { andarX = 0.0; andarY = 0.0; andarAtivo = false }
                     Papel.ATIRAR -> atirando--
+                    Papel.ICONE -> if (e.actionMasked == MotionEvent.ACTION_CANCEL) gesto.cancelar() else if (gesto.soltou(System.nanoTime() / 1_000_000)) trocarArma.set(true)
                     else -> Unit
                 }
                 ultimoX.remove(id)
-                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false }
+                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false; gesto.cancelar() }
+                virando = papeis.containsValue(Papel.VIRAR)
             }
         }
         return true
@@ -359,8 +264,6 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         const val ALTURA = 180
         const val QUADRO_NS = 1_000_000_000L / 60
         val NUCLEOS = Runtime.getRuntime().availableProcessors().coerceIn(1, 6)
-        const val RAIO_DO_DIRECIONAL = 56f
-        const val RAIO_DO_TIRO = 44f
         /** Arrastar a largura da tela inteira vira esta volta, em radianos: a metade da tela vira 143 graus. */
         const val RAD_POR_TELA = 5.0
     }
