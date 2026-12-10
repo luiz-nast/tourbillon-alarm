@@ -168,8 +168,9 @@ class FlorestaTest {
     @Test fun bichoColadoAchaOJogadorNaMoita() {
         val p = partidaDaMoita().also { it.jogador.vida = 1e9 }
         val perto = Bicho(RASTEJO, 12.0, 2.5).also { p.bichos += it }
-        repeat(30 * 4) { p.passo(dt, Entrada()); assertFalse("o bicho a ${hypot(perto.x - p.jogador.x, perto.y - p.jogador.y)} células o acha", p.escondido) }
-        assertTrue("no meio do caminho ele já avisou ou golpeou", perto.idade > 3.0)
+        var avisou = false
+        repeat(30 * 4) { p.passo(dt, Entrada()); avisou = avisou || perto.fase == Fase.AVISO; assertFalse("o bicho a ${hypot(perto.x - p.jogador.x, perto.y - p.jogador.y)} células o acha", p.escondido) }
+        assertTrue("no meio do caminho ele já avisou ou golpeou", avisou || p.jogador.vida < 1e9)
     }
 
     @Test fun aCoberturaDeFolhasSoExisteNaMoita() {
@@ -191,7 +192,24 @@ class FlorestaTest {
         assertEquals("cada Espreita na sua moita", 4, es.map { it.x.toInt() to it.y.toInt() }.toSet().size)
     }
 
-    /** O Espreita que nasce no circuito vai para a moita mais perto, não se desenha, e ao ver o jogador a menos de 3,4 células avisa e aparece. */
+    /** O Espreita que nasce no circuito espera na moita e só aparece quando o piloto, andando pelo circuito do mapa real, chega perto (6 células). */
+    @Test fun oEspreitaEsperaNaMoitaEsoApareceComOJogadorPerto() {
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
+        val piloto = Piloto()
+        val ocultoHa = HashMap<Bicho, Double>()
+        val emboscadas = ArrayList<Pair<Double, Double>>() // quanto ficou oculto (s) e a que distância do jogador apareceu
+        var passos = 0
+        while (p.mortes < 70 && p.mortesDoJogador < 70 && passos++ < 30 * 60 * 15) {
+            p.passo(dt, piloto.entrada(p).also { p.jogador.vida = p.jogador.vidaMax.toDouble() })
+            for (b in p.bichos.filter { it.tipo === ESPREITA }) {
+                if (b.oculto) ocultoHa[b] = (ocultoHa[b] ?: 0.0) + dt
+                else ocultoHa.remove(b)?.let { emboscadas += it to hypot(b.x - p.jogador.x, b.y - p.jogador.y) }
+            }
+        }
+        assertTrue("algum Espreita esperou 2 s ou mais escondido e saiu a 6,5 células ou menos: $emboscadas", emboscadas.any { (t, d) -> t >= 2.0 && d <= 6.5 })
+    }
+
+    /** Perto do jogador o Espreita emboscado é solto e avisa. */
     @Test fun oEspreitaNasceNaMoitaDoMapaESaiAvisando() {
         val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
         val ponto = mapa.trilha.first { t -> moitas.any { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) in 2.0..3.5 } && !mapa.celula(t.x.toInt(), t.y.toInt()).esconde }
@@ -207,6 +225,21 @@ class FlorestaTest {
         repeat(3) { p.passo(dt, Entrada()) }
         assertEquals("ao ver o jogador ele avisa", Fase.AVISO, e.fase)
         assertFalse("e aparece", e.oculto)
+    }
+
+    /** Longe do jogador a emboscada espera: não anda até ele, mas a espera tem teto (ESPERA_MAXIMA), para não virar bicho preso. */
+    @Test fun oEspreitaLongeFicaNaMoitaAteOTetoDeEspera() {
+        val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
+        val ponto = mapa.trilha.first { t -> moitas.any { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) in 2.0..3.5 } && !mapa.celula(t.x.toInt(), t.y.toInt()).esconde }
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e9 }
+        val e = Bicho(ESPREITA, ponto.x, ponto.y, quadros = p.tema.quadrosDe(ESPREITA)).also { p.bichos += it }
+        p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y // longe; fora da moita
+        p.passo(dt, Entrada())
+        val (x, y) = e.x to e.y
+        repeat(30 * 8) { p.passo(dt, Entrada()); p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y }
+        assertEquals("a 8 s ele ainda espera na moita", 0.0, hypot(e.x - x, e.y - y), 0.1)
+        repeat(30 * 6) { p.passo(dt, Entrada()); p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y }
+        assertTrue("passado o teto de ${RegraDaMoita.ESPERA_MAXIMA} s ele anda", hypot(e.x - x, e.y - y) > 0.5)
     }
 
     @Test fun aMoldurasDeFolhasEscurecemAsBordasEDeixamOCentroLivre() {
