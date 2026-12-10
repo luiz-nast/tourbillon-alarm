@@ -13,7 +13,7 @@ object Espaco {
     /** Além disto (em células) o som nem toca. */
     const val ALCANCE = 28.0
 
-    /** 1 colado no jogador, 0,5 a 6 células, 0,2 a 12, e a 0 em [ALCANCE]. */
+    /** 1 colado no jogador, ~0,39 a 6 células, ~0,11 a 12, e 0 em [ALCANCE]. */
     fun ganho(distancia: Double) = if (distancia >= ALCANCE) 0.0 else 1.0 / (1.0 + distancia * distancia / 36.0) * (1 - distancia / ALCANCE)
 
     /** -1 (esquerda) a 1 (direita), pelo ângulo do som em relação a quem olha; colado no jogador fica no meio. */
@@ -24,7 +24,7 @@ object Espaco {
 }
 
 /**
- * A mesa de mistura: um limite de [VOZES] vozes, mais três laços (ambiente, motor, reserva). Quando faltam vozes, entra quem tem
+ * A mesa de mistura: um limite de [VOZES] vozes, mais dois laços (ambiente e motor). Quando faltam vozes, entra quem tem
  * prioridade maior ou igual à da mais fraca (a mais velha de empate); o mesmo som não empilha além de [IGUAIS]. Tudo é preenchido
  * uma vez; [misturar] não aloca nada. Chamada pela thread do jogo ([tocar], [laco]) e pela thread do áudio ([misturar]).
  */
@@ -39,17 +39,21 @@ class Misturador {
         var alvoDireita = 0f
         var alvoPasso = 1.0
         var idade = 0L
+        var inicio = 0L
+        /** O som que o laço quer tocar; enquanto [som] for outro, o volume desce a zero e só então ele troca. */
+        var alvoSom: Som? = null
     }
 
     private val vozes = Array(VOZES) { Voz() }
     private val lacos = Array(LACOS) { Voz() }
     private var relogio = 0L
+    private var quadros = 0L
 
     /** Quantas vozes de disparo estão tocando agora. */
     val ativas get() = synchronized(this) { vozes.count { it.som != null } }
 
-    /** Toca [som] do começo, com volume [ganho] (já pela distância), [lado] -1..1 e [passo] (1 = tom original). false se não coube. */
-    fun tocar(som: Som, ganho: Double, lado: Double, passo: Double = 1.0): Boolean {
+    /** Toca [som] do começo, com volume [ganho] (já pela distância), [lado] -1..1 e [passo] (1 = tom original). false se não coube ou se o mesmo som começou há menos de [minimo] quadros. */
+    fun tocar(som: Som, ganho: Double, lado: Double, passo: Double = 1.0, minimo: Int = 0): Boolean {
         val volume = ganho * som.ganho
         if (volume < MUDO) return false
         synchronized(this) {
@@ -60,7 +64,7 @@ class Misturador {
             for (x in vozes) {
                 val s = x.som
                 if (s == null) { if (livre == null) livre = x; continue }
-                if (s === som) { iguais++; if (igual == null || x.idade < igual.idade) igual = x }
+                if (s === som) { if (quadros - x.inicio < minimo) return false; iguais++; if (igual == null || x.idade < igual.idade) igual = x }
                 val f = fraca?.som
                 if (f == null || s.prioridade < f.prioridade || (s.prioridade == f.prioridade && x.idade < fraca.idade)) fraca = x
             }
@@ -69,6 +73,7 @@ class Misturador {
             v.som = som
             v.posicao = 0.0
             v.idade = ++relogio
+            v.inicio = quadros
             v.passo = passo
             v.alvoPasso = passo
             definir(v, volume, lado)
@@ -78,19 +83,14 @@ class Misturador {
         return true
     }
 
-    /** Liga (ou ajusta) o laço do [slot]: ele muda de volume e tom aos poucos, sem estalo. [som] nulo o desliga. */
+    /** Liga (ou ajusta) o laço do [slot]: ele muda de volume e tom aos poucos, sem estalo. [som] nulo o desliga; trocar ou desligar baixa o volume antes (sem corte seco). */
     fun laco(slot: Int, som: Som?, ganho: Double, lado: Double = 0.0, passo: Double = 1.0) {
         synchronized(this) {
             val v = lacos[slot]
-            if (som !== v.som) {
-                v.som = som
-                v.posicao = 0.0
-                v.esquerda = 0f
-                v.direita = 0f
-                v.passo = passo
-            }
+            v.alvoSom = som
+            if (v.som == null && som != null) { v.som = som; v.posicao = 0.0; v.esquerda = 0f; v.direita = 0f; v.passo = passo }
             v.alvoPasso = passo
-            definir(v, if (som == null) 0.0 else ganho * som.ganho, lado)
+            definir(v, if (som == null || som !== v.som) 0.0 else ganho * som.ganho, lado)
         }
     }
 
@@ -108,6 +108,10 @@ class Misturador {
                 var d = 0f
                 for (v in vozes) if (v.som != null) { val a = amostra(v); e += a * v.esquerda; d += a * v.direita }
                 for (v in lacos) if (v.som != null) {
+                    if (v.som !== v.alvoSom && abs(v.esquerda) < MUDO_DO_LACO && abs(v.direita) < MUDO_DO_LACO) { // já calou: troca ou solta
+                        v.som = v.alvoSom; v.posicao = 0.0; v.esquerda = 0f; v.direita = 0f; v.passo = v.alvoPasso
+                        continue
+                    }
                     v.esquerda += (v.alvoEsquerda - v.esquerda) * SUAVE // o volume e o tom andam aos poucos: sem estalo nem degrau
                     v.direita += (v.alvoDireita - v.direita) * SUAVE
                     v.passo += (v.alvoPasso - v.passo) * SUAVE
@@ -118,6 +122,7 @@ class Misturador {
                 saida[2 * q] = ceder(e)
                 saida[2 * q + 1] = ceder(d)
             }
+            this.quadros += quadros
             for (v in vozes) if (v.som != null && v.posicao >= v.som!!.amostras.size - 1) v.som = null
         }
     }
@@ -144,10 +149,11 @@ class Misturador {
 
     companion object {
         const val VOZES = 10
-        const val LACOS = 3
+        const val LACOS = 2
         const val IGUAIS = 3
         const val MUDO = 0.02
         private const val LIMIAR = 0.7f
+        private const val MUDO_DO_LACO = 1e-4f
         private const val SUAVE = 0.001f
         /** O volume de tudo: moderado, para o jogo nunca cobrir o bipe do alarme. */
         private const val MESTRE = 0.7

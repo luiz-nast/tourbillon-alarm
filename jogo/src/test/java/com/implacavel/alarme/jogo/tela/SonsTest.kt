@@ -69,6 +69,7 @@ class SonsTest {
 
     @Test fun cadaArmaCadaBichoEcadaTemaTemSom() {
         armas.forEach { assertNotNull("arma $it", banco.tiro[it]) }
+        com.implacavel.alarme.jogo.ARMAS.forEach { assertNotNull("arma do núcleo ${it.id}", banco.tiro[it.id]) }
         bichos.forEach { assertTrue("bicho $it", banco.aviso[it] != null && banco.dor[it] != null && banco.morte[it] != null) }
         TEMAS.forEach { t ->
             assertNotNull("ambiente ${t.som}", banco.ambiente[t.som])
@@ -166,9 +167,34 @@ class SonsTest {
         val agudo = zeros(2.0)
         assertTrue("passo 2 tem de dobrar o tom: $grave $agudo", agudo in (grave * 1.8).toInt()..(grave * 2.2).toInt())
         mesa.laco(1, onda, 1.0)
-        mesa.laco(1, null, 1.0)
         mesa.misturar(ShortArray(2 * 4096), 4096)
-        assertEquals(0.0, energia(mesa).first, 0.0)
+        mesa.laco(1, null, 1.0)
+        val s = ShortArray(2 * 16384)
+        mesa.misturar(s, 16384)
+        val salto = (1 until 16384).maxOf { abs(s[2 * it] - s[2 * it - 2]) }
+        assertTrue("desligar não pode cortar seco: salto $salto", salto < 2000)
+        assertEquals("depois de ~0,7 s o laço calou", 0, (16000 until 16384).maxOf { abs(s[2 * it].toInt()) })
+    }
+
+    @Test fun mesmoSomNaoRedisparaDentroDoIntervalo() {
+        val mesa = Misturador()
+        val s = banco.dor.getValue("rastejo")
+        assertTrue(mesa.tocar(s, 1.0, 0.0, 1.0, 1000))
+        assertFalse(mesa.tocar(s, 1.0, 0.0, 1.0, 1000))
+        mesa.misturar(ShortArray(2 * 1001), 1001)
+        assertTrue(mesa.tocar(s, 1.0, 0.0, 1.0, 1000))
+    }
+
+    @Test fun vidroQuebradoTocaOVidroEParedeQuebradaAPedra() {
+        fun energiaDe(tipo: TipoDeEvento): Double {
+            val mesa = Misturador()
+            Sons(mesa, { banco }).tocar(Evento(tipo), alguem(0.0, 0.0))
+            return energia(mesa).first
+        }
+        val referencia = Misturador().also { it.tocar(banco.vidro, 1.0, 0.0) }
+        assertEquals(energia(referencia).first, energiaDe(TipoDeEvento.VIDRO), 1e-9)
+        val pedra = Misturador().also { it.tocar(banco.pedra, 1.0, 0.0) }
+        assertEquals(energia(pedra).first, energiaDe(TipoDeEvento.QUEBROU), 1e-9)
     }
 
     @Test fun amisturaNuncaPassaDeUm() {
