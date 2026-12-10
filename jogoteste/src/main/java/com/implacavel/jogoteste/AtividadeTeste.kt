@@ -15,7 +15,8 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
  * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ei segundos N` (fecha
- * sozinho) e `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7;
+ * sozinho) e `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
+ * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite e `--ez aviso true` já os põe em aviso). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -37,10 +38,11 @@ class AtividadeTeste : Activity() {
             val tipo = TEMAS.flatMap { it.bichos + it.chefe }.first { it.id == id }
             val n = intent.getIntExtra("n", 3)
             val dist = intent.getIntExtra("dist", 7)
+            val lado = intent.getIntExtra("lado", 0)
             with(tela.partida) {
                 bichosDoTema = listOf(tipo)
                 repeat(n) {
-                    val b = Bicho(tipo, jogador.x + dist + it * 2.5, jogador.y + (it - (n - 1) / 2.0) * 1.6, elite = it == n - 1 && intent.getBooleanExtra("elite", false))
+                    val b = Bicho(tipo, jogador.x + dist + it * 2.5, jogador.y + lado + (it - (n - 1) / 2.0) * 1.6, elite = it == n - 1 && intent.getBooleanExtra("elite", false))
                     if (intent.getBooleanExtra("aviso", false)) b.fase = Fase.AVISO
                     bichos += b
                 }

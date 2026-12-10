@@ -120,12 +120,12 @@ class Pincel {
     /** Um risco liso de espessura [e] (dentes, rachaduras, brilhos). */
     fun risco(ax: Double, ay: Double, bx: Double, by: Double, e: Double, base: Int) = pintar(Forma.capsula(ax, ay, bx, by, e / 2, e / 2), base, liso = true)
 
-    /** Um olho: disco claro com pupila e um ponto de brilho. [olhar] desloca a pupila. */
-    fun olho(cx: Double, cy: Double, r: Double, iris: Int, pupila: Int = 0x14101A, olharX: Double = 0.0): Pincel {
+    /** Um olho: disco claro com íris, pupila e um ponto de brilho. */
+    fun olho(cx: Double, cy: Double, r: Double, iris: Int): Pincel {
         pintar(Forma.disco(cx, cy, r), 0xFFF4E0, liso = true)
-        pintar(Forma.disco(cx + olharX, cy + r * 0.15, r * 0.7), iris, liso = true)
-        pintar(Forma.disco(cx + olharX, cy + r * 0.15, r * 0.35), pupila, liso = true)
-        return pintar(Forma.disco(cx + olharX - r * 0.3, cy - r * 0.3, max(0.7, r * 0.2)), 0xFFFFFF, liso = true)
+        pintar(Forma.disco(cx, cy + r * 0.15, r * 0.7), iris, liso = true)
+        pintar(Forma.disco(cx, cy + r * 0.15, r * 0.35), 0x14101A, liso = true)
+        return pintar(Forma.disco(cx - r * 0.3, cy - r * 0.3, max(0.7, r * 0.2)), 0xFFFFFF, liso = true)
     }
 
     fun sprite(larg: Double, alt: Double) = Sprite(pixels, larg, alt)
