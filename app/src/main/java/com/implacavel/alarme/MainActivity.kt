@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.ZonedDateTime
 
-/** Só a navegação (o resto é de cada tela): a pilha de telas, com o voltar do sistema. */
+/** A navegação (o resto é de cada tela): a pilha de telas, com o voltar do sistema; e abre a tela do alarme no teste direto ("Ring first" desligado). */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

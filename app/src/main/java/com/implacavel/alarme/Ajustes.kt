@@ -17,7 +17,7 @@ const val SOBRE_MIM_MAX_LETRAS = 600
 
 /**
  * Ajustes e estado que precisam sobreviver ao processo: o volume da voz, o volume da música ([Tempos]), a corrente do
- * teste, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
+ * teste, a chave "Ring first" dos testes, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
  * missão dele está). Gravado em [prefsProtegidas], como os alarmes. Os sons ficam em [Sons].
  */
 object Ajustes {
