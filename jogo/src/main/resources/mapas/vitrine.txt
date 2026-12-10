@@ -104,12 +104,12 @@ _: piso=rua
 Æ: piso=grama objeto=lixeira
 Ç: piso=grama objeto=banco
 È: piso=laje-posto objeto=bomba
-É: piso=laje-posto objeto=placa
-Ê: piso=caminho objeto=fonte
-Ë: piso=caminho objeto=arvore-praca
-Ì: piso=laje-posto objeto=carro-parado
-Í: piso=laje-posto objeto=barril
-Î: piso=laje-posto objeto=carro-parado-azul
+É: piso=laje-posto objeto=carro-parado-azul
+Ê: piso=laje-posto objeto=placa
+Ë: piso=caminho objeto=fonte
+Ì: piso=caminho objeto=arvore-praca
+Í: piso=laje-posto objeto=carro-parado
+Î: piso=laje-posto objeto=barril
 Ï: piso=laje-posto objeto=lixeira
 Ð: piso=grama parede=escritorio altura=1.5
 Ñ: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
@@ -180,12 +180,12 @@ grade:
 #[}"9yyyyQ"}}È}}}È}}}.....>..Å....??.........>.#
 #[}"Ã"~~"Ã"}}}}}}}}}}.....>......Á??Á......Å.>.#
 #[}}}}}}}}}}}}}}}}}}}.....>...Æ.Ç.??.Ç.......>.#
-#[}}}}}}}}}}}È}}}È}}É.....????????Ê??????Ë???>.#
+#[}}}É}}}}}}}È}}}È}}Ê.....????????Ë??????Ì???>.#
 #[}}}}}}}}}}}}}}}}}}}.....???????????????????>.#
-#[}}}}}}}Ì}}}}}}}}}}}.....>.....Ç.??.Ç.Æ.....>.#
-#[}}ÍÍ}}}}}}}}}Î}}}}}.....>.Å....Á??Á........>.#
-#[}}Í}}}}}}'Ï}}}}}}}}.....>.......??.........>.#
-#[}}}}}}}}}}}ÍÍÍÍÍÍÍ}.....>....Å..??..Å....Å.>.#
+#[}}}}}}}Í}}}}}}}}}}}.....>.....Ç.??.Ç.Æ.....>.#
+#[}}ÎÎ}}}}}}}}}}}}}}}.....>.Å....Á??Á........>.#
+#[}}Î}}}}}}'Ï}}}}}}}}.....>.......??.........>.#
+#[}}}}}}}}}}}}ÎÎÎÎÎÎ}.....>....Å..??..Å....Å.>.#
 #[[[[[[[[[[..[[[[[[[[[....>.......??.........>.#
 #?????????????????????????>......Ç??Ç...#####>.#
 #.ÐÐÑÐÐ.ÒÒÓÒÒ.ÔÔÕÔÔ.ÖÖØÖÖ.>.......??....#oop#>.#
