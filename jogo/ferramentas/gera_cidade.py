@@ -142,7 +142,7 @@ def arvores(pts):
     for x, y in pts: tenta(x, y, 'arvore-praca')
 
 
-# ---- a casa (12 x 10, de frente para o sul; `norte` espelha em y e `esp` em x). Dois plantas: A (quatro cômodos) e B (planta aberta)
+# ---- a casa (12 x 10, de frente para o sul; `norte` espelha em y e `esp` em x). Três plantas: A (quatro cômodos), B (planta aberta) e C (em L, com o canto nordeste virado quintal)
 def casa(x0, y0, planta='A', fach='casa-tijolo', norte=False, esp=False):
     L = {}
 
@@ -172,6 +172,23 @@ def casa(x0, y0, planta='A', fach='casa-tijolo', norte=False, esp=False):
                (10, 1, 'estante'), (10, 2, 'estante'), (10, 3, 'estante'), (8, 2, 'escrivaninha'), (8, 3, 'cadeira'), (6, 1, 'planta'), (6, 4, 'caixa'),
                (1, 6, 'sofa'), (2, 6, 'sofa'), (1, 8, 'planta'), (5, 8, 'estante'), (5, 6, 'lixeira'),
                (7, 6, 'fogao'), (8, 6, 'balcao-cozinha'), (9, 6, 'balcao-cozinha'), (10, 6, 'geladeira'), (9, 8, 'mesa'), (8, 8, 'cadeira'), (10, 8, 'cadeira')]
+    elif planta == 'C':
+        for x in range(7, 12):
+            for y in range(4): c(x, y, parede=None, telhado=None, piso='grama', teto=None)
+        for y in range(5): c(6, y, parede=fach, telhado='telha', teto=None)
+        for x in range(6, 12): c(x, 4, parede=fach, telhado='telha', teto=None)
+        for y in range(1, 5):
+            for x in range(1, 6): c(x, y, piso='carpete')
+        for x in range(8, 11):
+            for y in range(6, 9): c(x, y, piso='ceramica')
+        for x in range(1, 6): c(x, 5, parede='interna-bege', telhado=None)
+        for y in range(6, 9): c(7, y, parede='interna-azulejo', telhado=None)
+        c(3, 5, parede='porta-interna', flags=P, piso='taco'); c(7, 7, parede='porta-interna', flags=P, piso='taco')
+        c(4, 9, parede='porta-casa', flags=P, piso='taco', teto=None); c(11, 7, parede='porta-casa', flags=P, piso='ceramica', teto=None)
+        win = [(2, 0), (4, 0), (0, 2), (0, 7), (6, 2), (9, 4), (11, 5), (2, 9), (8, 9), (9, 9)]
+        mob = [(1, 1, 'cama'), (2, 1, 'cama'), (5, 1, 'criado-mudo'), (1, 4, 'estante'), (5, 4, 'planta'), (9, 2, 'arvore-praca'),
+               (1, 7, 'sofa'), (2, 7, 'sofa'), (4, 8, 'mesa'), (3, 8, 'cadeira'), (1, 6, 'planta'), (6, 8, 'estante'), (8, 5, 'lixeira'),
+               (8, 6, 'balcao-cozinha'), (9, 6, 'fogao'), (10, 6, 'geladeira'), (10, 8, 'caixa')]
     else:
         for y in range(1, 5):
             for x in range(1, 4): c(x, y, piso='carpete')
@@ -218,7 +235,7 @@ def vila(x0, x1, ya, yb, seed=0):
             recuo = (k * 7 + fila) % 2  # a casa avança 1 célula para a viela e deixa um quintal atrás
             hy = y0 + recuo if not norte else y0 - recuo
             fach = ('casa-ocre', 'casa-verde')[k % 2] if esquina else FACHADAS[(k * 3 + fila) % len(FACHADAS)]
-            casa(hx, hy, planta='AB'[k % 2], fach=fach, norte=norte, esp=(k % 4 >= 2))
+            casa(hx, hy, planta='ABC'[k % 3], fach=fach, norte=norte, esp=(k % 4 >= 2))
             for yy in (range(y0, hy) if not norte else range(hy + 10, y0 + 10)):  # o quintal que o recuo deixa atrás
                 for xx in range(hx, hx + 12): g[yy][xx]['piso'] = 'grama'
             frente = hy + 10 if not norte else hy - 1  # a linha da frente, na viela

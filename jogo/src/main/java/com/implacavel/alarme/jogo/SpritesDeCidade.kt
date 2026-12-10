@@ -82,9 +82,9 @@ object SpritesDeCidade {
             val meio = abs(x - 64)
             val n = ruido(x, y, 6)
             when {
-                hypot(x - 64.0, y - 7.0) < 7 -> if (acesa) cor(255, 244, 232) else cor(110, 30, 28)
-                acesa && hypot(x - 64.0, y - 7.0) < 14 -> if (hypot(x - 64.0, y - 7.0) < 11) cor(255, 40, 30) else cor(190, 30, 36) // o halo do farol aceso
-                x in 63..65 && y in 6..40 -> if (y % 14 < 5) cor(230, 70, 60) else cor(210, 206, 198)
+                hypot(x - 64.0, y - 12.0) < 7 -> if (acesa) cor(255, 244, 232) else cor(110, 30, 28)
+                acesa && hypot(x - 64.0, y - 12.0) < 16 -> if (hypot(x - 64.0, y - 12.0) < 12) cor(255, 40, 30) else cor(190, 30, 36) // o halo do farol aceso
+                x in 61..67 && y in 12..40 -> if (y % 14 < 5) cor(230, 70, 60) else cor(210, 206, 198)
                 y in 36..46 && meio < 28 - (46 - y) / 2 -> if (y in 39..42 && x % 6 < 4) cor(255, 200, 92) else cor(70 + n, 72 + n, 82 + n) // o mirante
                 y in 46..52 && meio < 12 -> cor(96 + n, 98 + n, 108 + n)
                 y in 52..127 && meio < 7 + (y - 52) * 15 / 75 -> {
