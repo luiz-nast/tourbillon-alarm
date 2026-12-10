@@ -103,6 +103,21 @@ class ObjetosTest {
         assertNull(p.altar) // o altar do circuito é outro
     }
 
+    @Test fun oQueEstaAtrasDaParedeQuebradaAparecePorInteiroNoRender() {
+        val p = partida("#######", "#..QA.#", "#######")
+        p.jogador.x = 1.5; p.jogador.y = 1.5
+        fun ciano(): Int {
+            val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+            val pixels = IntArray(160 * 90)
+            Render(executor).renderizar(pixels, 160, 90, p)
+            executor.shutdownNow()
+            return pixels.drop(160 * 50).count { (it shr 16 and 255) + 20 < (it and 255) } // o brilho azul do altar, abaixo do horizonte (acima dele só há céu azul)
+        }
+        assertEquals(0, ciano())
+        p.passo(dt, Entrada(atirar = true)) // o tiro abre a parede rachada
+        assertTrue("o altar atrás da parede aberta tem de aparecer: ${ciano()} pixels", ciano() > 40)
+    }
+
     @Test fun altarExtraEsperaAEscolhaAbertaDeOutroAltar() {
         val p = partida("#######", "#..A..#", "#######")
         p.jogador.x = 3.5; p.jogador.y = 1.5

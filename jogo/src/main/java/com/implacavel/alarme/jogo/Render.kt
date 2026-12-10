@@ -148,7 +148,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 if (latX < latY) { d = latX; latX += dx; mx += passoX; l = 0 } else { d = latY; latY += dy; my += passoY; l = 1 }
                 if (d > ALCANCE || mx !in 0 until mapa.largura || my !in 0 until mapa.altura) break
                 val i = my * mapa.largura + mx
-                if (paredeDe[i] == null) continue
+                if (paredeDe[i] == null || partida.abertura[i] >= 1f) continue
                 val acerto = (if (l == 0) py + d * rdy else px + d * rdx).let { it - floor(it) }
                 val coluna = (acerto * Pintura.L).toInt()
                 dist[achadas] = d.coerceAtLeast(0.05); celula[achadas] = i; lado[achadas] = l
