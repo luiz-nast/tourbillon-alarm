@@ -24,29 +24,31 @@ import com.implacavel.alarme.jogo.Piloto
 import com.implacavel.alarme.jogo.Render
 import com.implacavel.alarme.jogo.TipoDeEvento
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.DoubleAdder
 import kotlin.math.ceil
 import kotlin.math.hypot
 
 /**
- * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (a [Partida] daqui começa do zero),
+ * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (a [Partida] conta a partir delas),
  * [meta] o que a etapa pede, [mapa] o id de um mapa de `mapas/` e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
  * cada mudança. [piloto] liga o bot (só para teste), [dificuldade] vale a qualquer momento e [tag] é a do logcat.
  * [encerrar] para o laço e devolve as métricas da partida.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: String, private val aoJogar: (Int, Boolean) -> Unit) :
+class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private val aoJogar: (Int, Boolean) -> Unit) :
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
     @Volatile var dificuldade = Dificuldade.NORMAL
     var tag = "Jogo"
 
-    private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime())
+    private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
     private val bot = Piloto()
-    private val executor = Executors.newFixedThreadPool(NUCLEOS) { Thread(it, "faixa").apply { isDaemon = true } }
-    private val render = Render(executor, NUCLEOS)
+    private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
+    private var render = Render(executor, NUCLEOS)
     private val sons = Sons()
     private val dp = resources.displayMetrics.density
     private var thread: Thread? = null
@@ -65,8 +67,8 @@ class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: Strin
     @Volatile private var andarX = 0.0
     @Volatile private var andarY = 0.0
     @Volatile private var atirando = 0 // quantos dedos nos botões de tiro
-    @Volatile private var escolhida = -1 // a carta do altar tocada, até a thread do jogo gastar
-    @Volatile private var dirigir = false
+    private val escolhida = AtomicInteger(-1) // a carta do altar tocada, até a thread do jogo gastar
+    private val dirigir = AtomicBoolean(false)
     private val giro = DoubleAdder() // o arrastar da direita, em radianos, até a thread do jogo gastar
     private val ultimoX = HashMap<Int, Float>()
 
@@ -89,6 +91,8 @@ class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: Strin
 
     override fun surfaceChanged(h: SurfaceHolder, formato: Int, w: Int, alturaTela: Int) {
         sair()
+        executor = Executors.newFixedThreadPool(NUCLEOS) { Thread(it, "faixa").apply { isDaemon = true } }
+        render = Render(executor, NUCLEOS)
         largura = (ALTURA * w / alturaTela.toFloat()).toInt().coerceAtLeast(ALTURA)
         pixels = IntArray(largura * ALTURA)
         quadro = Bitmap.createBitmap(largura, ALTURA, Bitmap.Config.ARGB_8888)
@@ -103,13 +107,13 @@ class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: Strin
         super.onDetachedFromWindow()
         sair()
         sons.soltar()
-        executor.shutdownNow()
     }
 
     private fun sair() {
         rodando = false
         thread?.join()
         thread = null
+        executor.shutdownNow()
     }
 
     fun encerrar(): String {
@@ -133,14 +137,12 @@ class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: Strin
             antes = inicio
             partida.dificuldade = dificuldade
             partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
-            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir, escolhida)
-            escolhida = -1
-            dirigir = false
+            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
             val e = partida.passo(dt, entrada)
             estado = e
             medidor.passo(dt, e)
             reagir(e, dt)
-            val mortes = base + e.mortes
+            val mortes = e.mortes
             if (mortes != mortesAvisadas || e.andando != andando) {
                 mortesAvisadas = mortes
                 andando = e.andando
@@ -227,7 +229,7 @@ class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: Strin
         texto.textAlign = Paint.Align.LEFT
         texto.color = Color.WHITE
         texto.textSize = 30 * dp
-        c.drawText("${base + e.mortes} / ${partida.meta}", 24 * dp, 48 * dp, texto)
+        c.drawText("${e.mortes} / ${partida.meta}", 24 * dp, 48 * dp, texto)
         val fracao = (e.vida / e.vidaMax.toFloat()).coerceIn(0f, 1f)
         val barra = RectF(24 * dp, 60 * dp, 24 * dp + 160 * dp, 74 * dp)
         tinta.style = Paint.Style.FILL
@@ -308,8 +310,8 @@ class TelaDoJogoNova(ctx: Context, private val base: Int, meta: Int, mapa: Strin
                 val carta = estado?.escolha?.indices?.firstOrNull { carta(it, width.toFloat(), height.toFloat()).contains(x, y) }
                 val drive = botaoDirigir(width.toFloat(), height.toFloat()).let { hypot(x - it.x, y - it.y) <= RAIO_DO_TIRO * dp }
                 when {
-                    carta != null -> escolhida = carta
-                    drive && estado?.podeDirigir == true -> dirigir = true
+                    carta != null -> escolhida.set(carta)
+                    drive && estado?.podeDirigir == true -> dirigir.set(true)
                     noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
                     botaoDificuldade.contains(x, y) -> trocarDificuldade()
                     x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
