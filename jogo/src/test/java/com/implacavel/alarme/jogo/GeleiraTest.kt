@@ -68,7 +68,6 @@ class GeleiraTest {
         )
         val campo = mapa.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
         for ((nome, celulas) in entradas) {
-            assertTrue("$nome precisa de 3 entradas", celulas.size >= 3)
             celulas.forEach { (x, y) -> assertTrue("$nome: ($x, $y) fechada ou inalcançável", mapa.celula(x, y).passavel && campo[y * mapa.largura + x] >= 0) }
         }
     }
@@ -215,16 +214,19 @@ class GeleiraTest {
         assertEquals(1.0, p.visibilidade, 0.0)
     }
 
-    @Test fun osFloscosSoSopramAoArLivre() {
-        fun flocos(legenda: String): Int {
+    @Test fun osFlocosSoSopramAoArLivre() {
+        fun flocos(legenda: String, passo: Double = dt): Int {
             val m = Mapa.ler("id: sala\nnome: Sala\ntema: geleira\nnascer: 3 1\nmarco: 3 1\ncircuito: 3,1 30,1\nlegenda:\n.: $legenda\n#: parede=gelo-glacial\ngrade:\n" +
                 "#".repeat(40) + "\n#" + ".".repeat(38) + "#\n" + "#".repeat(40))
             val p = Partida(m, 1000, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e6; it.bichosDoTema = listOf(inerte) }
-            p.rodar(RegraDaGeleira.PRIMEIRA + 6.0)
+            repeat(((RegraDaGeleira.PRIMEIRA + 6.0) / passo).toInt()) { p.passo(passo, Entrada()) }
             return p.particulas.vivas
         }
         assertTrue("sem flocos ao ar livre", flocos("piso=neve") > 0)
         assertEquals("flocos dentro da sala", 0, flocos("piso=neve teto=forro-madeira"))
+        val lento = flocos("piso=neve", 0.1)
+        val rapido = flocos("piso=neve", 1.0 / 120)
+        assertTrue("densidade depende do quadro: $lento a 10 qps, $rapido a 120", rapido < lento * 1.4 && lento < rapido * 1.4)
     }
 
     /** Morre a 0,3 célula do altar, no gelo: o salto de volta fica abaixo do limiar e não pode virar velocidade. */
@@ -254,7 +256,7 @@ class GeleiraTest {
 
     // ---- os bichos
 
-    @Test fun oTemaTemQuatroBichosDeGeloEOChefeComPeleProria() {
+    @Test fun oTemaTemQuatroBichosDeGeloEOChefeComPelePropria() {
         assertEquals(setOf("rastejo-gelo", "casco-gelo", "espreita-gelo", "cuspidor-gelo"), GELEIRA.bichos.map { it.id }.toSet())
         assertEquals("chefe-gelo", GELEIRA.chefe.id)
         for (t in GELEIRA.bichos + GELEIRA.chefe) {

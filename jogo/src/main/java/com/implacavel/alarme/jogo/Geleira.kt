@@ -19,6 +19,7 @@ class RegraDaGeleira : RegraDoTema {
     private var passoAnterior = 0.0
     private var mortes = 0
     private val flocos = Random(5)
+    private var emitir = 0.0
 
     /** A nevasca está soprando agora? */
     val nevasca get() = visibilidadeEm(tempo) < 1.0
@@ -26,7 +27,7 @@ class RegraDaGeleira : RegraDoTema {
     override fun passo(p: Partida, dt: Double) {
         tempo += dt
         p.visibilidade = visibilidadeEm(tempo)
-        if (nevasca) soprar(p)
+        if (nevasca) soprar(p, dt)
         val j = p.jogador
         // O embalo é o quanto o jogador andou no passo anterior, com a ajuda do gelo e do que o jogador mandou; no veículo ou após um salto (voltar ao altar) não há.
         val dx = j.x - ultimoX
@@ -48,10 +49,13 @@ class RegraDaGeleira : RegraDoTema {
     }
 
     /** A neve que o vento leva: lascas brancas que cruzam a tela; só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
-    private fun soprar(p: Partida) {
+    private fun soprar(p: Partida, dt: Double) {
         val j = p.jogador
         if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
-        repeat(6) {
+        // Por taxa, não por passo: a densidade é a mesma a 10, 30 ou 120 quadros por segundo.
+        emitir += dt * FLOCOS_POR_SEGUNDO
+        while (emitir >= 1) {
+            emitir--
             val a = flocos.nextDouble(0.0, 6.2832)
             val r = flocos.nextDouble(1.5, 7.0)
             val x = j.x + r * cos(a)
@@ -70,6 +74,7 @@ class RegraDaGeleira : RegraDoTema {
         const val RAMPA = 2.5
         const val MINIMA = 0.3
         private const val SALTO = 0.6
+        private const val FLOCOS_POR_SEGUNDO = 150
         private const val FLOCO = 0xFFF4FAFF.toInt()
 
         /** 1 = céu limpo; na nevasca desce até [MINIMA], suave nas pontas. */

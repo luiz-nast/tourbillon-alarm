@@ -222,8 +222,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             ocupada[cy * mapa.largura + cx] = tipo.barra
         }
         achar(mapa.trilha.size)
-        // O Chefe chama Rastejos, mesmo num tema que não os tem.
-        (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { it.quadros.preparar() }
+        // O Chefe chama o seu reforço, que pode não estar em `tema.bichos`.
+        (tema.bichos + tema.chefe + ((tema.chefe as? Chefe)?.reforco ?: RASTEJO)).distinct().forEach { it.quadros.preparar() }
     }
 
     fun passo(dt: Double, entrada: Entrada): Estado {

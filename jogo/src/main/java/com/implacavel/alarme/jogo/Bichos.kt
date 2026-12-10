@@ -253,7 +253,7 @@ val ESPREITA = espreita()
  * O chefe: lento, 40 de vida. Mantém distância com linha de tiro, acende o corpo (0,8 s) e solta uma rajada em leque de 7 bolas;
  * a cada três rajadas chama dois [reforco] (Rastejos, de pele do tema). A [pele] é o id dos sprites: um chefe por tema é outra pele com a mesma regra.
  */
-class Chefe(pele: String, private val reforco: TipoDeBicho = RASTEJO) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcance = 10.0, aviso = 0.8, recuo = 1.5, dano = 11, raio = 0.8) {
+class Chefe(pele: String, val reforco: TipoDeBicho = RASTEJO) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcance = 10.0, aviso = 0.8, recuo = 1.5, dano = 11, raio = 0.8) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) = andarDeLonge(b, p, dt, distancia, perto = 3.5)
 
     override fun golpe(b: Bicho, p: Partida, distancia: Double) {

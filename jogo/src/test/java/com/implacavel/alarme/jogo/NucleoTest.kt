@@ -32,8 +32,9 @@ class NucleoTest {
                 // móvel que barra ou segredo atrás de parede quebrável: vale um vizinho alcançável, ou um quebrável que tenha o seu
                 val alcancavel = { x: Int, y: Int -> campo.getOrElse(y * m.largura + x) { -1 } >= 0 }
                 val vizinhos = { x: Int, y: Int -> listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).map { (dx, dy) -> x + dx to y + dy } }
-                // o farol e o pico da geleira são enfeite dentro de um anel de rocha: ninguém chega nele de propósito
-                if (m.celula(cx, cy).objeto.let { it != null && it != "farol-gelo" && it != "pico-de-gelo" }) assertTrue("$id: objeto em ($cx, $cy) inalcançável", alcancavel(cx, cy) || vizinhos(cx, cy).any { (x, y) ->
+                // enfeite (vida 0, sem toca) pode ficar dentro de um anel de rocha: ninguém precisa chegar nele
+                val enfeite = { id: String -> OBJETOS.any { it.id == id && it.vida == 0 && !it.toca } }
+                if (m.celula(cx, cy).objeto.let { it != null && !enfeite(it) }) assertTrue("$id: objeto em ($cx, $cy) inalcançável", alcancavel(cx, cy) || vizinhos(cx, cy).any { (x, y) ->
                     alcancavel(x, y) || (m.celula(x, y).quebravel && vizinhos(x, y).any { (x2, y2) -> alcancavel(x2, y2) }) })
             }
         }
