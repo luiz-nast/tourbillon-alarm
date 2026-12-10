@@ -223,7 +223,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         }
         achar(mapa.trilha.size)
         // O Chefe chama Rastejos, mesmo num tema que não os tem.
-        (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { it.quadros.preparar() }
+        (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { tema.quadrosDe(it).preparar() }
     }
 
     fun passo(dt: Double, entrada: Entrada): Estado {
@@ -636,7 +636,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         mortos += b
         estados.esquecer(b)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id, b.x, b.y)
-        particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.tipo), 18)
+        particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.quadros), 18)
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
         if (contar) {
             mortes++
@@ -839,7 +839,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         repeat(sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)) {
             val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
-            bichos += Bicho(tipos.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
+            val tipo = tipos.random(sorteio)
+            bichos += Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
         }
         evento(TipoDeEvento.NASCEU_ENCONTRO, "", centro.x, centro.y)
     }
@@ -853,7 +854,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     private fun nascerChefe() {
         chefeNasceu = true
-        bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y)
+        bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y, quadros = tema.quadrosDe(tema.chefe))
         evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id, mapa.marco.x, mapa.marco.y)
     }
 
