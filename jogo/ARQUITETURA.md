@@ -71,7 +71,7 @@ B: piso=grama objeto=barril
 grade:
 (linhas de caracteres da legenda, todas do mesmo tamanho)
 ```
-Atributos da legenda (separados por espaço): `piso=<textura>` (padrão `terra`), `parede=<textura>` com `altura=0.5|1|1.5`
+Atributos da legenda (separados por espaço): `piso=<textura>` (padrão `terra`), `parede=<textura>` com `altura=0.5|1|1.5|2|3|4` (acima de 1,5 é torre ou marco: a textura se repete a cada 1 de altura)
 (padrão 1.5), `passa` (parede atravessável), `porta` (abre quando alguém chega perto), `esconde`, `dano=<por segundo>`,
 `escorrega`, `prende`, `quebravel`, `objeto=<id>`, `teto=<piso>`, `telhado=<parede>`, `janela`. Altura 1.5 fecha a vista; as mais baixas deixam ver o que está atrás.
 `teto=<textura>` (um nome de **piso**, de preferência `forro`) põe teto sobre a célula, na altura das paredes de 1,5: dentro de casa vê-se o teto, onde não há, o céu. `telhado=<textura>` (um nome de **parede**, `telha`) pinta o topo da parede (25% da altura, com a sombra do beiral) **visto de fora**, decidido por face: só aparece quando o raio chega à parede vindo de uma célula sem `teto`. `janela` é uma parede de altura 1,5 com uma faixa de vidro no meio (de 30% a 72% da altura): o vidro é azulado, deixa ver (o bicho atrás aparece), não barra a vista nem o tiro instantâneo, mas barra o corpo; o tiro (instantâneo, que atravessa e quebra o vidro quando nenhum alvo o toma antes, ou projétil) a quebra de vez (`partida.vidroQuebrado`, evento `VIDRO`, cacos): a verga, o peitoril e a moldura ficam, a célula segue barrando o corpo, e a vista e o projétil passam sem a tinta azul. Cada célula de janela tem uma moldura nas bordas e no meio: emende várias para uma janela larga.
