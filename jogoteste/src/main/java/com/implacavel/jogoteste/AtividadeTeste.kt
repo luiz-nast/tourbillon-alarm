@@ -17,7 +17,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
  * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ei segundos N` (fecha
  * sozinho) e `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
- * `--ez elite true` faz o último elite e `--ez aviso true` já os põe em aviso). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
+ * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
     private lateinit var tela: TelaDoJogoNova
@@ -49,6 +49,16 @@ class AtividadeTeste : Activity() {
             }
         }
         setContentView(tela)
+        intent.getFloatExtra("congelar", 0f).takeIf { it > 0 }?.let { segundos ->
+            // Para o laço (a última imagem fica na tela) quando o primeiro bicho, vivo ou caindo, chega à idade pedida: a foto sai igual toda vez.
+            val vigia = object : Runnable {
+                override fun run() {
+                    val b = (tela.partida.bichos + tela.partida.mortos).firstOrNull()
+                    if (b != null && b.idade + (if (b.fase == Fase.MORRENDO) b.tempo else 0.0) >= segundos) tela.encerrar() else tela.postDelayed(this, 5)
+                }
+            }
+            tela.post(vigia)
+        }
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }
     }
 
