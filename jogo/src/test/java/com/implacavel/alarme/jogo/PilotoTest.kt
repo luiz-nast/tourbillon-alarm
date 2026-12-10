@@ -61,22 +61,41 @@ class PilotoTest {
             repeat(60) { p.passo(dt, if (comPiloto) piloto.entrada(p) else Entrada()); p.bichos.clear() }
             return p.jogador.vida
         }
-        assertEquals("parado, a bola acerta", 90.0, vida(false), 1e-9)
+        assertEquals("parado, a bola acerta", 100.0 - 10 * Dificuldade.NORMAL.dano, vida(false), 1e-9)
         assertEquals("o piloto sai da frente", 100.0, vida(true), 1e-9)
     }
 
+    /** Com a metralha na mão (a que ele escolheria no meio da distância), só o ramo do rifle explica a troca: o bicho está a 17 células, dentro da vista e além de 16. */
     @Test fun escolheEscopetaDePertoERifleDeLonge() {
         fun armaContra(distancia: Double): String {
-            val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1)
+            val p = Partida(mapa(2, 2, 30, 2, "#".repeat(34), "#" + ".".repeat(32) + "#", "#" + ".".repeat(32) + "#", "#".repeat(34)), 70, Dificuldade.NORMAL, 1)
             p.receber(ESCOPETA)
+            p.receber(METRALHA)
             p.receber(RIFLE)
-            p.jogador.x = 10.5; p.jogador.y = 10.5
-            p.bichos += Bicho(RASTEJO, 10.5 + distancia, 10.5)
+            p.escolherArma(PISTOLA.id)
+            p.jogador.x = 2.5; p.jogador.y = 2.5
+            p.bichos += Bicho(RASTEJO, 2.5 + distancia, 2.5)
             Piloto().entrada(p)
             return p.jogador.arma.id
         }
         assertEquals("escopeta", armaContra(3.0))
-        assertEquals("rifle", armaContra(20.0))
+        assertEquals("rifle", armaContra(17.0))
+    }
+
+    @Test fun vaiBuscarAVidaForaDoImaEIgnoraOItemNaLava() {
+        // o circuito desce pela esquerda: só a regra do item o leva para a direita; a vida a 6 células fica fora do ímã (2)
+        val p = Partida(mapa(3, 3, 3, 9, "####################", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "####################"), 70, Dificuldade.NORMAL, 1)
+        p.jogador.vida = 40.0
+        p.itens += Item(9.5, 3.5, TipoDeItem.VIDA)
+        jogar(p, 8.0)
+        assertTrue("não pegou a vida: ${p.jogador.vida}", p.jogador.vida > 40.0 && p.itens.isEmpty())
+        // a mesma vida em cima da lava: ele não pisa nela
+        val q = Partida(mapa(3, 3, 3, 9, "####################", "#..................#", "#..................#", "#.....LLLL.........#", "#.....LLLL.........#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "#..................#", "####################"), 70, Dificuldade.NORMAL, 1)
+        q.jogador.vida = 40.0
+        q.itens += Item(8.5, 3.5, TipoDeItem.VIDA)
+        var pisouNaLava = false
+        jogar(q, 8.0) { pisouNaLava = pisouNaLava || emLava(q) }
+        assertFalse("pisou na lava atrás do item", pisouNaLava)
     }
 
     @Test fun naoTrocaDeArmaSemMunicao() {

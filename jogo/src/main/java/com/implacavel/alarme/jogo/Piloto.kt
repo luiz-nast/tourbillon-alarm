@@ -22,7 +22,6 @@ import kotlin.random.Random
 class Piloto(var dirige: Boolean = true, semente: Long = 1) {
     private val acaso = Random(semente)
     private var rota: Rota? = null
-    private var partida: Partida? = null
     private var alvoNaTrilha = -1
     private var proximaTroca = 0.0
     private var marcaX = 0.0
@@ -35,7 +34,6 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
     private var carroMarcaY = 0.0
     private var carroMarcaEm = 0.0
     private var semCarroAte = 0.0
-    private var osVivos = emptyList<Bicho>()
     private var decididoEm = -1.0
     private var alvoVisto: Bicho? = null
     private var fuga = 0.0 to 0.0
@@ -46,14 +44,12 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         if (p.voltandoEm > 0) { alvoNaTrilha = -1; return Entrada() }
         // Entre as duas cartas do altar, a que não custa nada; senão, a primeira.
         p.escolha?.let { cartas -> return Entrada(escolher = cartas.indexOfFirst { it.custo == null }.coerceAtLeast(0)) }
-        if (partida !== p) { partida = p; rota = Rota(p); alvoNaTrilha = -1; marcaEm = 0.0; desatolarAte = 0.0; decididoEm = -1.0; alvoVisto = null; fuga = 0.0 to 0.0 }
-        val rota = rota!!
+        val rota = rota ?: Rota(p).also { rota = it }
         val j = p.jogador
-        osVivos = p.bichos
         // Uma pessoa não reage a cada quadro: o alvo e a fuga são reavaliados a cada REACAO s (e na hora, se o alvo morreu).
         if (p.tempo - decididoEm >= REACAO || alvoVisto?.let { it.vida <= 0 } == true) {
             decididoEm = p.tempo
-            alvoVisto = osVivos.filter { !it.oculto && hypot(it.x - j.x, it.y - j.y) < VISTA && p.linhaLivre(j.x, j.y, it.x, it.y) }
+            alvoVisto = p.bichos.filter { !it.oculto && hypot(it.x - j.x, it.y - j.y) < VISTA && p.linhaLivre(j.x, j.y, it.x, it.y) }
                 .minByOrNull { hypot(it.x - j.x, it.y - j.y) * if (it.tipo === BOLHA) 0.6 else 1.0 }
             fuga = fuga(p)
             tremida = acaso.nextDouble(-TREMIDA, TREMIDA)
@@ -62,7 +58,7 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         if (p.dirigindo != null) return dirigindo(p, rota, alvo)
         escolherArma(p, alvo)
 
-        val perto = osVivos.count { hypot(it.x - j.x, it.y - j.y) < PERTO_DO_BANDO }
+        val perto = p.bichos.count { hypot(it.x - j.x, it.y - j.y) < PERTO_DO_BANDO }
         val veiculo = if (dirige && perto >= BANDO_PARA_DIRIGIR && p.tempo > semCarroAte) p.veiculos.filter { hypot(it.x - j.x, it.y - j.y) < LONGE_PARA_O_VEICULO }.minByOrNull { hypot(it.x - j.x, it.y - j.y) } else null
         if (veiculo != null && p.podeDirigir) { carroMarcaEm = p.tempo; carroMarcaX = veiculo.x; carroMarcaY = veiculo.y; return Entrada(dirigir = true) }
         val destino = destino(p, veiculo)
@@ -99,9 +95,9 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         val j = p.jogador
         veiculo?.let { return Ponto(it.x, it.y) }
         p.altar?.let { return Ponto(it.x, it.y) }
-        if (osVivos.none { hypot(it.x - j.x, it.y - j.y) < PERTO_DO_ITEM }) {
+        if (p.bichos.none { hypot(it.x - j.x, it.y - j.y) < PERTO_DO_ITEM }) {
             val queroVida = j.vida < j.vidaMax * 0.75
-            p.itens.filter { (it.tipo == TipoDeItem.VIDA && queroVida || it.tipo == TipoDeItem.MUNICAO) && hypot(it.x - j.x, it.y - j.y).let { d -> d > j.ima && d < LONGE_PARA_O_ITEM } }
+            p.itens.filter { (it.tipo == TipoDeItem.VIDA && queroVida || it.tipo == TipoDeItem.MUNICAO) && !perigosa(p, it.x, it.y) && hypot(it.x - j.x, it.y - j.y).let { d -> d > j.ima && d < LONGE_PARA_O_ITEM } }
                 .minByOrNull { hypot(it.x - j.x, it.y - j.y) }?.let { return Ponto(it.x, it.y) }
         }
         val trilha = p.mapa.trilha
@@ -113,16 +109,19 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         if (alvoNaTrilha < 0) alvoNaTrilha = (p.progresso + ADIANTE).mod(trilha.size)
         // o ponto da trilha em cima de lava ou areia não serve de destino: vai ao primeiro seguro depois dele
         var passos = 0
-        while (passos++ < trilha.size && p.mapa.celula(trilha[alvoNaTrilha].x.toInt(), trilha[alvoNaTrilha].y.toInt()).let { it.danoPorSegundo > 0 || it.prende }) alvoNaTrilha = (alvoNaTrilha + 1).mod(trilha.size)
+        while (passos++ < trilha.size && perigosa(p, trilha[alvoNaTrilha].x, trilha[alvoNaTrilha].y)) alvoNaTrilha = (alvoNaTrilha + 1).mod(trilha.size)
         return trilha[alvoNaTrilha]
     }
+
+    /** O item que caiu na lava ou na areia que prende não vale o caminho. */
+    private fun perigosa(p: Partida, x: Double, y: Double) = p.mapa.celula(x.toInt(), y.toInt()).let { it.danoPorSegundo > 0 || it.prende }
 
     /** O que foge e desvia: o golpe avisado, a Bolha, o bando em cima e o projétil que vem. Devolve o vetor (não unitário) a somar ao rumo. */
     private fun fuga(p: Partida): Pair<Double, Double> {
         val j = p.jogador
         var x = 0.0
         var y = 0.0
-        for (b in osVivos) {
+        for (b in p.bichos) {
             val d = hypot(b.x - j.x, b.y - j.y)
             val peso = when {
                 b.tipo === BOLHA && b.fase != Fase.RECUO && d < 4.0 -> 3.0 * (4 - d) / 4
@@ -187,7 +186,7 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         if (alvo == null || p.tempo < proximaTroca) return
         val j = p.jogador
         val d = hypot(alvo.x - j.x, alvo.y - j.y)
-        val bando = osVivos.count { hypot(it.x - alvo.x, it.y - alvo.y) < 4.0 }
+        val bando = p.bichos.count { hypot(it.x - alvo.x, it.y - alvo.y) < 4.0 }
         val ordem = when {
             d > 16 -> listOf("rifle", "arpao", "metralha")
             d > 7 -> if (bando >= 3) listOf("raio", "morteiro", "arpao", "metralha", "rifle") else listOf("metralha", "rifle", "arpao", "raio", "morteiro")
@@ -202,15 +201,15 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
     private fun dirigindo(p: Partida, rota: Rota, alvo: Bicho?): Entrada {
         val j = p.jogador
         val v = p.dirigindo!!
-        if (osVivos.isNotEmpty() && osVivos.any { hypot(it.x - j.x, it.y - j.y) < VISTA }) semAmeacaDesde = p.tempo
+        if (p.bichos.any { hypot(it.x - j.x, it.y - j.y) < VISTA }) semAmeacaDesde = p.tempo
         if (hypot(v.x - carroMarcaX, v.y - carroMarcaY) > CARRO_ANDOU) { carroMarcaEm = p.tempo; carroMarcaX = v.x; carroMarcaY = v.y }
         // Sai também do carro encalhado (na parede, atrás de bicho) em vez de forçá-lo até o fim da luta.
         if (v.vida < v.tipo.vida * 0.25 || p.tempo - semAmeacaDesde > SAIR_SEM_AMEACA || p.tempo - carroMarcaEm > CARRO_ENCALHADO) {
             semCarroAte = p.tempo + SEM_CARRO_DEPOIS_DE_SAIR
             return Entrada(dirigir = true)
         }
-        val destino = alvo?.let { Ponto(it.x, it.y) } ?: p.mapa.trilha[(p.progresso + ADIANTE).mod(p.mapa.trilha.size)]
-        // com alvo, vai reto nele: a rota (um Dijkstra no mapa todo) só se calcula sem alvo
+        // com alvo, vai reto nele: a rota (um Dijkstra no mapa todo) só se calcula sem alvo, e para o mesmo destino da caminhada, que só muda ao chegar perto
+        val destino = alvo?.let { Ponto(it.x, it.y) } ?: destino(p, null)
         if (alvo == null) rota.ate(destino.x.toInt(), destino.y.toInt())
         val ponto = if (alvo != null) destino else rota.rumo(j.x, j.y) ?: destino
         val erro = diferenca(atan2(ponto.y - j.y, ponto.x - j.x), j.angulo)
