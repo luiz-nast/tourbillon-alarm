@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -162,7 +164,7 @@ private fun TelaAlarme(alarme: Alarme) {
     val topo = etapa?.let { "Step ${it.indice + 1} of ${alarme.corrente.size}" to it.etapa.atividade.rotulo }
     // O rodapé da casca: o que falta (ou quantas frases) e a barra; a Walk só depois do prazo pra sair, e a conversa de saída (sem meta), nunca
     val rodape = when {
-        verificacao != null -> verificacao?.let { Rodape("${it.numero} of ${it.total} phrases", null, (it.numero - 1).toFloat() / it.total.coerceAtLeast(1)) }
+        verificacao != null -> verificacao?.let { Rodape("${it.numero} of ${it.total} phrases", null, it.numero.toFloat() / it.total.coerceAtLeast(1)) }
         conversa != null -> conversa?.takeIf { it.metaMs > 0 }?.let { rodapeDoTempo(it.conversadoMs, it.metaMs) }
         caminhada != null -> caminhada?.takeIf { relogio >= it.prazoAte }?.let { rodapeDoTempo(it.andadoMs, it.metaMs) }
         naCamera -> rodapeDoTempo(olhado, metaCamera)
@@ -227,7 +229,7 @@ private fun TelaAlarme(alarme: Alarme) {
     }
 }
 
-/** O que o rodapé da casca mostra: o [principal] ("12:40", "4 of 10 phrases"), a [unidade] ao lado dele ("left of 20 min"; sem ela, o principal vai em title) e a barra em [progresso] (0 a 1). */
+/** O que o rodapé da casca mostra: o [principal] ("12:40", "4 of 10 phrases"; o número e a barra são o mesmo dado: a frase de agora sobre o total), a [unidade] ao lado dele ("left of 20 min"; sem ela, o principal vai em title) e a barra em [progresso] (0 a 1). */
 private class Rodape(val principal: String, val unidade: String?, val progresso: Float)
 
 /** O rodapé de uma atividade de tempo: o que falta dos [metaMs] depois de [feitoMs] e a barra do que já foi. */
@@ -372,7 +374,7 @@ private fun BotoesDoTeste(indice: Int, cor: Color, onIr: (Int) -> Unit, onCancel
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         // O TextButton tem 12 dp de folga lateral: as pontas recuam pra o texto cair na margem de 24
-        BotaoDeTexto("Back", { if (indice > 0) onIr(indice - 1) }, Modifier.offset(x = -Espaco.conteudo), cor = if (indice > 0) cor else cor.copy(alpha = 0.4f))
+        BotaoDeTexto("Back", { if (indice > 0) onIr(indice - 1) }, Modifier.offset(x = -Espaco.conteudo).semantics { if (indice == 0) disabled() }, cor = if (indice > 0) cor else cor.copy(alpha = 0.4f))
         BotaoDeTexto(if (confirmando) "Tap again to end" else "Cancel test", { if (confirmando) onCancelar() else confirmando = true }, cor = cor)
         BotaoDeTexto("Next", { onIr(indice + 1) }, Modifier.offset(x = Espaco.conteudo), cor = cor)
     }
