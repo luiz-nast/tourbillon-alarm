@@ -37,7 +37,6 @@ class Toque {
     var andarX = 0.0
     var andarY = 0.0
     var atirando = false
-    var virando = false
     var fileiraAberta = false
     /** Ainda ninguém tocou a metade esquerda (anda) ou a direita (vira): a dica discreta do gesto segue na tela até o primeiro toque. */
     var dicaDeAndar = true
@@ -311,7 +310,6 @@ class Hud(ctx: Context) {
         circulo(c, dp, v.x, v.y, v.r, false, FUNDO_DO_BOTAO, DICA)
         seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f, DICA)
         seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f, DICA)
-        rotulo(c, l, "Turn", v.x, v.y + l.tiroD.r, DICA) // na linha do Fire, que é maior
     }
 
     private fun controles(c: Canvas, l: Layout, p: Partida, e: Estado, t: Toque) {

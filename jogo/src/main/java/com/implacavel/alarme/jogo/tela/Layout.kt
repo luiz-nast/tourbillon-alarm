@@ -49,7 +49,7 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     /** A marca do arrastar que vira: só uma dica até o primeiro toque, acima da arma na mão (que ocupa o canto de baixo) e abaixo da faixa. */
     val virar = Circulo(tiroD.x - 84 * dp, tiroD.y - 160 * dp, 28 * dp)
 
-    /** O botão DRIVE, em diagonal acima do "virar", longe do tiro. */
+    /** O botão DRIVE, logo abaixo da dica de virar, longe do tiro. */
     val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 96 * dp, 32 * dp)
 
     /** O ícone da arma na mão (sprite, nome e munição), acima do tiro da direita. */
