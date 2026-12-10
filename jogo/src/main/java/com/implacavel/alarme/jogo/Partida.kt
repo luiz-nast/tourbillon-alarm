@@ -442,6 +442,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador se [doJogador] (a granada dele não o fere: o Morteiro vale no meio do bando). */
     fun explodir(x: Double, y: Double, raio: Double, dano: Int, doJogador: Boolean = true) {
         evento(TipoDeEvento.EXPLOSAO)
+        Efeitos.explosao(this, x, y, raio)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) }
         if (doJogador && perto(x, y, raio)) ferir(dano.toDouble())
     }

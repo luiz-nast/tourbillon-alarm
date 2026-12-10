@@ -175,6 +175,15 @@ object Efeitos {
         }
     }
 
+    /** O clarão de uma explosão de [raio] em (x, y): bolhas cheias de fogo que se abrem do centro e somem em 0,35 s. */
+    fun explosao(p: Partida, x: Double, y: Double, raio: Double) {
+        repeat(9) {
+            val a = it * 2 * Math.PI / 9 + acaso.nextDouble(-0.3, 0.3)
+            val v = raio / 0.35 * acaso.nextDouble(0.5, 1.0)
+            p.efeitos.soltar("chama", x, y, 0.2, cos(a) * v, sin(a) * v, acaso.nextDouble(0.4, 1.2), 0.35)
+        }
+    }
+
     /** Chama pequena num bicho que queima. */
     fun brasa(p: Partida, x: Double, y: Double) =
         p.efeitos.soltar("brasa", x + acaso.nextDouble(-0.2, 0.2), y + acaso.nextDouble(-0.2, 0.2), 0.05, 0.0, 0.0, 0.8, 0.4)
