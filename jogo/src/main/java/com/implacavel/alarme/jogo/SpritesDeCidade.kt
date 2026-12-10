@@ -88,8 +88,13 @@ object SpritesDeCidade {
                 y in 36..46 && meio < 28 - (46 - y) / 2 -> if (y in 39..42 && x % 6 < 4) cor(255, 200, 92) else cor(70 + n, 72 + n, 82 + n) // o mirante
                 y in 46..52 && meio < 12 -> cor(96 + n, 98 + n, 108 + n)
                 y in 52..127 && meio < 7 + (y - 52) * 15 / 75 -> {
-                    val janela = y % 12 in 4..7 && meio in 1..(2 + (y - 52) / 25) && ruido(y / 12, meio, 100, 3) > -20
-                    if (janela) cor(255, 196, 86) else cor(132 + n - (x - 64) / 3, 128 + n - (x - 64) / 3, 122 + n - (x - 64) / 3)
+                    val borda = meio >= 6 + (y - 52) * 15 / 75
+                    when {
+                        y >= 118 -> if (meio < 3 && y >= 121) cor(255, 214, 120) else cor(62 + n, 58 + n, 64 + n) // o embasamento, com a porta acesa
+                        borda -> cor(84 + n, 82 + n, 80 + n)
+                        y % 10 in 3..7 && x % 7 in 2..4 -> if (ruido(x / 7, y / 10, 100, 3) > -50) cor(255, 196, 86) else cor(34 + n, 46 + n, 66 + n) // janela acesa ou escura
+                        else -> cor(132 + n - (x - 64) / 3, 128 + n - (x - 64) / 3, 122 + n - (x - 64) / 3)
+                    }
                 }
                 else -> 0
             }
