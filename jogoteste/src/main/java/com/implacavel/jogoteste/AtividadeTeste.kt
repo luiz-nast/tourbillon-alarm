@@ -21,10 +21,12 @@ import kotlin.math.sin
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
  * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir true` (e o bot dirige), `--ef vida F` (os veículos nascem com a fração F da vida), `--es em x,y,angulo`
- * (onde o jogador nasce, ângulo em radianos), `--ei segundos N` (fecha sozinho) e `--es cena vidro|flash|impacto|dano|gosma`: uma cena
+ * (onde o jogador nasce, ângulo em radianos), `--ei segundos N` (fecha sozinho) e `--es cena vidro|flash|impacto|dano|gosma|parado|farol|emboscada|explosao|carro`: uma cena
  * parada no quadro certo, para o print (espera 0,8 s, atira ou leva dano e congela: `vidro` atira numa janela com um bicho 5 células atrás, e para com os cacos no ar;
  * `flash` atira num bicho 3 células à frente, no quadro do tiro; `impacto` atira na parede à frente; `dano` leva 20 de dano e para com o vermelho nas bordas;
- * `gosma` atira num bicho 3 células à frente até ele morrer e para com a gosma no ar). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
+ * `gosma` atira num bicho 3 células à frente até ele morrer e para com a gosma no ar;
+ * `parado` só para depois de 0,8 s, para a foto de um lugar; `farol` para quando a torre da Cidade está acesa; `emboscada` espera a janela da Cidade se quebrar e o Cuspidor aparecer
+ * (só ele fica vivo, e o jogador não morre); `explosao` atira até um carro de cenário explodir; `carro` entra no veículo parado ao alcance). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
  * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra.
  * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
@@ -93,9 +95,15 @@ class AtividadeTeste : Activity() {
         var inicio = 0L
         var agiu = false
         var morte = 0L
+        var carros = 0
         return { p ->
             if (inicio == 0L) inicio = System.nanoTime()
             when {
+                cena == "emboscada" -> {
+                    p.jogador.vida = 1e9
+                    p.bichos.removeAll { it.tipo.id != "cuspidor" } // só a emboscada da regra aparece no quadro
+                    if (p.vidroQuebrado.any { it } && p.bichos.any { it.idade > 0.7 }) null else Entrada()
+                }
                 System.nanoTime() - inicio < 800_000_000L -> Entrada()
                 !agiu -> {
                     agiu = true
@@ -105,7 +113,15 @@ class AtividadeTeste : Activity() {
                         "dano" -> p.ferir(20.0)
                         "vidro", "flash", "gosma" -> p.bichos += Bicho(RASTEJO, j.x + cos(j.angulo) * distancia, j.y + sin(j.angulo) * distancia)
                     }
-                    Entrada(atirar = cena != "dano")
+                    if (cena == "explosao") carros = carrosDeCenario(p)
+                    if (cena == "carro") p.dirigir()
+                    Entrada(atirar = cena in setOf("vidro", "flash", "gosma", "impacto", "explosao"))
+                }
+                cena == "explosao" -> when {
+                    carrosDeCenario(p) >= carros -> Entrada(atirar = true)
+                    morte == 0L -> { morte = System.nanoTime(); Entrada() }
+                    System.nanoTime() - morte > 150_000_000L -> null // a bola de fogo já saiu
+                    else -> Entrada()
                 }
                 cena == "gosma" -> {
                     if (p.bichos.isNotEmpty()) Entrada(atirar = true)
@@ -122,8 +138,12 @@ class AtividadeTeste : Activity() {
         "vidro" -> p.vidroQuebrado.any { it } && p.desdeOTiro > 0.07 // os cacos no ar
         "impacto" -> p.desdeOTiro > 0.06 // as lascas no ar
         "flash" -> p.desdeOTiro < 0.02 // o quadro do tiro
+        "farol" -> p.objetos.any { it.tipo.id == "torre-acesa" }
+        "carro" -> p.dirigindo != null
         else -> true
     }
+
+    private fun carrosDeCenario(p: Partida) = p.objetos.count { it.tipo.id.startsWith("carro-parado") }
 
     /** Quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */
     private fun cercar(p: Partida) {
