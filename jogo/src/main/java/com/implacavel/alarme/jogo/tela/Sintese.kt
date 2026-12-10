@@ -220,6 +220,7 @@ private fun tiro(id: String): FloatArray {
     val b = Banda(1.2)
     val c = Baixa()
     val cauda = Baixa()
+    val agudo = Osc()
     return when (id) {
         // a segura: estalo médio e um tum curto
         "pistola" -> gerar(0.16, 1) { t, r -> b.passo(r.proximo(), 2200.0) * 2.5 * cai(t, 30.0) + osc.seno(lerp(190.0, 80.0, (t * 12).coerceAtMost(1.0))) * cai(t, 38.0) * 0.8 }
@@ -250,12 +251,12 @@ private fun tiro(id: String): FloatArray {
         "morteiro" -> gerar(0.7, 6) { t, r ->
             val x = r.proximo()
             c.passo(x, 700.0) * 1.8 * cai(t, 10.0) + osc.seno(lerp(95.0, 38.0, (t * 8).coerceAtMost(1.0))) * 1.4 * cai(t, 7.0) +
-                sin(2 * PI * lerp(500.0, 1400.0, t / 0.7) * t) * 0.18 * sobe(t, 0.1) * (1 - t / 0.7)
+                agudo.seno(lerp(500.0, 1400.0, t / 0.7)) * 0.18 * sobe(t, 0.1) * (1 - t / 0.7)
         }
         // elétrico: zumbido de 100 Hz picotado, com raios agudos que descem e estalos
         "raio" -> gerar(0.45, 7) { t, r ->
             val zumbido = osc.quadrada(100.0) * (0.6 + 0.4 * sin(2 * PI * 31 * t)) * 0.5
-            val raios = sin(2 * PI * lerp(4200.0, 320.0, ((t * 22) % 1.0)) * t) * 0.6
+            val raios = agudo.seno(lerp(4200.0, 320.0, (t * 22) % 1.0)) * 0.6
             val estalo = if (abs(r.proximo()) > 0.93) r.proximo() * 2 else 0.0
             (zumbido + raios + estalo + b.passo(r.proximo(), 3000.0) * 1.2) * cai(t, 5.5) * sobe(t, 0.004)
         }
@@ -376,8 +377,12 @@ private fun morreu(): FloatArray {
 }
 
 /** O jogador voltando: um acorde suave que sobe (quinta aberta), para dizer "de novo". */
-private fun voltou() = gerar(0.7, 65) { t, _ ->
-    (sin(2 * PI * lerp(330.0, 495.0, (t / 0.5).coerceAtMost(1.0)) * t) + 0.7 * sin(2 * PI * lerp(495.0, 740.0, (t / 0.5).coerceAtMost(1.0)) * t)) * sobe(t, 0.05) * cai(t, 4.0)
+private fun voltou(): FloatArray {
+    val base = Osc(); val quinta = Osc()
+    return gerar(0.7, 65) { t, _ ->
+        val k = (t / 0.5).coerceAtMost(1.0)
+        (base.seno(lerp(330.0, 495.0, k)) + 0.7 * quinta.seno(lerp(495.0, 740.0, k))) * sobe(t, 0.05) * cai(t, 4.0)
+    }
 }
 
 // ---- ambiente: laços de 6 s (as ondas lentas têm períodos que dividem 6, então a parte regular fecha sozinha)
