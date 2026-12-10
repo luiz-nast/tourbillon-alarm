@@ -76,6 +76,64 @@ class BichosTest {
         assertTrue("desvio $desvio", desvio > 0.5)
     }
 
+    @Test fun naMoitaOLigeiroPerdeOJogadorEFicaParado() {
+        val p = arena()
+        val b = p.poe(LIGEIRO, 9.0, 2.0)
+        val x = b.x
+        val y = b.y
+        p.escondido = true
+        repeat(60) { LIGEIRO.passo(b, p, dt) }
+        assertEquals(x, b.x, 0.0)
+        assertEquals(y, b.y, 0.0)
+    }
+
+    @Test fun bolhaQueEstouraSozinhaNaoContaMorteNemSoltaLoot() {
+        val p = arena()
+        p.poe(BOLHA, 1.5, elite = true)
+        p.rodar(BOLHA.aviso + 0.3)
+        assertEquals(0, p.mortes)
+        assertTrue(p.itens.isEmpty())
+        assertTrue(p.abatidos.isEmpty())
+    }
+
+    @Test fun encontroTemNoMaximoDoisTiposEOTipoNovoVemSozinho() {
+        val p = arena()
+        p.bichosDoTema = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA)
+        val vistos = mutableSetOf<TipoDeBicho>()
+        repeat(30 * 200) {
+            val antes = p.bichos.size
+            p.passo(dt, Entrada())
+            val novos = p.bichos.drop(antes).map { it.tipo }.toSet()
+            if (novos.isNotEmpty()) {
+                assertTrue("tipos $novos", novos.size <= 2)
+                if (novos.any { it !in vistos }) assertEquals("um tipo novo vem sozinho: $novos", 1, novos.size)
+                vistos += novos
+            }
+            p.bichos.clear()
+        }
+        assertEquals(6, vistos.size)
+    }
+
+    @Test fun contornarEmMapaGrandeNaoEngasga() {
+        val p = arena(192, 192)
+        p.dificuldade = Dificuldade.HARD
+        p.jogador.vidaMax = 1_000_000
+        p.jogador.vida = 1e6 // ninguém morre durante a medida
+        repeat(10) { p.poe(CASCO, 11.0, (it - 5) * 0.9) }
+        p.rodar(1.0) // aquece o JIT
+        var pior = 0L
+        var total = 0L
+        val quadros = 30 * 6
+        repeat(quadros) {
+            val t = System.nanoTime()
+            p.passo(dt, Entrada())
+            val gasto = System.nanoTime() - t
+            total += gasto
+            pior = maxOf(pior, gasto)
+        }
+        assertTrue("pior quadro ${pior / 1e6} ms, média ${total / quadros / 1e6} ms", pior < 3e6 && total / quadros < 0.3e6)
+    }
+
     @Test fun cuspidorMantemDistanciaEAtiraBolaQueSeDesvia() {
         val p = arena()
         val b = p.poe(CUSPIDOR, 14.0)
@@ -150,7 +208,7 @@ class BichosTest {
         assertFalse(bolha in p.bichos)
         assertFalse("o vizinho devia morrer na explosão", vizinho in p.bichos)
         assertTrue(longe in p.bichos)
-        assertEquals(2, p.mortes) // a Bolha e o vizinho
+        assertEquals(1, p.mortes) // só o vizinho: a Bolha que estoura sozinha não conta
         // Morta a tiro, estoura também, e leva quem está em volta.
         val q = arena()
         q.jogador.angulo = 0.0
@@ -185,6 +243,7 @@ class BichosTest {
         parado.rodar(ESPREITA.aviso + 0.1)
         assertTrue(parado.jogador.vida < 1000)
         assertTrue("saltou até o jogador: ${parado.longe(e1)}", parado.longe(e1) < 1.3)
+        assertTrue("caiu em cima dele e o sprite some: ${parado.longe(e1)}", parado.longe(e1) > 0.5)
         val desvia = arena()
         desvia.poe(ESPREITA, 3.0)
         desvia.passo(dt, Entrada())

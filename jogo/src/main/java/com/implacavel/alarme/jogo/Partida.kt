@@ -137,6 +137,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var tempoVeiculo = 0.0
     private var proximoAltar = limiares.count { it <= mortesIniciais }
     private var chefeNasceu = false
+    private val vistos = mutableSetOf<TipoDeBicho>()
     private var ultimoAltar = mapa.nascer
     /** Os campos de distância por célula de destino (os últimos), para não refazer a busca a cada passo de cada bicho. */
     private val campos = object : LinkedHashMap<Int, IntArray>(32, 0.75f, true) {
@@ -151,7 +152,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             OBJETOS.firstOrNull { it.id == nome }?.let { objetos += ObjetoVivo(it, x, y) } ?: veiculos.add(VeiculoNoMapa(VEICULOS.first { it.id == nome }, x, y))
         }
         achar(mapa.trilha.size)
-        (tema.bichos + tema.chefe).forEach { it.quadros.preparar() }
+        // O Chefe chama Rastejos, mesmo num tema que não os tem.
+        (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { it.quadros.preparar() }
     }
 
     fun passo(dt: Double, entrada: Entrada): Estado {
@@ -323,9 +325,24 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     // ---- bichos, tiros e itens
 
     /** O campo de distâncias (BFS) até a célula de [alvo]: cada célula tem os passos até ele, -1 onde não chega. */
-    fun campoAte(alvo: Ponto): IntArray {
-        val celula = alvo.x.toInt() + alvo.y.toInt() * mapa.largura
-        return campos.getOrPut(celula) { mapa.distancias(alvo.x.toInt(), alvo.y.toInt()) }
+    fun campoAte(x: Double, y: Double): IntArray {
+        val cx = x.toInt()
+        val cy = y.toInt()
+        return campos.getOrPut(cx + cy * mapa.largura) { mapa.distancias(cx, cy) }
+    }
+
+    /** A vizinha (4 vizinhos) de [cx], [cy] de menor valor no [campo], abaixo de [aqui] (mais perto do alvo) ou, com [afastar], de maior valor acima dele; o índice da célula, ou -1. */
+    fun vizinha(campo: IntArray, cx: Int, cy: Int, aqui: Int, afastar: Boolean): Int {
+        var melhor = -1
+        var valor = aqui
+        for (k in 0 until 4) {
+            val x = cx + VIZINHA_X[k]
+            val y = cy + VIZINHA_Y[k]
+            if (x !in 0 until mapa.largura || y !in 0 until mapa.altura) continue
+            val v = campo[y * mapa.largura + x]
+            if (v >= 0 && (if (afastar) v > valor else v < valor)) { melhor = y * mapa.largura + x; valor = v }
+        }
+        return melhor
     }
 
     /** Anda [passo] até (x, y), em linha reta. */
@@ -339,34 +356,33 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
      * Anda [passo] em direção a [alvo] (o jogador, se não vier): na célula dele vai nele; senão, ao centro da vizinha mais perto
      * dele pelo BFS. Devolve false, sem andar, se não há caminho.
      */
-    fun aproximar(b: Bicho, passo: Double, alvo: Ponto = Ponto(jogador.x, jogador.y)): Boolean {
-        val campo = campoAte(alvo)
+    fun aproximar(b: Bicho, passo: Double, x: Double = jogador.x, y: Double = jogador.y): Boolean {
+        val campo = campoAte(x, y)
         val cx = b.x.toInt()
         val cy = b.y.toInt()
-        val destino = if (cx == alvo.x.toInt() && cy == alvo.y.toInt()) alvo else {
-            val aqui = campo.getOrElse(cy * mapa.largura + cx) { -1 }
-            if (aqui < 0) return false
-            listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
-                .map { (dx, dy) -> Triple(cx + dx, cy + dy, campo.getOrElse((cy + dy) * mapa.largura + cx + dx) { -1 }) }
-                .filter { it.third in 0 until aqui }
-                .minByOrNull { it.third }
-                ?.let { Ponto(it.first + 0.5, it.second + 0.5) } ?: return false
-        }
-        mover(b, destino.x, destino.y, passo)
+        if (cx == x.toInt() && cy == y.toInt()) { mover(b, x, y, passo); return true }
+        val aqui = campo.getOrElse(cy * mapa.largura + cx) { -1 }
+        if (aqui < 0) return false
+        val i = vizinha(campo, cx, cy, aqui, afastar = false)
+        if (i < 0) return false
+        mover(b, i % mapa.largura + 0.5, i / mapa.largura + 0.5, passo)
         return true
     }
 
-    internal fun matar(b: Bicho) {
+    /** O bicho cai. Com [contar] falso (a Bolha que estoura sozinha) não vai para a meta, os abatidos nem solta loot. */
+    internal fun matar(b: Bicho, contar: Boolean = true) {
         bichos -= b
         b.fase = Fase.MORRENDO
         b.tempo = 0.0
         mortos += b
-        mortes++
-        abatidos.merge(autor, 1, Int::plus)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
-        // O elite sempre solta vida e munição em dobro.
-        if (b.elite || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
-        if (jogador.arma.municao >= 0) repeat(if (b.elite) 2 else 1) { itens += Item(b.x, b.y, TipoDeItem.MUNICAO) }
+        if (contar) {
+            mortes++
+            abatidos.merge(autor, 1, Int::plus)
+            // O elite sempre solta vida e munição em dobro.
+            if (b.elite || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
+            if (jogador.arma.municao >= 0) repeat(if (b.elite) 2 else 1) { itens += Item(b.x, b.y, TipoDeItem.MUNICAO) }
+        }
         b.tipo.aoMorrer(b, this)
     }
 
@@ -471,12 +487,20 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val aproximar = minOf(6.0, parado / 5).toInt()
         val centro = (1..8).map { mapa.trilha[(progresso + sorteio.nextInt(DISTANCIA_MIN, DISTANCIA_MAX + 1) - aproximar).mod(mapa.trilha.size)] }
             .let { candidatos -> candidatos.firstOrNull { !visivel(it.x, it.y) } ?: candidatos.last() }
+        val tipos = sortearTipos()
         repeat(sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)) {
             val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
-            bichos += Bicho(bichosDoTema.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
+            bichos += Bicho(tipos.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
         }
         evento(TipoDeEvento.NASCEU_ENCONTRO)
+    }
+
+    /** Os tipos de um encontro: no máximo dois, e um tipo que o jogador ainda não viu vem sozinho. */
+    private fun sortearTipos(): List<TipoDeBicho> {
+        val dois = bichosDoTema.shuffled(sorteio).take(MAX_TIPOS_POR_ENCONTRO)
+        val novo = dois.firstOrNull { it !in vistos }
+        return (if (novo != null) listOf(novo) else dois).also { vistos += it }
     }
 
     private fun nascerChefe() {
@@ -544,7 +568,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val PRIMEIRO_ENCONTRO = 3.0
         private const val RESPIRO = 8.0
         private const val MAX_VIVOS = 16
-        private const val MAX_CAMPOS = 48
+        private val VIZINHA_X = intArrayOf(1, -1, 0, 0)
+        private val VIZINHA_Y = intArrayOf(0, 0, 1, -1)
+        private const val MAX_TIPOS_POR_ENCONTRO = 2
+        private const val MAX_CAMPOS = 8
         private const val DISTANCIA_MIN = 10
         private const val DISTANCIA_MAX = 16
         private const val JANELA_DA_TRILHA = 25

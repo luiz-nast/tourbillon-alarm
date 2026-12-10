@@ -27,7 +27,8 @@ object Flanco {
     private const val ORBITA = 4.5
     private const val TOLERANCIA = 0.45
     private const val ARCO = 0.7
-    private const val REAVALIAR = 0.3
+    /** Segundos entre dois cálculos do ponto de passagem. */
+    const val REAVALIAR = 0.3
 
     /** A fração dos bichos que flanqueia: no EASY metade vem em linha, no HARD todos contornam. */
     private fun fracao(d: Dificuldade) = when (d) { Dificuldade.EASY -> 0.5; Dificuldade.NORMAL -> 0.8; Dificuldade.HARD -> 1.0 }
@@ -42,8 +43,12 @@ object Flanco {
         val passo = b.tipo.velocidade * p.dificuldade.velocidade * dt
         val passagem = b.passagem
         if (passagem != null) b.folegoDeFlanco -= dt
-        if (passagem == null || !p.aproximar(b, passo, passagem)) p.aproximar(b, passo)
+        // Com linha livre, anda reto ao ponto; sem ela, segue o campo do jogador (um BFS só, em cache) em vez de um por ponto.
+        if (passagem != null && p.linhaLivre(b.x, b.y, passagem.x, passagem.y)) p.mover(b, passagem.x, passagem.y, passo) else p.aproximar(b, passo)
     }
+
+    /** Um número de 0 a 1 que só depende da posição: o sorteio sem estado, para a simulação repetir igual. */
+    fun sorte(x: Double, y: Double) = ((x * 7919 + y * 104729).toInt() and 0xFF) / 256.0
 
     /** O próximo ponto de passagem do arco, ou null para ir direto ao jogador. */
     private fun contorno(b: Bicho, p: Partida): Ponto? {
@@ -70,9 +75,7 @@ object Flanco {
     /** O lado de menos uso, com preferência pelo mais perto do ângulo atual; só os que têm chão onde parar. */
     private fun escolher(b: Bicho, p: Partida, atual: Double) {
         val j = p.jogador
-        // Sorteio sem estado: a posição decide, para a simulação repetir igual.
-        val sorte = ((b.x * 7919 + b.y * 104729).toInt() and 0xFF) / 256.0
-        if (sorte >= fracao(p.dificuldade)) { b.lado = DIRETO; return }
+        if (sorte(b.x, b.y) >= fracao(p.dificuldade)) { b.lado = DIRETO; return }
         val pesoDoUso = if (p.dificuldade == Dificuldade.HARD) 5.0 else 4.0
         val melhor = LADOS.indices.filter { i ->
             val a = j.angulo + LADOS[i]
@@ -85,16 +88,12 @@ object Flanco {
 
     /** Afasta [passo] do jogador pela célula vizinha mais longe dele; false se está encurralado. */
     fun recuar(b: Bicho, p: Partida, passo: Double): Boolean {
-        val j = p.jogador
-        val campo = p.campoAte(Ponto(j.x, j.y))
+        val campo = p.campoAte(p.jogador.x, p.jogador.y)
         val cx = b.x.toInt()
         val cy = b.y.toInt()
-        val aqui = campo.getOrElse(cy * p.mapa.largura + cx) { -1 }
-        val fuga = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
-            .map { (dx, dy) -> Triple(cx + dx, cy + dy, campo.getOrElse((cy + dy) * p.mapa.largura + cx + dx) { -1 }) }
-            .filter { it.third > aqui }
-            .maxByOrNull { it.third } ?: return false
-        p.mover(b, fuga.first + 0.5, fuga.second + 0.5, passo)
+        val i = p.vizinha(campo, cx, cy, campo.getOrElse(cy * p.mapa.largura + cx) { -1 }, afastar = true)
+        if (i < 0) return false
+        p.mover(b, i % p.mapa.largura + 0.5, i / p.mapa.largura + 0.5, passo)
         return true
     }
 }

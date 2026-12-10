@@ -42,7 +42,8 @@ class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Doubl
     var anguloDeChegada = 0.0
     var folegoDeFlanco = Flanco.FOLEGO
     var passagem: Ponto? = null
-    var reavaliar = 0.0
+    /** Começa espalhado pela posição, para um encontro inteiro não refazer o contorno no mesmo quadro. */
+    var reavaliar = Flanco.sorte(x, y) * Flanco.REAVALIAR
 
     override fun levar(dano: Int, p: Partida) {
         if (vida <= 0) return
@@ -175,7 +176,7 @@ val RASTEJO = TipoDeBicho("rastejo", vida = 2, velocidade = 1.8, alcance = 1.0, 
 val LIGEIRO = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcance = 1.1, aviso = 0.5, recuo = 1.1, dano = 7, raio = 0.3) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) {
         super.andar(b, p, dt, distancia)
-        if (b.fase != Fase.ANDAR || distancia < alcance * 2) return
+        if (p.escondido || b.fase != Fase.ANDAR || distancia < alcance * 2) return
         // O zigue-zague: um balanço de lado, perpendicular à direção do jogador, sem entrar em parede.
         val lado = atan2(p.jogador.y - b.y, p.jogador.x - b.x) + Math.PI / 2
         val s = cos(b.anim * ZIGUE) * 0.8 * ZIGUE * dt
@@ -211,7 +212,11 @@ val CASCO = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 
 
 /** O que explode: corre, pisca e apita (0,7 s) e estoura em área (raio 2,2), ferindo o jogador e os outros bichos. Morto a tiro, estoura também. */
 val BOLHA = object : TipoDeBicho("bolha", vida = 1, velocidade = 2.5, alcance = 1.9, aviso = 0.7, recuo = 1.0, dano = 22, raio = 0.35) {
-    override fun golpe(b: Bicho, p: Partida, distancia: Double) = b.levar(b.vida, p)
+    /** Estoura sozinha sem contar como morte do jogador: nem meta, nem loot. */
+    override fun golpe(b: Bicho, p: Partida, distancia: Double) {
+        b.vida = 0
+        p.matar(b, contar = false)
+    }
 
     override fun aoMorrer(b: Bicho, p: Partida) = p.explodir(b.x, b.y, 2.2, dano)
 }
@@ -227,9 +232,16 @@ val ESPREITA = object : TipoDeBicho("espreita", vida = 2, velocidade = 1.7, alca
     }
 
     override fun golpe(b: Bicho, p: Partida, distancia: Double) {
-        if (p.linhaLivre(b.x, b.y, b.mira.x, b.mira.y)) { b.x = b.mira.x; b.y = b.mira.y }
+        // Cai a [ALCANCE_DO_BOTE] antes do ponto, do lado de onde veio: em cima do jogador o sprite sumiria (o render corta perto demais).
+        val d = hypot(b.mira.x - b.x, b.mira.y - b.y)
+        val k = if (d > ALCANCE_DO_BOTE) (d - ALCANCE_DO_BOTE) / d else 0.0
+        val x = b.x + (b.mira.x - b.x) * k
+        val y = b.y + (b.mira.y - b.y) * k
+        if (p.linhaLivre(b.x, b.y, x, y)) { b.x = x; b.y = y }
         if (hypot(p.jogador.x - b.x, p.jogador.y - b.y) < alcance / 3) p.ferir(dano.toDouble())
     }
+
+    private val ALCANCE_DO_BOTE = 0.8
 }
 
 /**
