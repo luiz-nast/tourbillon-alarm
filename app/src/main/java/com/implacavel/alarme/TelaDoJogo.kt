@@ -125,6 +125,8 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     private val corApagada = CoresDoGame.apagado.toArgb()
     private val corTrilho = CoresDoGame.trilho.toArgb()
     private val corContorno = CoresDoGame.contorno.toArgb()
+    private val fundoDoDirecional = CoresDoGame.hud.copy(alpha = 0.55f).toArgb()
+    private val fundoDoBotao = CoresDoGame.hud.copy(alpha = 0.85f).toArgb()
     private val faixa = FAIXA * dp
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val botaoDificuldade = RectF()
@@ -320,22 +322,22 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     /** O direcional (nasce onde o dedo toca), virar (a metade da direita, arrastando) e atirar: círculos de borda 2 dp, sem destaque. */
     private fun controles(c: Canvas, w: Float, h: Float) {
         val ativo = andarAtivo
-        // Em repouso, Walk, Turn e Fire de baixo têm o centro na mesma linha; cada rótulo fica a 8 dp da borda do seu círculo
+        // Em repouso, Walk e Fire de baixo têm o centro na mesma linha e o Turn, a base do Fire; cada rótulo fica a 8 dp da borda do seu círculo
         val fila = h - FILA_DOS_CONTROLES * dp
         val (cx, cy) = if (ativo) centroX to centroY else (esquerda + RAIO_DO_DIRECIONAL * dp) to fila
-        circulo(c, cx, cy, RAIO_DO_DIRECIONAL * dp, ativo, FUNDO_DO_DIRECIONAL)
+        circulo(c, cx, cy, RAIO_DO_DIRECIONAL * dp, ativo, fundoDoDirecional)
         val px = cx + (if (ativo) andarX else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp
         val py = cy - (if (ativo) andarY else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp
-        circulo(c, px, py, 28 * dp, ativo, FUNDO_DO_BOTAO)
+        circulo(c, px, py, 28 * dp, ativo, fundoDoBotao)
         icone(c, SETA_CIMA, px, py - 6 * dp, 24)
         icone(c, SETA_BAIXO, px, py + 6 * dp, 24)
         if (!ativo) rotulo(c, "Walk", cx, cy + RAIO_DO_DIRECIONAL * dp)
         val girar = pontoDeGirar(w, h)
-        circulo(c, girar.x, girar.y, RAIO_DO_GIRAR * dp, virando, FUNDO_DO_BOTAO)
+        circulo(c, girar.x, girar.y, RAIO_DO_GIRAR * dp, virando, fundoDoBotao)
         icone(c, SETA_DUPLA, girar.x, girar.y, 24)
         rotulo(c, "Turn", girar.x, girar.y + RAIO_DO_GIRAR * dp)
         for (b in botoesDeTiro(w, h)) {
-            circulo(c, b.x, b.y, RAIO_DO_BOTAO_DE_TIRO * dp, atirando > 0, FUNDO_DO_BOTAO)
+            circulo(c, b.x, b.y, RAIO_DO_BOTAO_DE_TIRO * dp, atirando > 0, fundoDoBotao)
             icone(c, MIRA, b.x, b.y, 36)
             rotulo(c, "Fire", b.x, b.y + RAIO_DO_BOTAO_DE_TIRO * dp)
         }
@@ -372,8 +374,9 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         PointF(esquerda + RAIO_DO_BOTAO_DE_TIRO * dp, faixa + (24 + RAIO_DO_BOTAO_DE_TIRO) * dp),
     )
 
-    /** O "Turn": só a marca do arrastar da direita, ao lado do tiro de baixo, 24 dp entre as bordas. */
-    private fun pontoDeGirar(w: Float, h: Float) = PointF(w - direita - (RAIO_DO_BOTAO_DE_TIRO * 2 + 24 + RAIO_DO_GIRAR) * dp, h - FILA_DOS_CONTROLES * dp)
+    /** O "Turn": só a marca do arrastar da direita, ao lado do tiro de baixo, 24 dp entre as bordas e a base na dele (os dois rótulos na mesma linha). */
+    private fun pontoDeGirar(w: Float, h: Float) =
+        PointF(w - direita - (RAIO_DO_BOTAO_DE_TIRO * 2 + 24 + RAIO_DO_GIRAR) * dp, h - FILA_DOS_CONTROLES * dp + (RAIO_DO_BOTAO_DE_TIRO - RAIO_DO_GIRAR) * dp)
 
     // ---- toque
 
@@ -444,8 +447,6 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         const val FILA_DOS_CONTROLES = 99f // do pé ao centro de Walk, Turn e Fire: 24 de margem, o rótulo (19) e o raio do direcional (56)
         const val LARGURA_DA_PILULA = 94f // "Normal" (a mais longa) com 16 dp de cada lado
         const val LARGURA_DA_VIDA = 128f
-        const val FUNDO_DO_DIRECIONAL = 0x8C17110F.toInt() // game-hud a 55%
-        const val FUNDO_DO_BOTAO = 0xD917110F.toInt() // game-hud a 85%, sobre o direcional
         val SETA_CIMA: Path = PathParser.createPathFromPathData("M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z")
         val SETA_BAIXO: Path = PathParser.createPathFromPathData("M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z")
         val SETA_DUPLA: Path = PathParser.createPathFromPathData("M7 8 3 12l4 4v-3h10v3l4-4-4-4v3H7z") // ↔: o Turn é um controle só, de arrastar
