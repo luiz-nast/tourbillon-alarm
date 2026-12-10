@@ -68,8 +68,10 @@ open class TipoDeBicho(
     val recuo: Double,
     val dano: Int,
     val raio: Double = 0.4,
+    /** O id dos sprites em [SpritesDeBichos.todas]: a pele de tema é outro id com o mesmo [id] (voz, comportamento). */
+    val pele: String = id,
 ) {
-    val quadros: Quadros by lazy { SpritesDeBichos.todas.getValue(id) }
+    val quadros: Quadros by lazy { SpritesDeBichos.todas.getValue(pele) }
 
     /** O que o render desenha: a morte, o aviso, o golpe ou o andar, com o piscar de dor e a aura do elite. */
     open fun sprite(b: Bicho): Sprite = if (b.oculto && b.fase == Fase.ANDAR) SpritesDeBichos.VAZIO else quadro(b, when (b.fase) {
@@ -171,10 +173,12 @@ open class TipoDeBicho(
 fun chanceDeElite(d: Dificuldade) = if (d == Dificuldade.HARD) 1.0 / 6 else 1.0 / 12
 
 /** O bucha: anda até você, levanta as garras (0,6 s) e arranha. */
-val RASTEJO = TipoDeBicho("rastejo", vida = 2, velocidade = 1.8, alcance = 1.0, aviso = 0.6, recuo = 0.9, dano = 10)
+fun rastejo(pele: String = "rastejo") = TipoDeBicho("rastejo", vida = 2, velocidade = 1.8, alcance = 1.0, aviso = 0.6, recuo = 0.9, dano = 10, pele = pele)
+
+val RASTEJO = rastejo()
 
 /** O rápido: vem em zigue-zague, avisa com um guincho (0,5 s), morde e recua antes de voltar. */
-val LIGEIRO = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcance = 1.1, aviso = 0.5, recuo = 1.1, dano = 7, raio = 0.3) {
+fun ligeiro(pele: String = "ligeiro") = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcance = 1.1, aviso = 0.5, recuo = 1.1, dano = 7, raio = 0.3, pele = pele) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) {
         super.andar(b, p, dt, distancia)
         if (p.escondido || b.fase != Fase.ANDAR || distancia < alcance * 2) return
@@ -193,23 +197,29 @@ val LIGEIRO = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcanc
     private val ZIGUE = 4.5
 }
 
+val LIGEIRO = ligeiro()
+
 /** O de longe: mantém distância, procura linha de tiro e cospe uma bola lenta e brilhante, que dá para desviar (aviso de 0,8 s). */
-val CUSPIDOR = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alcance = 8.5, aviso = 0.8, recuo = 1.8, dano = 12) {
+fun cuspidor(pele: String = "cuspidor") = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alcance = 8.5, aviso = 0.8, recuo = 1.8, dano = 12, pele = pele) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) = andarDeLonge(b, p, dt, distancia, perto = 4.5)
 
     override fun golpe(b: Bicho, p: Partida, distancia: Double) = atirar(b, p, "cuspe", 4.5)
 }
 
+val CUSPIDOR = cuspidor()
+
 /**
  * O tanque: lento, 8 de vida. Fechado (andando), o golpe vale um terço (no mínimo 1; explosão, o dano cheio); só aberto, ao avisar e ao recuar do
  * golpe, leva o dano cheio e mais: quatro vezes, a janela de quem desviou. Com a pistola, 8 tiros fechado e 2 aberto.
  */
-val CASCO = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 1.4, aviso = 0.7, recuo = 1.2, dano = 18, raio = 0.55) {
+fun casco(pele: String = "casco") = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 1.4, aviso = 0.7, recuo = 1.2, dano = 18, raio = 0.55, pele = pele) {
     override fun danoRecebido(b: Bicho, dano: Int, area: Boolean) = if (b.fase != Fase.ANDAR) dano * 4 else if (area) dano else (dano / 3).coerceAtLeast(1)
 
     /** O casco fica aberto o recuo todo, não só no instante do golpe. */
     override fun sprite(b: Bicho): Sprite = if (b.fase == Fase.RECUO && b.tempo >= TEMPO_DO_GOLPE) quadro(b, quadros.aviso[0]) else super.sprite(b)
 }
+
+val CASCO = casco()
 
 /** O que explode: corre, pisca e apita (0,7 s) e estoura em área (raio 2,2), ferindo o jogador e os outros bichos. Morto a tiro, estoura também. */
 val BOLHA = object : TipoDeBicho("bolha", vida = 1, velocidade = 2.5, alcance = 1.9, aviso = 0.7, recuo = 1.0, dano = 22, raio = 0.35) {
@@ -257,7 +267,8 @@ class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcan
         for (k in -3..3) atirar(b, p, "rajada", 5.0, rumo + k * LEQUE)
         if (++b.golpes % 3 == 0 && p.bichos.size < MAX_COM_REFORCO) for (lado in listOf(-1, 1)) {
             val x = b.x + lado * 1.4
-            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(RASTEJO, x, b.y)
+            val rastejo = p.tema.bichos.firstOrNull { it.id == RASTEJO.id } ?: RASTEJO // com a pele do tema, se ele tem
+            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(rastejo, x, b.y)
         }
     }
 
