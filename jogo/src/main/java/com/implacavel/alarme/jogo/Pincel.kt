@@ -78,10 +78,7 @@ class Forma(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val luz: (Double
 
 /** A cor em degraus: 0 = destaque, 1 = claro, 2 = base, 3 = sombra, 4 = contorno. */
 private class Tom(base: Int) {
-    private fun canal(c: Int, s: Int) = (c shr s) and 255
-    private fun mistura(a: Int, b: Int, t: Double) = cor(
-        (canal(a, 16) + (canal(b, 16) - canal(a, 16)) * t).toInt(), (canal(a, 8) + (canal(b, 8) - canal(a, 8)) * t).toInt(), (canal(a, 0) + (canal(b, 0) - canal(a, 0)) * t).toInt(),
-    )
+    private fun mistura(a: Int, b: Int, t: Double) = cor(0, 0, 0) or SpritesDeBichos.mistura(a, b, t)
 
     val graus = intArrayOf(
         mistura(base, 0xFFFFFF, 0.36), mistura(base, 0xFFFFFF, 0.1), mistura(base, 0, 0.0),

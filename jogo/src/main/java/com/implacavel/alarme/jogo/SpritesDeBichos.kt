@@ -4,8 +4,6 @@ import com.implacavel.alarme.jogo.Pintura.L
 import com.implacavel.alarme.jogo.Pintura.cor
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -25,6 +23,9 @@ class Quadro(val normal: Sprite) {
     val dor: Sprite by lazy { variante(SpritesDeBichos.branco(normal.pixels)) }
     val aura: List<Sprite> by lazy { List(2) { variante(SpritesDeBichos.comAura(normal.pixels, it)) } }
 
+    /** Gera a dor e a aura agora, fora do quadro de desenho. */
+    fun preparar() { dor; aura }
+
     private fun variante(pixels: IntArray) = Sprite(pixels, normal.larg, normal.alt)
 }
 
@@ -39,8 +40,11 @@ class Quadros(private val larg: Double, private val alt: Double, private val des
     val andar: List<Quadro> by lazy { List(4) { quadro(Pose(passo = it / 4.0)) } }
     val aviso: List<Quadro> by lazy { listOf(0.7, 1.0).map { quadro(Pose(aviso = it)) } }
     val golpe: Quadro by lazy { quadro(Pose(golpe = 1.0)) }
-    /** Gera os quadros agora (a [Partida] chama ao nascer), para não engasgar quando o tipo aparece no meio da luta. */
-    fun preparar() { andar; aviso; golpe; mortos }
+    /** Gera os quadros, com dor e aura, agora (a [Partida] chama ao nascer), para não engasgar quando o tipo aparece no meio da luta. */
+    fun preparar() {
+        (andar + aviso + golpe).forEach { it.preparar() }
+        mortos
+    }
 
     val mortos: List<Quadro> by lazy {
         List(3) { etapa ->
@@ -95,11 +99,13 @@ object SpritesDeBichos {
             if (pixels[i] ushr 24 != 0) return@IntArray pixels[i]
             val x = i % L
             val y = i / L
+            // Os deslocamentos já vêm do mais perto ao mais longe: o primeiro que cai no corpo é a distância.
             var perto = Double.MAX_VALUE
-            for (dy in -6..6) for (dx in -6..6) {
-                val xx = x + dx
-                val yy = y + dy
-                if (xx in 0 until L && yy in 0 until L && pixels[yy * L + xx] ushr 24 != 0) perto = min(perto, hypot(dx.toDouble(), dy.toDouble()))
+            for (k in DX.indices) {
+                if (DIST[k] > alcance) break
+                val xx = x + DX[k]
+                val yy = y + DY[k]
+                if (xx in 0 until L && yy in 0 until L && pixels[yy * L + xx] ushr 24 != 0) { perto = DIST[k]; break }
             }
             when {
                 perto <= 2.0 -> cor(255, 222, 110)
@@ -108,6 +114,12 @@ object SpritesDeBichos {
             }
         }
     }
+
+    /** Os deslocamentos de até o maior alcance da aura, do mais perto ao mais longe. */
+    private val DESLOCAMENTOS = (-6..6).flatMap { dy -> (-6..6).map { dx -> dx to dy } }.sortedBy { (dx, dy) -> hypot(dx.toDouble(), dy.toDouble()) }
+    private val DX = IntArray(DESLOCAMENTOS.size) { DESLOCAMENTOS[it].first }
+    private val DY = IntArray(DESLOCAMENTOS.size) { DESLOCAMENTOS[it].second }
+    private val DIST = DoubleArray(DESLOCAMENTOS.size) { hypot(DX[it].toDouble(), DY[it].toDouble()) }
 
     /** O quadro tombado: gira [etapa][0] graus em volta do meio do corpo, achata no chão ([1]) e escurece ([2]). */
     fun tombar(pixels: IntArray, etapa: DoubleArray): IntArray {
@@ -127,6 +139,6 @@ object SpritesDeBichos {
     /** Mistura as cores [a] e [b] (RGB) em [t] de 0 a 1. */
     fun mistura(a: Int, b: Int, t: Double): Int {
         fun canal(s: Int) = (((a shr s) and 255) + (((b shr s) and 255) - ((a shr s) and 255)) * t.coerceIn(0.0, 1.0)).toInt()
-        return max(0, canal(16)) shl 16 or (canal(8) shl 8) or canal(0)
+        return (canal(16) shl 16) or (canal(8) shl 8) or canal(0)
     }
 }
