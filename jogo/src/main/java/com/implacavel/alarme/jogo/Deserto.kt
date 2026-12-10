@@ -57,7 +57,7 @@ class RegraDoDeserto : RegraDoTema {
 
 /** Os objetos só do Deserto (o sprite de cada um está em [SpritesDeDeserto.objetos]). Os que barram são cobertura: a vista e o tiro instantâneo passam. */
 val OBJETOS_DO_DESERTO = listOf(
-    Objeto("cacto", barra = true), Objeto("palmeira", barra = true), Objeto("coluna", barra = true), Objeto("coluna-quebrada", barra = true), Objeto("estatua", barra = true),
+    Objeto("cacto", barra = true), Objeto("palmeira", barra = true), Objeto("coluna-quebrada", barra = true), Objeto("estatua", barra = true),
     Objeto("tenda-vermelha", barra = true), Objeto("tenda-azul", barra = true), Objeto("tenda-ocre", barra = true), Objeto("banca", barra = true),
     Caixote("jarro", vida = 1), Objeto("pedra", barra = true), Objeto("costela"), Objeto("cranio", barra = true), Objeto("vertebra", barra = true), Objeto("ossada"),
     Objeto("poco", barra = true), Objeto("letreiro"), Objeto("farol", barra = true),

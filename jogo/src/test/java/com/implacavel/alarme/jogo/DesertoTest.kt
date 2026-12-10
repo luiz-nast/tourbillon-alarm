@@ -107,6 +107,18 @@ class DesertoTest {
         assertTrue(tema.chefe.quadros.andar.isNotEmpty())
     }
 
+    @Test fun oChefeChamaRastejosComAPeleDoDeserto() {
+        val p = partida()
+        p.bichosDoTema = listOf(CHEFE_DO_DESERTO) // nenhum outro nasce: o que aparecer de Rastejo é reforço do chefe
+        p.bichos.clear()
+        val chefe = Bicho(CHEFE_DO_DESERTO, p.jogador.x + 4, p.jogador.y)
+        p.bichos += chefe
+        repeat((40 / dt).toInt()) { p.passo(dt, Entrada()) }
+        assertTrue("o chefe atacou ${chefe.golpes} vezes", chefe.golpes >= 3)
+        assertTrue("reforço com a pele do Deserto", p.bichos.any { it.tipo === RASTEJO_DO_DESERTO })
+        assertTrue("nenhum Rastejo com a pele de outro tema", p.bichos.none { it.tipo === RASTEJO })
+    }
+
     @Test fun oCeuTemOSolEAPiramideDoNorte() {
         val ceu = TEMAS.first { it.id == "deserto" }.ceu
         assertTrue("céu com muita cor", ceu.toSet().size > 200)

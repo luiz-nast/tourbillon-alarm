@@ -9,7 +9,7 @@ import kotlin.math.sin
 
 /**
  * O que é só do Deserto: as peles dos bichos que moram nele (o mesmo desenho com a paleta do tema) e os sprites dos objetos
- * (cacto, palmeira, coluna, tenda, ossos gigantes, o farol do marco). Pintados com o [Pincel] de pixel art, como os bichos.
+ * (cacto, palmeira, coluna quebrada, tenda, ossos gigantes, o farol do marco). Pintados com o [Pincel] de pixel art, como os bichos.
  */
 object SpritesDeDeserto {
     /** Quadros dos bichos do tema, por [TipoDeBicho.pele]: a cor muda (bicho de areia não some na areia), a regra e a voz não. */
@@ -73,14 +73,6 @@ object SpritesDeDeserto {
             }
             pintar(disco(33.0, 27.0, 2.2), 0x6A4426, liso = true)
             pintar(disco(38.0, 27.0, 2.2), 0x6A4426, liso = true)
-        },
-        "coluna" to desenhar(0.9, 1.7) {
-            sombra(32.0, 60.0, 18.0, 3.0)
-            pintar(poligono(22.0, 14.0, 42.0, 14.0, 41.0, 56.0, 23.0, 56.0), ARENITO)
-            for (x in listOf(27.0, 32.0, 37.0)) risco(x, 18.0, x, 54.0, 1.0, 0xA88A58)
-            pintar(poligono(16.0, 6.0, 48.0, 6.0, 48.0, 15.0, 16.0, 15.0), 0xE4C890)
-            pintar(poligono(18.0, 54.0, 46.0, 54.0, 48.0, 61.0, 16.0, 61.0), 0xC8A468)
-            risco(23.0, 32.0, 41.0, 32.0, 3.0, 0x2AB5AB)
         },
         "coluna-quebrada" to desenhar(1.1, 0.8) {
             sombra(32.0, 60.0, 24.0, 3.0)

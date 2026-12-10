@@ -267,7 +267,8 @@ class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcan
         for (k in -3..3) atirar(b, p, "rajada", 5.0, rumo + k * LEQUE)
         if (++b.golpes % 3 == 0 && p.bichos.size < MAX_COM_REFORCO) for (lado in listOf(-1, 1)) {
             val x = b.x + lado * 1.4
-            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(RASTEJO, x, b.y)
+            val reforco = p.tema.bichos.firstOrNull { it.id == "rastejo" } ?: RASTEJO // com a pele do tema
+            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(reforco, x, b.y)
         }
     }
 
