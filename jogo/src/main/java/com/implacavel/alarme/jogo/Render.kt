@@ -322,7 +322,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             for (k in 0 until achadas) if (abertura[celula[k]] <= ABERTA) { primeira = k; break }
             zPerto[x] = if (primeira >= 0) dist[primeira] else alcance + 1
             zLonge[x] = if (fechou) dist[achadas - 1] else alcance + 1
-            topoPerto[x] = altura; topoAlto[x] = -1
+            topoPerto[x] = altura; topoAlto[x] = altura
             zJanela[x] = alcance + 1; vidroDe[x] = 0; vidroAte[x] = 0
             for (k in achadas - 1 downTo 0) {
                 val i = celula[k]
@@ -364,9 +364,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     if (janelaDe[i]) { zJanela[x] = dist[k]; topoJanela[x] = ini; vidroDe[x] = 0; vidroAte[x] = 0 } // a moldura: nada se vê por ela
                 }
                 if (k == primeira) topoPerto[x] = ini
-                if (alturaDe[i] >= ALTA && abertura[i] == 0f && !janelaDe[i]) topoAlto[x] = ini // a última do laço é a mais perto
+                if (abertura[i] <= ABERTA) topoAlto[x] = minOf(topoAlto[x], ini) // a linha mais alta entre todas as paredes em pé: o marco de longe só passa acima dela
             }
-            if (topoAlto[x] < 0) topoAlto[x] = topoPerto[x]
             if (zJanela[x] > zPerto[x]) vidroAte[x] = minOf(vidroAte[x], topoPerto[x]) // uma mureta na frente tapa o pé do vidro
         }
     }
@@ -469,7 +468,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
                 val atrasDoPredio = prof >= zLonge[x]
                 if (atrasDoPredio && !(marco && foraDoTeto)) continue // de dentro de um prédio, o marco é como os outros: o forro não tem céu atrás
-                val atrasDaJanela = prof >= zJanela[x] && zJanela[x] <= alcance // sem janela no raio, zJanela passa do alcance: o marco longe não está atrás de vidro
+                val atrasDaJanela = !atrasDoPredio && prof >= zJanela[x] && zJanela[x] <= alcance // com a coluna fechada, a parede do fundo está entre o vidro e o marco; sem janela no raio, zJanela passa do alcance: o marco longe não está atrás de vidro
                 val ate = if (prof < zPerto[x]) altura else if (marco && atrasDoPredio) topoAlto[x] else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)

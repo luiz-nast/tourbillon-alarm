@@ -13,8 +13,8 @@ class CidadeTest {
     private val dt = 1.0 / 30
     private val mapa = Mapa.carregar("cidade")
 
-    /** A partida na Cidade, sem os encontros do tema por perto (só o Rastejo, parado longe de tudo não conta: o teste põe o que quer). */
-    private fun partida(meta: Int = 70) = Partida(mapa, meta, Dificuldade.NORMAL, 1)
+    /** A partida na Cidade no NORMAL, semente 1. */
+    private fun partida() = Partida(mapa, 70, Dificuldade.NORMAL, 1)
 
     private fun Partida.em(x: Double, y: Double) { jogador.x = x; jogador.y = y }
 
@@ -93,6 +93,25 @@ class CidadeTest {
         val sem = quadro(p)
         executor.shutdownNow()
         assertTrue("a torre some quando longe: ${com.indices.count { com[it] != sem[it] }} pixels de diferença", com.indices.count { com[it] != sem[it] } > 60)
+    }
+
+    @Test fun deForaOMarcoNaoCaiSobreAPrimeiraParedeEmPe() {
+        val executor = Executors.newSingleThreadExecutor()
+        val p = partida()
+        val campo = Render::class.java.getDeclaredField("topoPerto").apply { isAccessible = true }
+        listOf(58.5 to 68.5, 134.5 to 104.5).forEach { (x, y) ->
+            p.em(x, y)
+            p.jogador.angulo = Math.atan2(mapa.marco.y - y, mapa.marco.x - x)
+            p.objetos.removeAll { it.tipo.id.startsWith("torre") }
+            val sem = IntArray(320 * 180).also { Render(executor).renderizar(it, 320, 180, p) }
+            p.objetos += ObjetoVivo(objetoDe("torre-acesa")!!, mapa.marco.x, mapa.marco.y)
+            val r = Render(executor)
+            val com = IntArray(320 * 180).also { r.renderizar(it, 320, 180, p) }
+            val topo = campo.get(r) as IntArray
+            val dentro = com.indices.count { com[it] != sem[it] && it / 320 >= topo[it % 320] }
+            assertEquals("em ($x, $y) a torre cai sobre a parede", 0, dentro)
+        }
+        executor.shutdownNow()
     }
 
     @Test fun deDentroDoPredioOMarcoNaoApareceNoForro() {
