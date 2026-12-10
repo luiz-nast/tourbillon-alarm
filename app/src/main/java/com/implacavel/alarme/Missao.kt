@@ -121,9 +121,9 @@ const val QUADRO_VELHO_MS = 1_500L
 private const val PAGINA_YOUTUBE = 0
 private const val PAGINA_CAMERA = 1
 
-/** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas de 96 dp com o anel do progresso. */
-private val VISOR = 384.dp // a câmera grande da etapa (312 de largura): cabe com o rodapé e os botões do teste num celular de 780 dp, com 24 dp até o pop-up
-private val BOLHA = 96.dp
+/** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas numa caixa de 112 dp com o anel de 4 dp do progresso na borda (a imagem da do YouTube tem 96, [IMAGEM_DA_BOLHA]). */
+private val BOLHA = 112.dp
+private val IMAGEM_DA_BOLHA = 96.dp
 private val MARGEM_BOLHA = 16.dp
 
 /** Distância da bolinha até o pé da tela: acima da barra de baixo do YouTube. */
@@ -591,11 +591,12 @@ private fun CameraMovel(
                 .size(BOLHA)
                 .graphicsLayer { alpha = (1f - naBolha()) * (if (lugarDaCamera() == null) 0f else 1f) }
                 .clip(CircleShape)
-                .background(Cores.tinta2, CircleShape)
                 .clickable(onClick = onYoutube),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_play), contentDescription = "Open YouTube", modifier = Modifier.size(28.dp), tint = CoresDoGame.texto)
+            Box(Modifier.size(IMAGEM_DA_BOLHA).background(Cores.tinta2, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_play), contentDescription = "Open YouTube", modifier = Modifier.size(28.dp), tint = CoresDoGame.texto)
+            }
             AnelProgresso(progresso, Modifier.fillMaxSize())
         }
         // Em cima da bolinha, o tempo que falta (só na página do YouTube)
