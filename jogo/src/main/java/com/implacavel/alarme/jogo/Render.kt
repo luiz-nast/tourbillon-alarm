@@ -80,10 +80,11 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var zPerto = DoubleArray(0)
     private var zLonge = DoubleArray(0)
     private var topoPerto = IntArray(0)
-    /** Onde acaba (a linha) a parede alta mais perto da coluna: o marco, de fora, só aparece acima dela. */
+    /** Onde acaba (a linha) a parede alta mais perto da coluna: o marco só aparece acima dela. */
     private var topoAlto = IntArray(0)
-    /** O jogador está fora de qualquer teto: só então o marco passa por cima dos prédios. */
-    private var foraDoTeto = true
+    /** Por coluna, onde o raio entra no primeiro teto e onde sai do último, antes de qualquer parede alta ([tetoAte] 0 = sem teto): o marco atrás não é pintado sobre a faixa do forro que fica entre as duas. */
+    private var tetoDesde = DoubleArray(0)
+    private var tetoAte = DoubleArray(0)
     private var zJanela = DoubleArray(0)
     private var topoJanela = IntArray(0)
     private var vidroDe = IntArray(0)
@@ -156,7 +157,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         plano = PLANO + if (v != null) FOV_DO_VEICULO * (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0) else 0.0
         foco = w / (2 * plano)
         px = p.jogador.x; py = p.jogador.y
-        foraDoTeto = tetoDe.getOrNull(py.toInt() * mw + px.toInt()) == null
         dirX = cos(angulo); dirY = sin(angulo)
         planoX = -dirY * plano; planoY = dirX * plano
         val volta = angulo / (2 * PI) * CEU_L
@@ -182,7 +182,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         ceuDaColuna = DoubleArray(w) { atan(camera[it] * PLANO) / (2 * PI) * CEU_L }
         ex = IntArray(w) { (it - w / 2).let { d -> d * d * 256 / ((w / 2) * (w / 2)) } }
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
-        ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); topoAlto = IntArray(w)
+        ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); topoAlto = IntArray(w); tetoDesde = DoubleArray(w); tetoAte = DoubleArray(w)
         zJanela = DoubleArray(w); topoJanela = IntArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
@@ -301,6 +301,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             var latY = if (rdy < 0) (py - my) * dy else (my + 1 - py) * dy
             var achadas = 0
             var fechou = false
+            var altaVista = false // com uma parede alta na frente, o forro de trás fica atrás do topo dela
+            tetoDesde[x] = 0.0
+            tetoAte[x] = if (tetoDe.getOrNull(my * mw + mx) != null) minOf(latX, latY) else 0.0
             while (achadas < MAX_BATIDAS) {
                 val l: Int
                 val d: Double
@@ -308,13 +311,14 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 if (latX < latY) { d = latX; latX += dx; mx += passoX; l = 0 } else { d = latY; latY += dy; my += passoY; l = 1 }
                 if (d > alcance || mx < 0 || mx >= mw || my < 0 || my >= mh) break
                 val i = my * mw + mx
-                if (paredeDe[i] == null) continue
+                if (paredeDe[i] == null) { if (tetoDe[i] != null && !altaVista) { if (tetoAte[x] == 0.0) tetoDesde[x] = d; tetoAte[x] = minOf(latX, latY) }; continue }
                 val acerto = (if (l == 0) py + d * rdy else px + d * rdx).let { it - floor(it) }
                 val coluna = (acerto * T).toInt()
                 dist[achadas] = d.coerceAtLeast(0.05); celula[achadas] = i; lado[achadas] = l
                 f.fora[achadas] = anterior !in 0 until mw * mh || tetoDe[anterior] == null
                 u[achadas] = if ((l == 0 && rdx > 0) || (l == 1 && rdy < 0)) T - 1 - coluna else coluna
                 achadas++
+                if (alturaDe[i] >= ALTA && abertura[i] <= ABERTA) altaVista = true
                 if (alturaDe[i] >= ALTA && abertura[i] == 0f && !janelaDe[i]) { fechou = true; break }
             }
             // O que esconde sprite é a primeira parede que ainda está de pé: porta aberta e parede quebrada (abertura > 0,6) não contam
@@ -449,6 +453,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     /** Até que linha (exclusiva) algo à profundidade [prof] aparece na coluna [x]: tudo se está antes da parede, só acima dela se está entre a primeira e a última, nada se está atrás. */
     private fun limite(x: Int, prof: Double) = if (prof < zPerto[x]) altura else if (prof < zLonge[x]) topoPerto[x] else 0
 
+    /** A linha onde o forro, à distância [d], termina na tela. */
+    private fun linhaDoForro(d: Double) = (meio - (ALTURA_DO_TETO - olho) * foco / maxOf(d, 0.01)).toInt()
+
     private fun desenharSprites(x0: Int, x1: Int) {
         for (k in 0 until nSprites) {
             val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
@@ -467,12 +474,19 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val inc = lado * 65536 / h
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
                 val atrasDoPredio = prof >= zLonge[x]
-                if (atrasDoPredio && !(marco && foraDoTeto)) continue // de dentro de um prédio, o marco é como os outros: o forro não tem céu atrás
+                if (atrasDoPredio && !marco) continue
                 val atrasDaJanela = !atrasDoPredio && prof >= zJanela[x] && zJanela[x] <= alcance // com a coluna fechada, a parede do fundo está entre o vidro e o marco; sem janela no raio, zJanela passa do alcance: o marco longe não está atrás de vidro
                 val ate = if (prof < zPerto[x]) altura else if (marco && atrasDoPredio) topoAlto[x] else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
-                colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
+                val y1 = minOf(ate, ys + h)
+                if (marco && tetoAte[x] in 0.01..prof) { // o forro na frente cobre a faixa entre a borda de cá e a de lá dele; acima dela é céu
+                    val a = linhaDoForro(tetoDesde[x])
+                    val b = linhaDoForro(tetoAte[x])
+                    colunaDeSprite(x, y0, minOf(y1, a), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
+                    val y2 = maxOf(y0, b)
+                    colunaDeSprite(x, y2, y1, tex, lado, u, (y2 - ys) * inc, inc, m, soma, false)
+                } else colunaDeSprite(x, y0, y1, tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
                 if (atrasDaJanela && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
                     val g0 = maxOf(y0, vidroDe[x])
                     colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x])

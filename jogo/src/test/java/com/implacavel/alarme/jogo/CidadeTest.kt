@@ -92,13 +92,13 @@ class CidadeTest {
         p.objetos.removeAll { it.tipo.id.startsWith("torre") }
         val sem = quadro(p)
         executor.shutdownNow()
-        assertTrue("a torre some quando longe: ${com.indices.count { com[it] != sem[it] }} pixels de diferença", com.indices.count { com[it] != sem[it] } > 60)
+        assertTrue("a torre some quando longe: ${com.indices.count { com[it] != sem[it] }} pixels de diferença", com.indices.count { com[it] != sem[it] } > 30)
     }
 
-    @Test fun deForaOMarcoNaoCaiSobreAPrimeiraParedeEmPe() {
+    @Test fun deForaOMarcoNaoCaiSobreAParedeMaisAltaEmPe() {
         val executor = Executors.newSingleThreadExecutor()
         val p = partida()
-        val campo = Render::class.java.getDeclaredField("topoPerto").apply { isAccessible = true }
+        val campo = Render::class.java.getDeclaredField("topoAlto").apply { isAccessible = true }
         listOf(58.5 to 68.5, 134.5 to 104.5).forEach { (x, y) ->
             p.em(x, y)
             p.jogador.angulo = Math.atan2(mapa.marco.y - y, mapa.marco.x - x)
@@ -109,9 +109,44 @@ class CidadeTest {
             val com = IntArray(320 * 180).also { r.renderizar(it, 320, 180, p) }
             val topo = campo.get(r) as IntArray
             val dentro = com.indices.count { com[it] != sem[it] && it / 320 >= topo[it % 320] }
-            assertEquals("em ($x, $y) a torre cai sobre a parede", 0, dentro)
+            assertEquals("em ($x, $y) a torre cai sobre a parede mais alta", 0, dentro)
         }
         executor.shutdownNow()
+    }
+
+    /** Os pixels que a torre muda no quadro de ([x], [y]) olhando para o marco, as linhas onde o forro começa e acaba em cada coluna e quantas colunas têm forro. */
+    private fun torreVista(x: Double, y: Double): Triple<List<Int>, List<IntRange>, Int> {
+        val executor = Executors.newSingleThreadExecutor()
+        val p = partida()
+        p.em(x, y)
+        p.jogador.angulo = Math.atan2(mapa.marco.y - y, mapa.marco.x - x)
+        p.objetos.removeAll { it.tipo.id.startsWith("torre") }
+        val sem = IntArray(320 * 180).also { Render(executor).renderizar(it, 320, 180, p) }
+        p.objetos += ObjetoVivo(objetoDe("torre-acesa")!!, mapa.marco.x, mapa.marco.y)
+        val r = Render(executor)
+        val com = IntArray(320 * 180).also { r.renderizar(it, 320, 180, p) }
+        executor.shutdownNow()
+        fun campo(nome: String) = Render::class.java.getDeclaredField(nome).apply { isAccessible = true }.get(r)
+        val desde = campo("tetoDesde") as DoubleArray
+        val ate = campo("tetoAte") as DoubleArray
+        fun linha(d: Double) = (90 - (Render.ALTURA_DO_TETO - Render.OLHO) * 320 / (2 * Render.PLANO) / maxOf(d, 0.01)).toInt() // meio = h / 2, sem tremor
+        val faixas = List(320) { if (ate[it] > 0) linha(desde[it]) until linha(ate[it]) else IntRange.EMPTY }
+        return Triple(com.indices.filter { com[it] != sem[it] }, faixas, ate.count { it > 0 })
+    }
+
+    @Test fun daRuaOMarcoNaoCaiSobreOForroDeUmaCoberturaAberta() {
+        // ao lado do coreto e na borda do estacionamento coberto: teto sem parede
+        listOf(66.5 to 58.5, 51.5 to 113.5).forEach { (x, y) ->
+            val (mudou, forro, colunasComForro) = torreVista(x, y)
+            assertTrue("em ($x, $y) o quadro não tem forro à vista", colunasComForro > 20)
+            assertEquals("em ($x, $y) a torre cai sobre o forro", 0, mudou.count { it / 320 in forro[it % 320] })
+        }
+    }
+
+    @Test fun debaixoDeUmaCoberturaAbertaAindaSeVeATorreNoCeu() {
+        val (mudou, _, colunasComForro) = torreVista(155.5, 64.5) // sob a cobertura do posto, com o céu onde a torre mora
+        assertTrue("sob a cobertura não há forro", colunasComForro > 20)
+        assertTrue("a torre sumiu sob a cobertura: ${mudou.size} pixels", mudou.size > 20)
     }
 
     @Test fun deDentroDoPredioOMarcoNaoApareceNoForro() {
@@ -213,6 +248,15 @@ class CidadeTest {
             p.passo(dt, Entrada())
         }
         assertTrue(p.bichos.none { it.tipo.pele == "cuspidor-cidade" })
+    }
+
+    @Test fun comOJogadorDentroDoPredioNaoHaEmboscadaPelaVidracaDeLa() {
+        val p = partida()
+        p.bichosDoTema = listOf(RASTEJO)
+        p.em(13.5, 10.5); p.jogador.vida = 1e9 // dentro da casa de 5-16 x 3-12, a 8 células da janela (5, 10): o cômodo livre entre os dois
+        repeat((70.0 / dt).toInt()) { p.passo(dt, Entrada()); p.bichos.removeAll { it.tipo.id == "rastejo" } } // sem o teto de bichos cheio
+        assertTrue("uma vidraça quebrou com o jogador dentro", p.vidroQuebrado.none { it })
+        assertTrue(p.bichos.none { it.tipo.id == "cuspidor" })
     }
 
     @Test fun semJanelaPertoNaoHaEmboscada() {

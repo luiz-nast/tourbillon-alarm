@@ -14,9 +14,10 @@ import kotlin.math.hypot
  */
 class RegraDaCidade : RegraDoTema {
     private class Janela(val x: Int, val y: Int, val dentroX: Int, val dentroY: Int) {
-        /** A vidraça está a [PERTO]..[LONGE] de ([jx], [jy]) e, quebrada, o tiro de dentro chega nele sem esbarrar em outra parede (nem na janela vizinha). */
+        /** O jogador está do lado de fora, a vidraça está a [PERTO]..[LONGE] dele ([jx], [jy]) e, quebrada, o tiro de dentro chega nele sem esbarrar em outra parede (nem na janela vizinha). */
         fun temTiroEm(p: Partida, jx: Double, jy: Double): Boolean {
             val w = p.mapa.largura
+            if (p.mapa.celula(jx.toInt(), jy.toInt()).teto != null) return false // o jogador está dentro de um prédio: a vidraça não fica entre ele e o Cuspidor
             if (p.vidroQuebrado[y * w + x] || hypot(x + 0.5 - jx, y + 0.5 - jy) !in PERTO..LONGE) return false
             val x0 = dentroX + 0.5
             val y0 = dentroY + 0.5
