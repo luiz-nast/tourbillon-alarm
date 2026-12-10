@@ -114,7 +114,7 @@
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity=""
-            android:theme="@style/Tema.Alarme"
+            android:theme="@style/Tema"
             android:turnScreenOn="true" />
 
         <service
