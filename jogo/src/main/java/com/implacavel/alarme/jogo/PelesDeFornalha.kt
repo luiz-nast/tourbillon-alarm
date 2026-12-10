@@ -24,6 +24,6 @@ object PelesDeFornalha {
 
 val RASTEJO_DE_FORNALHA = rastejo("rastejo-fornalha")
 val BOLHA_DE_FORNALHA = bolha("bolha-fornalha")
-val CUSPIDOR_DE_FORNALHA = cuspidor("cuspidor-fornalha")
+val CUSPIDOR_DE_FORNALHA = cuspidor("cuspidor-fornalha", "cuspe-fornalha")
 val CASCO_DE_FORNALHA = casco("casco-fornalha")
-val CHEFE_DE_FORNALHA = Chefe("chefe-fornalha", RASTEJO_DE_FORNALHA)
+val CHEFE_DE_FORNALHA = Chefe("chefe-fornalha", RASTEJO_DE_FORNALHA, "rajada-fornalha")

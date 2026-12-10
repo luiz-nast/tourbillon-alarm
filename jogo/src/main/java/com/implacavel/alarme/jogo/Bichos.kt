@@ -197,11 +197,11 @@ val LIGEIRO = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcanc
 }
 
 /** O de longe: mantém distância, procura linha de tiro e cospe uma bola lenta e brilhante, que dá para desviar (aviso de 0,8 s). */
-fun cuspidor(pele: String = "cuspidor") = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alcance = 8.5, aviso = 0.8, recuo = 1.8, dano = 12, pele = pele) {
+fun cuspidor(pele: String = "cuspidor", bola: String = "cuspe") = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alcance = 8.5, aviso = 0.8, recuo = 1.8, dano = 12, pele = pele) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) = andarDeLonge(b, p, dt, distancia, perto = 4.5)
 
-    /** A bola leva a pele do bicho: "cuspe" ou "cuspe-<tema>". */
-    override fun golpe(b: Bicho, p: Partida, distancia: Double) = atirar(b, p, "cuspe" + pele.removePrefix("cuspidor"), 4.5)
+    /** A bola é o sprite [bola]: "cuspe" ou "cuspe-<tema>". */
+    override fun golpe(b: Bicho, p: Partida, distancia: Double) = atirar(b, p, bola, 4.5)
 }
 val CUSPIDOR = cuspidor()
 
@@ -254,15 +254,15 @@ val ESPREITA = object : TipoDeBicho("espreita", vida = 2, velocidade = 1.7, alca
 
 /**
  * O chefe: lento, 40 de vida. Mantém distância com linha de tiro, acende o corpo (0,8 s) e solta uma rajada em leque de 7 bolas;
- * a cada três rajadas chama dois [reforco] (Rastejos). A [pele] é o id dos sprites e a rajada leva o mesmo sufixo ("rajada-<tema>"):
+ * a cada três rajadas chama dois [reforco] (Rastejos). A [pele] é o id dos sprites e a [rajada] o sprite das bolas ("rajada-<tema>"):
  * um chefe por tema é outra pele com a mesma regra.
  */
-class Chefe(pele: String, private val reforco: TipoDeBicho = RASTEJO) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcance = 10.0, aviso = 0.8, recuo = 1.5, dano = 11, raio = 0.8) {
+class Chefe(pele: String, private val reforco: TipoDeBicho = RASTEJO, private val rajada: String = "rajada") : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcance = 10.0, aviso = 0.8, recuo = 1.5, dano = 11, raio = 0.8) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) = andarDeLonge(b, p, dt, distancia, perto = 3.5)
 
     override fun golpe(b: Bicho, p: Partida, distancia: Double) {
         val rumo = atan2(p.jogador.y - b.y, p.jogador.x - b.x)
-        for (k in -3..3) atirar(b, p, "rajada" + id.removePrefix("chefe"), 5.0, rumo + k * LEQUE)
+        for (k in -3..3) atirar(b, p, rajada, 5.0, rumo + k * LEQUE)
         if (++b.golpes % 3 == 0 && p.bichos.size < MAX_COM_REFORCO) for (lado in listOf(-1, 1)) {
             val x = b.x + lado * 1.4
             if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(reforco, x, b.y)
