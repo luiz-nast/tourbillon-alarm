@@ -93,7 +93,7 @@ object SpritesDeCidade {
                 }
                 else -> 0
             }
-        }, 5.0, 18.0)
+        }, 9.0, 32.0)
     }
 
     val todas: Map<String, Sprite> = mapOf(

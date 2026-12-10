@@ -390,7 +390,7 @@ def mercado():
 def posto():
     """Posto: cobertura com bombas, loja a leste, lava-rápido a noroeste: x 148..190, y 46..79."""
     piso(148, 46, 190, 79, 'laje-posto')
-    piso(148, 46, 190, 48, 'grama'); piso(160, 74, 190, 79, 'grama')
+    piso(148, 46, 190, 48, 'grama'); piso(160, 77, 190, 79, 'grama')
     # cobertura das bombas (teto de luzes), três ilhas
     teto(154, 61, 172, 71, 'forro-luz')
     for yb in (63, 67, 70):
@@ -580,7 +580,7 @@ def avenida_lugar():
     # a oeste da escola e no resto da avenida: poucos carros, para não congestionar
     for x, y, o in [(14, 84, 'carro-parado'), (30, 87, 'carro-parado-azul'), (24, 93, 'carro-parado-amarelo'), (62, 83, 'carro-parado'), (70, 94, 'carro-parado-azul'), (78, 86, 'carro-parado-amarelo'),
                     (150, 84, 'carro-parado-azul'), (162, 90, 'carro-parado'), (170, 94, 'carro-parado-amarelo'), (180, 87, 'carro-parado-azul'),
-                    (22, 84, 'carro'), (74, 91, 'carro'), (160, 87, 'carro'), (176, 93, 'carro')]: obj(x, y, o, forcar=True)
+                    (24, 91, 'carro'), (74, 91, 'carro'), (160, 87, 'carro'), (176, 93, 'carro')]: obj(x, y, o, forcar=True)
     # as ruas locais: carros parados na beira e postes nas calçadas
     for s in (S1, S2, S3):
         for y in (20, 28, 52, 70, 108, 124, 150, 168):
