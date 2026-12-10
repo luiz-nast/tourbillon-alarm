@@ -174,7 +174,7 @@ class ObjetosTest {
         val usados = (0 until m.largura * m.altura).mapNotNull { m.celula(it % m.largura, it / m.largura).objeto }.toSet()
         (MOVEIS.map { it.id } + "barril").forEach { assertTrue("a vitrine não mostra '$it'", it in usados) }
         val paredes = (0 until m.largura * m.altura).mapNotNull { m.celula(it % m.largura, it / m.largura).parede }.toSet()
-        listOf("casa-tijolo", "mercado", "escola", "escritorio", "posto", "cabana", "iglu", "templo", "rachada-pedra").forEach { assertTrue(it, it in paredes) }
+        listOf("casa-tijolo", "mercado", "escola", "escritorio", "posto", "cabana", "iglu", "templo", "casa-madeira", "rachada-pedra", "rachada-tijolo", "rachada-templo", "rachada-gelo").forEach { assertTrue(it, it in paredes) }
     }
 
     @Test fun pilotoTerminaAVitrineEmCadaDificuldade() {

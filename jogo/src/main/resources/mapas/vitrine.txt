@@ -24,160 +24,179 @@ n: piso=mercado-piso parede=interna-bege altura=1.5 teto=forro-luz
 o: piso=laje-posto teto=forro-gesso
 p: piso=laje-posto objeto=caixa teto=forro-gesso
 q: piso=escola-piso teto=forro-gesso
-r: piso=escola-piso objeto=lousa teto=forro-gesso
-s: piso=escola-piso parede=interna-verde altura=1.5 teto=forro-gesso
-t: piso=carpete objeto=mesa teto=forro-gesso
-u: piso=carpete objeto=cama teto=forro-gesso
-v: piso=tapete teto=forro-madeira
-w: piso=mercado-piso teto=forro-luz
-x: piso=escola-piso objeto=cadeira teto=forro-gesso
-y: piso=taco parede=porta-interna altura=1.5 porta teto=forro-gesso
-z: piso=tapete objeto=mesa teto=forro-madeira
-A: piso=laje-posto objeto=barril teto=forro-gesso
-B: piso=escola-piso objeto=mesa teto=forro-gesso
-C: piso=tapete teto=forro-gesso
-D: piso=carpete objeto=cadeira teto=forro-gesso
-E: piso=tapete objeto=cadeira teto=forro-madeira
-F: piso=laje-posto parede=porta-interna altura=1.5 porta teto=forro-luz
-G: piso=escola-piso objeto=carteira teto=forro-gesso
-H: piso=taco objeto=sofa teto=forro-madeira
-I: piso=taco objeto=lixeira teto=forro-madeira
-J: piso=mercado-piso objeto=planta teto=forro-luz
-K: piso=mercado-piso objeto=lixeira teto=forro-luz
-L: piso=taco parede=interna-azulejo altura=1.5 teto=forro-gesso
-M: piso=ceramica parede=porta-interna altura=1.5 porta teto=forro-gesso
-N: piso=mercado-piso objeto=prateleira teto=forro-luz
-O: piso=taco objeto=planta teto=forro-gesso
-P: piso=taco objeto=sofa teto=forro-gesso
-Q: piso=taco teto=forro-gesso
-R: piso=taco objeto=estante teto=forro-gesso
-S: piso=ceramica objeto=fogao teto=forro-gesso
-T: piso=ceramica objeto=balcao teto=forro-gesso
-U: piso=ceramica objeto=geladeira teto=forro-gesso
-V: piso=ceramica teto=forro-gesso
-W: piso=ceramica objeto=lixeira teto=forro-gesso
-X: piso=escola-piso parede=porta-interna altura=1.5 porta teto=forro-gesso
-Y: piso=escola-piso objeto=planta teto=forro-luz
-Z: piso=escola-piso teto=forro-luz
-0: piso=escola-piso objeto=estante teto=forro-luz
-1: piso=escola-piso objeto=lixeira teto=forro-luz
-2: piso=tapete objeto=mesa teto=forro-gesso
-3: piso=ceramica objeto=cadeira teto=forro-gesso
-4: piso=ceramica objeto=mesa teto=forro-gesso
-5: piso=tapete objeto=cadeira teto=forro-gesso
-6: piso=mercado-piso objeto=caixa teto=forro-luz
-7: piso=taco objeto=lixeira teto=forro-gesso
-8: piso=ceramica objeto=caixa teto=forro-gesso
-9: piso=mercado-piso objeto=balcao teto=forro-luz
-!: piso=escola-piso objeto=banco teto=forro-luz
-@: piso=escola-piso objeto=hidrante teto=forro-luz
-$: piso=taco parede=porta-casa altura=1.5 porta
-%: piso=grama parede=mercado altura=1.5 janela
-&: piso=mercado-piso parede=porta-vidro altura=1.5 porta
-*: piso=escola-piso parede=porta-vidro altura=1.5 porta
-+: piso=grama parede=sebe altura=0.5
-~: piso=caminho
-<: piso=passeio
->: piso=passeio objeto=poste
-?: piso=passeio objeto=hidrante
-/: piso=passeio objeto=placa
-;: piso=rua
-,: piso=rua objeto=carro-parado
--: piso=rua objeto=carro-parado-amarelo
-_: piso=faixa-pedestre
-^: piso=rua objeto=carro-parado-azul
-|: piso=rua-faixa-h
-(: piso=laje-posto
-): piso=grama parede=cerca altura=0.5
-{: piso=laje-posto objeto=hidrante
-}: piso=laje-posto parede=posto altura=1.5
-[: piso=laje-posto objeto=poste
-]: piso=grama objeto=hidrante
-": piso=grama objeto=poste
-': piso=grama objeto=placa
-À: piso=laje-posto parede=posto altura=1.5 janela
-Á: piso=laje-posto objeto=carro-parado-amarelo
-Â: piso=grama objeto=arvore-praca
-Ã: piso=grama objeto=lixeira
-Ä: piso=grama objeto=banco
-Å: piso=laje-posto objeto=bomba
-Æ: piso=laje-posto objeto=placa
-Ç: piso=caminho objeto=fonte
-È: piso=caminho objeto=arvore-praca
-É: piso=laje-posto objeto=carro-parado
-Ê: piso=laje-posto objeto=barril
-Ë: piso=laje-posto objeto=carro-parado-azul
-Ì: piso=laje-posto objeto=lixeira
-Í: piso=grama parede=escritorio altura=1.5
-Î: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
-Ï: piso=grama parede=cabana altura=1.5
-Ð: piso=tabua parede=porta-interna altura=1.5 porta
-Ñ: piso=grama parede=iglu altura=1.5
-Ò: piso=neve-batida
-Ó: piso=grama parede=templo altura=1.5
-Ô: piso=laje-templo parede=porta-interna altura=1.5 porta
-Õ: piso=escritorio-piso teto=forro-luz
-Ö: piso=escritorio-piso objeto=planta teto=forro-luz
-Ø: piso=tabua teto=forro-madeira
-Ù: piso=tabua objeto=lixeira teto=forro-madeira
-Ú: piso=neve-batida teto=forro-gesso
-Û: piso=laje-templo teto=forro-gesso
-Ü: piso=grama parede=rachada-pedra altura=1.5 quebravel
-Ý: piso=laje-posto objeto=altar-extra teto=forro-gesso
-Þ: piso=escritorio-piso objeto=mesa teto=forro-luz
-ß: piso=tabua objeto=cama teto=forro-madeira
-à: piso=tabua objeto=caixa teto=forro-madeira
-á: piso=neve-batida objeto=caixa teto=forro-gesso
-â: piso=neve-batida objeto=barril teto=forro-gesso
-ã: piso=laje-templo objeto=bloco teto=forro-gesso
-ä: piso=laje-posto objeto=bloco teto=forro-gesso
-å: piso=escritorio-piso objeto=cadeira teto=forro-luz
+r: piso=escola-piso objeto=lousa-esq teto=forro-gesso
+s: piso=escola-piso objeto=lousa-meio teto=forro-gesso
+t: piso=escola-piso objeto=lousa-dir teto=forro-gesso
+u: piso=escola-piso parede=interna-verde altura=1.5 teto=forro-gesso
+v: piso=carpete objeto=criado-mudo teto=forro-gesso
+w: piso=carpete objeto=cama teto=forro-gesso
+x: piso=tapete teto=forro-madeira
+y: piso=mercado-piso teto=forro-luz
+z: piso=escola-piso objeto=cadeira teto=forro-gesso
+A: piso=taco parede=porta-interna altura=1.5 porta teto=forro-gesso
+B: piso=tapete objeto=escrivaninha teto=forro-madeira
+C: piso=laje-posto objeto=barril teto=forro-gesso
+D: piso=escola-piso objeto=mesa-professora teto=forro-gesso
+E: piso=tapete teto=forro-gesso
+F: piso=carpete objeto=cadeira teto=forro-gesso
+G: piso=carpete objeto=escrivaninha teto=forro-gesso
+H: piso=tapete objeto=cadeira teto=forro-madeira
+I: piso=laje-posto parede=porta-interna altura=1.5 porta teto=forro-luz
+J: piso=escola-piso objeto=carteira teto=forro-gesso
+K: piso=taco objeto=sofa teto=forro-madeira
+L: piso=taco objeto=lixeira teto=forro-madeira
+M: piso=mercado-piso objeto=planta teto=forro-luz
+N: piso=mercado-piso objeto=lixeira teto=forro-luz
+O: piso=taco parede=interna-azulejo altura=1.5 teto=forro-gesso
+P: piso=ceramica parede=porta-interna altura=1.5 porta teto=forro-gesso
+Q: piso=mercado-piso objeto=prateleira teto=forro-luz
+R: piso=taco objeto=planta teto=forro-gesso
+S: piso=taco objeto=sofa teto=forro-gesso
+T: piso=taco teto=forro-gesso
+U: piso=taco objeto=estante teto=forro-gesso
+V: piso=ceramica objeto=fogao teto=forro-gesso
+W: piso=ceramica objeto=balcao-cozinha teto=forro-gesso
+X: piso=ceramica objeto=geladeira teto=forro-gesso
+Y: piso=ceramica teto=forro-gesso
+Z: piso=ceramica objeto=lixeira teto=forro-gesso
+0: piso=escola-piso parede=porta-interna altura=1.5 porta teto=forro-gesso
+1: piso=escola-piso objeto=planta teto=forro-luz
+2: piso=escola-piso teto=forro-luz
+3: piso=escola-piso objeto=estante teto=forro-luz
+4: piso=escola-piso objeto=lixeira teto=forro-luz
+5: piso=tapete objeto=mesa teto=forro-gesso
+6: piso=ceramica objeto=cadeira teto=forro-gesso
+7: piso=ceramica objeto=mesa teto=forro-gesso
+8: piso=tapete objeto=cadeira teto=forro-gesso
+9: piso=mercado-piso objeto=caixa teto=forro-luz
+!: piso=taco objeto=lixeira teto=forro-gesso
+@: piso=ceramica objeto=caixa teto=forro-gesso
+$: piso=mercado-piso objeto=balcao-caixa teto=forro-luz
+%: piso=escola-piso objeto=banco teto=forro-luz
+&: piso=escola-piso objeto=hidrante teto=forro-luz
+*: piso=taco parede=porta-casa altura=1.5 porta
++: piso=grama parede=mercado altura=1.5 janela
+~: piso=mercado-piso parede=porta-vidro altura=1.5 porta
+<: piso=escola-piso parede=porta-vidro altura=1.5 porta
+>: piso=grama parede=sebe altura=0.5
+?: piso=caminho
+/: piso=passeio
+;: piso=passeio objeto=poste
+,: piso=passeio objeto=hidrante
+-: piso=passeio objeto=placa
+_: piso=rua
+^: piso=rua objeto=carro-parado
+|: piso=rua objeto=carro-parado-amarelo
+(: piso=faixa-pedestre
+): piso=rua objeto=carro-parado-azul
+{: piso=rua-faixa-h
+}: piso=laje-posto
+[: piso=grama parede=cerca altura=0.5
+]: piso=laje-posto objeto=hidrante
+": piso=laje-posto parede=posto altura=1.5
+': piso=laje-posto objeto=poste
+À: piso=grama objeto=hidrante
+Á: piso=grama objeto=poste
+Â: piso=grama objeto=placa
+Ã: piso=laje-posto parede=posto altura=1.5 janela
+Ä: piso=laje-posto objeto=carro-parado-amarelo
+Å: piso=grama objeto=arvore-praca
+Æ: piso=grama objeto=lixeira
+Ç: piso=grama objeto=banco
+È: piso=laje-posto objeto=bomba
+É: piso=laje-posto objeto=placa
+Ê: piso=caminho objeto=fonte
+Ë: piso=caminho objeto=arvore-praca
+Ì: piso=laje-posto objeto=carro-parado
+Í: piso=laje-posto objeto=barril
+Î: piso=laje-posto objeto=carro-parado-azul
+Ï: piso=laje-posto objeto=lixeira
+Ð: piso=grama parede=escritorio altura=1.5
+Ñ: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
+Ò: piso=grama parede=cabana altura=1.5
+Ó: piso=tabua parede=porta-interna altura=1.5 porta
+Ô: piso=grama parede=iglu altura=1.5
+Õ: piso=neve-batida
+Ö: piso=grama parede=templo altura=1.5
+Ø: piso=laje-templo parede=porta-interna altura=1.5 porta
+Ù: piso=escritorio-piso objeto=lousa teto=forro-luz
+Ú: piso=escritorio-piso teto=forro-luz
+Û: piso=escritorio-piso objeto=planta teto=forro-luz
+Ü: piso=tabua teto=forro-madeira
+Ý: piso=tabua objeto=lixeira teto=forro-madeira
+Þ: piso=neve-batida teto=forro-gesso
+ß: piso=laje-templo teto=forro-gesso
+à: piso=grama parede=rachada-pedra altura=1.5 quebravel
+á: piso=laje-posto objeto=altar-extra teto=forro-gesso
+â: piso=escritorio-piso objeto=escrivaninha teto=forro-luz
+ã: piso=tabua objeto=cama teto=forro-madeira
+ä: piso=tabua objeto=caixa teto=forro-madeira
+å: piso=neve-batida objeto=caixa teto=forro-gesso
+æ: piso=neve-batida objeto=barril teto=forro-gesso
+ç: piso=laje-templo objeto=bloco teto=forro-gesso
+è: piso=laje-posto objeto=bloco teto=forro-gesso
+é: piso=escritorio-piso objeto=cadeira teto=forro-luz
+ê: piso=grama parede=casa-madeira altura=1.5
+ë: piso=taco parede=porta-interna altura=1.5 porta
+ì: piso=tabua objeto=cadeira teto=forro-madeira
+í: piso=tabua objeto=sofa teto=forro-madeira
+î: piso=tabua objeto=planta teto=forro-madeira
+ï: piso=taco objeto=caixa teto=forro-gesso
+ð: piso=grama parede=rachada-tijolo altura=1.5 quebravel
+ñ: piso=laje-templo objeto=altar-extra teto=forro-gesso
+ò: piso=grama parede=rachada-templo altura=1.5 quebravel
+ó: piso=grama parede=rachada-gelo altura=1.5 quebravel
 grade:
 ################################################
 #..............................................#
 #..............................................#
 #.aaabaabaaaaababaaa.cccccccccccc.deeddddedded.#
-#.afggghhhijjjkjjjla.cmmmmmmnoppc.dqqrrrsqrrqd.#
-#.atuutgghikkkkvvvka.cwwwwwwnoppc.dqqqxqsqqxqd.#
-#.bgggggggykkkkvzvka.cwwwwwwnooAc.dqqqBqsqqBqd.#
-#.agCCCCDtikkkkvEvkb.cwwwwwwnFnnc.dGGqGGsGqGGe.#
-#.afCCCCggilHHkkkkIa.cJwwwwwwwwKc.dGGqGGsGqGGd.#
-#.aiiiyiiiiLLLLLLMLa.cwNNNwwNNNwc.dqqqqqsqqqqd.#
-#.aOPPQQQRLSTTTTUVWa.cwwwwwwwwwwc.dssXssssXssd.#
-#.aQQQQQQRLVVVVVVVVa.cwNNNwwNNNwc.dYZZ0000ZZ1d.#
-#.bQCCCCCQyVVVVVVVVb.cwwwwwwwwwwc.dZZZZZZZZZZd.#
-#.aQCC2CCQLVV343VVVa.cwNNNwwNNNwc.dZZZZZZZZZZe.#
-#.aQCCCC5QLVVV3VVVVa.c6wwwwwwwwwc.dZZZZZZZZZZd.#
-#.a7QQQQQQLVVVVVVV8a.c6wwwwww999c.d!!ZZZZZ00@d.#
-#.aaba$abaaaabaabaaa.cc%%c&&c%%cc.ddeed**deedd.#
-#.++++~+++++++++++++.<<<<<<<<<<<<.<<<<<<<<<<<<.#
-#<<<<<<><<<<<?<><<<<<<<></<<<<<><<<<<<<><<<<<<<#
-#<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<#
-#;;;;;;;;;,;;;;;;;;;;;-;;;__;;;;;;;;;;^;;;;;;;;#
-#|||||||||||||||||||||||||__|||||||||||||||||||#
-#;;;;;;;;;;;;;^;;;;;;;;;;;__;;;,;;;;;;;;;;-;;;;#
-#<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<#
-#<<<<<<<<<<><<<<<<<><<<<<<<</<<<<<<><<<<<?<><<<#
-#.(((((((((((((((((((.....++++++++~~++++++++++.#
-#){}}}}}}}}[(((((((([.....+.]."...~~...."...'+.#
-#)(}mwwwww}((((((((((.....+.......~~.........+.#
-#)(}w999wwÀ(((((((Á((.....+.Â..Ã.Ä~~Ä.Â......+.#
-#)(}wwwwwN}((((((((((.....+.......~~.....Â...+.#
-#)(}6wwwwN}((Å(((Å(((.....+..Â....~~.........+.#
-#)(}À}&&}À}((((((((((.....+......"~~"......Â.+.#
-#)(((((((((((((((((((.....+...Ã.Ä.~~.Ä.......+.#
-#)(((((((((((Å(((Å((Æ.....~~~~~~~~Ç~~~~~~È~~~+.#
-#)(((((((((((((((((((.....~~~~~~~~~~~~~~~~~~~+.#
-#)(((((((É(((((((((((.....+.....Ä.~~.Ä.Ã.....+.#
-#)((ÊÊ(((((((((Ë(((((.....+.Â...."~~"........+.#
-#)((Ê(((((([Ì((((((Ê(.....+.......~~.........+.#
-#)(((((((((((((((((((.....+....Â..~~..Â....Â.+.#
-#))))))))))..)))))))))....+.......~~.........+.#
-#~~~~~~~~~~~~~~~~~~~~~~~~~+......Ä~~Ä...#####+.#
-#.ÍÍÎÍÍ.ÏÏÐÏÏ.ÑÑÒÑÑ.ÓÓÔÓÓ.+.......~~....#oop#+.#
-#.ÍÕÕÖÍ.ÏØØÙÏ.ÑÚÚÚÑ.ÓÛÛÛÓ.+..Â....~~....ÜÝoo#+.#
-#.ÍÞÕÕÍ.ÏßØàÏ.ÑáÚâÑ.ÓãÛãÓ.+.....Â.~~Â...#ooä#+.#
-#.ÍÕåÕÍ.ÏØØØÏ.ÑÚÚÚÑ.ÓÛÛÛÓ.+.......~~....#####+.#
-#.ÍÍÍÍÍ.ÏÏÏÏÏ.ÑÑÑÑÑ.ÓÓÓÓÓ.++++++++++++++++++++.#
-#..............................................#
+#.afggghhhijjjkjjjla.cmmmmmmnoppc.dqqrstuqrtqd.#
+#.avwwvgghikkkkxxxka.cyyyyyynoppc.dqqqzquqqzqd.#
+#.bgggggggAkkkkxBxka.cyyyyyynooCc.dqqqDquqqDqd.#
+#.agEEEEFGikkkkxHxkb.cyyyyyynInnc.dJJqJJuJqJJe.#
+#.afEEEEggilKKkkkkLa.cMyyyyyyyyNc.dJJqJJuJqJJd.#
+#.aiiiAiiiiOOOOOOPOa.cyQQQyyQQQyc.dqqqqquqqqqd.#
+#.aRSSTTTUOVWWWWXYZa.cyyyyyyyyyyc.duu0uuuu0uud.#
+#.aTTTTTTUOYYYYYYYYa.cyQQQyyQQQyc.d1223333224d.#
+#.bTEEEEETAYYYYYYYYb.cyyyyyyyyyyc.d2222222222d.#
+#.aTEE5EETOYY676YYYa.cyQQQyyQQQyc.d2222222222e.#
+#.aTEEEE8TOYYY6YYYYa.c9yyyyyyyyyc.d2222222222d.#
+#.a!TTTTTTOYYYYYYY@a.c9yyyyy$$$yc.d%%2222233&d.#
+#.aaba*abaaaabaabaaa.cc++c~~c++cc.ddeed<<deedd.#
+#.>>>>?>>>>>>>>>>>>>.////////////.////////////.#
+#//////;/////,/;///////;/-/////;///////;///////#
+#//////////////////////////////////////////////#
+#_________^___________|___((__________)________#
+#{{{{{{{{{{{{{{{{{{{{{{{{{(({{{{{{{{{{{{{{{{{{{#
+#_____________)___________((___^__________|____#
+#//////////////////////////////////////////////#
+#//////////;///////;////////-//////;/////,/;///#
+#.}}}}}}}}}}}}}}}}}}}.....>>>>>>>>??>>>>>>>>>>.#
+#[]""""""""'}}}}}}}}'.....>.À.Á...??....Á...Â>.#
+#[}"myyyyy"}}}}}}}}}}.....>.......??.........>.#
+#[}"y$$$yyÃ}}}}}}}Ä}}.....>.Å..Æ.Ç??Ç.Å......>.#
+#[}"yyyyyQ"}}}}}}}}}}.....>.......??.....Å...>.#
+#[}"9yyyyQ"}}È}}}È}}}.....>..Å....??.........>.#
+#[}"Ã"~~"Ã"}}}}}}}}}}.....>......Á??Á......Å.>.#
+#[}}}}}}}}}}}}}}}}}}}.....>...Æ.Ç.??.Ç.......>.#
+#[}}}}}}}}}}}È}}}È}}É.....????????Ê??????Ë???>.#
+#[}}}}}}}}}}}}}}}}}}}.....???????????????????>.#
+#[}}}}}}}Ì}}}}}}}}}}}.....>.....Ç.??.Ç.Æ.....>.#
+#[}}ÍÍ}}}}}}}}}Î}}}}}.....>.Å....Á??Á........>.#
+#[}}Í}}}}}}'Ï}}}}}}Í}.....>.......??.........>.#
+#[}}}}}}}}}}}}}}}}}}}.....>....Å..??..Å....Å.>.#
+#[[[[[[[[[[..[[[[[[[[[....>.......??.........>.#
+#?????????????????????????>......Ç??Ç...#####>.#
+#.ÐÐÑÐÐ.ÒÒÓÒÒ.ÔÔÕÔÔ.ÖÖØÖÖ.>.......??....#oop#>.#
+#.ÐÙÚÛÐ.ÒÜÜÝÒ.ÔÞÞÞÔ.ÖßßßÖ.>..Å....??....àáoo#>.#
+#.ÐâÚÚÐ.ÒãÜäÒ.ÔåÞæÔ.ÖçßçÖ.>.....Å.??Å...#ooè#>.#
+#.ÐÚéÚÐ.ÒÜÜÜÒ.ÔÞÞÞÔ.ÖßßßÖ.>.......??....#####>.#
+#.ÐÐÐÐÐ.ÒÒÒÒÒ.ÔÔÔÔÔ.ÖÖÖÖÖ.>>>>>>>>>>>>>>>>>>>>.#
+#?????????????????????????.....................#
+#.êêÓêê.aaëaa.ÖÖØÖÖ.ÔÔÕÔÔ......................#
+#.êÜÜìê.aTTTa.ÖßßßÖ.ÔÞÞÞÔ......................#
+#.êíÜîê.aïTïð.Öçßñò.ÔåÞæó......................#
+#.êÜÜÜê.aTTTa.ÖßßßÖ.ÔÞÞÞÔ......................#
+#.êêêêê.aaaaa.ÖÖÖÖÖ.ÔÔÔÔÔ......................#
 ################################################

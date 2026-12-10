@@ -2,7 +2,7 @@
 Uso: python3 jogo/ferramentas/gera_vitrine.py jogo/src/main/resources/mapas/vitrine.txt
 Para um mapa de prédios novo, copie e troque os retângulos e móveis."""
 import sys
-W = H = 48
+W, H = 48, 53
 # célula: dict(piso, parede, altura, flags(set), objeto, teto)
 def novo(piso='grama'): return dict(piso=piso, parede=None, altura=1.5, flags=frozenset(), objeto=None, teto=None)
 g = [[novo() for _ in range(W)] for _ in range(H)]
@@ -22,7 +22,7 @@ def janela(x, y): g[y][x]['flags'] = frozenset(['janela'])
 def obj(x, y, o): assert g[y][x]['parede'] is None and g[y][x]['objeto'] is None, (x, y, o); g[y][x]['objeto'] = o
 
 # borda
-moldura(0, 0, 47, 47, 'pedra')
+moldura(0, 0, W - 1, H - 1, 'pedra')
 # ruas e calçadas
 piso(1, 18, 46, 19, 'passeio'); piso(1, 23, 46, 24, 'passeio')
 piso(1, 20, 46, 20, 'rua'); piso(1, 21, 46, 21, 'rua-faixa-h'); piso(1, 22, 46, 22, 'rua')
@@ -49,16 +49,16 @@ for x in list(range(2, 6)) + list(range(7, 20)):
 piso(6, 17, 6, 17, 'caminho'); g[17][6]['parede'] = None
 # quarto
 piso(4, 7, 7, 8, 'tapete', 'forro-gesso')
-for x, y, o in [(4, 5, 'cama'), (5, 5, 'cama'), (3, 5, 'mesa'), (6, 5, 'mesa'), (7, 4, 'estante'), (8, 4, 'estante'), (9, 4, 'estante'), (9, 5, 'estante'),
-                (9, 7, 'mesa'), (8, 7, 'cadeira'), (3, 8, 'planta'), (3, 4, 'planta')]: obj(x, y, o)
+for x, y, o in [(4, 5, 'cama'), (5, 5, 'cama'), (3, 5, 'criado-mudo'), (6, 5, 'criado-mudo'), (7, 4, 'estante'), (8, 4, 'estante'), (9, 4, 'estante'), (9, 5, 'estante'),
+                (9, 7, 'escrivaninha'), (8, 7, 'cadeira'), (3, 8, 'planta'), (3, 4, 'planta')]: obj(x, y, o)
 # estudo
 piso(15, 5, 17, 7, 'tapete', 'forro-madeira')
 for x, y, o in [(11, 4, 'estante'), (12, 4, 'estante'), (13, 4, 'estante'), (15, 4, 'estante'), (16, 4, 'estante'), (17, 4, 'estante'),
-                (16, 6, 'mesa'), (16, 7, 'cadeira'), (12, 8, 'sofa'), (13, 8, 'sofa'), (11, 8, 'planta'), (18, 4, 'planta'), (18, 8, 'lixeira')]: obj(x, y, o)
+                (16, 6, 'escrivaninha'), (16, 7, 'cadeira'), (12, 8, 'sofa'), (13, 8, 'sofa'), (11, 8, 'planta'), (18, 4, 'planta'), (18, 8, 'lixeira')]: obj(x, y, o)
 # sala
 for x, y, o in [(4, 10, 'sofa'), (5, 10, 'sofa'), (6, 13, 'mesa'), (9, 10, 'estante'), (9, 11, 'estante'), (3, 10, 'planta'), (3, 15, 'lixeira'), (8, 14, 'cadeira')]: obj(x, y, o)
 # cozinha
-for x, y, o in [(11, 10, 'fogao'), (12, 10, 'balcao'), (13, 10, 'balcao'), (14, 10, 'balcao'), (15, 10, 'balcao'), (16, 10, 'geladeira'), (18, 10, 'lixeira'),
+for x, y, o in [(11, 10, 'fogao'), (12, 10, 'balcao-cozinha'), (13, 10, 'balcao-cozinha'), (14, 10, 'balcao-cozinha'), (15, 10, 'balcao-cozinha'), (16, 10, 'geladeira'), (18, 10, 'lixeira'),
                 (14, 13, 'mesa'), (13, 13, 'cadeira'), (15, 13, 'cadeira'), (14, 14, 'cadeira'), (18, 15, 'caixa')]: obj(x, y, o)
 
 # MERCADO: x 21..32, y 3..16
@@ -76,7 +76,7 @@ obj(31, 6, 'barril')
 for y in (9, 11, 13):
     for x in (23, 24, 25, 28, 29, 30): obj(x, y, 'prateleira')
 for x in range(22, 28): obj(x, 4, 'geladeira')
-for x in (29, 30, 31): obj(x, 15, 'balcao')
+for x in (28, 29, 30): obj(x, 15, 'balcao-caixa')
 obj(22, 14, 'caixa'); obj(22, 15, 'caixa'); obj(31, 8, 'lixeira'); obj(22, 8, 'planta')
 
 # ESCOLA: x 34..45, y 3..16
@@ -88,8 +88,8 @@ parede(40, 10, 'interna-verde')
 porta(37, 10, 'porta-interna', 'escola-piso'); porta(42, 10, 'porta-interna', 'escola-piso')
 porta(39, 16, 'porta-vidro', 'escola-piso'); porta(40, 16, 'porta-vidro', 'escola-piso')
 for x, y in [(35, 3), (36, 3), (41, 3), (44, 3), (36, 16), (37, 16), (42, 16), (43, 16), (45, 7), (45, 13)]: janela(x, y)
-for x in (37, 38, 39, 42, 43): obj(x, 4, 'lousa')
-obj(38, 6, 'mesa'); obj(38, 5, 'cadeira'); obj(43, 6, 'mesa'); obj(43, 5, 'cadeira')
+for x, o in [(37, 'lousa-esq'), (38, 'lousa-meio'), (39, 'lousa-dir'), (42, 'lousa-esq'), (43, 'lousa-dir')]: obj(x, 4, o)
+obj(38, 6, 'mesa-professora'); obj(38, 5, 'cadeira'); obj(43, 6, 'mesa-professora'); obj(43, 5, 'cadeira')
 for y in (7, 8):
     for x in (35, 36, 38, 39, 41, 43, 44): obj(x, y, 'carteira')
 for x, y, o in [(44, 11, 'lixeira'), (35, 11, 'planta'), (44, 15, 'hidrante'), (35, 15, 'banco'), (36, 15, 'banco'),
@@ -100,7 +100,7 @@ piso(2, 25, 20, 38, 'laje-posto')
 moldura(3, 26, 10, 31, 'posto')
 piso(4, 27, 9, 30, 'mercado-piso', 'forro-luz')
 porta(6, 31, 'porta-vidro', 'mercado-piso'); porta(7, 31, 'porta-vidro', 'mercado-piso'); janela(4, 31); janela(9, 31); janela(10, 28)
-for x, y, o in [(5, 28, 'balcao'), (6, 28, 'balcao'), (7, 28, 'balcao'), (4, 27, 'geladeira'), (9, 29, 'prateleira'), (9, 30, 'prateleira'), (4, 30, 'caixa')]: obj(x, y, o)
+for x, y, o in [(5, 28, 'balcao-caixa'), (6, 28, 'balcao-caixa'), (7, 28, 'balcao-caixa'), (4, 27, 'geladeira'), (9, 29, 'prateleira'), (9, 30, 'prateleira'), (4, 30, 'caixa')]: obj(x, y, o)
 for x, y in [(13, 30), (13, 33), (17, 30), (17, 33)]: obj(x, y, 'bomba')
 obj(9, 35, 'carro-parado'); obj(15, 36, 'carro-parado-azul'); obj(18, 28, 'carro-parado-amarelo')
 for x, y in [(4, 36), (5, 36), (4, 37), (19, 37)]: obj(x, y, 'barril')
@@ -111,16 +111,23 @@ for x in range(1, 22): g[39][x]['parede'] = 'cerca'; g[39][x]['altura'] = 0.5
 g[39][12]['parede'] = None; g[39][11]['parede'] = None
 
 # AMOSTRAS de fachada: y 41..45
-def mini(x0, tex, p, teto, o_list, pt='porta-interna'):  # pt=None: abertura sem porta
-    moldura(x0, 41, x0 + 4, 45, tex)
-    piso(x0 + 1, 42, x0 + 3, 44, p, teto)
-    if pt: porta(x0 + 2, 41, pt, p)
-    else: g[41][x0 + 2].update(parede=None, piso=p)
-    for x, y, o in o_list: obj(x0 + x, y, o)
-mini(2, 'escritorio', 'escritorio-piso', 'forro-luz', [(1, 43, 'mesa'), (2, 44, 'cadeira'), (3, 42, 'planta')], 'porta-vidro')
+def mini(x0, tex, p, teto, o_list, pt='porta-interna', y0=41, rachada=None):  # pt=None: abertura sem porta; rachada: textura de uma parede quebrável
+    moldura(x0, y0, x0 + 4, y0 + 4, tex)
+    piso(x0 + 1, y0 + 1, x0 + 3, y0 + 3, p, teto)
+    if pt: porta(x0 + 2, y0, pt, p)
+    else: g[y0][x0 + 2].update(parede=None, piso=p)
+    if rachada: parede(x0 + 4, y0 + 2, rachada, flags=['quebravel'])
+    for x, y, o in o_list: obj(x0 + x, y - 41 + y0, o)
+mini(2, 'escritorio', 'escritorio-piso', 'forro-luz', [(1, 43, 'escrivaninha'), (2, 44, 'cadeira'), (3, 42, 'planta'), (1, 42, 'lousa')], 'porta-vidro')
 mini(8, 'cabana', 'tabua', 'forro-madeira', [(1, 43, 'cama'), (3, 43, 'caixa'), (3, 42, 'lixeira')])
 mini(14, 'iglu', 'neve-batida', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'barril')], None)
 mini(20, 'templo', 'laje-templo', 'forro-gesso', [(1, 43, 'bloco'), (3, 43, 'bloco')])
+# segunda fileira: a casa de madeira e os segredos (parede rachada na lateral, com o altar extra de um deles)
+mini(2, 'casa-madeira', 'tabua', 'forro-madeira', [(1, 43, 'sofa'), (3, 43, 'planta'), (3, 42, 'cadeira')], y0=47)
+mini(8, 'casa-tijolo', 'taco', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'caixa')], y0=47, rachada='rachada-tijolo')
+mini(14, 'templo', 'laje-templo', 'forro-gesso', [(1, 43, 'bloco'), (3, 43, 'altar-extra')], y0=47, rachada='rachada-templo')
+mini(20, 'iglu', 'neve-batida', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'barril')], None, y0=47, rachada='rachada-gelo')
+piso(1, 46, 25, 46, 'caminho')
 piso(1, 40, 25, 40, 'caminho')
 
 # PARQUE: x 26..45, y 25..45
