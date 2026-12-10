@@ -255,13 +255,14 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     private fun ceuLinha(y: Int, linha: Int) {
         val v = minOf(CEU_A - 1, y * CEU_A / meio) * CEU_L
-        val b = ceuBrilho
-        if (b == null) for (x in 0 until largura) buf[linha + x] = ceu[v + ceuU[x]]
-        else for (x in 0 until largura) { // o céu que pulsa: mistura o panorama apagado com o aceso
-            val a = ceu[v + ceuU[x]]
-            val c = b[v + ceuU[x]]
-            buf[linha + x] = ((((a and 0xFF00FF) * (256 - pulsoDoCeu) + (c and 0xFF00FF) * pulsoDoCeu) ushr 8 and 0xFF00FF) or (((a and 0xFF00) * (256 - pulsoDoCeu) + (c and 0xFF00) * pulsoDoCeu) ushr 8 and 0xFF00)) or OPACO
-        }
+        for (x in 0 until largura) buf[linha + x] = ceuEm(v + ceuU[x])
+    }
+
+    /** O céu no índice i do panorama; se o tema tem céu aceso, mistura o apagado com ele no pulso do quadro. */
+    private fun ceuEm(i: Int): Int {
+        val a = ceu[i]
+        val c = ceuBrilho?.get(i) ?: return a
+        return ((((a and 0xFF00FF) * (256 - pulsoDoCeu) + (c and 0xFF00FF) * pulsoDoCeu) ushr 8 and 0xFF00FF) or (((a and 0xFF00) * (256 - pulsoDoCeu) + (c and 0xFF00) * pulsoDoCeu) ushr 8 and 0xFF00)) or OPACO
     }
 
     /** Uma linha acima do horizonte quando o mapa tem teto: a textura onde a célula tem teto, o céu onde não tem. */
@@ -278,7 +279,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val cx = fx shr 16
             val cy = fy shr 16
             val t = if (cx in 0 until mw && cy in 0 until mh) tetoDe[cy * mw + cx] else null
-            buf[linha + x] = if (t != null) sombra(t[((fy shr 9) and (T - 1) shl TB) or ((fx shr 9) and (T - 1))], m, soma) else ceu[v + ceuU[x]]
+            buf[linha + x] = if (t != null) sombra(t[((fy shr 9) and (T - 1) shl TB) or ((fx shr 9) and (T - 1))], m, soma) else ceuEm(v + ceuU[x])
             fx += sx
             fy += sy
         }

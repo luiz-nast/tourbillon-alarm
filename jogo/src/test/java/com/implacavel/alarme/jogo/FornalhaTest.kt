@@ -140,7 +140,7 @@ class FornalhaTest {
         assertEquals(128, m.altura)
         assertEquals("fornalha", m.tema)
         assertEquals(
-            setOf("The Foundry", "Chain Bridge", "Magma Lake", "The Caldera", "Obsidian Temple", "Geyser Field", "The Mines"),
+            setOf("The Foundry", "Chain Bridge", "Magma Lake", "Ember Heart", "Obsidian Temple", "Geyser Field", "The Mines"),
             m.lugares.map { it.nome }.toSet(),
         )
         m.lugares.forEach { l -> assertTrue("o circuito passa por ${l.nome}", m.trilha.any { l.contem(it.x, it.y) }) }
@@ -223,6 +223,25 @@ class FornalhaTest {
         val lava = quentes(corredor("magma"))
         val comum = quentes(corredor("basalto-chao"))
         assertTrue("lava $lava pixels de fogo contra $comum no chão comum", lava > comum * 2 + 100)
+    }
+
+    @Test fun aCraterDoVulcaoPulsaNaTelaMesmoComTetoNoMapa() {
+        val p = Partida(Mapa.carregar("fornalha"), 10, Dificuldade.NORMAL, 1)
+        p.jogador.x = 77.5; p.jogador.y = 95.5; p.jogador.angulo = -Math.PI / 2 // campo aberto, de frente para o vulcão
+        val executor = Executors.newSingleThreadExecutor()
+        val render = Render(executor)
+        val w = 390
+        val h = 180
+        fun cratera(): IntArray {
+            val px = IntArray(w * h)
+            render.renderizar(px, w, h, p)
+            return IntArray(w / 2) { i -> px[(h / 2 * 35 / 100 + i % 14) * w + w / 4 + i] } // linhas de 35% a 50% do céu, no meio da tela
+        }
+        val a = cratera()
+        repeat(29) { cratera() }
+        val b = cratera() // o pulso anda 0,05 rad por quadro: 30 quadros depois ele está do outro lado
+        executor.shutdownNow()
+        assertTrue("a cratera não mudou entre os quadros", a.indices.count { a[it] != b[it] } > a.size / 4)
     }
 
     @Test fun cadaMapaDaFornalhaTermina() {
