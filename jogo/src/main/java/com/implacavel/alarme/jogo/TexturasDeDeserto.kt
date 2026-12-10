@@ -9,6 +9,7 @@ import com.implacavel.alarme.jogo.Pintura.tom
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -256,7 +257,10 @@ object TexturasDeDeserto {
             lanterna -> cor(255, 252, 226)
             torre -> cor(228, 208, 160)
             corpo -> tom(if (dx < 0) cor(220, 168, 100) else cor(150, 96, 64), (if (altura % 7 == 0) -22 else 0) + ruido(x, y, 6, 39))
-            else -> 0
+            else -> {
+                val r = hypot((dx - 7).toDouble(), (altura - 54).toDouble()) // o halo: um degradê translúcido em volta da lanterna
+                if (r < 18) cor(255, 236, 170, (1 - r / 18).let { it * it * 170 }.toInt().coerceAtLeast(1)) else 0
+            }
         }
     }
 }

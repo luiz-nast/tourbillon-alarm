@@ -221,6 +221,28 @@ class DesertoTest {
         assertTrue("o cemitério tem costelas gigantes: $costelas", costelas >= 12)
     }
 
+    private fun quadro(m: Mapa, x: Double, y: Double, angulo: Double): IntArray {
+        val p = Partida(m, 70, Dificuldade.NORMAL, 1)
+        p.jogador.x = x; p.jogador.y = y; p.jogador.angulo = angulo
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        return IntArray(320 * 180).also { Render(executor).renderizar(it, 320, 180, p); executor.shutdownNow() }
+    }
+
+    /** O que a pirâmide (72..88 x 22..38) põe acima do horizonte: os pixels do quadro que mudam se ela some do mapa (o anel de altura 2 sozinho não chega lá em cima). */
+    @Test fun aPiramideSobeAcimaDoAnelEOFarolApareceDosDoisLadosDosVinteESeisMetros() {
+        val texto = javaClass.getResource("/mapas/deserto.txt")!!.readText()
+        val iGrade = texto.lines().indexOf("grade:")
+        val semPiramide = texto.lines().mapIndexed { i, l -> if (i - iGrade - 1 in 22..38) l.replaceRange(72, 89, ".".repeat(17)) else l }.joinToString("\n")
+        val vazio = Mapa.ler(semPiramide)
+        val m = mapa.marco
+        for ((x, y, angulo) in listOf(Triple(64.5, 52.5, kotlin.math.atan2(m.y - 52.5, m.x - 64.5)), Triple(63.5, 52.5, kotlin.math.atan2(m.y - 52.5, m.x - 63.5)), Triple(98.5, 32.5, PI))) {
+            val com = quadro(mapa, x, y, angulo)
+            val sem = quadro(vazio, x, y, angulo)
+            val acima = (0 until 70 * 320).count { com[it] != sem[it] } // as 70 linhas de cima: o anel de altura 2 não chega lá
+            assertTrue("de ($x, $y) a pirâmide alta e o farol aparecem: $acima pixels", acima > 150)
+        }
+    }
+
     @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {
         OBJETOS_DO_DESERTO.forEach { assertNotNull(it.id, it.sprite) }
         val usados = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).mapNotNull { x -> mapa.celula(x, y).objeto } }.toSet()
