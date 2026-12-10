@@ -671,6 +671,8 @@ class AlarmeService : Service() {
             if (trocou) {
                 Log.i(TAG, "Serviço: a corrente de \"${alarme.nome}\" tomou o lugar da que tocava, a música volta e ela começa do começo")
                 religarMusica()
+                passosAndados = 0 // o religarMusica copia os sentidos da corrente velha de volta
+                metrosAndados = 0.0
                 Ajustes.progresso = null
                 progressoGravado = null
                 prepararIa(em)
