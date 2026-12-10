@@ -75,7 +75,7 @@ Shared ones live in `Componentes.kt`; the week ruler and the step pop-up belong 
    Chain: handle at x=336; open row has the number field and three text buttons ("Move up", "Move down", "Remove").
 3. **Chip** (`Chip`): 96 x 48, radius 28, surface with a 1 dp outline. On: 2 dp ink border and a check.
 4. **Buttons** (`BotaoCheio`, `BotaoDeTexto`): full 312 x 48 (56 on "Done"), accent, the only full button of the screen; text buttons of
-   48 dp ("Cancel", "Got it", "Discard", "Delete alarm" with a vector trash can).
+   48 dp ("Cancel", "Got it", "Discard"). The editor's "Delete alarm" (with the trash can) is its own button in `TelaDoEditor`.
 5. **Switch** (Main): on = ink track and a white thumb with a check; off = bg track with a 2 dp outline.
 6. **Field** (`Campo`): 1 dp outline, radius 12, surface. Only the hour and the number of an open chain row have an outline; Sound and
    Label are plain rows.
