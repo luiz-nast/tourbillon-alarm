@@ -14,7 +14,6 @@ import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.RASTEJO
 import com.implacavel.alarme.jogo.Fase
 import com.implacavel.alarme.jogo.Item
-import com.implacavel.alarme.jogo.ObjetoVivo
 import com.implacavel.alarme.jogo.TipoDeItem
 import com.implacavel.alarme.jogo.objetoDe
 import com.implacavel.alarme.jogo.TEMAS
@@ -135,7 +134,7 @@ class AtividadeTeste : Activity() {
     /** Uma fileira de [n] barris de lado a lado, a 5 células à frente do jogador (de 1,2 em 1,2), para ver a explosão em cadeia. */
     private fun fileiraDeBarris(p: Partida, n: Int) {
         val j = p.jogador
-        repeat(n) { p.objetos += ObjetoVivo(objetoDe("barril")!!, j.x + 5, j.y + (it - (n - 1) / 2.0) * 1.2) }
+        repeat(n) { p.acrescentar(objetoDe("barril")!!, j.x + 5, j.y + (it - (n - 1) / 2.0) * 1.2) }
     }
 
     /** Quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */
