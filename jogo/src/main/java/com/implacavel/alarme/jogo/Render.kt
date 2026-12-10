@@ -31,6 +31,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var planoX = 0.0
     private var planoY = 0.0
     private var kLuz = 0.0
+    private var visibilidade = 1.0
     private var nevoaCor = 0
     private var ceu = IntArray(0)
 
@@ -60,7 +61,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         buf = saida; partida = p; mapa = p.mapa; largura = w; altura = h; meio = h / 2
         ceu = p.tema.ceu
         nevoaCor = p.tema.nevoa
-        kLuz = p.tema.luz * p.dificuldade.escuridao
+        visibilidade = p.visibilidade.coerceIn(0.1, 1.0)
+        kLuz = p.tema.luz * p.dificuldade.escuridao / (visibilidade * visibilidade)
         if (mapaDoCache !== mapa) resolverMapa()
         foco = w / (2 * PLANO)
         px = p.jogador.x; py = p.jogador.y
@@ -251,7 +253,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun luz(d: Double) = (256 / (1 + d * d * kLuz)).toInt()
 
     /** Quanto da névoa 0..256 cobre o que está a [d] células. */
-    private fun nevoa(d: Double) = ((d - 4) / (ALCANCE - 4)).coerceIn(0.0, 1.0).let { (it * it * 256).toInt() }
+    private fun nevoa(d: Double) = ((d / visibilidade - 4) / (ALCANCE - 4)).coerceIn(0.0, 1.0).let { (it * it * 256).toInt() }
 
     private fun sombra(c: Int, luz: Int, nev: Int): Int {
         val r = ((c shr 16) and 255) * luz shr 8

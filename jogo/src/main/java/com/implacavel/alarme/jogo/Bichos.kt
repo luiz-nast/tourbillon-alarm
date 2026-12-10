@@ -53,7 +53,7 @@ open class TipoDeBicho(
         b.tempo += dt
         val distancia = hypot(p.jogador.x - b.x, p.jogador.y - b.y)
         when (b.fase) {
-            Fase.ANDAR -> if (distancia < alcance) {
+            Fase.ANDAR -> if (p.escondido) Unit else if (distancia < alcance) {
                 b.fase = Fase.AVISO
                 b.tempo = 0.0
                 p.evento(TipoDeEvento.AVISO_DE_BICHO, id)

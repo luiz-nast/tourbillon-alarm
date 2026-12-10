@@ -212,4 +212,51 @@ class NucleoTest {
         assertTrue("o piloto devia ter pegado um altar e escolhido", escolheu && p.jogador.melhorias.isNotEmpty())
         assertNotNull(p.jogador.melhorias.first())
     }
+
+    @Test fun todoRegistroTemSprite() {
+        TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.isNotEmpty()) } }
+        ARMAS.forEach { assertTrue(it.id, it.sprite.isNotEmpty()) }
+        OBJETOS.forEach { assertNotNull(it.id, it.sprite) }
+        VEICULOS.forEach { assertNotNull(it.id, it.sprite) }
+    }
+
+    @Test fun muretaNaoBarraATiroNemAVista() {
+        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        p.jogador.x = 29.5; p.jogador.y = 22.5; p.jogador.angulo = -Math.PI / 2
+        assertTrue(p.bloqueia(29, 19) && !p.barraVista(29, 19))
+        val b = Bicho(RASTEJO, 29.5, 17.5).also { p.bichos += it }
+        assertTrue(p.linhaLivre(29.5, 22.5, 29.5, 17.5))
+        repeat(60) { p.passo(dt, Entrada(atirar = true)) }
+        assertTrue(p.mortes >= 1 || b.vida < RASTEJO.vida)
+    }
+
+    private fun mapaComRachada() = Mapa.ler(
+        "id: q\nnome: Q\ntema: exemplo\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 2,1\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nq: parede=pedra altura=1.5 quebravel\n" +
+            "grade:\n#####\n#.q.#\n#####",
+    )
+
+    @Test fun tiroQuebraParedeQuebravel() {
+        val p = Partida(mapaComRachada(), 10, Dificuldade.NORMAL, 1)
+        p.jogador.x = 1.5; p.jogador.y = 1.5; p.jogador.angulo = 0.0
+        assertTrue(p.bloqueia(2, 1))
+        p.passo(dt, Entrada(atirar = true))
+        assertFalse(p.bloqueia(2, 1))
+        val l = Partida(mapaComRachada(), 10, Dificuldade.NORMAL, 1)
+        l.jogador.x = 1.5; l.jogador.y = 1.5; l.jogador.angulo = 0.0
+        l.jogador.arma = Arma("pistola", "T", dano = 1, intervalo = 1.0, velocidadeProjetil = 8.0)
+        repeat(30) { l.passo(dt, Entrada(atirar = true)) }
+        assertFalse(l.bloqueia(2, 1))
+    }
+
+    @Test fun regraLigaEscondidoEMultiplicadorDeChao() {
+        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
+        val b = Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y).also { p.bichos += it }
+        p.escondido = true
+        p.multChao = 0.0
+        val x = p.jogador.x
+        p.passo(dt, Entrada(andarY = 1.0))
+        assertFalse(p.escondido) // zera a cada passo; a regra liga de novo
+        assertEquals(1.0, p.multChao, 0.0)
+        assertTrue(p.jogador.x > x && b.fase == Fase.ANDAR)
+    }
 }

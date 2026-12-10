@@ -31,7 +31,7 @@ open class Arma(
         } else p.alvoNaMira(this)?.let {
             p.acertar()
             if (area > 0) p.explodir(it.x, it.y, area, dano) else it.levar(dano, p)
-        }
+        } ?: p.baterNaMira()
     }
 }
 

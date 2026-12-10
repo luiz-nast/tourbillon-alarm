@@ -55,7 +55,6 @@ data class Estado(
     val mortes: Int,
     val morto: Boolean,
     val voltandoEm: Double,
-    val acertou: Boolean,
     val andando: Boolean,
     val emVeiculo: Boolean,
     val podeDirigir: Boolean,
@@ -110,6 +109,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private set
     var veiculo: Veiculo? = null
         private set
+    /**
+     * O que as [RegraDoTema] ligam e o núcleo já lê. Voltam ao padrão antes de cada passo das regras: a regra liga de novo a cada passo.
+     * [escondido]: os bichos não perseguem nem avisam (moita). [visibilidade]: 1 = normal, menos que 1 aproxima a névoa e escurece (nevasca, tempestade).
+     * [multChao]: multiplica a velocidade do jogador (areia que prende, moita lenta); 0 prende.
+     */
+    var escondido = false
+    var visibilidade = 1.0
+    var multChao = 1.0
     /** Índice do ponto da [Mapa.trilha] mais perto do jogador. */
     var progresso = 0
         private set
@@ -119,7 +126,6 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private val limiares = listOf(0.2, 0.4, 0.6, 0.8).map { ceil(meta * it).toInt() }
     private val limiarDoChefe = ceil(meta * 0.9).toInt()
     private var eventos = mutableListOf<Evento>()
-    private var acertou = false
     private var autor = AMBIENTE
     private var recarga = 0.0
     private var tempoEncontro = PRIMEIRO_ENCONTRO
@@ -143,13 +149,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     fun passo(dt: Double, entrada: Entrada): Estado {
         eventos = mutableListOf()
-        acertou = false
         if (voltandoEm > 0) {
             voltandoEm -= dt
             if (voltandoEm <= 0) renascer()
         } else {
             val t = if (escolha != null) dt * CAMERA_LENTA else dt
             escolher(entrada.escolher)
+            escondido = false
+            visibilidade = 1.0
+            multChao = 1.0
             regras.forEach { it.passo(this, t) }
             andar(t, entrada)
             atirar(t, entrada)
@@ -165,7 +173,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val andando = detector.passo(dt, jogador.x, jogador.y, escala)
         parado = if (andando) 0.0 else parado + dt
         return Estado(
-            ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, acertou, andando, veiculo != null, podeDirigir, escolha, eventos,
+            ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, andando, veiculo != null, podeDirigir, escolha, eventos,
         )
     }
 
@@ -179,7 +187,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     // ---- jogador
 
-    /** A célula barra? Parede que não passa e porta fechada barram. */
+    /** A célula barra o corpo? Parede que não passa e porta fechada barram, de qualquer altura. */
     fun bloqueia(cx: Int, cy: Int): Boolean {
         val c = mapa.celula(cx, cy)
         return c.parede != null && !c.passa && abertura[cy * mapa.largura + cx] <= 0.6f
@@ -205,7 +213,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val andarX = if (v != null) 0.0 else e.andarX
         val andarY = if (v != null) 1.0 else e.andarY
         val tamanho = hypot(andarX, andarY).coerceAtLeast(1.0)
-        val velocidade = VELOCIDADE * j.multVelocidade * (v?.velocidade ?: 1.0) * dt
+        val velocidade = VELOCIDADE * j.multVelocidade * (v?.velocidade ?: 1.0) * multChao * dt
         val frente = andarY / tamanho * velocidade
         val lado = andarX / tamanho * velocidade
         val dx = cos(j.angulo) * frente - sin(j.angulo) * lado
@@ -250,7 +258,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         }.minByOrNull { (it.x - j.x) * dx + (it.y - j.y) * dy }
     }
 
-    /** Distância até a primeira célula que barra, a partir de (x, y) no ângulo [ang] (DDA). */
+    /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
+    fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).altura >= ALTURA_QUE_FECHA_A_VISTA
+
+    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang] (DDA). */
     fun distanciaParede(x: Double, y: Double, ang: Double): Double {
         val dx = cos(ang)
         val dy = sin(ang)
@@ -265,7 +276,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         var d = 0.0
         while (d < ALCANCE_DO_TIRO) {
             if (ladoX < ladoY) { d = ladoX; ladoX += saltoX; cx += passoX } else { d = ladoY; ladoY += saltoY; cy += passoY }
-            if (bloqueia(cx, cy)) return d
+            if (barraVista(cx, cy)) return d
         }
         return ALCANCE_DO_TIRO
     }
@@ -359,15 +370,27 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio }
         if (alvo == null && !parede) return
         projeteis -= p
+        if (alvo == null) bater(floor(p.x).toInt(), floor(p.y).toInt())
         autor = p.autor
         if (alvo != null) acertar()
         if (p.area > 0) explodir(p.x, p.y, p.area, p.dano) else alvo?.levar(p.dano, this)
         autor = AMBIENTE
     }
 
+    /** Tiro que bateu na célula (cx, cy): se ela é `quebravel`, abre. */
+    private fun bater(cx: Int, cy: Int) {
+        if (bloqueia(cx, cy) && mapa.celula(cx, cy).quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar() }
+    }
+
+    /** O tiro instantâneo sem alvo: se a primeira parede na mira é `quebravel`, quebra. */
+    internal fun baterNaMira() {
+        val j = jogador
+        val d = distanciaParede(j.x, j.y, j.angulo) + 0.01
+        bater(floor(j.x + cos(j.angulo) * d).toInt(), floor(j.y + sin(j.angulo) * d).toInt())
+    }
+
     /** O tiro do jogador acertou algo: a mira e o som do acerto. */
     internal fun acertar() {
-        acertou = true
         evento(TipoDeEvento.ACERTO)
     }
 
@@ -481,6 +504,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         const val AMBIENTE = "ambiente"
         /** Com a escolha do altar aberta, o jogo anda a esta fração do tempo. */
         private const val CAMERA_LENTA = 0.2
+        private const val ALTURA_QUE_FECHA_A_VISTA = 1.5f
         private const val ALCANCE_DO_TIRO = 40.0
         private const val ALCANCE_DO_VEICULO = 1.5
         private const val ATROPELA = 0.8
