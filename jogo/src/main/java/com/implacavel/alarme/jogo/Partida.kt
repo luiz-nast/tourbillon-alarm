@@ -984,11 +984,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val APERTAR_DE_NOVO = 720.0
         /** Passos da trilha entre o jogador e o bando que nasce (a punição por ficar parado não passa daqui). */
         internal const val DISTANCIA_SEGURA = 6
-        /** Com tantos bichos vivos ou menos, o bando conta como caído e o próximo encontro pode nascer. */
         /** O grupo do fluxo, e a distância no circuito, em passos, a que ele nasce. */
         private const val FLUXO = 3
         private const val FLUXO_MIN = 40
         private const val FLUXO_MAX = 56
+        /** Com tantos bichos vivos ou menos, o bando conta como caído e o próximo encontro pode nascer. */
         private const val POUCOS_BICHOS = 2
         /** Segundos além do respiro que o jogo espera o bando cair antes de mandar o encontro seguinte mesmo assim. */
         private const val ESPERA_MAXIMA = 25.0
