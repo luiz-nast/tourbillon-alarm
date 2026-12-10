@@ -52,10 +52,15 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     /** O ícone da arma na mão (sprite, nome e munição), acima do tiro da direita. */
     val icone = Ret(tiroD.x - 28 * dp, tiroD.y - 144 * dp, tiroD.x + 28 * dp, tiroD.y - 76 * dp)
 
-    /** A fileira com as outras armas, para a esquerda do ícone: a caixa [k] é a k-ésima a partir dele. */
+    /**
+     * A fileira com as outras armas, para a esquerda do ícone, em duas linhas (a caixa [k] é a k-ésima a partir dele): [NA_LINHA_DO_ICONE]
+     * na altura do ícone, as demais numa linha sobre ela. Nenhuma cobre o meio da tela, onde fica a mira.
+     */
     val fileira = Array(ARMAS_NA_FILEIRA) { k ->
-        val d = icone.e - 4 * dp - k * 56 * dp
-        Ret(d - 52 * dp, icone.t, d, icone.b)
+        val acima = k >= NA_LINHA_DO_ICONE
+        val d = icone.e - 4 * dp - (if (acima) k - NA_LINHA_DO_ICONE else k) * 56 * dp
+        val t = if (acima) icone.t - 72 * dp else icone.t
+        Ret(d - 52 * dp, t, d, t + icone.alt)
     }
 
     /** O direcional que nasce onde o dedo toca: onde fica desenhado em repouso e o raio. */
@@ -70,6 +75,8 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     }
 
     companion object {
-        const val ARMAS_NA_FILEIRA = 8
+        /** Uma arma fica na mão, as outras vão para a fileira. */
+        const val ARMAS_NA_FILEIRA = 7
+        const val NA_LINHA_DO_ICONE = 3
     }
 }

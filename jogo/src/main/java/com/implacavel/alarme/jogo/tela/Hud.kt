@@ -51,8 +51,8 @@ private class TextoEmCache {
     }
 }
 
-/** As três linhas de uma carta do altar, já medidas: o nome, o que muda e o preço. */
-private class CartaPronta(val titulo: StaticLayout, val detalhe: StaticLayout, val preco: StaticLayout)
+/** As três linhas de uma carta do altar, já medidas: o nome, o que muda e o preço (só se a melhoria custa algo). */
+private class CartaPronta(val titulo: StaticLayout, val detalhe: StaticLayout, val preco: StaticLayout?)
 
 /**
  * O HUD e os controles desenhados por cima do quadro do jogo, na linguagem do design do alarme (Roboto, game-hud, bordas de 2 dp,
@@ -75,6 +75,7 @@ class Hud(ctx: Context) {
     private val nomesDaDificuldade = Dificuldade.entries.map { it.name.lowercase().replaceFirstChar(Char::titlecase) }
     private val textoDasMortes = TextoEmCache()
     private val textoDoDestino = TextoEmCache()
+    private val textoDoRetorno = TextoEmCache()
     private var cartasDe: List<Melhoria>? = null
     private var layoutDasCartas: Layout? = null
     private var cartasProntas = emptyList<CartaPronta>()
@@ -445,7 +446,7 @@ class Hud(ctx: Context) {
 
     // ---- o altar e a morte
 
-    /** O título e as duas cartas do altar: o nome em cima, o que muda no meio e, embaixo, o preço. */
+    /** O título e as duas cartas do altar: o nome em cima, o que muda no meio e, embaixo, o preço (se custa algo). */
     private fun altar(c: Canvas, l: Layout, escolha: List<Melhoria>) {
         val dp = l.dp
         escrever(c, "Choose one", l.w / 2, l.faixa.b + 30 * dp, 22f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
@@ -464,14 +465,18 @@ class Hud(ctx: Context) {
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
             val x = r.cx - k.titulo.width / 2f
             val alto = k.titulo.height + 8 * dp + k.detalhe.height
-            val y = r.t + (r.alt - k.preco.height - 24 * dp - alto) / 2 + 12 * dp
+            // Sem preço, o nome e o detalhe ficam no meio da carta; com preço, acima da linha
+            val rodape = k.preco?.let { it.height + 24 * dp } ?: 0f
+            val y = r.t + (r.alt - rodape - alto) / 2 + if (k.preco != null) 12 * dp else 0f
             c.save(); c.translate(x, y); k.titulo.draw(c); c.restore()
             c.save(); c.translate(x, y + k.titulo.height + 8 * dp); k.detalhe.draw(c); c.restore()
-            tinta.strokeWidth = dp
-            tinta.color = CoresDoHud.TRILHO
-            val linha = r.b - 24 * dp - k.preco.height - 12 * dp
-            c.drawLine(r.e + 24 * dp, linha, r.d - 24 * dp, linha, tinta)
-            c.save(); c.translate(x, r.b - 24 * dp - k.preco.height); k.preco.draw(c); c.restore()
+            if (k.preco != null) {
+                tinta.strokeWidth = dp
+                tinta.color = CoresDoHud.TRILHO
+                val linha = r.b - rodape - 12 * dp
+                c.drawLine(r.e + 24 * dp, linha, r.d - 24 * dp, linha, tinta)
+                c.save(); c.translate(x, r.b - rodape); k.preco.draw(c); c.restore()
+            }
         }
     }
 
@@ -486,7 +491,7 @@ class Hud(ctx: Context) {
                 CartaPronta(
                     bloco(m.nome.substringBefore(": "), t500, 24f * dp, CoresDoHud.TEXTO, largura),
                     bloco(m.nome.substringAfter(": ", ""), t400, 18f * dp, CoresDoHud.APAGADO, largura),
-                    bloco(m.custo?.let { "Trade-off: $it" } ?: "No trade-off", t400, 14f * dp, CoresDoHud.APAGADO, largura),
+                    m.custo?.let { bloco("Trade-off: $it", t400, 14f * dp, CoresDoHud.APAGADO, largura) },
                 )
             }
         }
@@ -506,9 +511,9 @@ class Hud(ctx: Context) {
 
     private fun voltando(c: Canvas, l: Layout, e: Estado) {
         val dp = l.dp
-        val meio = (l.faixa.b + l.h) * 0.45f
+        val meio = l.faixa.b + (l.h - l.faixa.b) * 0.2f // no terço de cima: embaixo fica a arma na mão
         escrever(c, "You died", l.w / 2, meio, 44f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
-        escrever(c, "Back in ${ceil(e.voltandoEm).toInt()} s", l.w / 2, meio + 40 * dp, 26f, t400, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
+        escrever(c, textoDoRetorno.obter(ceil(e.voltandoEm).toLong()) { "Back in ${ceil(e.voltandoEm).toInt()} s" }, l.w / 2, meio + 40 * dp, 26f, t400, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
     }
 
     private fun numero(n: Int) = if (n in numeros.indices) numeros[n] else n.toString()

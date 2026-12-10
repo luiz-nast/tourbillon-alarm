@@ -52,7 +52,17 @@ class LayoutTest {
         val l = telas[0]
         assertEquals(Layout.ARMAS_NA_FILEIRA, l.fileira.size)
         assertTrue(l.fileira[0].d < l.icone.e)
-        for (k in 1 until l.fileira.size) assertTrue(l.fileira[k].d < l.fileira[k - 1].e)
+        for (k in 1 until l.fileira.size) if (k != Layout.NA_LINHA_DO_ICONE) assertTrue(l.fileira[k].d < l.fileira[k - 1].e)
+    }
+
+    @Test fun fileiraCheiaNaoCobreAMiraNemAFaixa() {
+        for (l in telas) {
+            val mira = Ret(l.w / 2 - 32 * l.dp, l.h / 2 - 32 * l.dp, l.w / 2 + 32 * l.dp, l.h / 2 + 32 * l.dp)
+            for ((i, f) in l.fileira.withIndex()) {
+                assertFalse("caixa $i cobre a mira", f.cruza(mira))
+                assertTrue("caixa $i entra na faixa", f.t >= l.faixa.b)
+            }
+        }
     }
 
     @Test fun cartasDoAltarCabemNaTelaEFicamLadoALado() {
