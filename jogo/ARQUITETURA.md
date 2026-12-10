@@ -10,13 +10,15 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Partida.kt` | `Partida(mapa, meta, dificuldade, semente, mortesIniciais).passo(dt, Entrada): Estado`; `Dificuldade`, `Entrada`, `Evento`, `Estado`; encontros, altares, chefe, tiro, projéteis, itens, portas, morrer e voltar |
 | `Mapa.kt` | `Mapa` (lê o arquivo de texto), `Celula`, BFS, `trilha` |
 | `Tema.kt` | `Tema`, `RegraDoTema` (+ `RegraDaLava`), lista `TEMAS` |
-| `Bichos.kt` | `TipoDeBicho` (fases ANDAR, AVISO, RECUO), `Bicho`, `Alvo`; `RASTEJO` e o chefe do exemplo |
+| `Bichos.kt` | `TipoDeBicho` (fases ANDAR, AVISO, RECUO, MORRENDO), `Bicho` (com `elite`), `Alvo`; os 7 tipos: `RASTEJO`, `LIGEIRO`, `CUSPIDOR`, `CASCO`, `BOLHA`, `ESPREITA` e o `Chefe` (`CHEFE`); `chanceDeElite` |
+| `Flanco.kt` | a IA de flanco: cada bicho escolhe um lado de chegada e contorna o jogador pelo caminho da grade; `recuar` para quem mantém distância |
 | `Armas.kt`, `Melhorias.kt` | `Arma`, `PISTOLA`, lista `ARMAS`; `Melhoria`, lista `MELHORIAS_GERAIS` |
 | `Objetos.kt` | `Objeto` (`BARRIL`), lista `OBJETOS`; `Veiculo` (`BUGGY`), lista `VEICULOS` |
 | `Jogador.kt` | vida, posição, armas, melhorias |
 | `DetectorDeMovimento.kt` | o detector da escada de bipes (a `Partida` o alimenta; `Estado.andando`; veículo conta 1/3) |
 | `Render.kt` | o raycaster: escreve num `IntArray` a partir da `Partida` e do `Tema`, em faixas num `ExecutorService` que a tela entrega |
 | `Pintura.kt`, `Paredes.kt`, `Pisos.kt`, `SpritesDeBichos.kt`, `SpritesDeArmas.kt`, `SpritesDeObjetos.kt` | texturas e sprites gerados por código, uma classe por família |
+| `Pincel.kt`, `DesenhosDeBichos.kt` | o pincel de pixel art (forma com luz em degraus, contorno escuro por dentro) e o desenho de cada bicho por `Pose` (andar, aviso, golpe); `SpritesDeBichos` guarda a lista, a `Paleta` (a pele por tema), a dor, a aura do elite e a queda |
 | `Piloto.kt` | o bot: `Piloto().entrada(partida): Entrada` |
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
@@ -24,7 +26,9 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)
-- **Bicho:** um `TipoDeBicho` em `Bichos.kt` (herde e troque `passo` ou `golpe` para tiro, salto, explosão); o sprite em `SpritesDeBichos.todas` (o mesmo id); ponha-o em `Tema.bichos` do tema onde mora. Para atirar, o `golpe` faz `p.projeteis += Projetil(..., doBicho = true, sprite = "id")`: ele fere só o jogador. Para o aviso visível (garras, brilho), sobrescreva `sprite(bicho)`.
+- **Bicho:** um `TipoDeBicho` em `Bichos.kt` (herde e troque `andar`, `golpe`, `recuar`, `danoRecebido` ou `aoMorrer`; `andarDeLonge` e `atirar` servem a quem ataca de longe, `Flanco.avancar` e `Flanco.recuar` a quem anda); o desenho em `DesenhosDeBichos` (uma função que recebe a `Paleta` e pinta uma `Pose`) e a linha em `SpritesDeBichos.todas` (o mesmo id); ponha-o em `Tema.bichos` do tema onde mora. Para atirar, o `golpe` faz `atirar(b, p, "id-do-sprite", velocidade)`: o projétil fere só o jogador, e o sprite dele entra em `SpritesDeBichos.projeteis`. O bicho oculto (`Bicho.oculto`) não é desenhado; o elite nasce em `Partida.encontros` (1 em 12, 1 em 6 no HARD).
+- **Pele de tema (chefe ou qualquer bicho):** uma linha nova em `SpritesDeBichos.todas` com outro id e o mesmo desenho com outra `Paleta` (`"chefe-lava" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(Paleta(...)))`), e `Chefe("chefe-lava")` no `Tema.chefe`. A regra é a mesma; só a cor muda.
+- **Ver um bicho no emulador:** `adb -s emulator-5554 shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es bicho casco --es dificuldade EASY` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7; `--ez elite true` faz o último elite e `--ez aviso true` já os põe em aviso).
 - **Arma:** uma `Arma` em `Armas.kt` + o nome na lista `ARMAS` (o altar 1 ou 3 a sorteia); o sprite da mão em `SpritesDeArmas.todas`. `velocidadeProjetil > 0` voa, `area > 0` explode, `municao >= 0` gasta. Um jeito de atirar diferente (leque, perfurar, corrente): herde `Arma` e sobrescreva `disparar(partida, dano)`.
 - **Melhoria:** `Melhoria(id, nome, custo) { jogador -> ... }` em `Arma.melhorias` (a primeira carta do altar) ou em `MELHORIAS_GERAIS` (a segunda). O que ela muda mora no `Jogador`.
 - **Objeto:** `Objeto("id")` em `Objetos.kt` (sobrescreva `aoQuebrar`) + a linha em `OBJETOS` + o sprite em `SpritesDeObjetos.todas`. No mapa, `objeto=<id>` na legenda.
