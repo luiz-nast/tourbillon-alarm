@@ -293,7 +293,8 @@ private fun Casca(
         Spacer(Modifier.weight(1f))
         heroi()
         Spacer(Modifier.weight(1f))
-        Box(Modifier.fillMaxWidth().height(56.dp)) { aviso?.let { PopupDoDegrau(it) } }
+        Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) { aviso?.let { PopupDoDegrau(it) } }
+        Spacer(Modifier.height(Espaco.medio)) // com os 8 dp da faixa, os 24 dp do pop-up ao número do rodapé
         rodape?.let { RodapeDaAtividade(it) }
         Spacer(Modifier.height(Espaco.conteudo))
         testes?.invoke()

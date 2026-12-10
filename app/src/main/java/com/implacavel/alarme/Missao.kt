@@ -121,7 +121,7 @@ private const val PAGINA_YOUTUBE = 0
 private const val PAGINA_CAMERA = 1
 
 /** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas de 96 dp com o anel do progresso. */
-private val VISOR = 464.dp // a câmera grande da etapa: 312 de largura na maquete
+private val VISOR = 400.dp // a câmera grande da etapa (312 de largura): cabe com o rodapé e os botões do teste num celular de 780 dp
 private val BOLHA = 96.dp
 private val MARGEM_BOLHA = 16.dp
 
