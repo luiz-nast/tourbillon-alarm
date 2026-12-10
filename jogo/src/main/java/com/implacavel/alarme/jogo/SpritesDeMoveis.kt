@@ -84,6 +84,21 @@ object SpritesDeMoveis {
         elipse(18, 52, 4, 4, METAL); elipse(48, 52, 4, 4, METAL)
     }
 
+    /** Um pedaço de lousa: só a ponta [esq] ou [dir] leva moldura, para três pedaços lado a lado formarem um quadro-negro largo só. */
+    private fun lousa(esq: Boolean, dir: Boolean) = desenhar(1.0, 1.4) {
+        val x0 = if (esq) 2 else 0
+        val x1 = if (dir) 61 else 63
+        val verde = cor(30, 66, 52)
+        ret(x0, 6, x1, 40, MADEIRA_ESCURA, 14)
+        ret(if (esq) 5 else 0, 9, if (dir) 58 else 63, 37, verde, 14)
+        val giz = cor(232, 232, 220)
+        if (!esq) linha(0, 16, 22, 16, giz)
+        if (esq) { linha(10, 16, 32, 16, giz); linha(10, 22, 46, 22, giz) }
+        if (!dir && !esq) linha(8, 26, 40, 26, giz)
+        if (dir) { linha(4, 20, 30, 20, giz); elipse(46, 29, 5, 4, verde, 0); linha(41, 29, 51, 29, cor(240, 200, 90)) }
+        ret(x0 + 1, 38, x1 - 1, 41, cor(196, 196, 200), 10)
+    }
+
     /** Uma bola de fogo no meio da tela, de raio [r], e a fumaça no fim (as bordas rasgadas pelo ruído). */
     private fun chama(r: Int, fumaca: Boolean) = desenhar(1.8, 1.8, contorno = false) {
         cada { x, y ->
@@ -122,6 +137,30 @@ object SpritesDeMoveis {
             ret(3, 16, 60, 26, cor(196, 144, 88), 22)
             ret(24, 16, 40, 26, cor(190, 60, 56), 14)
             elipse(14, 20, 7, 3, BRANCO); elipse(50, 20, 7, 3, BRANCO); elipse(32, 18, 4, 3, VERDE)
+        },
+        "escrivaninha" to desenhar(1.0, 0.8) {
+            ret(5, 30, 10, 62, MADEIRA_ESCURA); ret(53, 30, 58, 62, MADEIRA_ESCURA)
+            ret(36, 32, 56, 56, MADEIRA, 20); ret(40, 36, 52, 41, MADEIRA_ESCURA, 0); ret(40, 46, 52, 51, MADEIRA_ESCURA, 0)
+            ret(3, 24, 60, 32, MADEIRA_ESCURA, 10)
+            ret(3, 14, 60, 25, cor(150, 100, 62), 22)
+            ret(8, 7, 14, 15, cor(190, 60, 56), 12); ret(14, 4, 21, 15, cor(60, 110, 170), 12); ret(21, 8, 27, 15, cor(226, 190, 80), 12)
+            ret(34, 15, 46, 20, cor(240, 240, 232), 8); linha(36, 17, 44, 17, cor(110, 110, 120))
+            ret(50, 4, 51, 15, cor(60, 62, 70)); elipse(51, 6, 7, 3, cor(240, 190, 70), 10); ret(46, 14, 56, 16, cor(60, 62, 70))
+        },
+        "criado-mudo" to desenhar(0.5, 0.55) {
+            ret(8, 24, 56, 62, MADEIRA, 22)
+            ret(12, 30, 52, 42, MADEIRA_ESCURA, 10); ret(28, 34, 36, 36, METAL, 0)
+            ret(12, 46, 52, 58, MADEIRA_ESCURA, 10); ret(28, 50, 36, 52, METAL, 0)
+            ret(6, 20, 58, 26, cor(196, 144, 88), 22)
+            ret(30, 14, 34, 21, cor(60, 62, 70)); elipse(32, 10, 9, 8, cor(244, 214, 120), 12)
+        },
+        "mesa-professora" to desenhar(1.0, 0.8) {
+            ret(6, 28, 11, 62, MADEIRA_ESCURA); ret(52, 28, 57, 62, MADEIRA_ESCURA)
+            ret(14, 34, 49, 58, MADEIRA, 16); ret(18, 38, 45, 54, MADEIRA_ESCURA, 8); ret(28, 44, 36, 47, METAL, 0)
+            ret(2, 20, 61, 30, cor(150, 100, 62), 22)
+            ret(8, 12, 26, 21, cor(240, 240, 232), 8); linha(10, 15, 22, 15, cor(110, 110, 120)); linha(10, 18, 20, 18, cor(110, 110, 120))
+            ret(32, 8, 40, 20, cor(60, 110, 170), 12); ret(33, 13, 39, 15, BRANCO, 0)
+            elipse(50, 15, 5, 5, cor(210, 52, 48), 20); ret(50, 8, 51, 11, MADEIRA_ESCURA, 0)
         },
         "cadeira" to desenhar(0.55, 0.85) {
             ret(12, 40, 18, 62, MADEIRA_ESCURA); ret(46, 40, 52, 62, MADEIRA_ESCURA)
@@ -178,23 +217,38 @@ object SpritesDeMoveis {
             ret(10, 30, 53, 56, cor(38, 44, 56), 24); ret(14, 32, 49, 34, METAL, 8)
             for (x in listOf(14, 26, 38, 50)) elipse(x, 26, 2, 2, cor(60, 60, 66), 6)
         },
-        "balcao" to desenhar(1.0, 0.9) {
+        "balcao-caixa" to desenhar(1.0, 0.9) {
             ret(3, 20, 60, 62, cor(132, 88, 54), 20)
             ret(7, 27, 28, 56, cor(156, 106, 64), 24); ret(36, 27, 57, 56, cor(156, 106, 64), 24)
             ret(1, 12, 62, 21, cor(232, 220, 196), 24)
             ret(40, 1, 56, 12, cor(96, 102, 110), 16); ret(43, 3, 53, 7, cor(120, 220, 140), 6)
         },
+        "balcao-cozinha" to desenhar(1.0, 0.9) {
+            ret(3, 22, 60, 62, cor(226, 222, 210), 20)
+            ret(7, 29, 28, 56, cor(246, 242, 232), 20); ret(36, 29, 57, 56, cor(246, 242, 232), 20)
+            ret(24, 40, 26, 44, METAL); ret(38, 40, 40, 44, METAL)
+            ret(1, 14, 62, 23, cor(120, 126, 134), 24)
+            ret(8, 17, 26, 21, cor(176, 182, 192), 10); ret(15, 8, 17, 17, METAL); ret(11, 7, 21, 9, METAL)
+            elipse(46, 14, 5, 2, cor(236, 236, 230)); ret(41, 8, 51, 13, cor(210, 60, 56), 14)
+        },
         "prateleira" to desenhar(1.0, 1.3) {
             ret(2, 2, 61, 63, cor(150, 156, 166), 16)
-            val produtos = listOf(cor(214, 60, 52), cor(236, 196, 72), cor(70, 150, 90), cor(70, 120, 190), cor(240, 240, 232), cor(226, 130, 50))
+            val cores = listOf(cor(214, 60, 52), cor(236, 196, 72), cor(70, 150, 90), cor(70, 120, 190), cor(240, 240, 232), cor(226, 130, 50))
             for (nivel in 0..3) {
                 val topo = 5 + nivel * 15
-                ret(4, topo, 59, topo + 12, cor(86, 90, 100), 0)
+                val chao = topo + 12
+                ret(4, topo, 59, chao, cor(86, 90, 100), 0)
                 for (i in 0..6) {
                     val k = i * 3 + nivel * 5
-                    ret(6 + i * 7, topo + 12 - 8 - k % 3, 11 + i * 7, topo + 12, produtos[k % produtos.size], 20)
+                    val c = cores[k % cores.size]
+                    val x = 6 + i * 7
+                    when ((i + nivel) % 3) {
+                        0 -> { elipse(x + 3, chao - 4, 3, 4, c, 24); ret(x, chao - 7, x + 6, chao - 6, tom(c, -40), 0); ret(x, chao - 3, x + 6, chao - 2, BRANCO, 0) } // lata
+                        1 -> { ret(x + 1, chao - 6, x + 5, chao, c, 24); ret(x + 2, chao - 10, x + 4, chao - 6, c, 24); ret(x + 2, chao - 11, x + 4, chao - 10, tom(c, -50), 0) } // garrafa
+                        else -> { ret(x, chao - 8, x + 6, chao, c, 20); ret(x, chao - 5, x + 6, chao - 3, cores[(k + 3) % cores.size], 0) } // caixa com rótulo
+                    }
                 }
-                ret(3, topo + 13, 60, topo + 14, cor(190, 196, 204), 6)
+                ret(3, chao + 1, 60, chao + 2, cor(190, 196, 204), 6)
             }
         },
         "carteira" to desenhar(0.7, 0.7) {
@@ -203,14 +257,10 @@ object SpritesDeMoveis {
             ret(4, 14, 60, 26, cor(222, 178, 116), 24)
             ret(12, 8, 30, 14, cor(60, 120, 190), 14); ret(36, 10, 50, 14, BRANCO, 6)
         },
-        "lousa" to desenhar(1.0, 1.4) {
-            ret(2, 6, 61, 40, MADEIRA_ESCURA, 14)
-            ret(5, 9, 58, 37, cor(30, 66, 52), 14)
-            val giz = cor(232, 232, 220)
-            linha(10, 16, 32, 16, giz); linha(10, 22, 46, 22, giz); linha(10, 28, 26, 28, giz)
-            elipse(46, 29, 5, 4, cor(30, 66, 52), 0); linha(41, 29, 51, 29, cor(240, 200, 90))
-            ret(6, 38, 57, 41, cor(196, 196, 200), 10)
-        },
+        "lousa" to lousa(esq = true, dir = true),
+        "lousa-esq" to lousa(esq = true, dir = false),
+        "lousa-meio" to lousa(esq = false, dir = false),
+        "lousa-dir" to lousa(esq = false, dir = true),
         "planta" to desenhar(0.4, 0.7) {
             elipse(22, 28, 7, 13, VERDE); elipse(42, 28, 7, 13, tom(VERDE, -14)); elipse(32, 20, 7, 17, tom(VERDE, 12))
             ret(22, 44, 42, 62, cor(190, 100, 62), 22)

@@ -24,13 +24,13 @@ private val ALTAR_EXTRA = object : Objeto("altar-extra", toca = true) {
 
 /**
  * Móveis e peças de cenário para casas, lojas, ruas e parques. Os que têm `barra` bloqueiam o corpo (e o tiro lento) pelo
- * tamanho; a mesa e o balcão são a cobertura: a vista e o tiro instantâneo passam. Os pequenos só enfeitam. Quebram: caixa,
+ * tamanho; as mesas e os balcões são a cobertura: a vista e o tiro instantâneo passam. Os pequenos só enfeitam. Quebram: caixa,
  * lixeira e bloco (soltam item), a bomba de gasolina e os carros (explodem).
  */
 val MOVEIS = listOf(
-    Objeto("mesa", barra = true), Objeto("cadeira"), Objeto("sofa", barra = true), Objeto("cama", barra = true),
-    Objeto("estante", barra = true), Objeto("geladeira", barra = true), Objeto("fogao", barra = true), Objeto("balcao", barra = true),
-    Objeto("prateleira", barra = true), Objeto("carteira"), Objeto("lousa"), Objeto("planta"),
+    Objeto("mesa", barra = true), Objeto("escrivaninha", barra = true), Objeto("criado-mudo"), Objeto("mesa-professora", barra = true), Objeto("cadeira"), Objeto("sofa", barra = true), Objeto("cama", barra = true),
+    Objeto("estante", barra = true), Objeto("geladeira", barra = true), Objeto("fogao", barra = true), Objeto("balcao-cozinha", barra = true), Objeto("balcao-caixa", barra = true),
+    Objeto("prateleira", barra = true), Objeto("carteira"), Objeto("lousa"), Objeto("lousa-esq"), Objeto("lousa-meio"), Objeto("lousa-dir"), Objeto("planta"),
     Explosivo("bomba", vida = 3, barra = true, raio = 3.5, dano = 60),
     Caixote("lixeira", vida = 1), Caixote("caixa", vida = 2), Caixote("bloco", vida = 3, barra = true),
     Objeto("hidrante"), Objeto("banco", barra = true), Objeto("poste", barra = true), Objeto("placa"),
