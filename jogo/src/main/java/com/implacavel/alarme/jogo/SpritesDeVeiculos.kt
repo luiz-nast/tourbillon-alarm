@@ -27,7 +27,7 @@ object SpritesDeVeiculos {
     /** Os 8 sprites do veículo [id] (o [Veiculo] guarda o resultado: fotografar custa uns 400 ms). Um veículo novo acrescenta uma linha. */
     fun de(id: String): List<Sprite> = when (id) {
         "carro" -> fotografar(modeloDoCarro(), 2.2, 0.82)
-        "buggy" -> fotografar(modeloDoBuggy(), 2.0, 0.95)
+        "buggy" -> fotografar(modeloDoBuggy(), 2.0, 0.95, separar = true)
         else -> error("veículo '$id' sem sprites")
     }
 
@@ -122,13 +122,15 @@ object SpritesDeVeiculos {
     /** Cor com este alfa é emissiva (faróis): não escurece com a luz. */
     private const val EMISSIVA = 0xFE
 
-    private fun fotografar(formas: List<Forma>, larg: Double, alt: Double): List<Sprite> = (0 until 8).map { k ->
+    private fun fotografar(formas: List<Forma>, larg: Double, alt: Double, separar: Boolean = false): List<Sprite> = (0 until 8).map { k ->
         val psi = PI / 2 - k * PI / 4
         val c = cos(psi)
         val s = sin(psi)
         val o = DoubleArray(3)
         val d = doubleArrayOf(s, c, 0.0)
         val n = DoubleArray(3)
+        val ids = IntArray(L * L) { -1 }
+        val fundo = DoubleArray(L * L)
         val pixels = gerar(L, L) { u, v ->
             var r = 0
             var g = 0
@@ -140,12 +142,14 @@ object SpritesDeVeiculos {
                 o[0] = x * c - 10 * s; o[1] = -x * s - 10 * c; o[2] = z
                 var melhor = Double.MAX_VALUE
                 var forma: Forma? = null
+                var id = -1
                 val nMelhor = DoubleArray(3)
-                for (f in formas) {
+                for ((i, f) in formas.withIndex()) {
                     val t = f.bater(o, d, n)
-                    if (!t.isNaN() && t < melhor) { melhor = t; forma = f; n.copyInto(nMelhor) }
+                    if (!t.isNaN() && t < melhor) { melhor = t; forma = f; id = i; n.copyInto(nMelhor) }
                 }
                 if (forma == null) continue
+                if (ids[v * L + u] < 0) { ids[v * L + u] = id; fundo[v * L + u] = melhor }
                 val px = o[0] + melhor * d[0]
                 val py = o[1] + melhor * d[1]
                 val base = forma.material(px, py, z, nMelhor[0], nMelhor[1], nMelhor[2])
@@ -164,7 +168,20 @@ object SpritesDeVeiculos {
             if (cobertura >= 2) cor(r / cobertura, g / cobertura, b / cobertura) else 0
         }
         contorno(pixels)
+        if (separar) separarPartes(pixels, ids, fundo)
         Sprite(pixels, larg, alt)
+    }
+
+    /** Entre duas partes vizinhas (roda e chassi, carroceria e gaiola), escurece o pixel da que está atrás: um fio de 1 px separa as peças. */
+    private fun separarPartes(pixels: IntArray, ids: IntArray, fundo: DoubleArray) {
+        val atras = HashSet<Int>()
+        for (y in 0 until L) for (x in 0 until L) for ((dx, dy) in listOf(1 to 0, 0 to 1)) {
+            val a = y * L + x
+            val b = (y + dy) * L + x + dx
+            if (x + dx >= L || y + dy >= L || ids[a] < 0 || ids[b] < 0 || ids[a] == ids[b]) continue
+            atras += if (fundo[a] > fundo[b]) a else b
+        }
+        for (i in atras) pixels[i] = cor(((pixels[i] shr 16) and 255) * 3 / 5, ((pixels[i] shr 8) and 255) * 3 / 5, (pixels[i] and 255) * 3 / 5)
     }
 
     /** Escurece o pixel que faz borda com o vazio: a silhueta fica legível em qualquer fundo. */
@@ -251,37 +268,38 @@ object SpritesDeVeiculos {
                 else -> amarelo(z)
             }
         }
-        val motor: Material = { _, _, z, nx, _, _ -> if (nx < -0.9) cor(60, 62, 70) else if ((z * 100).toInt() % 6 < 2) cor(170, 174, 186) else cor(104, 108, 120) }
+        val motor: Material = { _, _, z, nx, _, nz -> if (nz > 0.9) cor(176, 180, 192) else if (nx < -0.9) if (z in 0.34..0.44) cor(240, 190, 44) else cor(104, 106, 118) else if ((z * 100).toInt() % 6 < 2) cor(184, 188, 200) else cor(136, 140, 152) }
         fun roda(cx: Double, r: Double, y0: Double) = Roda(cx, r, r, y0, y0 + 0.2, { px, _, pz, _, ny, _ ->
             val d = hypot(px - cx, pz - r)
             val a = atan2(pz - r, px - cx)
             when {
-                abs(ny) > 0.5 && d < 0.09 -> if (d < 0.03) cor(50, 50, 56) else cor(228, 150, 30)
-                abs(ny) > 0.5 && d > 0.15 -> if (((a + PI) / (2 * PI) * 12).toInt() % 2 == 0) cor(16, 16, 18) else cor(34, 34, 38)
-                abs(ny) > 0.5 -> cor(28, 28, 32)
-                ((a + PI) / (2 * PI) * 14).toInt() % 2 == 0 -> cor(14, 14, 16)
-                else -> cor(40, 40, 44)
+                abs(ny) > 0.5 && d < 0.09 -> if (d < 0.03) cor(90, 90, 100) else cor(255, 214, 60)
+                abs(ny) > 0.5 && d < 0.14 -> cor(232, 236, 244)
+                abs(ny) > 0.5 && d > 0.18 -> cor(40, 40, 46)
+                abs(ny) > 0.5 -> cor(118, 118, 130)
+                ((a + PI) / (2 * PI) * 14).toInt() % 2 == 0 -> cor(78, 78, 88)
+                else -> cor(112, 112, 124)
             }
         })
         val cabine = listOf(
-            barra(0.34, 0.38, 0.30, 0.88, 0.028, 0.26, 0.31, tubo), barra(0.34, 0.38, 0.30, 0.88, 0.028, -0.31, -0.26, tubo),
-            barra(-0.46, 0.38, -0.46, 0.88, 0.028, 0.26, 0.31, tubo), barra(-0.46, 0.38, -0.46, 0.88, 0.028, -0.31, -0.26, tubo),
-            barra(-0.46, 0.88, 0.30, 0.88, 0.028, 0.26, 0.31, tubo), barra(-0.46, 0.88, 0.30, 0.88, 0.028, -0.31, -0.26, tubo),
+            barra(0.34, 0.38, 0.30, 0.88, 0.04, 0.26, 0.31, tubo), barra(0.34, 0.38, 0.30, 0.88, 0.04, -0.31, -0.26, tubo),
+            barra(-0.46, 0.38, -0.46, 0.88, 0.04, 0.26, 0.31, tubo), barra(-0.46, 0.38, -0.46, 0.88, 0.04, -0.31, -0.26, tubo),
+            barra(-0.46, 0.88, 0.30, 0.88, 0.04, 0.26, 0.31, tubo), barra(-0.46, 0.88, 0.30, 0.88, 0.04, -0.31, -0.26, tubo),
             caixa(0.27, 0.33, -0.31, 0.31, 0.85, 0.91, tubo, 0.35), caixa(-0.49, -0.43, -0.31, 0.31, 0.85, 0.91, tubo, 0.35),
-            barra(0.30, 0.88, 0.62, 0.42, 0.026, 0.26, 0.31, tubo), barra(0.30, 0.88, 0.62, 0.42, 0.026, -0.31, -0.26, tubo),
-            barra(-0.46, 0.88, -0.10, 0.40, 0.022, 0.26, 0.31, tubo), barra(-0.46, 0.88, -0.10, 0.40, 0.022, -0.31, -0.26, tubo),
-            barra(-0.08, 0.62, 0.30, 0.88, 0.02, -0.31, 0.31, tubo),
+            barra(0.30, 0.88, 0.62, 0.42, 0.036, 0.26, 0.31, tubo), barra(0.30, 0.88, 0.62, 0.42, 0.036, -0.31, -0.26, tubo),
+            barra(-0.46, 0.88, -0.10, 0.40, 0.032, 0.26, 0.31, tubo), barra(-0.46, 0.88, -0.10, 0.40, 0.032, -0.31, -0.26, tubo),
+            barra(-0.08, 0.62, 0.30, 0.88, 0.03, -0.31, 0.31, tubo),
         )
         return listOf(
             caixa(-0.55, 0.55, -0.30, 0.30, 0.16, 0.38, casco, 0.5),
             caixa(0.10, 0.95, -0.30, 0.30, 0.18, 0.43, casco, 0.5, listOf(corte(0.95, 0.30, 0.46, 0.43, 0.3, 0.2))),
             caixa(-0.98, -0.45, -0.26, 0.26, 0.22, 0.54, motor, 0.4),
             caixa(-1.04, -0.72, 0.10, 0.20, 0.30, 0.37, lisa(176, 180, 190), 0.8),
-            caixa(-0.34, -0.12, -0.26, -0.04, 0.38, 0.72, lisa(96, 66, 52), 0.1),
-            caixa(-0.34, -0.12, 0.04, 0.26, 0.38, 0.72, lisa(96, 66, 52), 0.1),
+            caixa(-0.34, -0.12, -0.26, -0.04, 0.38, 0.72, lisa(140, 92, 66), 0.1),
+            caixa(-0.34, -0.12, 0.04, 0.26, 0.38, 0.72, lisa(140, 92, 66), 0.1),
             caixa(-0.12, 0.22, -0.26, 0.26, 0.38, 0.46, lisa(118, 84, 66), 0.1),
-            caixa(0.52, 0.72, -0.5, 0.5, 0.20, 0.25, lisa(40, 40, 46), 0.4),
-            caixa(-0.72, -0.5, -0.5, 0.5, 0.20, 0.25, lisa(40, 40, 46), 0.4),
+            caixa(0.52, 0.72, -0.5, 0.5, 0.20, 0.25, lisa(86, 86, 96), 0.4),
+            caixa(-0.72, -0.5, -0.5, 0.5, 0.20, 0.25, lisa(86, 86, 96), 0.4),
         ) + cabine + listOf(0.30, -0.50).flatMap { y -> listOf(roda(0.62, 0.21, y), roda(-0.6, 0.27, y)) }
     }
 }
