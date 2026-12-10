@@ -546,7 +546,7 @@ object SpritesDeArmas {
     val efeitos: Map<String, List<Sprite>> = mapOf(
         "chama" to List(4) { k -> bolha(k, 9 + k * 4, { t -> mix(QUENTE(t), cor(150, 50, 24), k / 4.0) }, 0.2 + 0.07 * k, 3, vazada = true) },
         "brasa" to List(3) { k -> bolha(k, 8 + k * 2, { t -> mix(QUENTE(t), cor(150, 50, 24), k / 3.0) }, 0.2, 3, vazada = true) },
-        "raio" to List(3) { k -> bolha(k, 10 - k * 2, { t -> if (t < 0.5) cor(240, 255, 255) else cor(110, 200, 255) }, 0.3, 7) },
+        "raio" to List(3) { k -> bolha(k, 10 - k * 2, { t -> if (t < 0.5) cor(240, 255, 255) else cor(110, 200, 255) }, 0.2, 7) },
         "traco" to List(2) { k -> bolha(k, 6 - k, { t -> if (t < 0.5) cor(255, 250, 210) else cor(255, 214, 110) }, 0.16, 9) },
         "arpao" to List(3) { k -> bolha(k, 9 - k * 2, { t -> if (t < 0.5) cor(230, 255, 255) else cor(90, 200, 220) }, 0.24, 11) },
         "granada" to listOf(

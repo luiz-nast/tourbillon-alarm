@@ -121,7 +121,7 @@ object Efeitos {
         repeat(6) {
             val a = j.angulo + acaso.nextDouble(-0.22, 0.22)
             val v = alcance / 0.4 * acaso.nextDouble(0.6, 1.0)
-            p.efeitos.soltar("chama", j.x + cos(j.angulo) * 0.5, j.y + sin(j.angulo) * 0.5, 0.08, cos(a) * v, sin(a) * v, acaso.nextDouble(0.0, 0.25), 0.4)
+            p.efeitos.soltar("chama", j.x + cos(j.angulo) * 0.5, j.y + sin(j.angulo) * 0.5, 0.14, cos(a) * v, sin(a) * v, acaso.nextDouble(0.0, 0.25), 0.4)
         }
     }
 
