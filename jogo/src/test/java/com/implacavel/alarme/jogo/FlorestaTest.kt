@@ -320,6 +320,29 @@ class FlorestaTest {
         return pixels
     }
 
+    /** A árvore na frente do marco, na mesma coluna, não vira um buraco pálido na copa: leva a mesma névoa limitada dele (mais escura que a pálida da névoa comum). */
+    @Test fun aArvoreNaFrenteDoMarcoNaoFicaPalida() {
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
+        val marco = p.objetos.single { it.tipo.id == "arvore-gigante" }
+        p.objetos.retainAll { it === marco }
+        p.jogador.x = 114.5; p.jogador.y = 62.5
+        val angulo = Math.atan2(marco.y - p.jogador.y, marco.x - p.jogador.x)
+        p.jogador.angulo = angulo
+        p.passo(dt, Entrada())
+        val semArvore = quadro(p)
+        val arvore = ObjetoVivo(OBJETOS.first { it.id == "carvalho" }, p.jogador.x + 20 * Math.cos(angulo), p.jogador.y + 20 * Math.sin(angulo))
+        p.objetos += arvore
+        val com = quadro(p)
+        p.objetos.remove(marco)
+        val semMarco = quadro(p)
+        p.objetos.remove(arvore)
+        val soFundo = quadro(p)
+        val daArvore = com.indices.filter { semMarco[it] != soFundo[it] } // os pixels do carvalho, onde estiverem
+        fun brilho(q: IntArray) = daArvore.sumOf { (q[it] shr 16 and 255) + (q[it] shr 8 and 255) + (q[it] and 255) }
+        assertTrue("o carvalho aparece: ${daArvore.size}", daArvore.size > 500)
+        assertTrue("na frente do marco o carvalho é mais vivo (mais escuro) que na névoa comum: ${brilho(com)} contra ${brilho(semMarco)}", brilho(com) < brilho(semMarco))
+    }
+
     @Test fun oMarcoSeVeDeLongeAlemDoAlcanceDaNevoa() {
         val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
         val arvore = p.objetos.single { it.tipo.id == "arvore-gigante" }

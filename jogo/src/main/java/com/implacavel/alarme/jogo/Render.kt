@@ -83,7 +83,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var zJanela = DoubleArray(0)
     private var topoJanela = IntArray(0)
     private var topoFecha = IntArray(0)
-    private var marcoNaColuna = BooleanArray(0) // a coluna já leva o marco: o sprite na frente dele ganha a mesma névoa limitada
     /** A parede que fecha o raio foi alcançada de fora (sem teto): só então o que é alto atrás dela aparece acima do topo. */
     private var fechaFora = BooleanArray(0)
     private var vidroDe = IntArray(0)
@@ -185,7 +184,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         ex = IntArray(w) { (it - w / 2).let { d -> d * d * 256 / ((w / 2) * (w / 2)) } }
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
         ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w)
-        zJanela = DoubleArray(w); topoJanela = IntArray(w); topoFecha = IntArray(w); fechaFora = BooleanArray(w); marcoNaColuna = BooleanArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
+        zJanela = DoubleArray(w); topoJanela = IntArray(w); topoFecha = IntArray(w); fechaFora = BooleanArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
     /** O que o mapa diz de cada célula, já em texturas de [T] x [T]; as de parede e telhado giradas, para ler a coluna em sequência. */
@@ -457,19 +456,19 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun limite(x: Int, prof: Double) = if (prof < zPerto[x]) altura else if (prof < zLonge[x]) topoPerto[x] else 0
 
     private fun desenharSprites(x0: Int, x1: Int) {
-        marcoNaColuna.fill(false, x0, x1)
+        var marcoDe = 0 // as colunas do marco já visto (mais longe, desenhado antes): o sprite na frente dele ganha a mesma névoa limitada,
+        var marcoAte = 0 // senão a árvore da frente vira um buraco pálido na copa viva do marco. A decisão é do sprite inteiro, nunca da coluna
         for (k in 0 until nSprites) {
             val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
             val prof = sProf[s]
             val xs = sCentro[s] - sLarg[s] / 2
+            if (sMarco[s]) { marcoDe = xs; marcoAte = xs + sLarg[s] }
+            val naFrenteDoMarco = !sMarco[s] && xs < marcoAte && xs + sLarg[s] > marcoDe
             // O marco além do alcance só encontra as paredes que o raio viu (e só até o topo delas), e a névoa nunca o apaga de todo
             val pz = if (sMarco[s]) minOf(prof, alcance + 0.5) else prof
-            val nv = if (sMarco[s]) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
-            val m = maxOf(luz(prof), if (sMarco[s]) LUZ_MINIMA_DO_MARCO else 110) * (256 - nv) shr 8
+            val nv = if (sMarco[s] || naFrenteDoMarco) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
+            val m = maxOf(luz(prof), if (sMarco[s] || naFrenteDoMarco) LUZ_MINIMA_DO_MARCO else 110) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
-            val nvMarco = minOf(nv, NEVOA_DO_MARCO)
-            val mMarco = maxOf(luz(prof), LUZ_MINIMA_DO_MARCO) * (256 - nvMarco) shr 8
-            val somaMarco = somaDaNevoa(nvMarco)
             val tex = sTex[s]!!
             val lado = sLado[s]
             val ys = sTopo[s]
@@ -485,14 +484,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 val ate = if (pz < zPerto[x]) altura else if (atras) minOf(topoPerto[x], topoFecha[x]) else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
-                if (sMarco[s]) marcoNaColuna[x] = true
-                val naFrenteDoMarco = marcoNaColuna[x] && !sMarco[s] // senão a árvore da frente vira um buraco pálido na copa viva do marco
-                val mc = if (naFrenteDoMarco) mMarco else m
-                val somac = if (naFrenteDoMarco) somaMarco else soma
-                colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, mc, somac, false)
+                colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
                 if (atrasDaJanela && !atras && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
                     val g0 = maxOf(y0, vidroDe[x])
-                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, mc, somac, !vidroLimpo[x])
+                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x])
                 }
             }
         }
