@@ -45,10 +45,10 @@ data class Entrada(
 
 /**
  * Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_FERIDO,
- * BICHO_MORREU) ou a textura da parede (QUEBROU).
+ * BICHO_MORREU) ou a textura da parede (QUEBROU). VIDRO é o vidro de uma janela quebrando.
  */
 enum class TipoDeEvento {
-    TIRO, ACERTO, AVISO_DE_BICHO, BICHO_FERIDO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, QUEBROU, ATROPELO,
+    TIRO, ACERTO, AVISO_DE_BICHO, BICHO_FERIDO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, QUEBROU, VIDRO, ATROPELO,
 }
 
 data class Evento(val tipo: TipoDeEvento, val quem: String = "") {

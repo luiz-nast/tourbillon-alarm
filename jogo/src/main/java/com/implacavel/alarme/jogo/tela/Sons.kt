@@ -31,7 +31,7 @@ class Sons(private val mesa: Misturador, private val banco: () -> Banco? = Banco
         val j = p.jogador
         if (!x.isNaN() && dt > 0) velocidade += (hypot(j.x - x, j.y - y) / dt - velocidade) * 0.2
         x = j.x; y = j.y
-        mesa.laco(MOTOR, somMotor, 1.0, 0.0, (0.7 + velocidade * 0.25).coerceIn(0.7, 2.4))
+        mesa.laco(MOTOR, somMotor, 1.0, 0.0, (0.7 + velocidade * 0.19).coerceIn(0.7, 2.4))
     }
 
     /** Toca o som de [e], visto do [jogador]. */
@@ -43,12 +43,12 @@ class Sons(private val mesa: Misturador, private val banco: () -> Banco? = Banco
         val piso = if (e.tipo == TipoDeEvento.NASCEU_ENCONTRO || e.tipo == TipoDeEvento.ALTAR_A_VISTA) PISTA else 0.0
         val ganho = if (e.x.isNaN()) 1.0 else maxOf(Espaco.ganho(hypot(dx, dy)), piso)
         val lado = Espaco.lado(dx, dy, jogador.angulo)
-        fun soar(s: Som?) { if (s != null) mesa.tocar(s, ganho, lado) }
+        fun soar(s: Som?, minimo: Int = 0) { if (s != null) mesa.tocar(s, ganho, lado, 1.0, minimo) }
         when (e.tipo) {
             TipoDeEvento.TIRO -> soar(b.tiro[e.quem] ?: b.tiro.getValue("pistola"))
             TipoDeEvento.ACERTO -> soar(b.acerto)
             TipoDeEvento.AVISO_DE_BICHO -> soar(b.aviso[voz(b, e.quem)])
-            TipoDeEvento.BICHO_FERIDO -> soar(b.dor[voz(b, e.quem)])
+            TipoDeEvento.BICHO_FERIDO -> soar(b.dor[voz(b, e.quem)], ENTRE_DORES) // o lança-chamas fere a cada 0,12 s: não empilha
             TipoDeEvento.BICHO_MORREU -> { soar(b.morte[voz(b, e.quem)]); combo(b) }
             TipoDeEvento.DANO -> soar(b.dano)
             TipoDeEvento.MORREU -> soar(b.morreu)
@@ -58,7 +58,8 @@ class Sons(private val mesa: Misturador, private val banco: () -> Banco? = Banco
             TipoDeEvento.ALTAR_PEGO -> soar(b.altarPego)
             TipoDeEvento.EXPLOSAO -> soar(b.explosao)
             TipoDeEvento.PORTA -> soar(b.porta)
-            TipoDeEvento.QUEBROU -> soar(if (e.quem.contains("vidro") || e.quem.contains("janela")) b.vidro else b.pedra)
+            TipoDeEvento.QUEBROU -> soar(b.pedra)
+            TipoDeEvento.VIDRO -> soar(b.vidro)
             TipoDeEvento.ATROPELO -> soar(b.atropelo)
             else -> Unit
         }
@@ -79,6 +80,7 @@ class Sons(private val mesa: Misturador, private val banco: () -> Banco? = Banco
         const val AMBIENTE = 0
         const val MOTOR = 1
         const val PISTA = 0.35
+        const val ENTRE_DORES = TAXA * 8 / 100
         const val JANELA_DO_COMBO = 2_000_000_000L
     }
 }

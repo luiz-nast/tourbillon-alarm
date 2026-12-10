@@ -72,14 +72,14 @@ class EventosDeSomTest {
             legenda:
             .: piso=grama
             #: parede=pedra altura=1.5
-            Q: piso=grama parede=vitral altura=1.5 quebravel
+            Q: piso=grama parede=pedra altura=1.5 quebravel
             grade:
             ########
             #..Q...#
             #......#
             #......#
             ########
-            """.trimIndent().replace("vitral", "pedra"),
+            """.trimIndent(),
         )
         val p = Partida(mapa, 10, Dificuldade.NORMAL, 1)
         p.jogador.x = 1.5
