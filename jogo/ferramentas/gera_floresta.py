@@ -395,13 +395,13 @@ def vila():
     obj(cx + 5, cy + 3, "lampiao")
     obj(cx - 3, cy - 3, "lampiao")
     # cabana A, da família, a oeste da rua: dois cômodos (quarto e sala), lareira, mesa posta
-    cabana(8, 89, 19, 98, (19, 93), [(10, 89), (13, 89), (17, 89), (8, 92), (8, 95), (11, 98), (17, 98)], divisoria=("x", 13, 94))
+    cabana(8, 89, 19, 98, (19, 93), [(10, 89), (13, 89), (17, 89), (8, 92), (8, 95), (11, 98), (17, 98), (19, 90), (19, 96)], divisoria=("x", 13, 94))
     for x, y, o in [(9, 90, "cama"), (10, 90, "cama"), (9, 97, "estante"), (10, 97, "estante"), (12, 90, "criado-mudo"), (12, 94, "cadeira"), (9, 93, "planta"),
                     (15, 90, "lareira"), (16, 90, "lareira"), (18, 92, "mesa"), (17, 92, "mesa"), (16, 93, "cadeira"), (18, 94, "cadeira"), (17, 97, "banco"),
                     (18, 97, "caixa"), (15, 97, "balcao-cozinha"), (16, 97, "fogao"), (14, 97, "balcao-cozinha")]:
         obj(x, y, o)
     # cabana B, do caçador, a leste: um cômodo, lareira, cama, estante, mesa
-    cabana(30, 86, 39, 94, (30, 90), [(32, 86), (35, 86), (38, 86), (39, 89), (39, 92), (34, 94), (37, 94)])
+    cabana(30, 86, 39, 94, (30, 90), [(32, 86), (35, 86), (38, 86), (39, 89), (39, 92), (34, 94), (37, 94), (30, 88), (30, 92)])
     for x, y, o in [(31, 87, "cama"), (32, 87, "cama"), (38, 87, "lareira"), (37, 87, "lareira"), (31, 93, "estante"), (32, 93, "estante"), (38, 93, "caixa"), (38, 92, "barril"),
                     (35, 90, "mesa"), (34, 90, "mesa"), (34, 92, "cadeira"), (36, 92, "cadeira"), (31, 89, "criado-mudo")]:
         obj(x, y, o)
@@ -605,7 +605,7 @@ def vizinho_obj(x, y):
 def mancha_de_moita(cx, cy, r, dens):
     for x, y in celulas_no_raio(cx, cy, r):
         cel = c(x, y)
-        if cel.parede is None and cel.obj is None and cel.piso in ("folhagem", "musgo", "relva") and dtrilha[y][x] > 2.2 and not cel.flags and rnd.random() < dens:
+        if cel.parede is None and cel.obj is None and cel.piso in ("folhagem", "musgo", "relva") and dtrilha[y][x] > 2.2 and not cel.flags and math.hypot(x + 0.5 - 29, y + 0.5 - 99) > 12 and rnd.random() < dens:  # a rua da vila fica limpa
             cel.obj = "moita"
             cel.flags = frozenset(["esconde"])
             reservado[y][x] = True
