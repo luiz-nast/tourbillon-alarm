@@ -696,13 +696,7 @@ class AlarmeService : Service() {
         iaBloqueada = saiuSozinhoDesde(em.desde) || Ajustes.iaTentadaEm == em.desde
         prepararIa(em)
         // Teste com "Ring first" desligado: o STOP já vem dito, sem música (só [Alarme.pulaToque]; alarme de verdade toca sempre)
-        if (alarme.pulaToque) {
-            silenciarMusica()
-            // Com o app à frente o Android só mostra o aviso em tela cheia como pop-up: o teste direto abre a tela ele mesmo (sem permissão, só falha)
-            runCatching { startActivity(Intent(this, AlarmeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)) }
-        } else {
-            sirene.tocar()
-        }
+        if (alarme.pulaToque) silenciarMusica() else sirene.tocar()
         handler.post(renovar)
     }
 
