@@ -7,7 +7,9 @@ import com.implacavel.alarme.jogo.Pintura.suave
 import com.implacavel.alarme.jogo.Pintura.textura
 import com.implacavel.alarme.jogo.Pintura.tom
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -145,26 +147,38 @@ object TexturasDeGeleira {
         }
     }
 
-    /** O cristal: rocha escura com facetas em losango de tamanhos e cores diferentes (ciano, violeta, verde-água), a luz vinda da esquerda. */
+    /**
+     * O cristal: rocha escura com um cacho de pontas por quadrado de 64 pontos, saindo da base em leque, cada uma de comprimento,
+     * inclinação, largura e cor (ciano, violeta, verde-água) próprios; a luz vem da esquerda e a ponta brilha.
+     */
     private fun cristal(x: Int, y: Int): Int {
         val rocha = cor(24 + suave(x, y, 32, 10, 26), 28 + suave(x, y, 32, 10, 27), 56 + suave(x, y, 32, 14, 28))
-        val fundo = tom(rocha, ruido(x, y, 5))
-        // um cristal por quadrado de 32 pontos, fora do centro e com tamanho próprio; nem todo quadrado tem um
-        val gx = x / 32
-        val gy = y / 32
-        if (ruido(gx, gy, 100, 30) < -55) return fundo
-        val cx = 16 + ruido(gx, gy, 6, 29)
-        val cy = 16 + ruido(gx, gy, 6, 32)
-        val raio = 6 + (ruido(gx, gy, 100, 33) + 100) / 40
-        val alto = 11 + (ruido(gx, gy, 100, 34) + 100) / 25
-        val lx = x % 32 - cx
-        val ly = y % 32 - cy
-        val f = abs(lx) * alto / raio + abs(ly)
-        if (f > alto) return fundo
-        val matiz = ruido(gx, gy, 100, 31)
-        val base = if (matiz > 35) cor(190, 90, 230) else if (matiz < -35) cor(60, 230, 190) else cor(80, 210, 250)
-        val luz = if (lx < 0) 36 else -34
-        return tom(base, luz + (if (f < alto / 3) 40 else 0) - f * 2 + ruido(x, y, 6))
+        var c = tom(rocha, ruido(x, y, 5))
+        val gx = x / 64
+        val gy = y / 64
+        val lx = x % 64
+        val ly = y % 64
+        c = tom(c, (exp(-hypot(lx - 32.0, ly - 44.0) / 22) * 20).toInt() - (if (ly > 56) 14 else 0)) // o brilho em volta do cacho e o pé de rocha escura
+        val n = 3 + (ruido(gx, gy, 100, 30) + 100) / 67
+        val principal = -Math.PI / 2 + ruido(gx, gy, 10, 35) / 30.0
+        for (i in 0 until n) {
+            val f = i - (n - 1) / 2.0
+            val sorte = { sal: Int, amp: Int -> ruido(gx * 8 + i, gy, amp, sal) }
+            val a = principal + (f * 0.3 + sorte(36, 10) / 40.0).coerceIn(-0.9, 0.9)
+            val comprimento = (22 + (sorte(37, 100) + 100) / 9) * (1 - abs(f) * 0.15)
+            val largura = 4.8 + (sorte(38, 100) + 100) / 35.0
+            val dx = lx - (32 + f * 7.0)
+            val dy = ly - 60.0
+            val t = (dx * cos(a) + dy * sin(a)) / comprimento
+            val lado = -dx * sin(a) + dy * cos(a)
+            val meia = largura * (1 - t)
+            if (t < 0 || t > 1 || abs(lado) > meia) continue
+            val matiz = sorte(31, 100)
+            val base = if (matiz > 35) cor(190, 90, 230) else if (matiz < -35) cor(60, 230, 190) else cor(80, 210, 250)
+            val luz = (if (lado < 0) 34 else -30) + (if (abs(lado) < 1.5) 46 else 0) + (if (t > 0.8) 34 else 0) - ((1 - t) * 22).toInt() - (if (meia - abs(lado) < 1.6) 50 else 0)
+            c = tom(base, luz + ruido(x, y, 6))
+        }
+        return c
     }
 
     private fun navioCasco(x: Int, y: Int): Int {
@@ -246,7 +260,7 @@ object TexturasDeGeleira {
     internal fun serra(x: Int): Double {
         val d = volta(x, PICO)
         val baixa = 8 + 6 * sin(x * 2 * Math.PI * 5 / Tema.CEU_L) + 5 * sin(x * 2 * Math.PI * 13 / Tema.CEU_L + 1)
-        val pico = if (abs(d) < 64) 78 * Math.pow(1 - abs(d) / 64.0, 1.15) else 0.0
+        val pico = if (abs(d) < 64) 58 * Math.pow(1 - abs(d) / 64.0, 1.15) else 0.0
         val ombro = (volta(x, PICO + 46)).let { if (abs(it) < 26) 34 * (1 - abs(it) / 26.0) else 0.0 }
         val irmao = (volta(x, PICO - 92)).let { if (abs(it) < 30) 28 * (1 - abs(it) / 30.0) else 0.0 }
         // o contorno é liso: só as cristas laterais dão o recorte

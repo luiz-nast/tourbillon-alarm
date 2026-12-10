@@ -212,9 +212,11 @@ def novo_lugar(nome, x, y, raio):
     lugares.append((x, y, raio, nome))
 
 
-def muralha(cx, cy, r0, var, sal, tex_alta, tex_baixa, espessura=2):
-    """Um anel de gelo e rocha em volta de um lugar; as estradas abrem os vãos depois."""
+def muralha(cx, cy, r0, var, sal, tex_alta, tex_baixa, espessura=2, vao=None):
+    """Um anel de gelo e rocha em volta de um lugar; as estradas abrem os vãos depois. `vao` = (a0, a1) em graus: o arco sem parede."""
     for a in range(0, 360):
+        if vao and vao[0] <= a <= vao[1]:
+            continue
         r = r0 + var * suave(a, 0, sal, 6)
         for e in range(espessura):
             parede(round(cx + (r + e) * math.cos(math.radians(a))), round(cy + (r + e) * math.sin(math.radians(a))), tex_alta if e else tex_baixa, 1.5 if e else 1.0)
@@ -241,7 +243,7 @@ def farol():
     Entradas: oeste e leste (a estrada), sul (do lago) e norte (a trilha de fora)."""
     cx, cy = 66, 17
     disco(cx, cy, 9.5, lambda x, y: (limpa(x, y), poe(x, y, piso='neve-pisada'), reservado[y].__setitem__(x, True)))
-    muralha(cx, cy, 10.5, 1.5, 22, 'gelo-glacial', 'rocha-nevada')
+    muralha(cx, cy, 10.5, 1.5, 22, 'gelo-glacial', 'rocha-nevada', vao=(55, 125))  # o arco sul aberto: a torre se vê de quem chega do lago
     obj(cx, cy, 'farol-gelo')
     disco(cx, cy, 3.4, lambda x, y: math.hypot(x - cx, y - cy) >= 2.5 and parede(x, y, 'rocha-nevada', 1.0))
     # a casa do faroleiro: sala de estar, cama, fogão e o gerador do farol
@@ -339,12 +341,12 @@ def vila():
         fx, fy = ix + ux * (int(r) + 3), iy + uy * (int(r) + 3)  # o fim do túnel
         protege(min(ix, fx) - 1, min(iy, fy) - 1, max(ix, fx) + 1, max(iy, fy) + 1)
         piso(ix - int(r) - 1, iy - int(r) - 1, ix + int(r) + 1, iy + int(r) + 1, 'neve-pisada')
-        disco(ix + 0.5, iy + 0.5, r, lambda x, y: parede(x, y, 'iglu', 1.0) if math.hypot(x - ix, y - iy) > r - 1.5 else (limpa(x, y), poe(x, y, piso='neve-pisada', teto='teto-gelo')))
+        disco(ix + 0.5, iy + 0.5, r, lambda x, y: parede(x, y, 'iglu', 1.5) if math.hypot(x - ix, y - iy) > r - 1.5 else (limpa(x, y), poe(x, y, piso='neve-pisada', teto='teto-gelo')))
         for s_ in range(int(r - 1), int(r) + 3):  # o túnel: chão e teto entre duas paredes
             tx, ty = ix + ux * s_, iy + uy * s_
             limpa(tx, ty); poe(tx, ty, piso='neve-pisada', teto='teto-gelo'); reservado[ty][tx] = True
             if s_ > r - 1:
-                parede(tx - uy, ty + ux, 'iglu', 1.0); parede(tx + uy, ty - ux, 'iglu', 1.0)
+                parede(tx - uy, ty + ux, 'iglu', 1.5); parede(tx + uy, ty - ux, 'iglu', 1.5)
         tx, ty = ix + ux * (int(r) + 3), iy + uy * (int(r) + 3)
         limpa(tx, ty); poe(tx, ty, piso='neve-pisada'); reservado[ty][tx] = True
         obj(ix, iy, 'fogueira-gelo')
@@ -610,7 +612,7 @@ def monta():
     terreno_solto()
     garantir_circuito()
     # o acampamento do nascer, no portão sudeste do pico, de frente para ele
-    for ox, oy, o in [(37, 38, 'fogueira-gelo'), (38, 36, 'caixa'), (33, 39, 'barril'), (37, 35, 'treno')]:
+    for ox, oy, o in [(37, 38, 'fogueira-gelo'), (38, 36, 'caixa'), (33, 39, 'barril'), (32, 42, 'treno')]:
         limpa(ox, oy); obj(ox, oy, o)
     for mx, my, rx, ry in [(39, 40, 2, 1.3), (32, 37, 1.4, 1.2), (36, 41, 2.2, 1.1), (41, 36, 1.6, 2)]:
         monte(mx, my, rx, ry, na_reserva=False)

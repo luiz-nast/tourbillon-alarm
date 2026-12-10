@@ -54,11 +54,15 @@ object SpritesDeGeleira {
         prisma(32.0, 2.0, 11.0, 62.0, 1.0)
     }.sprite(0.95, 1.5)
 
+    /** Uma agulha de rocha cinzenta, com a luz à esquerda, uma irmã menor e a ponta de cristal azul-claro. */
     private fun estalagmite() = Pincel().apply {
-        sombra(32.0, 60.0, 20.0, 3.0)
-        pintar(Forma.poligono(32.0, 4.0, 10.0, 60.0, 54.0, 60.0), 0x4A5478)
-        pintar(Forma.poligono(32.0, 4.0, 24.0, 28.0, 40.0, 28.0), 0xBFE6FA, liso = true, borda = false)
-        pintar(Forma.poligono(40.0, 38.0, 46.0, 56.0, 34.0, 58.0), 0x7FE0F0)
+        sombra(32.0, 60.0, 22.0, 3.0)
+        pintar(Forma.poligono(46.0, 22.0, 59.0, 60.0, 34.0, 60.0, 38.0, 40.0), 0x585662)
+        pintar(Forma.poligono(30.0, 6.0, 42.0, 34.0, 52.0, 60.0, 10.0, 60.0, 20.0, 34.0), 0x75727E)
+        pintar(Forma.poligono(30.0, 6.0, 20.0, 34.0, 10.0, 60.0, 28.0, 60.0), 0x9A97A4, liso = true, borda = false)
+        pintar(Forma.poligono(30.0, 4.0, 24.0, 20.0, 31.0, 26.0, 37.0, 19.0), 0x7FE0F0)
+        pintar(Forma.poligono(30.0, 4.0, 26.0, 16.0, 30.0, 18.0), 0xE4FAFF, liso = true, borda = false)
+        pintar(Forma.poligono(14.0, 46.0, 10.0, 58.0, 18.0, 58.0), 0x7FE0F0); pintar(Forma.poligono(52.0, 48.0, 48.0, 58.0, 56.0, 58.0), 0xB48CF0)
     }.sprite(0.8, 1.5)
 
     private fun fogueira() = Pincel().apply {
@@ -142,7 +146,7 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(66.0, 1.0, 86.0, 38.0, 98.0, 127.0, 28.0, 127.0, 44.0, 44.0), 62.0, 0xA6D4F2, 0x5A96CC, 0xAFFFD8)
         forma(doubleArrayOf(48.0, 70.0, 68.0, 96.0, 78.0, 127.0, 32.0, 127.0), 54.0, 0xC8E8FA, 0x7EB6DE, 0xFFFFFF)
         forma(doubleArrayOf(80.0, 82.0, 96.0, 104.0, 100.0, 127.0, 70.0, 127.0), 82.0, 0xA6D4F2, 0x5A96CC, 0xFFFFFF)
-    }.sprite(4.6, 6.6)
+    }.sprite(3.0, 4.2)
 
     /** O farol: torre afunilada de faixas vermelhas e brancas, galeria, e a lanterna acesa sob o telhado vermelho. */
     private fun farol() = Gigante().apply {
@@ -161,7 +165,7 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(64.0, 0.0, 90.0, 10.0, 38.0, 10.0), 64.0, 0xC84438, 0x8A2A24)                       // o telhado
         for (x in 44..84 step 10) for (y in 10 until 30) if (px[y * 128 + x] != 0) px[y * 128 + x] = cor(120, 90, 40)
         for (y in 106 until 128) for (x in 58..70) px[y * 128 + x] = cor(70, 44, 30) // a porta
-    }.sprite(1.8, 4.5)
+    }.sprite(1.0, 2.4)
 
     private val CUSPE_GELO = DesenhosDeBichos.bolaDeLuz(0x38C8FF, 0xE8FAFF)
 

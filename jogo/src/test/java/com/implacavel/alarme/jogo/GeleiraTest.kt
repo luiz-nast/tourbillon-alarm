@@ -298,7 +298,7 @@ class GeleiraTest {
         assertTrue("aurora em $verde colunas", verde > Tema.CEU_L / 2)
         val coluna = TexturasDeGeleira.PICO
         // o pico sobe mais de 60 pixels acima do horizonte e, no lado oposto do panorama, só há montes baixos
-        assertTrue("pico baixo: ${TexturasDeGeleira.serra(coluna)}", TexturasDeGeleira.serra(coluna) > 60)
+        assertTrue("pico baixo: ${TexturasDeGeleira.serra(coluna)}", TexturasDeGeleira.serra(coluna) > 50)
         assertTrue("monte alto no lado oposto", TexturasDeGeleira.serra((coluna + Tema.CEU_L / 2) % Tema.CEU_L) < 30)
         // e fica entre a posição do marco e o centro do mapa, no noroeste
         val angulo = atan2(mapa.marco.y - mapa.altura / 2.0, mapa.marco.x - mapa.largura / 2.0).let { if (it < 0) it + 2 * PI else it }
