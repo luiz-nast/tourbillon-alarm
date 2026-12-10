@@ -56,7 +56,7 @@ Each alarm carries its own **chain**: a list of activities, in any order and rep
 Requirements:
 
 - JDK 17 or newer.
-- Android SDK with `platforms;android-37.0` and `platform-tools`.
+- Android SDK with `platforms;android-37.0` and `platform-tools`, found through `ANDROID_HOME` (or `sdk.dir` in `local.properties`; `install.sh` falls back to `~/Android/Sdk`).
 - ARM phone with USB debugging turned on.
 
 ```bash
