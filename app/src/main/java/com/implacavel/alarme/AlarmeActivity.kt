@@ -228,7 +228,7 @@ private fun TelaAlarme(alarme: Alarme) {
         }
         // O jogo não tem casca: o pop-up do degrau (escuro) e, num teste, os botões de etapa ficam no pé dele, entre o direcional e o tiro
         if (partida != null) {
-            Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 312.dp).padding(vertical = Espaco.pequeno), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+            Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 312.dp).padding(bottom = Espaco.margem), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
                 aviso?.let { PopupDoDegrau(it, escuro = true) }
                 noTeste?.let { e -> BotoesDoTeste(e.indice, CoresDoGame.texto, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
             }
