@@ -176,7 +176,7 @@ object TexturasDeFornalha {
 
     private fun tetoDeObsidiana(x: Int, y: Int): Int {
         val viga = x % 64 < 6 || y % 64 < 6
-        val ponto = ruido(x, y, 100, 14) > 98
+        val ponto = ruido(x, y, 100, 14) > 250
         return if (ponto) brasa(255, 140, 50) else if (viga) tom(cor(40, 34, 52), ruido(x, y, 6) + (if (x % 64 < 1 || y % 64 < 1) 16 else 0)) else tom(cor(22, 17, 30), suave(x, y, 32, 12, 1) + suave(x, y, 8, 8, 2) + ruido(x, y, 7))
     }
 
@@ -211,11 +211,11 @@ object TexturasDeFornalha {
 
     /** Obsidiana: vidro negro com reflexos em diagonal e veios de lava que brilham. */
     private fun obsidiana(x: Int, y: Int): Int {
-        val p = placas(x, y, 4, 15)
+        val p = placas(x, y, 2, 15)
         val brilho = if ((x + y * 2) % 128 < 7) 22 else if ((x * 2 - y) % 96 in 0..3) 14 else 0
         return when {
-            p.borda < 2.0 -> fogo(0.5 + suave(x, y, 16, 50, 4) / 160.0)
-            p.borda < 4.5 -> tom(cor(90, 30, 24), ruido(x, y, 8))
+            p.borda < 1.0 -> fogo(0.5 + suave(x, y, 16, 50, 4) / 160.0)
+            p.borda < 2.5 -> tom(cor(90, 30, 24), ruido(x, y, 8))
             else -> tom(cor(26, 21, 36), brilho + p.id % 4 * 3 + suave(x, y, 32, 8, 1) + ruido(x, y, 4))
         }
     }
