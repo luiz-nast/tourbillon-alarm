@@ -63,14 +63,6 @@ object Espaco {
     val medio = 16.dp
 }
 
-// Daqui até o fim das cores: o que as telas do alarme e das atividades ainda usam, até o grupo delas trocar pelos tokens acima.
-val VermelhoAlarme = Color(0xFF8F2E1D)
-val VinhoAlarme = Color(0xFF2A0D08)
-val AzulCaminhada = Color(0xFF0D47A1)
-val FundoCaminhada = listOf(Color(0xFFF3F9FF), Color(0xFFBBDEFB))
-val VerdeCerto = Color(0xFF2E7D32)
-val VermelhoAviso = Color(0xFFC62828)
-
 /** A Roboto embutida (variável): um arquivo, os quatro pesos do tipo. */
 private val Roboto = FontFamily(
     listOf(300, 400, 500, 700).map { Font(R.font.roboto, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },

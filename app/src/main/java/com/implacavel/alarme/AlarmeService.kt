@@ -205,15 +205,20 @@ class AlarmeService : Service() {
         /** true = a missão foi cumprida e o app comemora (bipe leve, parabéns e o estouro) antes de fechar. */
         val comemorando: StateFlow<Boolean> = _comemorando.asStateFlow()
 
+        private val _duracaoMs = MutableStateFlow(0L)
+
+        /** Quanto durou o alarme cumprido, do toque ao fim da corrente (o "Total time" da comemoração); 0 até lá. */
+        val duracaoMs: StateFlow<Long> = _duracaoMs.asStateFlow()
+
         private val _verificacao = MutableStateFlow<Verificacao?>(null)
 
         /** A etapa Repeat em andamento (null = fora dela): a tela mostra a frase e, na vez da pessoa, o que o reconhecedor do serviço ouve. */
         val verificacao: StateFlow<Verificacao?> = _verificacao.asStateFlow()
 
-        private val _textoDaEscada = MutableStateFlow<String?>(null)
+        private val _avisoDaEscada = MutableStateFlow<AvisoDaEscada?>(null)
 
-        /** O pop-up da escada de bipes, o mesmo em todas as atividades ([textoDaEscada]); null fora de uma atividade ou no degrau 0. */
-        val textoDaEscada: StateFlow<String?> = _textoDaEscada.asStateFlow()
+        /** O pop-up da escada de bipes, o mesmo em todas as atividades ([avisoDoDegrau]); null fora de uma atividade ou no degrau 0. */
+        val avisoDaEscada: StateFlow<AvisoDaEscada?> = _avisoDaEscada.asStateFlow()
 
         private val _partida = MutableStateFlow<Partida?>(null)
 
@@ -290,7 +295,7 @@ class AlarmeService : Service() {
          */
         fun encerrarSemMissao(ctx: Context) { ctx.startService(comando(ctx, ACAO_ENCERRAR_SEM_MISSAO)) }
 
-        /** Botão DESLIGAR. Só vale pra alarme liberado por defeito ([liberado]). */
+        /** Botão DESLIGAR (alarme liberado por defeito, [liberado]) ou "Done" da comemoração: só vale nesses dois casos. */
         fun desligar(ctx: Context) { ctx.startService(comando(ctx, ACAO_DESLIGAR)) }
 
         /** A tela do alarme apareceu ou sumiu (a AlarmeActivity avisa em onStart e onStop). */
@@ -335,6 +340,7 @@ class AlarmeService : Service() {
     private var telaAberta = true
     private var foraAte = 0L // SystemClock.elapsedRealtime
     private var escada = Escada.desde(0) // a escada de bipes da atividade de agora ([iniciarEscada])
+    private var descida: Pair<Int, Long>? = null // a última descida do sacudir: o degrau de onde veio e até quando o pop-up a mostra
     private var fez = false // a pessoa fez a atividade desde o último tique da escada (a Camera olhando, a Repeat falando, a Walk andando; o jogo liga aqui)
     private var cumprido = false // depois disso, só a comemoração: nada traz a música de volta
     private var posicao = 0 // o índice da etapa de agora na corrente do alarme ([etapa] a publica)
@@ -374,6 +380,8 @@ class AlarmeService : Service() {
     private var falasDaIa = 0 // cada fala da IA grava num arquivo seu
     private var ultimoTique = 0L
     private var andado = 0L // tempo andando na etapa Walk
+    private var passosAndados = 0 // os passos e os metros do andado: sobrevivem aos sentidos, que a música voltando desliga
+    private var metrosAndados = 0.0
     private var mortes = 0 // mortes do jogo na etapa Game
     private var andandoNoJogo = false // o jogador anda no mapa ([jogou]): é o "fazendo" do Game
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
@@ -574,7 +582,7 @@ class AlarmeService : Service() {
             alarme == null -> pararServico(startId)
             acao == ACAO_ENCERRAR_SEM_MISSAO -> concluir(comemorar = false)
             // Nem repetindo o DESLIGAR de outro alarme (a notificação sempre traz o mesmo) dá pra fugir da corrente
-            acao == ACAO_DESLIGAR -> if (_liberado.value) concluir()
+            acao == ACAO_DESLIGAR -> if (_liberado.value) concluir() else if (cumprido) encerrar()
             // Desde o Android 14 dá pra arrastar a notificação pro lado; ela volta enquanto o alarme durar
             acao == ACAO_REEXIBIR -> mostrarNotificacao(alarme)
             acao == ACAO_TELA -> telaMudou(intent.getBooleanExtra(EXTRA_ABERTA, true))
@@ -615,6 +623,7 @@ class AlarmeService : Service() {
         _silenciado.value = false
         _saudando.value = false
         _comemorando.value = false
+        _duracaoMs.value = 0
         _verificacao.value = null
         _olhado.value = 0
         _conversa.value = null
@@ -624,7 +633,7 @@ class AlarmeService : Service() {
         _etapa.value = null
         _liberado.value = false
         _chuvaForte.value = false
-        _textoDaEscada.value = null
+        _avisoDaEscada.value = null
         if (processador.isHeld) processador.release()
         // Um instante pras últimas linhas chegarem no arquivo
         gravadorDoLog?.let { p -> Handler(Looper.getMainLooper()).postDelayed({ p.destroy() }, 1_000) }
@@ -1612,12 +1621,13 @@ class AlarmeService : Service() {
                 Log.w(TAG, "Caminhada: o celular não tem GPS, defeito: o alarme desliga")
                 concluir(comemorar = false)
             },
-        ).also { it.ligar() }
+        ).also { it.ligar(manter = andado > 0 || passosAndados > 0) }
     }
 
     /** Os sentidos da caminhada do serviço, ligados (ou religados, se a localização foi liberada no meio). */
     private fun ligarSentidos(): SentidosDaCaminhada {
         val s = sentidosDoServico ?: SentidosDaCaminhada().also {
+            it.retomar(passosAndados, metrosAndados)
             sentidosDoServico = it
             _sentidos.value = it
             handler.reagendar(relerLocalizacao, RELER_LOCALIZACAO_MS)
@@ -1653,6 +1663,7 @@ class AlarmeService : Service() {
         contador = null
         if (!comGps) return
         handler.removeCallbacks(relerLocalizacao)
+        sentidosDoServico?.let { passosAndados = it.passos; metrosAndados = it.distanciaM }
         sentidosDoServico?.desligar()
         sentidosDoServico = null
         _sentidos.value = null
@@ -1752,6 +1763,7 @@ class AlarmeService : Service() {
      */
     private fun iniciarEscada() {
         escada = Escada.desde(SystemClock.elapsedRealtime())
+        descida = null
         fez = false
         sirene.ouvirBalanco(true)
         handler.reagendar(tiqueDaEscada, TIQUE_DA_ESCADA_MS)
@@ -1760,7 +1772,7 @@ class AlarmeService : Service() {
     private fun pararEscada() {
         handler.removeCallbacks(tiqueDaEscada)
         sirene.ouvirBalanco(false)
-        _textoDaEscada.value = null
+        _avisoDaEscada.value = null
     }
 
     /**
@@ -1775,8 +1787,9 @@ class AlarmeService : Service() {
             if (passo.escada.degrau != escada.degrau || passo.escada.sacudia != escada.sacudia) {
                 Log.i(TAG, "Escada: degrau ${passo.escada.degrau}${if (passo.escada.sacudia) ", sacudindo" else ""}")
             }
+            descida = descidaApos(escada, passo.escada, descida, agora)
             escada = passo.escada
-            _textoDaEscada.value = textoDoPopup(escada)
+            _avisoDaEscada.value = avisoDoDegrau(escada.degrau, deOndeDaDescida(descida, agora))
             passo.bipe?.let {
                 Log.i(TAG, "Escada: bipe $it de $DEGRAUS_DA_ESCADA, ${atividade()}")
                 val duracao = sirene.bipe(it)
@@ -1855,6 +1868,8 @@ class AlarmeService : Service() {
         extras = 0
         falhas = 0
         andado = 0
+        passosAndados = 0
+        metrosAndados = 0.0
         mortes = 0
         prazoAte = 0
         transcricao.clear()
@@ -1892,6 +1907,7 @@ class AlarmeService : Service() {
         sirene.manterAcordado(false)
         // Cumprido já fica gravado: se o app cair na comemoração, o alarme não volta
         volumeAoFim = Ajustes.emAndamento?.volume
+        Ajustes.emAndamento?.let { _duracaoMs.value = System.currentTimeMillis() - it.desde }
         Ajustes.volumeParaDevolver = volumeAoFim
         Ajustes.emAndamento = null
         Ajustes.progresso = null

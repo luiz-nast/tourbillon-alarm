@@ -1,5 +1,5 @@
 // Tela da etapa Walk da corrente, mostrada pela AlarmeActivity: o prazo pra sair de casa e a caminhada contada pelo
-// GPS e pelos passos, num anel. Sem plano B: dentro de casa, sem sinal, com a localização desligada ou sem a permissão dela, o tempo
+// GPS e pelos passos (passos e metros, o que falta e a barra). Sem plano B: dentro de casa, sem sinal, com a localização desligada ou sem a permissão dela, o tempo
 // não anda e os bipes não param. As regras e os tempos ficam em RegrasCaminhada.kt; a escada de bipes de quem fica parado, no AlarmeService.
 package com.implacavel.alarme
 
@@ -22,43 +22,47 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** O GPS manda um fixo por segundo, mesmo parado: o mais rápido que o GPS do celular dá. */
@@ -76,25 +80,11 @@ private const val FIXO_VELHO_MS = 4_000L
 /** De quanto em quanto tempo os sentidos releem a permissão da localização (liberada ou tirada no meio). */
 private const val RELER_PERMISSAO_MS = 1_000L
 
-private val ANEL = 220.dp
-
-private val VerdeConferindo = Color(0xFF7CB342)
-private val CinzaParado = Color(0xFF9E9E9E)
+/** Quantos pontos da rota a tela guarda (um por segundo: uma hora de caminhada). */
+private const val PONTOS_DA_ROTA = 3_600
 
 /** A última avaliação do GPS ([avaliacao]), com a [precisao] do fixo (m) e [quando] chegou (SystemClock.elapsedRealtime). */
 data class LeituraGps(val avaliacao: Avaliacao, val precisao: Float?, val quando: Long)
-
-/** Como um trecho da trilha contou: somou, ainda conferindo (vira um dos outros), ou não contou. */
-enum class Trecho { CONTOU, CONFERINDO, NAO }
-
-/** Um ponto da trilha na tela: onde (o caminho filtrado, em metros) e como o trecho até ele contou. */
-data class PontoDaTrilha(val leste: Double, val norte: Double, val trecho: Trecho)
-
-/** Os pontos da trilha que a tela guarda: os últimos 20 min (um fixo por segundo). */
-private const val TRILHA_MAX = 1_200
-
-/** A trilha mostra no mínimo um quadrado deste lado, em metros: parado, o ponto fica no meio. */
-private const val TRILHA_LADO_MIN_M = 40.0
 
 /**
  * O GPS (um fixo por segundo), o acelerômetro e os satélites da caminhada, com o [detector] que lê os três. Ligados
@@ -103,7 +93,7 @@ private const val TRILHA_LADO_MIN_M = 40.0
  * do dono; ligado só na caminhada, o 1º minuto dela era o GPS escorregando e saltando). Vivem no serviço, não na tela
  * (serviço com o tipo "location", ganho no STOP com a tela na frente), pra caminhada seguir com a tela fechada ou no
  * bolso, e passam da conversa pra caminhada sem desligar. Só o relógio da caminhada ([ContadorDaCaminhada], via
- * [aoAvaliar]) soma tempo e desenha a trilha; antes, o caminho anda (pra saber de onde a pessoa saiu) sem contar. Cada fixo vai pro log ([detalheDoFixo],
+ * [aoAvaliar]) soma tempo, passos e metros; antes, o caminho anda (pra saber de onde a pessoa saiu) sem contar. Cada fixo vai pro log ([detalheDoFixo],
  * sem coordenadas): numa caminhada à noite só havia o resumo de 30 s, e não deu pra saber por que os passos
  * sumiram.
  */
@@ -114,7 +104,33 @@ class SentidosDaCaminhada {
     var leitura by mutableStateOf<LeituraGps?>(null)
         private set
 
-    val trilha = mutableStateListOf<PontoDaTrilha>()
+    /** Os passos do acelerômetro (todo pico do detector, andando ou não) e os metros que contaram desde que o [ContadorDaCaminhada] ligou (antes, o caminho anda sem contar); zerados a cada ligada dele ([zerarContagem]). */
+    var passos by mutableIntStateOf(0)
+        private set
+    var distanciaM by mutableDoubleStateOf(0.0)
+        private set
+    private var pontoAntes: Pair<Double, Double>? = null
+    private var conferidoM = 0.0 // os metros do trecho em CONFERINDO: entram quando ele vira ANDANDO (como o tempo), somem se a conferência se perde
+
+    /** Os pontos (leste, norte; m) do caminho desta caminhada, pro desenho da rota na tela; no máximo [PONTOS_DA_ROTA]. */
+    val rota = mutableStateListOf<Pair<Double, Double>>()
+
+    /** Uma caminhada nova começa do zero; com [manter] (o alarme já tinha andado, a música voltou) fica a contagem e só o ponto de onde ela seguiria é descartado. */
+    internal fun zerarContagem(manter: Boolean) {
+        if (!manter) {
+            passos = 0
+            distanciaM = 0.0
+            rota.clear()
+        }
+        pontoAntes = null
+        conferidoM = 0.0
+    }
+
+    /** Devolve a contagem que o serviço guardou quando a música desligou os sentidos. */
+    internal fun retomar(passos: Int, distanciaM: Double) {
+        this.passos = passos
+        this.distanciaM = distanciaM
+    }
 
     /** A permissão da localização, relida a cada [RELER_PERMISSAO_MS]. */
     var permitida by mutableStateOf(true)
@@ -141,23 +157,15 @@ class SentidosDaCaminhada {
         leitura = LeituraGps(avaliacao, atual.precisaoM, chegou)
         Log.i(TAG, detalheDoFixo(detector.trilho.origem ?: atual, atual, local, chegou, avaliacao))
         if (!contando) return
-        avaliacao.ponto?.let { (leste, norte) ->
-            val trecho = when (avaliacao.movimento) {
-                Movimento.ANDANDO -> Trecho.CONTOU
-                Movimento.CONFERINDO -> Trecho.CONFERINDO
-                else -> Trecho.NAO
-            }
-            // O que estava conferindo vira verde quando soma, e cinza quando a conferência se perde
-            if (trecho == Trecho.CONTOU || avaliacao.conferindo == 0L) repintarConferindo(if (trecho == Trecho.CONTOU) Trecho.CONTOU else Trecho.NAO)
-            trilha += PontoDaTrilha(leste, norte, trecho)
-            if (trilha.size > TRILHA_MAX) trilha.removeAt(0)
+        avaliacao.ponto?.let { ponto ->
+            val antes = pontoAntes
+            val trecho = if (antes != null) hypot(ponto.first - antes.first, ponto.second - antes.second) else 0.0
+            somarTrecho(avaliacao.movimento, trecho, distanciaM, conferidoM).let { (soma, conferido) -> distanciaM = soma; conferidoM = conferido }
+            pontoAntes = ponto
+            if (rota.size >= PONTOS_DA_ROTA) rota.removeAt(0)
+            rota.add(ponto)
         }
         aoAvaliar?.invoke(avaliacao)
-    }
-
-    // Toda conferência termina aqui (somou, perdeu ou recomeçou): todo trecho conferindo na trilha é da de agora
-    private fun repintarConferindo(como: Trecho) {
-        for (i in trilha.indices) if (trilha[i].trecho == Trecho.CONFERINDO) trilha[i] = trilha[i].copy(trecho = como)
     }
 
     private var gps: LocationManager? = null
@@ -183,7 +191,9 @@ class SentidosDaCaminhada {
         override fun onSensorChanged(e: SensorEvent) {
             val (x, y, z) = e.values
             // O relógio do sensor é o mesmo dos fixos (elapsedRealtimeNanos)
+            val antes = detector.passos.ultimoPasso
             detector.acelerometro(e.timestamp / 1_000_000, sqrt(x * x + y * y + z * z))
+            if (aoAvaliar != null && detector.passos.ultimoPasso != antes) passos++
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -270,8 +280,10 @@ class ContadorDaCaminhada(
         }
     }
 
-    fun ligar() {
+    /** [manter]: o alarme já tinha andado (a música voltou); os sentidos vivos de uma Walk anterior não contam, quem sabe é o serviço. */
+    fun ligar(manter: Boolean = andadoMs > 0) {
         Log.i(TAG, "Caminhada: começou, ${andadoMs / 1000} s já andados de ${metaMs() / 1000}")
+        sentidos.zerarContagem(manter)
         sentidos.aoAvaliar = { avaliacao ->
             andadoMs += avaliacao.soma
             conferindoMs = avaliacao.conferindo
@@ -334,19 +346,19 @@ fun rememberSentidosDaCaminhada(): SentidosDaCaminhada {
 }
 
 /**
- * Etapa da caminhada, só a tela: o anel com o tempo andando ([andadoMs], somado pelo serviço com o [ContadorDaCaminhada]
- * sobre os [sentidos] dele) até [metaMs], com o que ainda está conferindo ([conferindoMs]) mais claro. Até [prazoAte]
- * (SystemClock.elapsedRealtime) é o prazo pra sair de casa: andar nele já conta, e a tela mostra quanto falta; depois,
- * parado, a escada de bipes (o pop-up dela é da tela do alarme).
- * Tudo o que decide (somar, bipar, concluir) é do serviço, que segue com a tela fechada: aqui só se desenha.
+ * O herói da etapa da caminhada, só a tela (o topo, o pop-up do degrau e o rodapé "6:12 left of 8 min" com a barra são da casca
+ * do alarme). Até [prazoAte] (SystemClock.elapsedRealtime) é o prazo pra sair de casa: "Leave in" e o tempo, os sapatos e,
+ * de borda a borda no pé, as ondas; andar nele já conta. Depois, o status do GPS logo abaixo do título, e os passos e os
+ * quilômetros lado a lado; parado, a escada de bipes (o pop-up dela também é da casca). Os [sentidos] contam, o serviço
+ * soma [andadoMs] com o [ContadorDaCaminhada] e decide tudo (somar, bipar, concluir), seguindo com a tela fechada: aqui só se desenha.
  *
  * Funciona sem internet: é o GPS puro, ouvindo os satélites. Sem sinal (dentro de casa), com a localização desligada
  * (botão pra ligar) ou sem a permissão dela (botão pra liberar), não conta: tem que ir pra rua. Com [detalhar] (o
- * TesteDoGps), sem prazo nem bipe. No prazo, o botão das ondas ([ondasMudas], [onOndas]): quem não quer ouvir o mar
- * emudece nesta manhã.
+ * TesteDoGps, sem casca), sem prazo nem bipe, e com o próprio rodapé ([andadoMs], [conferindoMs], [metaMs]). No prazo, o botão
+ * das ondas ([ondasMudas], [onOndas]): quem não quer ouvir o mar emudece nesta manhã.
  */
 @Composable
-fun EtapaCaminhada(
+fun ColumnScope.EtapaCaminhada(
     sentidos: SentidosDaCaminhada,
     andadoMs: Long,
     conferindoMs: Long,
@@ -363,90 +375,132 @@ fun EtapaCaminhada(
     val agora = relogioACada(CONFERIR_MS)
     val ligada = remember(agora) { gpsLigado(ctx) }
 
-    val leitura = recente(sentidos.leitura, agora)
-    val (corAlvo, status) = when {
-        !sentidos.permitida -> VermelhoAviso to "Location has no permission"
-        !ligada -> VermelhoAviso to "Turn on location"
-        else -> retorno(leitura)
+    val (vaiBem, status) = when {
+        !sentidos.permitida -> false to "Location has no permission"
+        !ligada -> false to "Turn on location"
+        else -> retorno(recente(sentidos.leitura, agora))
     }
-    val cor by animateColorAsState(corAlvo, label = "cor da caminhada")
-    val noPrazo = if (detalhar) "GPS test: no beeps" else avisoDoPrazo(agora, prazoAte)
-    val metaSegura = metaMs.coerceAtLeast(1)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(ANEL), contentAlignment = Alignment.Center) {
-            AnelDaCaminhada(
-                (andadoMs.toFloat() / metaSegura).coerceIn(0f, 1f), ((andadoMs + conferindoMs).toFloat() / metaSegura).coerceIn(0f, 1f),
-                cor, Modifier.fillMaxSize(),
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tempoAndado(andadoMs), color = AzulCaminhada, fontSize = 56.sp, fontWeight = FontWeight.Black)
-                Text("of ${tempoAndado(metaMs)} walking", color = AzulCaminhada.copy(alpha = 0.7f), fontSize = 18.sp)
-            }
+    val naPrazo = !detalhar && agora < prazoAte
+    if (naPrazo) {
+        Spacer(Modifier.height(Espaco.grupo * 2)) // a maquete põe o bloco a 176 dp do topo
+        Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+        Text(tempoAndado(prazoAte - agora + 999), style = MaterialTheme.typography.displayLarge, color = Cores.tinta)
+        Spacer(Modifier.height(Espaco.conteudo))
+        Text("Put on your shoes", style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
+        Spacer(Modifier.height(Espaco.conteudo))
+        Text(if (ondasMudas) "Sound of waves is muted" else "Sound of waves is playing", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+        // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
+        if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, Modifier.offset(x = -Espaco.conteudo), Cores.tinta2)
+    } else {
+        Spacer(Modifier.height(Espaco.minimo)) // o status fica 4 dp mais longe do título, como na maquete
+        // Problema: o mesmo texto em Medium e na tinta; o accent fica só na barra do rodapé
+        Text(
+            status, style = MaterialTheme.typography.bodyLarge.let { if (vaiBem) it else it.copy(fontWeight = FontWeight.Medium) },
+            color = if (vaiBem) Cores.tinta2 else Cores.tinta,
+        )
+        Spacer(Modifier.height(Espaco.medio))
+        Rota(sentidos.rota)
+        Spacer(Modifier.height(Espaco.medio))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.bloco)) {
+            Medida(String.format(Locale.US, "%,d", sentidos.passos), "steps", Modifier.weight(1f))
+            Medida(String.format(Locale.US, "%.1f", sentidos.distanciaM / 1_000), "kilometers", Modifier.weight(1f))
         }
-        Spacer(Modifier.height(16.dp))
-        Text(status, color = cor, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        if (noPrazo != null) {
-            Text(noPrazo, color = AzulCaminhada, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
-            if (onOndas != null) {
-                TextButton(onClick = { onOndas(ondasMudas) }, colors = ButtonDefaults.textButtonColors(contentColor = AzulCaminhada)) {
-                    Text(if (ondasMudas) "🔇 Waves off · tap to turn on" else "🌊 Waves on · tap to mute", fontSize = 15.sp)
-                }
-            }
+        if (detalhar) {
+            Text("GPS test: no beeps", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
+            Spacer(Modifier.height(Espaco.bloco))
+            RodapeDaAtividade(rodapeDoTempo(andadoMs, metaMs, conferindoMs))
         }
-        // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
-        if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
-            Spacer(Modifier.height(12.dp))
-            BotaoGrande("☔ Switch to camera", onTrocarCamera, fundoClaro = true)
-            Text("Heavy rain outside. Prefer to stay in? Do the camera task instead.", color = AzulCaminhada, fontSize = 15.sp, textAlign = TextAlign.Center)
-        }
-        if (!sentidos.permitida) {
-            Spacer(Modifier.height(12.dp))
-            BotaoGrande("ALLOW LOCATION", pedirPoder(Poder.LOCALIZACAO), fundoClaro = true)
-        } else if (!ligada) {
-            Spacer(Modifier.height(12.dp))
-            BotaoGrande("TURN ON LOCATION", { desbloquear(activity) { abrirLocalizacao(ctx) } }, fundoClaro = true)
-        }
-        Spacer(Modifier.height(12.dp))
-        Trilha(sentidos.trilha, Modifier.size(TRILHA_TAMANHO))
-        Text("Your trail: green where it counted", color = AzulCaminhada.copy(alpha = 0.7f), fontSize = 14.sp)
-        Spacer(Modifier.height(4.dp))
-        Text("Only walking counts, outdoors, on foot", color = AzulCaminhada.copy(alpha = 0.7f), fontSize = 15.sp)
+    }
+    // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
+    if (chuvaForte && onTrocarCamera != null && Poder.CAMERA.liberado(ctx)) {
+        Spacer(Modifier.height(Espaco.bloco))
+        Text("Heavy rain outside. Prefer to stay in? Do the camera task instead.", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+        BotaoDeTexto("Switch to camera", onTrocarCamera, Modifier.offset(x = -Espaco.conteudo))
+    }
+    if (!sentidos.permitida) {
+        Spacer(Modifier.height(Espaco.bloco))
+        BotaoCheio("Allow location", pedirPoder(Poder.LOCALIZACAO))
+    } else if (!ligada) {
+        Spacer(Modifier.height(Espaco.bloco))
+        BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
+    }
+    // As ondas têm a altura da maquete, 260 dp; com a casca de herói cheio o peso as prende ao pé (numa casca de altura natural, o peso é 0)
+    if (naPrazo) {
+        Spacer(Modifier.weight(1f))
+        Ondas(Modifier.fillMaxWidth().height(260.dp))
     }
 }
 
-private val TRILHA_TAMANHO = 180.dp
-
 /**
- * A trilha da caminhada vista de cima (norte pra cima), na escala que cabe tudo ([TRILHA_LADO_MIN_M] no mínimo):
- * verde onde contou, verde claro onde ainda está conferindo, cinza onde não contou. É o caminho filtrado, não o GPS
- * cru: parado, o ponto não escorrega; um salto do GPS não aparece.
+ * O cartão do percurso (a maquete: 312 × 248 dp, raio 12, fundo `superficie`): a [rota] desta caminhada, de ponta a ponta,
+ * cabendo no cartão com o norte em cima. Traço `tinta` de 4 dp, o ponto de saída em `tinta3` e o de agora branco com borda `tinta`. As ruas em `anel` são só enfeite: o dado é o rastro do GPS.
  */
 @Composable
-private fun Trilha(pontos: List<PontoDaTrilha>, modifier: Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.6f))) {
-        if (pontos.isEmpty()) return@Canvas
-        val minX = pontos.minOf { it.leste }
-        val maxX = pontos.maxOf { it.leste }
-        val minY = pontos.minOf { it.norte }
-        val maxY = pontos.maxOf { it.norte }
-        val lado = maxOf(TRILHA_LADO_MIN_M, (maxX - minX) * 1.2, (maxY - minY) * 1.2)
-        val pxPorM = (minOf(size.width, size.height) / lado).toFloat()
-        val meioX = (minX + maxX) / 2
-        val meioY = (minY + maxY) / 2
-        fun ponto(p: PontoDaTrilha) = Offset(
-            size.width / 2 + ((p.leste - meioX) * pxPorM).toFloat(),
-            size.height / 2 - ((p.norte - meioY) * pxPorM).toFloat(), // norte pra cima
-        )
-        for (i in 1 until pontos.size) {
-            val cor = when (pontos[i].trecho) {
-                Trecho.CONTOU -> VerdeCerto
-                Trecho.CONFERINDO -> VerdeConferindo
-                Trecho.NAO -> CinzaParado
+private fun Rota(rota: List<Pair<Double, Double>>) {
+    Canvas(Modifier.fillMaxWidth().height(248.dp).clip(RoundedCornerShape(12.dp)).background(Cores.superficie)) {
+        // Ruas só de enfeite, como na maquete (o cartão não é um mapa e não leva dado)
+        val dp = density
+        withTransform({ scale(dp, dp, Offset.Zero) }) { drawPath(RUAS, Cores.anel, style = Stroke(10f)) }
+        if (rota.isEmpty()) return@Canvas
+        val margem = 24.dp.toPx()
+        val minX = rota.minOf { it.first }
+        val minY = rota.minOf { it.second }
+        // Pelo menos 20 m de lado: o tremido do GPS parado não vira uma volta enorme
+        val lado = maxOf(rota.maxOf { it.first } - minX, rota.maxOf { it.second } - minY, 20.0)
+        val escala = ((minOf(size.width, size.height) - 2 * margem) / lado).toFloat()
+        val dx = (size.width - (rota.maxOf { it.first } - minX).toFloat() * escala) / 2
+        val dy = (size.height + (rota.maxOf { it.second } - minY).toFloat() * escala) / 2
+        fun ponto(p: Pair<Double, Double>) = Offset(dx + (p.first - minX).toFloat() * escala, dy - (p.second - minY).toFloat() * escala)
+        val caminho = Path()
+        rota.forEachIndexed { i, p -> ponto(p).let { if (i == 0) caminho.moveTo(it.x, it.y) else caminho.lineTo(it.x, it.y) } }
+        drawPath(caminho, Cores.tinta, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(Cores.tinta3, 5.dp.toPx(), ponto(rota.first()))
+        drawCircle(Color.White, 8.dp.toPx(), ponto(rota.last()))
+        drawCircle(Cores.tinta, 8.dp.toPx(), ponto(rota.last()), style = Stroke(3.dp.toPx()))
+    }
+}
+
+/** As ruas de enfeite do cartão do percurso, as 3 do SVG da maquete (em dp, num cartão de 312 × 248). */
+private val RUAS = Path().apply {
+    moveTo(0f, 164f)
+    cubicTo(60f, 154f, 90f, 204f, 150f, 184f)
+    cubicTo(210f, 164f, 250f, 104f, 312f, 124f)
+    moveTo(60f, -36f)
+    relativeCubicTo(20f, 120f, 10f, 170f, 40f, 270f)
+    moveTo(200f, -36f)
+    relativeCubicTo(-10f, 110f, 30f, 150f, 20f, 270f)
+}
+
+/** Um número grande (num 48) e a unidade embaixo ("1,284" e "steps"). */
+@Composable
+private fun Medida(numero: String, unidade: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(numero, style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
+        Text(unidade, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+    }
+}
+
+/**
+ * A faixa de ondas do prazo: senoides de 2 dp na cor `anel`, 62 dp uma da outra e cada uma deslocada da vizinha, a de baixo
+ * a 40 dp do pé da faixa (a faixa da maquete: 260 dp).
+ * Vai de borda a borda, sobre a margem de 24 dp da casca.
+ */
+@Composable
+private fun Ondas(modifier: Modifier) {
+    Canvas(modifier) {
+        val margem = Espaco.margem.toPx()
+        for (i in 0 until 4) {
+            val centro = size.height - (40 + 62 * (3 - i)).dp.toPx()
+            if (centro < 14.dp.toPx()) continue
+            val onda = Path()
+            var x = -margem
+            while (x <= size.width + margem + 6.dp.toPx()) {
+                val y = centro + 12.dp.toPx() * sin(2 * PI.toFloat() * x / 180.dp.toPx() + i * 1.1f)
+                if (x == -margem) onda.moveTo(x, y) else onda.lineTo(x, y)
+                x += 6.dp.toPx()
             }
-            drawLine(cor, ponto(pontos[i - 1]), ponto(pontos[i]), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+            drawPath(onda, Cores.anel, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
-        drawCircle(AzulCaminhada, radius = 6.dp.toPx(), center = ponto(pontos.last()))
     }
 }
 
@@ -460,30 +514,30 @@ fun gpsLigado(ctx: Context): Boolean = ctx.getSystemService(LocationManager::cla
 private fun recente(leitura: LeituraGps?, agora: Long): LeituraGps? = leitura?.takeIf { agora - it.quando <= FIXO_VELHO_MS }
 
 /**
- * O retorno de cada leitura do GPS (null = sem sinal): cor (verde andando, verde claro conferindo, vermelho no resto)
- * e mensagem, com o porquê do jeito que a regra viu ([Avaliacao.motivo]), pra pessoa saber o que fazer.
+ * O retorno de cada leitura do GPS (null = sem sinal): se vai bem (andando ou conferindo) e a mensagem, com o porquê
+ * do jeito que a regra viu ([Avaliacao.motivo]), pra pessoa saber o que fazer.
  */
-private fun retorno(leitura: LeituraGps?): Pair<Color, String> {
-    if (leitura == null) return VermelhoAviso to "No GPS signal: go outside, away from buildings"
+private fun retorno(leitura: LeituraGps?): Pair<Boolean, String> {
+    if (leitura == null) return false to "No GPS signal: go outside, away from buildings"
     val avaliacao = leitura.avaliacao
     return when (avaliacao.movimento) {
-        Movimento.ANDANDO -> VerdeCerto to when (avaliacao.motivo) {
-            "pelos passos" -> "Walking by your steps ✓"
-            else -> "Walking ${avaliacao.velocidade?.let(::textoDaVelocidade).orEmpty()} ✓"
+        Movimento.ANDANDO -> true to when (avaliacao.motivo) {
+            "pelos passos" -> "Walking by your steps"
+            else -> "Keep walking. GPS is locked."
         }
-        Movimento.CONFERINDO -> VerdeConferindo to when (avaliacao.motivo) {
+        Movimento.CONFERINDO -> true to when (avaliacao.motivo) {
             "começando" -> "Starting to walk…"
             "no lugar" -> "Steps, but the GPS does not see you move yet: open sky helps"
             else -> "Walking… checking"
         }
-        Movimento.PARADO -> when (avaliacao.motivo) {
-            "passada longa", "sem passo" -> VermelhoAviso to "Only on foot counts"
-            "não saiu do lugar" -> VermelhoAviso to "The GPS does not see you moving: go outside"
-            else -> VermelhoAviso to "Stopped: walk!"
+        Movimento.PARADO -> false to when (avaliacao.motivo) {
+            "passada longa", "sem passo" -> "Only on foot counts"
+            "não saiu do lugar" -> "The GPS does not see you moving: go outside"
+            else -> "Stopped: walk!"
         }
-        Movimento.RAPIDO_DEMAIS -> VermelhoAviso to "Too fast: only on foot counts"
-        Movimento.IMPRECISO -> VermelhoAviso to "Weak GPS${leitura.precisao?.let { " (±${it.roundToInt()} m)" }.orEmpty()}: go outside, away from buildings"
-        Movimento.FALSO -> VermelhoAviso to "Fake location does not count"
+        Movimento.RAPIDO_DEMAIS -> false to "Too fast: only on foot counts"
+        Movimento.IMPRECISO -> false to "Weak GPS${leitura.precisao?.let { " (±${it.roundToInt()} m)" }.orEmpty()}: go outside, away from buildings"
+        Movimento.FALSO -> false to "Fake location does not count"
     }
 }
 
@@ -594,28 +648,4 @@ private fun abrirLocalizacao(ctx: Context) {
     AlarmeService.darTempo(ctx)
     runCatching { ctx.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         .onFailure { Log.w(TAG, "Caminhada: não abriu as Configurações da localização", it) }
-}
-
-/**
- * Trilha fraca do anel inteiro + arco claro até o tempo andado mais o que está conferindo ([conferindo]) + arco
- * forte com o tempo andado ([progresso]), começando no topo (como o anel da câmera). O forte nunca desce.
- */
-@Composable
-private fun AnelDaCaminhada(progresso: Float, conferindo: Float, cor: Color, modifier: Modifier) {
-    Canvas(modifier) {
-        val espessura = 14.dp.toPx()
-        val canto = Offset(espessura / 2, espessura / 2)
-        val area = Size(size.width - espessura, size.height - espessura)
-        drawArc(cor.copy(alpha = 0.25f), 0f, 360f, useCenter = false, topLeft = canto, size = area, style = Stroke(espessura))
-        if (conferindo > progresso) {
-            drawArc(
-                VerdeConferindo.copy(alpha = 0.6f), -90f, 360f * conferindo, useCenter = false, topLeft = canto, size = area,
-                style = Stroke(espessura, cap = StrokeCap.Round),
-            )
-        }
-        drawArc(
-            cor, -90f, 360f * progresso, useCenter = false, topLeft = canto, size = area,
-            style = Stroke(espessura, cap = StrokeCap.Round),
-        )
-    }
 }
