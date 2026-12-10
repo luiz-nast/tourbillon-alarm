@@ -46,7 +46,7 @@ open class Arma(
     val sprite: IntArray get() = arte.pixels
 
     /** O dano de um tiro e o intervalo entre tiros, já com as melhorias de [j]. */
-    fun danoCom(j: Jogador) = dano + j.danoExtra + j.extra("$id.dano").toInt()
+    fun danoCom(j: Jogador) = dano + j.extra("$id.dano").toInt()
 
     /** O alcance do tiro, em células, já com as melhorias de [j]. */
     fun alcanceCom(j: Jogador) = alcance + j.extra("$id.alcance")
@@ -92,8 +92,9 @@ open class Arma(
     private fun atingir(p: Partida, ang: Double, dano: Int, solta: Boolean, empurrados: MutableMap<Bicho, Double>): Boolean {
         val j = p.jogador
         val alcance = alcanceCom(j)
-        val alvos = p.alvosNaMira(this, ang, if (solta) CONE_DO_CHUMBO else magnetismo).filter { hypot(it.x - j.x, it.y - j.y) <= alcance }.take(furos + j.extra("$id.furos").toInt())
-        val fim = alvos.lastOrNull()?.let { hypot(it.x - j.x, it.y - j.y) } ?: min(alcance, p.distanciaParede(j.x, j.y, ang))
+        val paredes = j.extra("$id.parede").toInt()
+        val alvos = p.alvosNaMira(this, ang, if (solta) CONE_DO_CHUMBO else magnetismo, paredes).filter { hypot(it.x - j.x, it.y - j.y) <= alcance }.take(furos + j.extra("$id.furos").toInt())
+        val fim = alvos.lastOrNull()?.let { hypot(it.x - j.x, it.y - j.y) } ?: min(alcance, p.distanciaParede(j.x, j.y, ang, paredes))
         if (rastro != null && !solta) Efeitos.trilha(p, rastro, j.x + cos(ang) * 0.6, j.y + sin(ang) * 0.6, j.x + cos(ang) * fim, j.y + sin(ang) * fim, 1.1, 0.1)
         val empurra = j.extra("$id.empurra")
         val prende = j.extra("$id.prende")
@@ -103,7 +104,18 @@ open class Arma(
             if (prende > 0) p.estados.atordoar(a, prende)
             if (empurra > 0 && a is Bicho) empurrados.putIfAbsent(a, ang)
         }
-        return alvos.isNotEmpty()
+        return ricochetear(p, alvos, j.x + cos(ang) * (fim - 0.05), j.y + sin(ang) * (fim - 0.05), dano) || alvos.isNotEmpty()
+    }
+
+    /** Com a melhoria de ricochete: onde a bala acabou (último alvo, fim do alcance ou parede), ela segue para o alvo mais perto que não foi atingido e que se vê dali. */
+    private fun ricochetear(p: Partida, atingidos: List<Alvo>, x: Double, y: Double, dano: Int): Boolean {
+        if (p.jogador.extra("$id.ricochete") <= 0) return false
+        val alvo = p.alvos().filter { c -> atingidos.none { it === c } && hypot(c.x - x, c.y - y) <= RICOCHETE && p.linhaLivre(x, y, c.x, c.y) }
+            .minByOrNull { hypot(it.x - x, it.y - y) } ?: return false
+        if (rastro != null) Efeitos.trilha(p, rastro, x, y, alvo.x, alvo.y, 0.5, 0.1)
+        p.acertar()
+        alvo.levar(dano, p)
+        return true
     }
 
     private companion object {
@@ -112,15 +124,17 @@ open class Arma(
         /** A abertura do tiro duplo de uma arma de uma bala só: as duas balas saem quase juntas. */
         const val ABERTURA_DUPLA = 0.02
         const val PASSO_DO_EMPURRAO = 0.4
+        /** Até onde a bala ricocheteia, em células. */
+        const val RICOCHETE = 5.0
     }
 }
 
 /** O Morteiro atira em arco: a granada voa por cima dos bichos até a distância do alvo (ou até onde a parede deixa) e explode ali. */
 class Morteiro : Arma(
-    "morteiro", "Mortar", dano = 5, intervalo = 1.1, municao = 12, velocidadeProjetil = 9.0, area = 2.2, magnetismo = 0.12, tier = 2, coice = 1.6,
+    "morteiro", "Mortar", dano = 5, intervalo = 1.1, municao = 12, velocidadeProjetil = 9.0, area = 2.2, magnetismo = 0.12, tier = 2, coice = 1.6, alcance = 14.0,
     papel = "Arcing blast, crowds",
     melhorias = listOf(
-        melhoria("morteiro", "wide", "Big shells: wider blast", "Slower fire", "area" to 0.8, "cadencia" to -0.25),
+        melhoria("morteiro", "fragmenta", "Cluster shells: 4 fragments", "Slower fire", "estilhacos" to 4.0, "cadencia" to -0.25),
         melhoria("morteiro", "napalm", "Napalm shells: burn the blast", null, "napalm" to 3.0),
         melhoria("morteiro", "pesada", "Heavy shells: +3 damage", "Slower fire", "dano" to 3.0, "cadencia" to -0.3),
     ),
@@ -128,19 +142,17 @@ class Morteiro : Arma(
     override fun disparar(p: Partida, dano: Int) {
         val j = p.jogador
         val alvo = p.alvoNaMira(this)
-        val voo = (alvo?.let { hypot(it.x - j.x, it.y - j.y) } ?: (p.distanciaParede(j.x, j.y, j.angulo) - 0.3)).coerceIn(1.5, ALCANCE)
+        val voo = (alvo?.let { hypot(it.x - j.x, it.y - j.y) } ?: (p.distanciaParede(j.x, j.y, j.angulo) - 0.3)).coerceIn(1.5, alcanceCom(j))
         p.projeteis += Projetil(
             j.x, j.y, cos(j.angulo) * velocidadeProjetil, sin(j.angulo) * velocidadeProjetil, dano, area + j.extra("$id.area"), id,
-            voo = voo, figura = SpritesDeArmas.efeitos.getValue("granada").first(), queima = j.extra("$id.napalm"),
+            voo = voo, figura = SpritesDeArmas.efeitos.getValue("granada").first(), queima = j.extra("$id.napalm"), estilhacos = j.extra("$id.estilhacos").toInt(),
         )
     }
-
-    private companion object { const val ALCANCE = 14.0 }
 }
 
 /** O Raio acerta o alvo da mira e pula para o mais perto de cada um, até 4 bichos (e objetos) no total. */
 class Raio : Arma(
-    "raio", "Arc gun", dano = 2, intervalo = 0.5, municao = 36, magnetismo = 0.14, tier = 2, coice = 0.4, papel = "Chains between 4 foes",
+    "raio", "Arc gun", dano = 2, intervalo = 0.5, municao = 36, magnetismo = 0.14, tier = 2, coice = 0.4, papel = "Chains between 4 foes", alcance = 16.0,
     melhorias = listOf(
         melhoria("raio", "saltos", "Long arc: jumps to 2 more", null, "saltos" to 2.0),
         melhoria("raio", "atordoa", "Stun arc: freezes foes for 1.5 s", null, "atordoa" to 1.5),
@@ -149,9 +161,10 @@ class Raio : Arma(
 ) {
     override fun disparar(p: Partida, dano: Int) {
         val j = p.jogador
-        val primeiro = p.alvoNaMira(this)
+        val alcance = alcanceCom(j)
+        val primeiro = p.alvoNaMira(this)?.takeIf { hypot(it.x - j.x, it.y - j.y) <= alcance }
         if (primeiro == null) {
-            val fim = min(ALCANCE, p.distanciaParede(j.x, j.y, j.angulo))
+            val fim = min(alcance, p.distanciaParede(j.x, j.y, j.angulo))
             Efeitos.trilha(p, "raio", j.x, j.y, j.x + cos(j.angulo) * fim, j.y + sin(j.angulo) * fim, 0.28, 0.12, tremor = 0.12)
             p.baterNaMira()
             return
@@ -179,7 +192,6 @@ class Raio : Arma(
     private companion object {
         const val SALTOS = 4
         const val PULO = 5.0
-        const val ALCANCE = 16.0
     }
 }
 
@@ -238,7 +250,7 @@ val METRALHA = Arma(
     desvio = 0.035, alcance = 24.0, rastro = "traco",
     melhorias = listOf(
         melhoria("metralha", "frio", "Cooled barrel: faster fire", null, "cadencia" to 0.3),
-        melhoria("metralha", "tracante", "Tracers: bullets pierce 1 foe", "Slower fire", "furos" to 1.0, "cadencia" to -0.15),
+        melhoria("metralha", "ricochete", "Ricochet: bullets bounce to a 2nd foe", "Slower fire", "ricochete" to 1.0, "cadencia" to -0.15),
         melhoria("metralha", "pesada", "Heavy slugs: +1 damage", "Slower fire", "dano" to 1.0, "cadencia" to -0.35),
     ),
 )
@@ -249,7 +261,7 @@ val ARPAO = Arma(
     melhorias = listOf(
         melhoria("arpao", "farpa", "Barbed tip: +2 damage", "Slower fire", "dano" to 2.0, "cadencia" to -0.25),
         melhoria("arpao", "prende", "Pinning shaft: foes stuck 2 s", null, "prende" to 2.0),
-        melhoria("arpao", "corda", "Long rope: through 4 more", null, "furos" to 4.0),
+        melhoria("arpao", "parede", "Wall piercer: through thin walls", null, "parede" to 1.0),
     ),
 )
 

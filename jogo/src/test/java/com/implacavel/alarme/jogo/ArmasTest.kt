@@ -175,6 +175,77 @@ class ArmasTest {
         assertTrue(p.estados.queimando(b))
     }
 
+    // ---- revisão 2: ricochete, parede fina, fragmentos, granada própria, alcance
+
+    /** Põe o jogador de frente para uma parede de uma célula só (livre de 3 células antes, uma parede, e livre depois) e devolve o x da parede. */
+    private fun Partida.diante1Parede(): Int {
+        val (px, py) = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { it to y } }
+            .first { (x, y) -> (0..2).all { !bloqueia(x + it, y) } && barraVista(x + 3, y) && (4..9).all { !bloqueia(x + it, y) } }
+        jogador.x = px + 0.5; jogador.y = py + 0.5
+        return px + 3
+    }
+
+    @Test fun ricocheteDaMetralhaSegueParaOBichoMaisPertoDoFimDaBala() {
+        val p = partida().com(METRALHA)
+        melhoria(METRALHA, "metralha-ricochete").aplicar(p.jogador)
+        val frente = p.bicho(4.0)
+        val lado = p.bicho(4.0, 2.5) // fora da mira, mas a 2,5 do ponto onde a bala acaba
+        val longe = p.bicho(4.0, 9.0)
+        p.atirar()
+        assertEquals(1, 99 - frente.vida)
+        assertEquals("a bala ricocheteou no bicho do lado", 1, 99 - lado.vida)
+        assertEquals(99, longe.vida)
+        val sem = partida().com(METRALHA)
+        sem.bicho(4.0)
+        val outro = sem.bicho(4.0, 2.5)
+        sem.atirar()
+        assertEquals("sem a melhoria, só um", 99, outro.vida)
+    }
+
+    @Test fun arpaoComAMelhoriaAtravessaParedeFinaESemElaNao() {
+        val sem = partida().com(ARPAO)
+        val x = sem.diante1Parede()
+        val atras = sem.bicho(x + 1.5 - sem.jogador.x)
+        sem.atirar()
+        assertEquals("a parede barra o arpão", 99, atras.vida)
+        val p = partida().com(ARPAO)
+        melhoria(ARPAO, "arpao-parede").aplicar(p.jogador)
+        p.diante1Parede()
+        val depois = p.bicho(x + 1.5 - p.jogador.x)
+        p.atirar()
+        assertEquals("o arpão passou pela parede fina", 99 - ARPAO.dano, depois.vida)
+    }
+
+    @Test fun morteiroComFragmentosSoltaQuatroArcosCurtosDaExplosao() {
+        val p = partida().com(MORTEIRO)
+        melhoria(MORTEIRO, "morteiro-fragmenta").aplicar(p.jogador)
+        p.bicho(6.0, vida = 1)
+        p.atirar()
+        var estilhacos = 0
+        repeat(60) { p.passo(dt, Entrada()); estilhacos = maxOf(estilhacos, p.projeteis.count { it.voo == 2.5 }) }
+        assertEquals("a explosão soltou 4 estilhaços", 4, estilhacos)
+        assertTrue("os estilhaços acabaram", p.projeteis.isEmpty())
+    }
+
+    @Test fun granadaDoJogadorNaoOFereMesmoComBichoColado() {
+        val p = partida().com(MORTEIRO)
+        p.jogador.vida = 50.0
+        p.estados.atordoar(p.bicho(1.0, vida = 99), 99.0) // atordoado: não é ele que fere o jogador
+        p.atirar()
+        repeat(40) { p.passo(dt, Entrada()) }
+        assertEquals("a explosão fere o bicho, não o jogador", 50.0, p.jogador.vida, 1e-9)
+        assertTrue(p.bichos.single().vida < 99)
+    }
+
+    @Test fun morteiroEORaioAtiramSoAteOSeuAlcance() {
+        assertEquals(14.0, MORTEIRO.alcance, 1e-9)
+        assertEquals(16.0, RAIO.alcance, 1e-9)
+        val p = partida().com(RAIO)
+        val longe = p.bicho(30.0)
+        p.atirar()
+        assertEquals("o raio não pega alvo além do alcance", 99, longe.vida)
+    }
+
     // ---- munição, troca
 
     @Test fun morteSoltaMunicaoDaArmaNaMaoEOItemVoaAteOJogador() {
@@ -268,6 +339,8 @@ class ArmasTest {
         assertEquals(listOf(2, 3, 4, 6, 8), Progressao.limiares(10))
         assertEquals(listOf(10, 14, 28, 42, 56), Progressao.limiares(70))
         assertEquals(listOf(140, 200, 400, 600, 800), Progressao.limiares(1000))
+        assertEquals(listOf(14, 20, 40, 60, 80), Progressao.limiares(100)) // 100 * 0,14 em ponto flutuante dá 14,000000000000002
+        assertEquals(listOf(7, 10, 20, 30, 40), Progressao.limiares(50))
     }
 
     @Test fun osAltaresAparecemNaOrdemEDaoArmaOuEscolha() {
@@ -344,7 +417,8 @@ class ArmasTest {
         assertEquals(85, j.vidaMax)
         assertEquals(3.0, j.curaPorMorte, 1e-9)
         MELHORIAS_GERAIS.first { it.id == "canhao" }.aplicar(j)
-        assertEquals(1, j.danoExtra)
+        assertEquals(1.25, j.multDano, 1e-9)
+        assertEquals("+25% sobre 1 dá 5 em 4 tiros, não 8", 5, (1..4).sumOf { j.danoDoTiro(1) })
         assertEquals(0.25, j.extra(VULNERAVEL), 1e-9)
     }
 

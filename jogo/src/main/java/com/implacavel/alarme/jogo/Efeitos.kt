@@ -65,15 +65,16 @@ class Bando {
 class Estados(private val p: Partida) {
     private companion object { const val IMUNIDADE = 1.0 }
 
-    private class Queima(var resta: Double, var acumulado: Double = 0.0, var brasa: Double = 0.0, val arma: String)
+    private class Queima(val alvo: Alvo, val arma: String, var resta: Double = 0.0, var acumulado: Double = 0.0, var brasa: Double = 0.0)
 
     private val queimando = HashMap<Alvo, Queima>()
+    private val devidas = ArrayList<Queima>() // as queimaduras que ferem neste passo: reaproveitada, e o dano só vem depois do laço (matar mexe no mapa)
     /** > 0: atordoado, o tempo que resta; < 0: imune a novo atordoamento, o tempo que falta para a imunidade acabar. */
     private val atordoados = HashMap<Alvo, Double>()
 
     /** Põe fogo em [a] por [segundos] (de novo, só renova o tempo). [arma] leva o crédito das mortes. */
     fun queimar(a: Alvo, segundos: Double, arma: String) {
-        queimando.getOrPut(a) { Queima(0.0, arma = arma) }.resta = segundos
+        queimando.getOrPut(a) { Queima(a, arma) }.resta = segundos
     }
 
     /** Para [a] por [segundos]. O chefe é imune, e quem acabou de acordar fica [IMUNIDADE] s imune: ninguém fica preso para sempre. */
@@ -98,16 +99,25 @@ class Estados(private val p: Partida) {
     fun atordoado(a: Alvo) = (atordoados[a] ?: 0.0) > 0
 
     fun passo(dt: Double) {
-        atordoados.replaceAll { _, t -> if (t > 0) (t - dt).let { if (it <= 0) -IMUNIDADE else it } else (t + dt).coerceAtMost(0.0) }
-        atordoados.values.removeAll { it == 0.0 }
-        for ((a, q) in queimando.entries.toList()) {
+        val acordando = atordoados.entries.iterator()
+        while (acordando.hasNext()) {
+            val e = acordando.next()
+            val t = e.value
+            val novo = if (t > 0) (t - dt).let { if (it <= 0) -IMUNIDADE else it } else (t + dt).coerceAtMost(0.0)
+            if (novo == 0.0) acordando.remove() else e.setValue(novo)
+        }
+        val fogo = queimando.values.iterator()
+        while (fogo.hasNext()) {
+            val q = fogo.next()
             q.resta -= dt
             q.acumulado += dt
             q.brasa += dt
-            if (q.brasa >= 0.25) { q.brasa = 0.0; Efeitos.brasa(p, a.x, a.y) }
-            if (q.acumulado >= 1.0) { q.acumulado -= 1.0; p.comoAutor(q.arma) { a.levar(1, p) } }
-            if (q.resta <= 0) queimando -= a
+            if (q.brasa >= 0.25) { q.brasa = 0.0; Efeitos.brasa(p, q.alvo.x, q.alvo.y) }
+            if (q.acumulado >= 1.0) { q.acumulado -= 1.0; devidas += q }
+            if (q.resta <= 0) fogo.remove()
         }
+        for (i in devidas.indices) devidas[i].let { q -> p.comoAutor(q.arma) { q.alvo.levar(1, p) } }
+        devidas.clear()
     }
 }
 

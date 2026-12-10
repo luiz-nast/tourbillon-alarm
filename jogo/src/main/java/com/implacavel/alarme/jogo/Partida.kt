@@ -68,8 +68,8 @@ class Altar(val x: Double, val y: Double, val indice: Int)
 class Projetil(
     var x: Double, var y: Double, val vx: Double, val vy: Double, val dano: Int, val area: Double, val autor: String,
     val doBicho: Boolean = false, val sprite: String = "projetil",
-    /** > 0: vai em arco por cima dos bichos e explode depois de voar tantas células. [figura] troca o sprite pelo id; [queima] (s) põe fogo em quem a explosão pega. */
-    val voo: Double = 0.0, val figura: Sprite? = null, val queima: Double = 0.0,
+    /** > 0: vai em arco por cima dos bichos e explode depois de voar tantas células. [figura] troca o sprite pelo id; [queima] (s) põe fogo em quem a explosão pega; [estilhacos] saem da explosão em arcos curtos. */
+    val voo: Double = 0.0, val figura: Sprite? = null, val queima: Double = 0.0, val estilhacos: Int = 0,
 ) {
     var percorrido = 0.0
     /** Altura do pé do sprite: sobe e desce em parábola durante o [voo]. */
@@ -312,7 +312,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         recarga = a.intervaloCom(j)
         desdeOTiro = 0.0
         evento(TipoDeEvento.TIRO, a.id)
-        comoAutor(a.id) { a.disparar(this, a.danoCom(j)) }
+        comoAutor(a.id) { a.disparar(this, j.danoDoTiro(a.danoCom(j))) }
         if (a.municao >= 0 && j.municao[a.id] == 0) naMao(j.armas.first()) // acabou: volta à Pistola
     }
 
@@ -326,11 +326,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     internal fun alvoNaMira(a: Arma): Alvo? = alvosNaMira(a, jogador.angulo).firstOrNull()
 
     /** Os alvos na linha da mira em [ang], do mais perto ao mais longe, até a parede; o [magnetismo] (o da arma, se não for dado) alarga a linha em cone. */
-    internal fun alvosNaMira(a: Arma, ang: Double, magnetismo: Double = a.magnetismo): List<Alvo> {
+    internal fun alvosNaMira(a: Arma, ang: Double, magnetismo: Double = a.magnetismo, paredes: Int = 0): List<Alvo> {
         val j = jogador
         val dx = cos(ang)
         val dy = sin(ang)
-        val parede = distanciaParede(j.x, j.y, ang)
+        val parede = distanciaParede(j.x, j.y, ang, paredes)
         val cone = tan(magnetismo)
         return alvos().filter {
             val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
@@ -341,8 +341,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
     fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).altura >= ALTURA_QUE_FECHA_A_VISTA
 
-    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang] (DDA). */
-    fun distanciaParede(x: Double, y: Double, ang: Double): Double {
+    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang] (DDA). [furar] células dessas o tiro atravessa: com 1, uma parede fina passa e uma grossa (duas células seguidas) barra. */
+    fun distanciaParede(x: Double, y: Double, ang: Double, furar: Int = 0): Double {
+        var restam = furar
         val dx = cos(ang)
         val dy = sin(ang)
         var cx = floor(x).toInt()
@@ -356,7 +357,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         var d = 0.0
         while (d < ALCANCE_DO_TIRO) {
             if (ladoX < ladoY) { d = ladoX; ladoX += saltoX; cx += passoX } else { d = ladoY; ladoY += saltoY; cy += passoY }
-            if (barraVista(cx, cy)) return d
+            if (cx !in 0 until mapa.largura || cy !in 0 until mapa.altura || (barraVista(cx, cy) && restam-- <= 0)) return d // furar não passa da borda do mapa
         }
         return ALCANCE_DO_TIRO
     }
@@ -438,11 +439,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         o.tipo.aoQuebrar(this, o)
     }
 
-    /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
-    fun explodir(x: Double, y: Double, raio: Double, dano: Int) {
+    /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador se [doJogador] (a granada dele não o fere: o Morteiro vale no meio do bando). */
+    fun explodir(x: Double, y: Double, raio: Double, dano: Int, doJogador: Boolean = true) {
         evento(TipoDeEvento.EXPLOSAO)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) }
-        if (perto(x, y, raio)) ferir(dano.toDouble())
+        if (doJogador && perto(x, y, raio)) ferir(dano.toDouble())
     }
 
     private fun projetil(p: Projetil, dt: Double) {
@@ -466,9 +467,16 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (alvo != null) acertar()
             if (p.area > 0) {
                 if (p.queima > 0) alvos().filter { hypot(it.x - p.x, it.y - p.y) < p.area + it.raio }.forEach { estados.queimar(it, p.queima, p.autor) }
-                explodir(p.x, p.y, p.area, p.dano)
+                explodir(p.x, p.y, p.area, p.dano, doJogador = false)
+                repeat(p.estilhacos) { projeteis += estilhaco(p, it) }
             } else alvo?.levar(p.dano, this)
         }
+    }
+
+    /** O [i]-ésimo estilhaço da explosão de [p]: um arco curto, de explosão pequena e meio dano. */
+    private fun estilhaco(p: Projetil, i: Int): Projetil {
+        val a = (i + 0.5) * 2 * PI / p.estilhacos
+        return Projetil(p.x, p.y, cos(a) * VOO_DO_ESTILHACO, sin(a) * VOO_DO_ESTILHACO, maxOf(1, p.dano / 2), 1.0, p.autor, voo = 2.5, figura = SpritesDeArmas.efeitos.getValue("traco").first())
     }
 
     /** Tiro que bateu na célula (cx, cy): se ela é `quebravel`, abre. */
@@ -602,6 +610,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val DISTANCIA_DO_ALTAR = 12
         private const val COLETA = 0.4
         private const val VOO_DO_ITEM = 8.0
+        private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
         private const val RESPIRO = 8.0
