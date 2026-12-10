@@ -698,7 +698,7 @@ class AlarmeService : Service() {
         iaBloqueada = saiuSozinhoDesde(em.desde) || Ajustes.iaTentadaEm == em.desde
         prepararIa(em)
         // Teste com "Ring first" desligado: o STOP já vem dito, sem música (só [Alarme.pulaToque]; alarme de verdade toca sempre)
-        if (alarme.pulaToque) silenciarMusica() else sirene.tocar()
+        if (alarme.pulaToque) { sirene.pedirFoco(); silenciarMusica() } else sirene.tocar()
         handler.post(renovar)
     }
 
