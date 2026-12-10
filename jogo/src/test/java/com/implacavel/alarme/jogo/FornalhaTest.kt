@@ -229,7 +229,8 @@ class FornalhaTest {
         val p = Partida(Mapa.carregar("fornalha"), 10, Dificuldade.NORMAL, 1)
         p.jogador.x = 77.5; p.jogador.y = 95.5; p.jogador.angulo = -Math.PI / 2 // campo aberto, de frente para o vulcão
         val executor = Executors.newSingleThreadExecutor()
-        val render = Render(executor)
+        var agora = 525_000_000L // um quarto do período (2,1 s): o auge do brilho
+        val render = Render(executor, relogio = { agora })
         val w = 390
         val h = 180
         fun cratera(): IntArray {
@@ -238,8 +239,8 @@ class FornalhaTest {
             return IntArray(w / 2) { i -> px[(h / 2 * 35 / 100 + i % 14) * w + w / 4 + i] } // linhas de 35% a 50% do céu, no meio da tela
         }
         val a = cratera()
-        repeat(29) { cratera() }
-        val b = cratera() // o pulso anda 0,05 rad por quadro: 30 quadros depois ele está do outro lado
+        agora = 1_575_000_000L // meio período depois ele está apagado, não importa quantos quadros passaram
+        val b = cratera()
         executor.shutdownNow()
         assertTrue("a cratera não mudou entre os quadros", a.indices.count { a[it] != b[it] } > a.size / 4)
     }

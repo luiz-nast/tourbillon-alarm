@@ -24,7 +24,8 @@ import kotlin.math.sqrt
  * (o executor da tela, ao receber as faixas, aloca um nó de fila por faixa e por fase: poucas centenas de bytes).
  * A arma na mão não é daqui: a tela a desenha em resolução cheia (`ArmaNaTela`), e os efeitos das armas (chama, raio, brasa) entram como sprites. Um quadro por vez: guarda o estado do quadro em campos.
  */
-class Render(private val executor: ExecutorService, private val faixas: Int = 1) {
+/** [relogio] dá o tempo em ns (o pulso do céu anda por ele, não por quadro; o teste injeta o seu). */
+class Render(private val executor: ExecutorService, private val faixas: Int = 1, private val relogio: () -> Long = System::nanoTime) {
     private class Faixa {
         val dist = DoubleArray(MAX_BATIDAS)
         val celula = IntArray(MAX_BATIDAS)
@@ -143,7 +144,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val angulo = p.jogador.angulo + if (tremor > 0) sin(quadro * 2.7) * tremor * 0.03 else 0.0
         ceu = p.tema.ceu
         ceuBrilho = p.tema.ceuBrilho
-        pulsoDoCeu = ((sin(quadro * PULSO_DO_CEU) + 1) * 128).toInt()
+        pulsoDoCeu = ((sin(relogio() * 1e-9 * 2 * PI / PERIODO_DO_CEU) + 1) * 128).toInt()
         pisoDe = p.pisos
         nevoaCor = p.tema.nevoa
         visibilidade = p.visibilidade.coerceIn(0.1, 1.0)
@@ -603,8 +604,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         /** O alfa dos pixels que brilham (lava, veio de obsidiana): ignoram a luz e a névoa. */
         const val BRASA = 0xFE
 
-        /** Quanto o céu que pulsa avança de um quadro ao outro (rad). */
-        private const val PULSO_DO_CEU = 0.05
+        /** A volta inteira do céu que pulsa, em segundos. */
+        private const val PERIODO_DO_CEU = 2.1
         /** O telhado e o beiral, em fração da altura da parede; o vidro, de onde a onde ela vai (do topo para baixo). */
         const val TELHADO = 0.25
         const val BEIRAL = 0.04
