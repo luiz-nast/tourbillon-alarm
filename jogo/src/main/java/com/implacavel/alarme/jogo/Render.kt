@@ -160,7 +160,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         if (mapaDoCache !== mapa) resolverMapa()
         if (camera.size != w || ey.size != h) tabelas(w, h)
         val v = p.dirigindo // dentro do veículo: câmera mais alta e campo de visão que abre com a velocidade
-        olho = v?.tipo?.olho ?: OLHO
+        olho = (v?.tipo?.olho ?: OLHO) - p.afundo
         plano = PLANO + if (v != null) FOV_DO_VEICULO * (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0) else 0.0
         foco = w / (2 * plano)
         px = p.jogador.x; py = p.jogador.y

@@ -6,6 +6,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** O mapa Deserto: a regra do tema (tempestade e areia movediça), o desenho do mapa, as peles dos bichos e a simulação com o piloto. */
 class DesertoTest {
@@ -83,15 +85,63 @@ class DesertoTest {
         assertTrue("o marco é livre e fica na pirâmide", mapa.celula(mapa.marco.x.toInt(), mapa.marco.y.toInt()).passavel)
     }
 
-    @Test fun cadaLugarEAlcancavelPorTresLados() {
-        // Cada lugar com nome é alcançável por pelo menos três células da borda do seu raio (entradas distintas, a 8 células uma da outra)
-        for (l in mapa.lugares) {
-            val campo = mapa.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
-            val borda = (0 until mapa.altura).flatMap { cy -> (0 until mapa.largura).map { cx -> cx to cy } }
-                .filter { (cx, cy) -> campo[cy * mapa.largura + cx] >= 0 && kotlin.math.abs(kotlin.math.hypot(cx + 0.5 - l.x, cy + 0.5 - l.y) - l.raio) < 0.7 }
-            val entradas = borda.fold(mutableListOf<Pair<Int, Int>>()) { acc, c -> if (acc.none { kotlin.math.hypot((it.first - c.first).toDouble(), (it.second - c.second).toDouble()) < 6 }) acc += c; acc }
-            assertTrue("${l.nome}: só ${entradas.size} entrada(s)", entradas.size >= 3)
+    private val campo = mapa.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
+    private fun livre(x: Int, y: Int) = mapa.celula(x, y).let { it.parede == null || it.porta } && campo[y * mapa.largura + x] >= 0
+
+    /** Os lugares com muro, com o retângulo do muro (x0, y0, x1, y1) como o `gera_deserto.py` o desenha. */
+    private val recintos = mapOf("Broken Pyramid" to listOf(72, 22, 88, 38), "Temple Ruins" to listOf(118, 49, 146, 75), "Adobe Village" to listOf(104, 124, 140, 155), "Lost Station" to listOf(70, 128, 98, 153))
+
+    @Test fun cadaLugarComMuroTemTresAberturasNoMuroAlcancaveisDeFora() {
+        for ((nome, r) in recintos) {
+            val (x0, y0, x1, y1) = r
+            val contorno = (x0..x1).map { it to y0 } + (y0 + 1..y1).map { x1 to it } + (x1 - 1 downTo x0).map { it to y1 } + (y1 - 1 downTo y0 + 1).map { x0 to it }
+            val abertas = contorno.map { (x, y) -> livre(x, y) }
+            val aberturas = abertas.indices.count { abertas[it] && !abertas[(it + abertas.size - 1) % abertas.size] } // trechos seguidos de células livres no muro
+            assertTrue("$nome: só $aberturas abertura(s) no muro", aberturas >= 3)
         }
+    }
+
+    @Test fun osLugaresSemMuroSaoAlcancaveisDeTresLadosDoCirculo() {
+        for (l in mapa.lugares.filter { it.nome !in recintos }) {
+            val lados = (0 until 8).count { k ->
+                val a = k * PI / 4
+                val cx = (l.x + cos(a) * l.raio).toInt()
+                val cy = (l.y + sin(a) * l.raio).toInt()
+                (-2..2).any { dx -> (-2..2).any { dy -> livre(cx + dx, cy + dy) } }
+            }
+            assertTrue("${l.nome}: só $lados de 8 lados com acesso", lados >= 3)
+        }
+    }
+
+    @Test fun todaCelulaPassavelEOMarcoSaoAlcancaveisDoNascer() {
+        val p = partida()
+        val campo = p.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
+        val presas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> !p.bloqueia(x, y) && campo[y * mapa.largura + x] < 0 && mapa.celula(x, y).objeto != "altar-extra" } // o altar escondido só abre a tiro
+        assertTrue("células passáveis sem caminho do nascer: ${presas.take(8)}", presas.isEmpty())
+        assertTrue("o marco", campo[mapa.marco.y.toInt() * mapa.largura + mapa.marco.x.toInt()] >= 0)
+    }
+
+    @Test fun oBuggyTambemFicaPresoNaAreiaMovedica() {
+        val (x, y) = naAreia()
+        val p = partida()
+        p.veiculos.first().let { it.x = x + 0.5; it.y = y + 0.5 }
+        p.jogador.x = x + 0.5; p.jogador.y = y + 0.5; p.jogador.angulo = 0.0
+        p.dirigir()
+        assertTrue("dentro do buggy", p.dirigindo != null)
+        repeat((0.8 / dt).toInt()) { p.passo(dt, Entrada(andarY = 1.0)) }
+        assertEquals("preso: o buggy não saiu do lugar", x + 0.5, p.dirigindo!!.x, 0.05)
+    }
+
+    @Test fun aCameraAfundaETremeNaAreiaEVoltaAoSair() {
+        val (x, y) = naAreia()
+        val p = partida()
+        p.jogador.x = x + 0.5; p.jogador.y = y + 0.5; p.jogador.angulo = 0.0
+        repeat((0.6 / dt).toInt()) { p.passo(dt, Entrada()) }
+        assertTrue("o olho desce: ${p.afundo}", p.afundo > RegraDoDeserto.AFUNDO * 0.8)
+        assertTrue("treme: ${p.tremor}", p.tremor > 0.1)
+        p.jogador.x = x - 3.0
+        repeat((1.0 / dt).toInt()) { p.passo(dt, Entrada()) }
+        assertEquals("fora da areia o olho volta", 0.0, p.afundo, 0.01)
     }
 
     @Test fun osBichosDoTemaTemPeleDoTemaEOMesmoJeito() {
