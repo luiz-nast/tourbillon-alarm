@@ -1,0 +1,128 @@
+package com.implacavel.alarme.jogo
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** O mapa Deserto: a regra do tema (tempestade e areia movediça), o desenho do mapa, as peles dos bichos e a simulação com o piloto. */
+class DesertoTest {
+    private val dt = 1.0 / 30
+    private val mapa = Mapa.carregar("deserto")
+
+    private fun partida(meta: Int = 70) = Partida(mapa, meta, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e9 }
+
+    /** Uma célula de areia movediça com mais quatro iguais à frente (a leste), para andar nela por 1,5 s. */
+    private fun naAreia(): Pair<Int, Int> {
+        for (y in 0 until mapa.altura) for (x in 0 until mapa.largura - 5) if ((0..5).all { mapa.celula(x + it, y).prende }) return x to y
+        error("o Deserto não tem areia movediça com 6 células seguidas")
+    }
+
+    @Test fun aTempestadeFechaAVistaEVolta() {
+        val r = RegraDoDeserto
+        assertEquals(1.0, r.visibilidade(0.0), 1e-9)
+        assertEquals(1.0, r.visibilidade(34.9), 1e-9)
+        assertEquals(RegraDoDeserto.MINIMA, r.visibilidade(48.0), 1e-9)
+        val subindo = r.visibilidade(39.0)
+        assertTrue("sobe aos poucos: $subindo", subindo < 1.0 && subindo > RegraDoDeserto.MINIMA)
+        assertEquals(1.0, r.visibilidade(61.5), 1e-9)
+        assertEquals("o ciclo repete", r.visibilidade(48.0), r.visibilidade(48.0 + RegraDoDeserto.CICLO), 1e-9)
+    }
+
+    @Test fun aRegraLigaAVisibilidadeDaPartida() {
+        val p = partida()
+        val regra = RegraDoDeserto()
+        repeat((20 / dt).toInt()) { regra.passo(p, dt) }
+        assertEquals("céu limpo aos 20 s", 1.0, p.visibilidade, 1e-9)
+        repeat((28 / dt).toInt()) { regra.passo(p, dt) }
+        assertEquals("auge da tempestade aos 48 s", RegraDoDeserto.MINIMA, p.visibilidade, 0.01)
+        repeat((20 / dt).toInt()) { regra.passo(p, dt) }
+        assertEquals("a tempestade passou aos 68 s", 1.0, p.visibilidade, 1e-9)
+    }
+
+    @Test fun aAreiaMovedicaPrendePorUmSegundoEDepoisSoltaDevagar() {
+        val (x, y) = naAreia()
+        val p = partida()
+        p.jogador.x = x + 0.5; p.jogador.y = y + 0.5; p.jogador.angulo = 0.0
+        repeat((0.9 / dt).toInt()) { p.passo(dt, Entrada(andarY = 1.0)) }
+        assertEquals("preso: parado no lugar", x + 0.5, p.jogador.x, 1e-9)
+        repeat((0.5 / dt).toInt()) { p.passo(dt, Entrada(andarY = 1.0)) } // passado 1 s, sai devagar
+        val andou = p.jogador.x - (x + 0.5)
+        assertTrue("saiu do lugar: $andou", andou > 0.2)
+        assertTrue("mas devagar (45% da velocidade): $andou", andou < Partida.VELOCIDADE * 0.5 * RegraDoDeserto.FUNDO + 0.05)
+    }
+
+    @Test fun sairEPisarDeNovoPrendeDeNovo() {
+        val (x, y) = naAreia()
+        val p = partida()
+        p.jogador.angulo = 0.0
+        p.jogador.x = x + 0.5; p.jogador.y = y + 0.5
+        repeat((1.3 / dt).toInt()) { p.passo(dt, Entrada()) }
+        assertEquals("passado o segundo, só afunda", RegraDoDeserto.FUNDO, p.multChao, 1e-9)
+        p.jogador.x = x - 3.0 // chão firme
+        p.passo(dt, Entrada())
+        assertEquals("fora da areia a velocidade volta", 1.0, p.multChao, 1e-9)
+        p.jogador.x = x + 0.5
+        p.passo(dt, Entrada(andarY = 1.0))
+        assertEquals("pisou de novo: preso", 0.0, p.multChao, 1e-9)
+    }
+
+    @Test fun oMapaTemOTamanhoOsLugaresEOsBuggies() {
+        assertEquals(160, mapa.largura)
+        assertEquals(160, mapa.altura)
+        assertTrue("lugares com nome: ${mapa.lugares.map { it.nome }}", mapa.lugares.size >= 7)
+        val p = partida()
+        assertTrue("buggies: ${p.veiculos.size}", p.veiculos.size >= 4 && p.veiculos.all { it.tipo === BUGGY })
+        assertTrue("o marco é livre e fica na pirâmide", mapa.celula(mapa.marco.x.toInt(), mapa.marco.y.toInt()).passavel)
+    }
+
+    @Test fun cadaLugarEAlcancavelPorTresLados() {
+        // Cada lugar com nome é alcançável por pelo menos três células da borda do seu raio (entradas distintas, a 8 células uma da outra)
+        for (l in mapa.lugares) {
+            val campo = mapa.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
+            val borda = (0 until mapa.altura).flatMap { cy -> (0 until mapa.largura).map { cx -> cx to cy } }
+                .filter { (cx, cy) -> campo[cy * mapa.largura + cx] >= 0 && kotlin.math.abs(kotlin.math.hypot(cx + 0.5 - l.x, cy + 0.5 - l.y) - l.raio) < 0.7 }
+            val entradas = borda.fold(mutableListOf<Pair<Int, Int>>()) { acc, c -> if (acc.none { kotlin.math.hypot((it.first - c.first).toDouble(), (it.second - c.second).toDouble()) < 6 }) acc += c; acc }
+            assertTrue("${l.nome}: só ${entradas.size} entrada(s)", entradas.size >= 3)
+        }
+    }
+
+    @Test fun osBichosDoTemaTemPeleDoTemaEOMesmoJeito() {
+        val tema = TEMAS.first { it.id == "deserto" }
+        assertTrue(tema.bichos.size >= 4)
+        for (t in tema.bichos) {
+            assertNotEquals("${t.id} com a mesma pele do tema base", t.id, t.pele)
+            val base = TEMAS.first { it.id == "exemplo" }.bichos.first { it.id == t.id }
+            assertEquals(base.vida, t.vida)
+            assertEquals(base.velocidade, t.velocidade, 0.0)
+            assertNotEquals("${t.id}: a cor é outra", base.quadros.andar[0].normal.pixels.toList(), t.quadros.andar[0].normal.pixels.toList())
+        }
+        assertEquals("chefe-deserto", tema.chefe.id)
+        assertTrue(tema.chefe.quadros.andar.isNotEmpty())
+    }
+
+    @Test fun oCeuTemOSolEAPiramideDoNorte() {
+        val ceu = TEMAS.first { it.id == "deserto" }.ceu
+        assertTrue("céu com muita cor", ceu.toSet().size > 200)
+        val claro = { c: Int -> ((c shr 16) and 255) + ((c shr 8) and 255) + (c and 255) }
+        val lanterna = (43..51).flatMap { y -> (388..394).map { x -> ceu[y * Tema.CEU_L + x] } }.maxOf(claro)
+        assertTrue("a lanterna do farol acesa no norte", lanterna > 3 * 240)
+    }
+
+    @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {
+        OBJETOS_DO_DESERTO.forEach { assertNotNull(it.id, it.sprite) }
+        val usados = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).mapNotNull { x -> mapa.celula(x, y).objeto } }.toSet()
+        listOf("cacto", "palmeira", "coluna-quebrada", "tenda-vermelha", "cranio", "poco", "farol", "buggy", "altar-extra", "bomba").forEach { assertTrue("$it no mapa", it in usados) }
+    }
+
+    @Test fun simulaDezEEtentaMortesNasTresDificuldades() {
+        for (d in Dificuldade.entries) {
+            val dez = Simulacao.rodar(mapa, 10, d, limite = 300.0)
+            assertTrue("10 mortes $d: $dez", dez.ate != null && dez.presos == 0)
+            val setenta = Simulacao.rodar(mapa, 70, d, limite = 1200.0)
+            println("deserto 70 $d: $setenta")
+            assertTrue("70 mortes $d: $setenta", setenta.ate != null && setenta.presos == 0)
+        }
+    }
+}
