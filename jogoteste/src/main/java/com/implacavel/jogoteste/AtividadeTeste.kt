@@ -13,6 +13,8 @@ import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.RASTEJO
 import com.implacavel.alarme.jogo.Fase
+import com.implacavel.alarme.jogo.ObjetoVivo
+import com.implacavel.alarme.jogo.objetoDe
 import com.implacavel.alarme.jogo.TEMAS
 import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 import kotlin.math.cos
@@ -57,6 +59,8 @@ class AtividadeTeste : Activity() {
                 if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs) congelado = true
                 e.copy(atirar = e.atirar || atirar)
             }
+            intent.getIntExtra("barris", 0).takeIf { it > 0 }?.let { n -> pedir { fileiraDeBarris(it, n) } }
+            if (intent.hasExtra("lento")) pedir { it.cameraLenta(60.0, intent.getFloatExtra("lento", 1f).toDouble()) }
             if (intent.hasExtra("vida")) avariarVeiculos(intent.getFloatExtra("vida", 1f).toDouble())
         }
         intent.getStringExtra("bicho")?.let { id ->
@@ -123,6 +127,12 @@ class AtividadeTeste : Activity() {
         "impacto" -> p.desdeOTiro > 0.06 // as lascas no ar
         "flash" -> p.desdeOTiro < 0.02 // o quadro do tiro
         else -> true
+    }
+
+    /** Uma fileira de [n] barris à frente do jogador (a 4 células, de 1,4 em 1,4), para ver a explosão em cadeia. */
+    private fun fileiraDeBarris(p: Partida, n: Int) {
+        val j = p.jogador
+        repeat(n) { p.objetos += ObjetoVivo(objetoDe("barril")!!, j.x + 4 + it * 1.4, j.y) }
     }
 
     /** Quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */
