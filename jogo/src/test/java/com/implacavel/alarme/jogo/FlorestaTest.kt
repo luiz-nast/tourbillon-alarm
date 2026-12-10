@@ -23,7 +23,7 @@ class FlorestaTest {
         assertEquals(128, mapa.largura)
         assertEquals(128, mapa.altura)
         val nomes = mapa.lugares.map { it.nome }
-        assertTrue("faltam lugares: $nomes", nomes.containsAll(listOf("Mirror Lake", "Willow Hamlet", "Pinewood Sawmill", "Lost Camp", "Mossy Bridge", "Glowcap Glade", "Hawk Watch")))
+        assertTrue("faltam lugares: $nomes", nomes.containsAll(listOf("Mirror Lake", "Willow Hamlet", "Pinewood Sawmill", "Lost Camp", "Mossy Bridge", "Lantern Glade", "Hawk Watch")))
         assertTrue(mapa.lugares.size >= 7)
         assertEquals("floresta", mapa.tema)
     }
@@ -48,6 +48,23 @@ class FlorestaTest {
             val perto = mapa.trilha.minOf { hypot(it.x - lugar.x, it.y - lugar.y) }
             assertTrue("${lugar.nome}: o circuito passa a $perto células", perto <= lugar.raio)
         }
+    }
+
+    /** A busca em largura a partir do `nascer` chega a cada lugar com nome, a cada ponto do circuito e ao marco. */
+    @Test fun todoPontoImportanteEAlcancavelAPartirDoNascer() {
+        val d = Partida(mapa, 70, Dificuldade.NORMAL, 1).distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
+        fun alcanca(x: Double, y: Double) = d[y.toInt() * mapa.largura + x.toInt()] >= 0
+        for (l in mapa.lugares) assertTrue("${l.nome} não se alcança", alcanca(l.x, l.y))
+        assertTrue("o marco não se alcança", alcanca(mapa.marco.x, mapa.marco.y))
+        val fora = mapa.trilha.filter { !alcanca(it.x, it.y) }
+        assertTrue("o circuito tem ${fora.size} pontos que não se alcançam: ${fora.take(3)}", fora.isEmpty())
+    }
+
+    /** Os encontros nascem a até 1,5 célula do circuito: com moita a até 4 células o Espreita nasce escondido na maior parte das voltas. */
+    @Test fun aMaiorParteDoCircuitoTemMoitaPerto() {
+        val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
+        val perto = mapa.trilha.count { t -> moitas.any { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) <= RegraDaMoita.ALCANCE_DA_EMBOSCADA } }
+        assertTrue("só $perto de ${mapa.trilha.size} pontos do circuito têm moita a 4 células", perto >= mapa.trilha.size * 0.6)
     }
 
     @Test fun oMarcoEUmaArvoreGiganteNoMeioELivreParaOChefe() {
@@ -130,15 +147,78 @@ class FlorestaTest {
         assertEquals(1.0, aberto.visibilidade, 1e-9)
     }
 
-    @Test fun oEspreitaSomeNaMoitaESaiAvisando() {
+    @Test fun atirarDeDentroDaMoitaRevelaPorUmSegundoEMeio() {
         val p = partidaDaMoita()
-        p.jogador.x = 24.5
-        val e = Bicho(ESPREITA, 11.5, 2.5).also { p.bichos += it }
+        var t = 0.0
+        while (t < 2.2) { p.passo(dt, Entrada()); t += dt }
+        assertTrue("escondido antes de atirar", p.escondido)
+        p.passo(dt, Entrada(atirar = true))
         p.passo(dt, Entrada())
+        assertTrue("atirou", p.desdeOTiro < 0.2)
+        assertFalse("o tiro revela no passo seguinte", p.escondido)
+        t = 0.0
+        while (t < RegraDaMoita.SEGUNDOS_REVELADO - 0.1) { p.passo(dt, Entrada()); t += dt; assertFalse("revelado aos $t s do tiro", p.escondido) }
+        p.bichos.clear() // os encontros nascem a partir de 3 s: sem eles por perto, só o tempo conta
+        assertTrue("a cobertura cai com o tiro", p.cobertura < 1.0)
+        while (t < RegraDaMoita.SEGUNDOS_REVELADO + RegraDaMoita.SEGUNDOS_PARA_SUMIR + 0.6) { p.passo(dt, Entrada()); p.bichos.clear(); t += dt }
+        assertTrue("sem atirar, some de novo", p.escondido)
+        assertEquals(1.0, p.cobertura, 1e-9)
+    }
+
+    @Test fun bichoColadoAchaOJogadorNaMoita() {
+        val p = partidaDaMoita().also { it.jogador.vida = 1e9 }
+        val perto = Bicho(RASTEJO, 12.0, 2.5).also { p.bichos += it }
+        repeat(30 * 4) { p.passo(dt, Entrada()); assertFalse("o bicho a ${hypot(perto.x - p.jogador.x, perto.y - p.jogador.y)} células o acha", p.escondido) }
+        assertTrue("no meio do caminho ele já avisou ou golpeou", perto.idade > 3.0)
+    }
+
+    @Test fun aCoberturaDeFolhasSoExisteNaMoita() {
+        val p = partidaDaMoita()
+        p.passo(dt, Entrada())
+        assertEquals("na moita, a moldura fraca", RegraDaMoita.COBERTURA_NA_MOITA, p.cobertura, 0.1)
+        p.jogador.x = 3.5
+        p.passo(dt, Entrada())
+        assertEquals(0.0, p.cobertura, 1e-9)
+    }
+
+    /** O Espreita que nasce no circuito vai para a moita mais perto, não se desenha, e ao ver o jogador a menos de 3,4 células avisa e aparece. */
+    @Test fun oEspreitaNasceNaMoitaDoMapaESaiAvisando() {
+        val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
+        val ponto = mapa.trilha.first { t -> moitas.any { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) in 2.0..3.5 } && !mapa.celula(t.x.toInt(), t.y.toInt()).esconde }
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e9 }
+        val e = Bicho(ESPREITA, ponto.x, ponto.y, quadros = p.tema.quadrosDe(ESPREITA)).also { p.bichos += it }
+        p.passo(dt, Entrada())
+        assertTrue("nasceu na moita (${e.x}, ${e.y})", mapa.celula(e.x.toInt(), e.y.toInt()).esconde)
         assertTrue("o Espreita na moita não se desenha", e.oculto)
-        e.x = 20.5 // sai da moita
-        repeat(2) { p.passo(dt, Entrada()) }
-        assertFalse("fora da moita ele aparece", e.oculto)
+        // o jogador chega a 2 a 3 células, numa célula livre e à vista
+        val (jx, jy) = (-3..3).flatMap { dy -> (-3..3).map { dx -> e.x + dx to e.y + dy } }
+            .first { (x, y) -> hypot(x - e.x, y - e.y) in 2.0..3.0 && !mapa.celula(x.toInt(), y.toInt()).esconde && !p.bloqueia(x.toInt(), y.toInt()) && p.linhaLivre(x, y, e.x, e.y) }
+        p.jogador.x = jx; p.jogador.y = jy
+        repeat(3) { p.passo(dt, Entrada()) }
+        assertEquals("ao ver o jogador ele avisa", Fase.AVISO, e.fase)
+        assertFalse("e aparece", e.oculto)
+    }
+
+    @Test fun aMoldurasDeFolhasEscurecemAsBordasEDeixamOCentroLivre() {
+        val p = partidaDaMoita()
+        p.jogador.x = 3.5
+        p.passo(dt, Entrada())
+        val sem = quadro(p)
+        p.cobertura = 1.0
+        val com = quadro(p)
+        val centro = 360 / 2 * 640 + 640 / 2
+        assertEquals("o centro fica livre", sem[centro], com[centro])
+        val canto = 5 * 640 + 5
+        assertTrue("o canto vira folha", com[canto] != sem[canto] && (com[canto] shr 8 and 255) > (com[canto] shr 16 and 255))
+    }
+
+    @Test fun aMoitaDoCorpoNaoViraParedaoDePixels() {
+        val p = partidaDaMoita()
+        p.passo(dt, Entrada())
+        val com = quadro(p)
+        p.objetos.removeAll { hypot(it.x - p.jogador.x, it.y - p.jogador.y) < Render.PERTO_DEMAIS }
+        assertTrue("a moita da própria célula existia", p.mapa.celula(p.jogador.x.toInt(), p.jogador.y.toInt()).objeto == "moita")
+        assertTrue("sem a moita de perto o quadro é o mesmo", com.contentEquals(quadro(p)))
     }
 
     // ---- as peles do tema
@@ -191,6 +271,19 @@ class FlorestaTest {
         val sem = quadro(p)
         val diferentes = com.indices.count { com[it] != sem[it] }
         assertTrue("a árvore muda só $diferentes pixels do quadro", diferentes > 2000)
+    }
+
+    /** A copa carmim e laranja tem de se ver de longe: pixels de vermelho vivo (r alto, g e b baixos), que o verde da mata não tem. */
+    @Test fun aCopaDoMarcoApareceVermelhaDeLongeEAcimaDasParedes() {
+        for ((x, y) in listOf(114.5 to 62.5, 62.5 to 100.5, 98.5 to 90.5)) {
+            val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
+            val arvore = p.objetos.single { it.tipo.id == "arvore-gigante" }
+            p.jogador.x = x; p.jogador.y = y
+            p.jogador.angulo = Math.atan2(arvore.y - y, arvore.x - x)
+            p.passo(dt, Entrada())
+            val vermelhos = quadro(p).count { (it shr 16 and 255) > 150 && (it shr 8 and 255) < 130 && (it and 255) < 100 }
+            assertTrue("de ($x, $y) só $vermelhos pixels de copa", vermelhos > 400)
+        }
     }
 
     // ---- a simulação
