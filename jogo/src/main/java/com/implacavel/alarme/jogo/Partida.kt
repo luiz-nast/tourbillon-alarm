@@ -65,7 +65,11 @@ data class Estado(
 
 class Altar(val x: Double, val y: Double, val indice: Int)
 
-class Projetil(var x: Double, var y: Double, val vx: Double, val vy: Double, val dano: Int, val area: Double, val autor: String)
+/** Um tiro lento. [doBicho] fere o jogador (e ignora bichos e objetos); senão fere os [Alvo]s. [sprite] é o id em [SpritesDeObjetos]. */
+class Projetil(
+    var x: Double, var y: Double, val vx: Double, val vy: Double, val dano: Int, val area: Double, val autor: String,
+    val doBicho: Boolean = false, val sprite: String = "projetil",
+)
 
 enum class TipoDeItem(val sprite: String) { VIDA("vida"), MUNICAO("municao") }
 
@@ -75,20 +79,23 @@ class Item(var x: Double, var y: Double, val tipo: TipoDeItem)
  * O jogo inteiro, sem Android: jogador, bichos, tiros, encontros, altares e contagem. A tela chama [passo] a cada quadro e
  * o [Render] desenha. [mortes] (de bichos) só sobe: morrer não tira nada. Posições em células; ângulo em radianos.
  * Os encontros nascem à frente no circuito; nos marcos de 20/40/60/80% da [meta] aparece um altar; em 90%, o chefe do tema.
+ * [mortesIniciais] são as mortes que a corrente já tinha: [mortes] e os marcos contam o total, e os altares já passados não nascem.
  */
-class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long) {
+class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long, mortesIniciais: Int = 0) {
     val tema = TEMAS.first { it.id == mapa.tema }
+    /** As regras do tema desta partida: estado delas mora aqui, não no tema. */
+    private val regras = tema.regras.map { it() }
     val jogador = Jogador(mapa.nascer.x, mapa.nascer.y)
     val bichos = mutableListOf<Bicho>()
     val projeteis = mutableListOf<Projetil>()
     val itens = mutableListOf<Item>()
     val objetos = mutableListOf<ObjetoVivo>()
     val veiculos = mutableListOf<VeiculoNoMapa>()
-    /** 0 = porta fechada, 1 = aberta; índice y * largura + x, só vale nas células de porta. */
+    /** 0 = fechada, 1 = aberta (porta aberta, parede quebrada); índice y * largura + x. */
     val abertura = FloatArray(mapa.largura * mapa.altura)
     var altar: Altar? = null
         private set
-    var mortes = 0
+    var mortes = mortesIniciais
         private set
     var mortesDoJogador = 0
         private set
@@ -118,7 +125,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var tempoEncontro = PRIMEIRO_ENCONTRO
     private var parado = 0.0
     private var tempoVeiculo = 0.0
-    private var proximoAltar = 0
+    private var proximoAltar = limiares.count { it <= mortesIniciais }
     private var chefeNasceu = false
     private var ultimoAltar = mapa.nascer
     private var campo = IntArray(0)
@@ -143,13 +150,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         } else {
             val t = if (escolha != null) dt * CAMERA_LENTA else dt
             escolher(entrada.escolher)
+            regras.forEach { it.passo(this, t) }
             andar(t, entrada)
             atirar(t, entrada)
             projeteis.toList().forEach { projetil(it, t) }
             bichos.toList().forEach { it.tipo.passo(it, this, t) }
             itens.toList().forEach { item(it, t) }
             portas(t)
-            tema.regras.forEach { it.passo(this, t) }
             encontros(t)
             altares()
             if (jogador.vida <= 0) morrer()
@@ -175,7 +182,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** A célula barra? Parede que não passa e porta fechada barram. */
     fun bloqueia(cx: Int, cy: Int): Boolean {
         val c = mapa.celula(cx, cy)
-        return c.parede != null && !c.passa && !(c.porta && abertura[cy * mapa.largura + cx] > 0.6f)
+        return c.parede != null && !c.passa && abertura[cy * mapa.largura + cx] <= 0.6f
     }
 
     private fun cabe(x: Double, y: Double) =
@@ -226,18 +233,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         evento(TipoDeEvento.TIRO, a.id)
         val dano = a.dano + j.danoExtra
         autor = a.id
-        if (a.velocidadeProjetil > 0) {
-            projeteis += Projetil(j.x, j.y, cos(j.angulo) * a.velocidadeProjetil, sin(j.angulo) * a.velocidadeProjetil, dano, a.area, a.id)
-        } else alvoNaMira(a)?.let {
-            acertou = true
-            evento(TipoDeEvento.ACERTO)
-            if (a.area > 0) explodir(it.x, it.y, a.area, dano) else it.levar(dano, this)
-        }
+        a.disparar(this, dano)
         autor = AMBIENTE
     }
 
     /** O alvo mais perto na linha da mira, mais perto que a parede; o magnetismo da arma alarga a linha em cone. */
-    private fun alvoNaMira(a: Arma): Alvo? {
+    internal fun alvoNaMira(a: Arma): Alvo? {
         val j = jogador
         val dx = cos(j.angulo)
         val dy = sin(j.angulo)
@@ -347,13 +348,27 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun projetil(p: Projetil, dt: Double) {
         p.x += p.vx * dt
         p.y += p.vy * dt
+        val parede = bloqueia(floor(p.x).toInt(), floor(p.y).toInt())
+        if (p.doBicho) {
+            val jogador = perto(p.x, p.y, RAIO_JOGADOR)
+            if (!jogador && !parede) return
+            projeteis -= p
+            if (jogador) ferir(p.dano.toDouble())
+            return
+        }
         val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio }
-        if (alvo == null && !bloqueia(floor(p.x).toInt(), floor(p.y).toInt())) return
+        if (alvo == null && !parede) return
         projeteis -= p
         autor = p.autor
-        if (alvo != null) { acertou = true; evento(TipoDeEvento.ACERTO) }
+        if (alvo != null) acertar()
         if (p.area > 0) explodir(p.x, p.y, p.area, p.dano) else alvo?.levar(p.dano, this)
         autor = AMBIENTE
+    }
+
+    /** O tiro do jogador acertou algo: a mira e o som do acerto. */
+    internal fun acertar() {
+        acertou = true
+        evento(TipoDeEvento.ACERTO)
     }
 
     private fun item(i: Item, dt: Double) {

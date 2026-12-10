@@ -46,6 +46,9 @@ open class TipoDeBicho(
 ) {
     val quadros: List<Sprite> by lazy { SpritesDeBichos.todas.getValue(id) }
 
+    /** O que o render desenha: o padrão são os quadros de andar; um tipo com aviso ou aura visível troca. */
+    open fun sprite(b: Bicho): Sprite = quadros[(b.anim * 5).toInt() and 1]
+
     open fun passo(b: Bicho, p: Partida, dt: Double) {
         b.tempo += dt
         val distancia = hypot(p.jogador.x - b.x, p.jogador.y - b.y)

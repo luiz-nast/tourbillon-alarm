@@ -6,13 +6,13 @@ import com.implacavel.alarme.jogo.Pintura.ruido
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** A regra visível de um tema (moita, lava, gelo, areia). A [Partida] chama [passo] uma vez por passo, depois de andar e atirar. */
+/** A regra visível de um tema (moita, lava, gelo, areia). A [Partida] cria uma por partida (o estado mora na instância) e chama [passo] uma vez por passo, antes de andar. */
 interface RegraDoTema {
     fun passo(p: Partida, dt: Double)
 }
 
 /** A lava queima: a cada segundo em cima de uma célula com `dano=`, o jogador perde essa vida. */
-object RegraDaLava : RegraDoTema {
+class RegraDaLava : RegraDoTema {
     override fun passo(p: Partida, dt: Double) {
         val dano = p.mapa.celula(p.jogador.x.toInt(), p.jogador.y.toInt()).danoPorSegundo
         if (dano > 0) p.ferir(dano * dt)
@@ -32,7 +32,7 @@ class Tema(
     val som: String,
     val bichos: List<TipoDeBicho>,
     val chefe: TipoDeBicho,
-    val regras: List<RegraDoTema>,
+    val regras: List<() -> RegraDoTema>,
 ) {
     /** Panorama [CEU_L] x [CEU_A] em volta da câmera: degradê e nuvens. */
     val ceu: IntArray by lazy {
@@ -54,5 +54,5 @@ class Tema(
 
 /** Os temas. O tema de um mapa vem da linha `tema:` do arquivo dele. Uma fatia nova acrescenta uma linha. */
 val TEMAS = listOf(
-    Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO), chefe = CHEFE_DO_EXEMPLO, regras = listOf(RegraDaLava)),
+    Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO), chefe = CHEFE_DO_EXEMPLO, regras = listOf(::RegraDaLava)),
 )
