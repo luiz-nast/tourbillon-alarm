@@ -24,6 +24,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var altura = 0
     private var meio = 0
     private var foco = 0.0
+    private var olho = OLHO
+    private var plano = PLANO
     private var px = 0.0
     private var py = 0.0
     private var dirX = 0.0
@@ -64,20 +66,23 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         visibilidade = p.visibilidade.coerceIn(0.1, 1.0)
         kLuz = p.tema.luz * p.dificuldade.escuridao / (visibilidade * visibilidade)
         if (mapaDoCache !== mapa) resolverMapa()
-        foco = w / (2 * PLANO)
+        val v = p.dirigindo // dentro do veículo: câmera mais alta e campo de visão que abre com a velocidade
+        olho = v?.tipo?.olho ?: OLHO
+        plano = PLANO + if (v != null) FOV_DO_VEICULO * (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0) else 0.0
+        foco = w / (2 * plano)
         px = p.jogador.x; py = p.jogador.y
         dirX = cos(p.jogador.angulo); dirY = sin(p.jogador.angulo)
-        planoX = -dirY * PLANO; planoY = dirX * PLANO
+        planoX = -dirY * plano; planoY = dirX * plano
         if (zPerto.size != w) { zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); ceuU = IntArray(w) }
         for (x in 0 until w) {
-            val a = p.jogador.angulo + atan((2.0 * (x + 0.5) / w - 1) * PLANO)
+            val a = p.jogador.angulo + atan((2.0 * (x + 0.5) / w - 1) * plano)
             ceuU[x] = ((a / (2 * PI) * Tema.CEU_L).toInt()).mod(Tema.CEU_L)
         }
         paralelo(h, ::chao)
         paralelo(w, ::paredes)
         projetarSprites()
         paralelo(w, ::desenharSprites)
-        armaNaMao()
+        if (partida.dirigindo != null) Capo.desenhar(buf, largura, altura, partida) else armaNaMao()
     }
 
     private fun resolverMapa() {
@@ -101,7 +106,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 for (x in 0 until largura) buf[linha + x] = ceu[v + ceuU[x]]
                 continue
             }
-            val d = OLHO * foco / (y + 0.5 - meio)
+            val d = olho * foco / (y + 0.5 - meio)
             if (d >= ALCANCE) { buf.fill(nevoaCor, linha, linha + largura); continue }
             val luz = luz(d)
             val nev = nevoa(d)
@@ -163,7 +168,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 val i = celula[k]
                 val linhaAlta = foco / dist[k]
                 val h = alturaDe[i] * linhaAlta
-                val topo = meio + OLHO * linhaAlta - h
+                val topo = meio + olho * linhaAlta - h
                 val aberta = partida.abertura[i] // só as portas saem do zero
                 val ini = maxOf(0, floor(topo).toInt())
                 val fim = minOf(altura, (topo + h * (1 - aberta)).toInt())
@@ -197,11 +202,11 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
             val i = nSprites++
             sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt()
-            sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * s.alt).toInt(); sTex[i] = s.pixels
+            sTopo[i] = (meio + olho * linhaAlta - linhaAlta * s.alt).toInt(); sTex[i] = s.pixels
         }
         val p = partida
         for (o in p.objetos) projetar(o.x, o.y, o.tipo.sprite)
-        for (v in p.veiculos) projetar(v.x, v.y, v.tipo.sprite)
+        for (v in p.veiculos) projetar(v.x, v.y, v.sprite(px, py))
         for (i in p.itens) projetar(i.x, i.y, SpritesDeObjetos.todas.getValue(i.tipo.sprite))
         for (t in p.projeteis) projetar(t.x, t.y, SpritesDeObjetos.todas.getValue(t.sprite))
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar")) }
@@ -269,6 +274,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         const val PLANO = 0.75
         const val ALCANCE = 26.0
         const val OLHO = 0.5
+        /** Quanto o plano da câmera abre na velocidade máxima do veículo. */
+        const val FOV_DO_VEICULO = 0.3
         const val ALTA = 1.5f
         const val MAX_BATIDAS = 8
         const val MAX_SPRITES = 512
