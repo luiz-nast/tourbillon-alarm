@@ -61,6 +61,7 @@ class Frota(private val mapa: Mapa, private val sorteio: Random) {
 
     /** Passa [dt]; o que venceu volta numa vaga livre longe de (jx, jy), em [parados] (sem vaga longe, espera). */
     fun reaparecer(dt: Double, jx: Double, jy: Double, parados: MutableList<VeiculoNoMapa>) {
+        if (pendentes.isEmpty()) return
         pendentes.removeAll { pendente ->
             pendente.falta -= dt
             if (pendente.falta > 0) return@removeAll false
