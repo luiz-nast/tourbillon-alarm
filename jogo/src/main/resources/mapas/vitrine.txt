@@ -64,7 +64,7 @@ Z: piso=ceramica objeto=lixeira teto=forro-gesso
 2: piso=escola-piso teto=forro-luz
 3: piso=escola-piso objeto=estante teto=forro-luz
 4: piso=escola-piso objeto=lixeira teto=forro-luz
-5: piso=tapete objeto=mesa teto=forro-gesso
+5: piso=tapete objeto=criado-mudo teto=forro-gesso
 6: piso=ceramica objeto=cadeira teto=forro-gesso
 7: piso=ceramica objeto=mesa teto=forro-gesso
 8: piso=tapete objeto=cadeira teto=forro-gesso
@@ -160,8 +160,8 @@ grade:
 #.aRSSTTTUOVWWWWXYZa.cyyyyyyyyyyc.duu0uuuu0uud.#
 #.aTTTTTTUOYYYYYYYYa.cyQQQyyQQQyc.d1223333224d.#
 #.bTEEEEETAYYYYYYYYb.cyyyyyyyyyyc.d2222222222d.#
-#.aTEE5EETOYY676YYYa.cyQQQyyQQQyc.d2222222222e.#
-#.aTEEEE8TOYYY6YYYYa.c9yyyyyyyyyc.d2222222222d.#
+#.aTEE5EETOYYYY676Ya.cyQQQyyQQQyc.d2222222222e.#
+#.aTEEEE8TOYYYYY6YYa.c9yyyyyyyyyc.d2222222222d.#
 #.a!TTTTTTOYYYYYYY@a.c9yyyyy$$$yc.d%%2222233&d.#
 #.aaba*abaaaabaabaaa.cc++c~~c++cc.ddeed<<deedd.#
 #.>>>>?>>>>>>>>>>>>>.////////////.////////////.#

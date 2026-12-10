@@ -56,10 +56,10 @@ piso(15, 5, 17, 7, 'tapete', 'forro-madeira')
 for x, y, o in [(11, 4, 'estante'), (12, 4, 'estante'), (13, 4, 'estante'), (15, 4, 'estante'), (16, 4, 'estante'), (17, 4, 'estante'),
                 (16, 6, 'escrivaninha'), (16, 7, 'cadeira'), (12, 8, 'sofa'), (13, 8, 'sofa'), (11, 8, 'planta'), (18, 4, 'planta'), (18, 8, 'lixeira')]: obj(x, y, o)
 # sala
-for x, y, o in [(4, 10, 'sofa'), (5, 10, 'sofa'), (6, 13, 'mesa'), (9, 10, 'estante'), (9, 11, 'estante'), (3, 10, 'planta'), (3, 15, 'lixeira'), (8, 14, 'cadeira')]: obj(x, y, o)
+for x, y, o in [(4, 10, 'sofa'), (5, 10, 'sofa'), (6, 13, 'criado-mudo'), (9, 10, 'estante'), (9, 11, 'estante'), (3, 10, 'planta'), (3, 15, 'lixeira'), (8, 14, 'cadeira')]: obj(x, y, o)
 # cozinha
 for x, y, o in [(11, 10, 'fogao'), (12, 10, 'balcao-cozinha'), (13, 10, 'balcao-cozinha'), (14, 10, 'balcao-cozinha'), (15, 10, 'balcao-cozinha'), (16, 10, 'geladeira'), (18, 10, 'lixeira'),
-                (14, 13, 'mesa'), (13, 13, 'cadeira'), (15, 13, 'cadeira'), (14, 14, 'cadeira'), (18, 15, 'caixa')]: obj(x, y, o)
+                (16, 13, 'mesa'), (15, 13, 'cadeira'), (17, 13, 'cadeira'), (16, 14, 'cadeira'), (18, 15, 'caixa')]: obj(x, y, o)
 
 # MERCADO: x 21..32, y 3..16
 moldura(21, 3, 32, 16, 'mercado')
