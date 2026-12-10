@@ -128,6 +128,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         partida.jogador.angulo = Math.toRadians(graus)
     }
 
+    /** Só para teste: os veículos parados começam com esta fração da vida (para ver a fumaça e o fogo). */
+    fun avariarVeiculos(fracao: Double) = partida.veiculos.forEach { it.vida = it.tipo.vida * fracao }
+
     fun encerrar(): String {
         sair()
         return medidor.resultado().toString()
