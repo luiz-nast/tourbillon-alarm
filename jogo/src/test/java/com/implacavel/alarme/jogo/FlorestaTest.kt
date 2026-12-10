@@ -181,6 +181,16 @@ class FlorestaTest {
         assertEquals(0.0, p.cobertura, 1e-9)
     }
 
+    /** Quatro Espreitas que nascem juntos, a ±1,5 célula do mesmo centro, não caem todos na mesma moita. */
+    @Test fun osEspreitasDeUmEncontroNaoViramUmBichoSo() {
+        val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
+        val ponto = mapa.trilha.first { t -> moitas.count { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) < 3.0 } >= 5 && !mapa.celula(t.x.toInt(), t.y.toInt()).esconde }
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
+        val es = List(4) { Bicho(ESPREITA, ponto.x + (it - 1.5) * 0.4, ponto.y, quadros = p.tema.quadrosDe(ESPREITA)).also { b -> p.bichos += b } }
+        p.passo(dt, Entrada())
+        assertEquals("cada Espreita na sua moita", 4, es.map { it.x.toInt() to it.y.toInt() }.toSet().size)
+    }
+
     /** O Espreita que nasce no circuito vai para a moita mais perto, não se desenha, e ao ver o jogador a menos de 3,4 células avisa e aparece. */
     @Test fun oEspreitaNasceNaMoitaDoMapaESaiAvisando() {
         val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
@@ -219,6 +229,25 @@ class FlorestaTest {
         p.objetos.removeAll { hypot(it.x - p.jogador.x, it.y - p.jogador.y) < Render.PERTO_DEMAIS }
         assertTrue("a moita da própria célula existia", p.mapa.celula(p.jogador.x.toInt(), p.jogador.y.toInt()).objeto == "moita")
         assertTrue("sem a moita de perto o quadro é o mesmo", com.contentEquals(quadro(p)))
+    }
+
+    @Test fun aMoitaPertoComOJogadorForaDaMoitaSeDesenha() {
+        val p = partidaDaMoita()
+        p.jogador.x = 6.5
+        p.passo(dt, Entrada())
+        val com = quadro(p)
+        p.objetos.removeAll { it.x < 9.0 } // a moita a 2 células, na frente do jogador (fora da moita)
+        assertFalse("a moita a 2 células aparece no quadro", com.contentEquals(quadro(p)))
+    }
+
+    /** A copa de uma árvore nunca passa da borda do sprite: a primeira e a última linha e coluna são transparentes (senão sai cortada reta). */
+    @Test fun nenhumaArvoreSaiCortadaNaBordaDoSprite() {
+        for (id in listOf("pinheiro", "pinheiro-alto", "carvalho", "carvalho-velho", "betula", "betula-nova", "arvore-gigante")) {
+            val px = SpritesDeObjetos.todas.getValue(id).pixels
+            val lado = Math.round(Math.sqrt(px.size.toDouble())).toInt()
+            val borda = (0 until lado).flatMap { listOf(it, (lado - 1) * lado + it, it * lado, it * lado + lado - 1) }
+            assertTrue("$id tem pixel na borda", borda.all { px[it] ushr 24 == 0 })
+        }
     }
 
     // ---- as peles do tema

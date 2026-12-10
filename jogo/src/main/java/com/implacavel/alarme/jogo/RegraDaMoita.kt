@@ -24,15 +24,15 @@ class RegraDaMoita : RegraDoTema {
         p.cobertura = if (p.escondido) 1.0 else COBERTURA_NA_MOITA + (1 - COBERTURA_NA_MOITA) * 0.7 * minOf(1.0, dentro / SEGUNDOS_PARA_SUMIR)
     }
 
-    /** Leva o Espreita que acabou de nascer para o centro da moita mais perto dele. */
+    /** Leva o Espreita que acabou de nascer para o centro da moita mais perto dele que outro Espreita ainda não ocupa (sem moita livre, fica onde nasceu). */
     private fun emboscar(p: Partida) {
-        vistos.retainAll(p.bichos.toSet())
+        vistos.retainAll(p.bichos) // no máximo 16 bichos: a busca na lista não vale um conjunto novo por passo
         for (b in p.bichos) {
             if (b.tipo !== ESPREITA || !vistos.add(b)) continue
             val x0 = b.x.toInt()
             val y0 = b.y.toInt()
             val moita = (-ALCANCE_DA_EMBOSCADA..ALCANCE_DA_EMBOSCADA).flatMap { dy -> (-ALCANCE_DA_EMBOSCADA..ALCANCE_DA_EMBOSCADA).map { dx -> x0 + dx to y0 + dy } }
-                .filter { (x, y) -> p.mapa.celula(x, y).esconde && !p.bloqueia(x, y) }
+                .filter { (x, y) -> p.mapa.celula(x, y).esconde && !p.bloqueia(x, y) && p.bichos.none { o -> o !== b && o.tipo === ESPREITA && o.x.toInt() == x && o.y.toInt() == y } }
                 .minByOrNull { (x, y) -> hypot(x + 0.5 - b.x, y + 0.5 - b.y) }
             if (moita != null && hypot(moita.first + 0.5 - b.x, moita.second + 0.5 - b.y) <= ALCANCE_DA_EMBOSCADA) { b.x = moita.first + 0.5; b.y = moita.second + 0.5 }
         }

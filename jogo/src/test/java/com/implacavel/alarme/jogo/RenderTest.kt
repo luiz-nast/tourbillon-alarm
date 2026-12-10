@@ -328,4 +328,26 @@ class RenderTest {
         val com = quadro(p, 2.9, 6.2, -PI / 2)
         assertTrue("a verga não leva sprite", iguaisNaBanda(vazio, com, 205, 265, 12, 44))
     }
+
+    private val PINHEIRO_ALTO = OBJETOS_DA_FLORESTA.first { it.id == "pinheiro-alto" }
+
+    /** Uma árvore alta atrás de uma parede, vista de dentro de uma sala com teto ou pela janela de uma cabana, não aparece. */
+    @Test fun arvoreAltaAtrasDeParedeNaoApareceDeDentroNemPelaJanela() {
+        fun iguais(legenda: String, grade: Array<String>, x: Double, y: Double, angulo: Double, arvore: Pair<Double, Double>) {
+            val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+            val sem = quadro(p, x, y, angulo)
+            p.objetos += ObjetoVivo(PINHEIRO_ALTO, arvore.first, arvore.second)
+            assertArrayEquals(sem, quadro(p, x, y, angulo))
+        }
+        iguais(".: piso=assoalho teto=forro\n#: parede=tijolo altura=1.5", arrayOf("###########", "#.........#", "###########", "...........", "..........."), 3.5, 1.5, PI / 2, 3.5 to 3.8)
+        // pela janela de uma cabana, vista de fora: a árvore atrás da parede do fundo fica tapada por ela
+        iguais(".: piso=grama\nc: piso=assoalho teto=forro\nW: piso=grama parede=tijolo janela altura=1.5\n#: parede=tijolo altura=1.5", arrayOf(".......", "#######", "#ccccc#", "###W###", ".......", ".......", "......."), 3.5, 5.5, -PI / 2, 3.5 to 0.5)
+    }
+
+    @Test fun arvoreAltaAtrasDeParedeVistaDeForaAindaApareceAcimaDela() {
+        val p = Partida(sala(".: piso=grama\n#: parede=tijolo altura=1.5", "...", ".#.", "...", "...", "...", "..."), 10, Dificuldade.NORMAL, 1)
+        val sem = quadro(p, 1.5, 5.0, -PI / 2)
+        p.objetos += ObjetoVivo(PINHEIRO_ALTO, 1.5, 0.5)
+        assertTrue(diferentes(sem, quadro(p, 1.5, 5.0, -PI / 2)) > 30)
+    }
 }
