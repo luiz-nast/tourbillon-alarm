@@ -73,6 +73,33 @@ class GeleiraTest {
         }
     }
 
+    /** Os ids dos objetos entram em `SpritesDeObjetos.todas` e em `OBJETOS` por `+`: um id repetido (ou igual ao de outra fatia) troca a arte ou o comportamento sem aviso. */
+    @Test fun osIdsDeObjetoDaGeleiraNaoColidemComOutros() {
+        val ids = OBJETOS.map { it.id } + MOVEIS.map { it.id }
+        assertEquals("ids repetidos: ${ids.groupBy { it }.filter { it.value.size > 1 }.keys}", ids.size, ids.toSet().size)
+        val sprites = SpritesDeGeleira.objetos.keys
+        assertTrue("objeto da Geleira sem sprite: ${OBJETOS_DE_GELEIRA.map { it.id }.filter { it !in sprites }}", OBJETOS_DE_GELEIRA.all { it.id in sprites })
+        val comuns = SpritesDeMoveis.todas.keys + SpritesDeBichos.projeteis.keys + setOf("barril", "pinheiro", "fogueira", "farol") // os três últimos são das fatias Floresta e Deserto
+        assertTrue("id da Geleira igual ao de outra tabela: ${sprites.intersect(comuns)}", sprites.intersect(comuns).isEmpty())
+    }
+
+    @Test fun oMapaNasceOlhandoParaOPico() {
+        assertEquals("pico-de-gelo", mapa.celula(21, 20).objeto)
+        val alvo = atan2(20.5 - mapa.nascer.y, 21.5 - mapa.nascer.x)
+        assertEquals(alvo, Partida(mapa, 10, Dificuldade.NORMAL, 1).jogador.angulo, 0.05)
+    }
+
+    /** O pico e o farol são sprites gigantes numa célula só: um anel de rocha baixa os cerca, para o jogador não encostar e a imagem não encher a tela. */
+    @Test fun oPicoEOFarolNaoDaParaEncostar() {
+        val campo = mapa.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
+        for ((id, x0, y0) in listOf(Triple("pico-de-gelo", 21, 20), Triple("farol-gelo", 66, 17))) {
+            assertEquals(id, mapa.celula(x0, y0).objeto)
+            for (dy in -2..2) for (dx in -2..2) {
+                if (hypot(dx.toDouble(), dy.toDouble()) < 2.5) assertTrue("$id: ($dx, $dy) alcançável", campo[(y0 + dy) * mapa.largura + x0 + dx] < 0)
+            }
+        }
+    }
+
     @Test fun oCircuitoPassaPorTodosOsLugares() {
         for (l in mapa.lugares) assertTrue("${l.nome} fora do circuito", mapa.trilha.any { l.contem(it.x, it.y) })
     }
@@ -131,11 +158,28 @@ class GeleiraTest {
         assertEquals("a velocidade de cruzeiro é a mesma", (neve.jogador.x - b), (gelo.jogador.x - a), 0.1)
     }
 
+    /** Bate de fato na parede leste (x = 39) com o embalo do gelo e deixa deslizar: o jogador para junto dela, sem entrar, e fica parado. */
     @Test fun oEmbaloNaoAtravessaParede() {
         val gelo = pista("~".repeat(38))
-        gelo.rodar(8.0, Entrada(andarY = 1.0))
+        gelo.jogador.x = 33.5
+        gelo.rodar(6.0, Entrada(andarY = 1.0))
         gelo.rodar(3.0)
-        assertTrue("parou antes da parede: ${gelo.jogador.x}", gelo.jogador.x < 38.0)
+        val limite = 39 - Partida.RAIO_JOGADOR
+        assertTrue("entrou na parede: ${gelo.jogador.x}", gelo.jogador.x <= limite)
+        assertTrue("não chegou à parede: ${gelo.jogador.x}", gelo.jogador.x > limite - 0.3)
+        val x = gelo.jogador.x
+        gelo.rodar(1.0)
+        assertEquals("ainda andava", x, gelo.jogador.x, 1e-6)
+    }
+
+    /** O mesmo no eixo y: a pista tem uma linha só, e o jogador que anda de lado contra a parede de cima ou de baixo não a atravessa. */
+    @Test fun oEmbaloNaoAtravessaAParedeDoEixoY() {
+        for (lado in listOf(1.0, -1.0)) {
+            val gelo = pista("~".repeat(38))
+            gelo.rodar(3.0, Entrada(andarX = lado))
+            gelo.rodar(3.0)
+            assertTrue("y fora da linha: ${gelo.jogador.y}", gelo.jogador.y in 1 + Partida.RAIO_JOGADOR..2 - Partida.RAIO_JOGADOR)
+        }
     }
 
     @Test fun entrarNoGeloCorrendoLevaOEmbalo() {
@@ -171,6 +215,30 @@ class GeleiraTest {
         assertEquals(1.0, p.visibilidade, 0.0)
     }
 
+    @Test fun osFloscosSoSopramAoArLivre() {
+        fun flocos(legenda: String): Int {
+            val m = Mapa.ler("id: sala\nnome: Sala\ntema: geleira\nnascer: 3 1\nmarco: 3 1\ncircuito: 3,1 30,1\nlegenda:\n.: $legenda\n#: parede=gelo-glacial\ngrade:\n" +
+                "#".repeat(40) + "\n#" + ".".repeat(38) + "#\n" + "#".repeat(40))
+            val p = Partida(m, 1000, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e6; it.bichosDoTema = listOf(inerte) }
+            p.rodar(RegraDaGeleira.PRIMEIRA + 6.0)
+            return p.particulas.vivas
+        }
+        assertTrue("sem flocos ao ar livre", flocos("piso=neve") > 0)
+        assertEquals("flocos dentro da sala", 0, flocos("piso=neve teto=forro-madeira"))
+    }
+
+    /** Morre a 0,3 célula do altar, no gelo: o salto de volta fica abaixo do limiar e não pode virar velocidade. */
+    @Test fun renascerNoAltarNaoDaEmbalo() {
+        val p = pista("~".repeat(38))
+        p.rodar(0.1, Entrada(andarY = 1.0))
+        p.jogador.vida = 0.0
+        p.rodar(6.0)
+        val x = p.jogador.x
+        p.rodar(1.0)
+        assertEquals("embalo falso ao voltar", x, p.jogador.x, 0.05)
+        assertTrue("não voltou ao altar: $x", Math.abs(x - p.mapa.nascer.x) < 0.1)
+    }
+
     @Test fun oEspreitaSomeNaNeveFunda() {
         val tipo = GELEIRA.bichos.first { it.id == "espreita-gelo" }
         val p = pista("m".repeat(38))
@@ -200,11 +268,16 @@ class GeleiraTest {
 
     @Test fun oCuspidorDeGeloCospeAzul() {
         val p = pista()
-        val c = Bicho(GELEIRA.bichos.first { it.id == "cuspidor-gelo" }, 14.5, 1.5).also { p.bichos += it }
+        Bicho(GELEIRA.bichos.first { it.id == "cuspidor-gelo" }, 14.5, 1.5).also { p.bichos += it }
         p.jogador.x = 8.5
         p.jogador.y = 1.5
-        repeat(90) { p.passo(dt, Entrada()) }
-        assertTrue("cuspiu", p.projeteis.any { it.sprite == "cuspe-gelo" } || c.fase != Fase.ANDAR)
+        var bola: Projetil? = null
+        repeat(90) {
+            p.passo(dt, Entrada())
+            if (bola == null) bola = p.projeteis.firstOrNull { it.doBicho }
+        }
+        assertEquals("cuspe-gelo", bola?.sprite)
+        assertTrue("o Render precisa do sprite", "cuspe-gelo" in SpritesDeObjetos.todas)
     }
 
     @Test fun oChefeChamaRastejosDeGelo() {
@@ -222,8 +295,9 @@ class GeleiraTest {
         val verde = (0 until Tema.CEU_L).count { x -> (0 until 70).any { y -> ceu[y * Tema.CEU_L + x].let { c -> ((c shr 8) and 255) > ((c shr 16) and 255) + 60 && ((c shr 8) and 255) > 120 } } }
         assertTrue("aurora em $verde colunas", verde > Tema.CEU_L / 2)
         val coluna = TexturasDeGeleira.PICO
-        val topo = (0 until Tema.CEU_A).first { ceu[it * Tema.CEU_L + coluna] != ceu[0 * Tema.CEU_L + coluna] && it > 40 }
-        assertTrue("o pico sobe até ${Tema.CEU_A - topo} pixels do horizonte", Tema.CEU_A - topo > 60)
+        // o pico sobe mais de 60 pixels acima do horizonte e, no lado oposto do panorama, só há montes baixos
+        assertTrue("pico baixo: ${TexturasDeGeleira.serra(coluna)}", TexturasDeGeleira.serra(coluna) > 60)
+        assertTrue("monte alto no lado oposto", TexturasDeGeleira.serra((coluna + Tema.CEU_L / 2) % Tema.CEU_L) < 30)
         // e fica entre a posição do marco e o centro do mapa, no noroeste
         val angulo = atan2(mapa.marco.y - mapa.altura / 2.0, mapa.marco.x - mapa.largura / 2.0).let { if (it < 0) it + 2 * PI else it }
         assertEquals(angulo / (2 * PI) * Tema.CEU_L, coluna.toDouble(), 12.0)

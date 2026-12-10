@@ -17,6 +17,7 @@ class RegraDaGeleira : RegraDoTema {
     private var ultimoX = Double.NaN
     private var ultimoY = Double.NaN
     private var passoAnterior = 0.0
+    private var mortes = 0
     private val flocos = Random(5)
 
     /** A nevasca está soprando agora? */
@@ -30,7 +31,10 @@ class RegraDaGeleira : RegraDoTema {
         // O embalo é o quanto o jogador andou no passo anterior, com a ajuda do gelo e do que o jogador mandou; no veículo ou após um salto (voltar ao altar) não há.
         val dx = j.x - ultimoX
         val dy = j.y - ultimoY
-        val embalo = if (passoAnterior > 0 && hypot(dx, dy) < SALTO) 1.0 / passoAnterior else 0.0
+        // Renascer no altar também é um salto: o passo seguinte à morte não tem embalo.
+        val renasceu = p.mortesDoJogador != mortes
+        mortes = p.mortesDoJogador
+        val embalo = if (passoAnterior > 0 && !renasceu && hypot(dx, dy) < SALTO) 1.0 / passoAnterior else 0.0
         ultimoX = j.x
         ultimoY = j.y
         passoAnterior = if (p.dirigindo == null) dt else 0.0
@@ -43,13 +47,17 @@ class RegraDaGeleira : RegraDoTema {
         if (p.cabe(j.x, j.y + ey)) j.y += ey
     }
 
-    /** A neve que o vento leva: lascas brancas que cruzam a tela. */
+    /** A neve que o vento leva: lascas brancas que cruzam a tela; só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
     private fun soprar(p: Partida) {
         val j = p.jogador
-        repeat(2) {
+        if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
+        repeat(6) {
             val a = flocos.nextDouble(0.0, 6.2832)
             val r = flocos.nextDouble(1.5, 7.0)
-            p.particulas.faisca(j.x + r * cos(a), j.y + r * sin(a), flocos.nextDouble(0.1, 1.2), FLOCO, 1)
+            val x = j.x + r * cos(a)
+            val y = j.y + r * sin(a)
+            val c = p.mapa.celula(x.toInt(), y.toInt())
+            if (c.teto == null && c.parede == null) p.particulas.faisca(x, y, flocos.nextDouble(0.1, 1.2), FLOCO, 1)
         }
     }
 
@@ -79,15 +87,15 @@ private val RASTEJO_DE_GELO = rastejo("rastejo-gelo")
 
 /** Os objetos da Geleira: o que dá cobertura (pinheiro, cristal, bloco) e o que quebra e solta item (o bloco de gelo). */
 val OBJETOS_DE_GELEIRA = listOf(
-    Objeto("pinheiro", barra = true), Objeto("pinheiro-jovem", barra = true), Caixote("bloco-de-gelo", vida = 3, barra = true),
+    Objeto("pinheiro-neve", barra = true), Objeto("pinheiro-jovem", barra = true), Caixote("bloco-de-gelo", vida = 3, barra = true),
     Objeto("cristal-ciano", barra = true), Objeto("cristal-violeta", barra = true), Objeto("estalagmite", barra = true),
-    Objeto("fogueira", barra = true), Objeto("treno", barra = true), Objeto("mastro", barra = true), Objeto("antena", barra = true),
-    Objeto("maquina-lab", barra = true), Objeto("pico-de-gelo", barra = true), Objeto("farol", barra = true),
+    Objeto("fogueira-gelo", barra = true), Objeto("treno", barra = true), Objeto("mastro", barra = true), Objeto("antena", barra = true),
+    Objeto("maquina-lab", barra = true), Objeto("pico-de-gelo", barra = true), Objeto("farol-gelo", barra = true),
 )
 
 /** O tema: crepúsculo polar com aurora, névoa azul pálida e uivo de vento; Rastejo, Casco, Espreita e Cuspidor de gelo, e o chefe da geleira. */
 val GELEIRA = Tema(
-    "geleira", ceuTopo = 0x0E1A44, ceuHorizonte = 0xACC8DE, nevoa = 0xFFACC8DE.toInt(), luz = 0.0012, som = "uivo",
+    "geleira", ceuTopo = 0x0E1A44, ceuHorizonte = 0xC8DCEC, nevoa = 0xFFC8DCEC.toInt(), luz = 0.0012, som = "uivo",
     bichos = listOf(RASTEJO_DE_GELO, casco("casco-gelo"), espreita("espreita-gelo"), cuspidor("cuspidor-gelo", projetil = "cuspe-gelo")),
     chefe = Chefe("chefe-gelo", reforco = RASTEJO_DE_GELO), regras = listOf(::RegraDaGeleira), ceuProprio = TexturasDeGeleira::ceu,
 )

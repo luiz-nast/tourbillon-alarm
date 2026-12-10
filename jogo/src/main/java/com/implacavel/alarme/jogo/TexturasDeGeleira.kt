@@ -33,6 +33,13 @@ object TexturasDeGeleira {
         return cor(204 + n + trilho, 215 + n + trilho, 234 + n / 2 + trilho / 2)
     }
 
+    /** A parede dos montes de neve: o vento riscou a crista em ondas e o fundo de cada sulco é azulado. */
+    private fun monteDeNeve(x: Int, y: Int): Int {
+        val onda = sin((x + 2 * suave(x, y, 32, 8, 17)) * 2 * Math.PI / 32 + y * 2 * Math.PI / 64) * 7
+        val n = suave(x, y, 16, 8, 18) + ruido(x, y, 4)
+        return cor(228 + n + onda.toInt(), 238 + n + onda.toInt(), 250 + n / 2)
+    }
+
     /** A neve funda: morros azulados com a sombra dentro, de onde o Espreita surge. */
     private fun neveFunda(x: Int, y: Int): Int {
         val morro = suave(x, y, 16, 26, 4) + suave(x, y, 8, 10, 5)
@@ -210,11 +217,12 @@ object TexturasDeGeleira {
         "navio-cabine" to textura(::navioCabine),
         "estacao" to textura(::estacao),
         "farol-pedra" to textura(::farolPedra),
+        "monte-de-neve" to textura(::monteDeNeve),
     )
 
     val pisos: Map<String, IntArray> = mapOf(
         "neve" to textura(::neve),
-        "neve-batida" to textura(::nevePisada),
+        "neve-pisada" to textura(::nevePisada),
         "neve-funda" to textura(::neveFunda),
         "gelo" to textura { x, y -> gelo(x, y, 0.0) },
         "gelo-escuro" to textura { x, y -> gelo(x, y, 1.0) },
@@ -235,7 +243,7 @@ object TexturasDeGeleira {
     const val PICO = 320
 
     /** A altura (pixels acima do horizonte) da serra em [x]: montes baixos em volta e, em [PICO], o pico gigante com um ombro do lado direito. */
-    private fun serra(x: Int): Double {
+    internal fun serra(x: Int): Double {
         val d = volta(x, PICO)
         val baixa = 8 + 6 * sin(x * 2 * Math.PI * 5 / Tema.CEU_L) + 5 * sin(x * 2 * Math.PI * 13 / Tema.CEU_L + 1)
         val pico = if (abs(d) < 64) 78 * Math.pow(1 - abs(d) / 64.0, 1.15) else 0.0
@@ -251,7 +259,7 @@ object TexturasDeGeleira {
      */
     fun ceu(x: Int, y: Int): Int {
         val tc = y / (Tema.CEU_A - 1.0)
-        val base = mistura(mistura(cor(8, 12, 40), cor(30, 64, 124), (tc * 1.5).coerceAtMost(1.0)), cor(172, 200, 222), tc * tc * tc * tc)
+        val base = mistura(mistura(cor(8, 12, 40), cor(30, 64, 124), (tc * 1.5).coerceAtMost(1.0)), cor(200, 220, 236), tc * tc * tc * tc)
         var r = (base shr 16) and 255
         var g = (base shr 8) and 255
         var b = base and 255
@@ -267,9 +275,10 @@ object TexturasDeGeleira {
             val alto = (acima / 30.0).coerceIn(0.0, 1.0)
             r += (brilho * (70 + 130 * alto)).toInt(); g += (brilho * (255 - 120 * alto)).toInt(); b += (brilho * (120 + 130 * alto)).toInt()
         }
-        cortina(44.0, 2, 0.4, 0.95)
-        cortina(30.0, 3, 2.4, 0.55)
-        cortina(58.0, 5, 4.1, 0.4)
+        // o alto do céu (até y ~ 50) fica sob a barra do HUD: as cortinas vivem no meio, entre ela e a serra
+        cortina(80.0, 2, 0.4, 1.0)
+        cortina(64.0, 3, 2.4, 0.7)
+        cortina(92.0, 5, 4.1, 0.5)
         val h = 127 - y
         val alturaDaSerra = serra(x)
         if (h <= alturaDaSerra) {
@@ -281,7 +290,7 @@ object TexturasDeGeleira {
             val neve = alto > 0.42 + 0.06 * sin(d * 0.35 + h * 0.2) + (if (d > 0) 0.08 else 0.0)
             val rocha = mistura(cor(28, 40, 74), cor(84, 112, 156), luz)
             val cume = mistura(cor(120, 148, 192), cor(240, 248, 255), luz)
-            val c = if (gigante) (if (neve) cume else rocha) else mistura(cor(58, 84, 126), cor(172, 200, 222), 0.35 + 0.4 * tc)
+            val c = if (gigante) (if (neve) cume else rocha) else mistura(cor(58, 84, 126), cor(200, 220, 236), 0.35 + 0.4 * tc)
             r = (c shr 16) and 255; g = (c shr 8) and 255; b = c and 255
         }
         return cor(r, g, b)

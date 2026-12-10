@@ -142,7 +142,7 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(66.0, 1.0, 86.0, 38.0, 98.0, 127.0, 28.0, 127.0, 44.0, 44.0), 62.0, 0xA6D4F2, 0x5A96CC, 0xAFFFD8)
         forma(doubleArrayOf(48.0, 70.0, 68.0, 96.0, 78.0, 127.0, 32.0, 127.0), 54.0, 0xC8E8FA, 0x7EB6DE, 0xFFFFFF)
         forma(doubleArrayOf(80.0, 82.0, 96.0, 104.0, 100.0, 127.0, 70.0, 127.0), 82.0, 0xA6D4F2, 0x5A96CC, 0xFFFFFF)
-    }.sprite(7.0, 11.0)
+    }.sprite(4.6, 6.6)
 
     /** O farol: torre afunilada de faixas vermelhas e brancas, galeria, e a lanterna acesa sob o telhado vermelho. */
     private fun farol() = Gigante().apply {
@@ -161,24 +161,24 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(64.0, 0.0, 90.0, 10.0, 38.0, 10.0), 64.0, 0xC84438, 0x8A2A24)                       // o telhado
         for (x in 44..84 step 10) for (y in 10 until 30) if (px[y * 128 + x] != 0) px[y * 128 + x] = cor(120, 90, 40)
         for (y in 106 until 128) for (x in 58..70) px[y * 128 + x] = cor(70, 44, 30) // a porta
-    }.sprite(3.2, 8.0)
+    }.sprite(1.8, 4.5)
 
     private val CUSPE_GELO = DesenhosDeBichos.bolaDeLuz(0x38C8FF, 0xE8FAFF)
 
     val objetos: Map<String, Sprite> = mapOf(
-        "pinheiro" to pino(0xF2FAFF),
+        "pinheiro-neve" to pino(0xF2FAFF),
         "pinheiro-jovem" to Pincel().apply { pintar(Forma.capsula(32.0, 52.0, 32.0, 61.0, 3.0, 3.0), 0x6B4A32); pintar(Forma.poligono(32.0, 8.0, 10.0, 56.0, 54.0, 56.0), 0x2A7A62); pintar(Forma.poligono(32.0, 8.0, 22.0, 30.0, 42.0, 30.0), 0xF2FAFF, liso = true, borda = false) }.sprite(1.0, 1.7),
         "bloco-de-gelo" to bloco(),
         "cristal-ciano" to cristais(0xE8FFFF, 0x4CD6F0, 0x1C7FB0),
         "cristal-violeta" to cristais(0xF6E4FF, 0xB45CF0, 0x5C2CA8),
         "estalagmite" to estalagmite(),
-        "fogueira" to fogueira(),
+        "fogueira-gelo" to fogueira(),
         "treno" to treno(),
         "mastro" to mastro(),
         "antena" to antena(),
         "maquina-lab" to maquina(),
         "pico-de-gelo" to pico(),
-        "farol" to farol(),
+        "farol-gelo" to farol(),
         "cuspe-gelo" to CUSPE_GELO,
     )
 }

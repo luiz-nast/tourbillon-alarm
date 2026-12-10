@@ -26,6 +26,18 @@ class TexturasTest {
         assertTrue("$nome não ladrilha: emenda $emenda, dentro $dentro", emenda <= dentro * 2 + 400)
     }
 
+    /** `Pisos.todas` e `Paredes.todas` juntam tabelas com `+`: um id repetido sobrescreve a peça comum sem aviso. */
+    @Test fun nenhumIdSeRepeteEntreAsTabelasDasPecas() {
+        val pisos = listOf(Predios.pisos.keys, TexturasDeGeleira.pisos.keys)
+        val paredes = listOf(Predios.paredes.keys, TexturasDeGeleira.paredes.keys)
+        for ((nome, tabelas) in listOf("pisos" to pisos, "paredes" to paredes)) {
+            val ids = tabelas.flatten()
+            assertEquals("$nome repetidos: ${ids.groupBy { it }.filter { it.value.size > 1 }.keys}", ids.size, ids.toSet().size)
+        }
+        val comuns = setOf("asfalto", "faixa", "calcada", "grama", "terra", "assoalho", "azulejo", "forro", "lava", "caminho", "tijolo", "pedra", "madeira", "concreto", "telha", "porta", "faixa-h", "zebra")
+        assertTrue("sobrescreve peça comum", (pisos + paredes).flatten().none { it in comuns })
+    }
+
     @Test fun mapaLeTetoTelhadoEJanela() {
         val m = sala(".: piso=assoalho teto=forro\nW: piso=grama parede=tijolo janela telhado=telha\n#: parede=tijolo", ".W#")
         assertEquals("forro", m.celula(0, 0).teto)
