@@ -26,7 +26,9 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Piloto.kt` | o bot: `Piloto().entrada(partida): Entrada` |
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
-`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço, o toque, o HUD mínimo), `ArmaNaTela` (a arma na mão em resolução cheia, pela `SpritesDeArmas.pose`, o jato de fogo do Lança-chamas e o arco do Raio, projetado com `Render.paraTela` a partir de `partida.efeitos.relampago`) e `Sons` (AudioTrack).
+`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço e o toque), `Hud` (tudo que se desenha por cima do quadro: faixa, bússola, caixa da arma e fileira, DRIVE/EXIT, altar, nome do lugar, combo, mira), `ArmaNaTela` (a arma na mão em resolução cheia, pela `SpritesDeArmas.pose`, o jato de fogo do Lança-chamas e o arco do Raio, projetado com `Render.paraTela` a partir de `partida.efeitos.relampago`), `Layout` (a geometria do HUD e dos controles, em Kotlin puro, testada: alvos de 48 dp ou mais, área segura do recorte), `GestoDaArma` (toque curto alterna, segurar abre a fileira; puro), `CoresDoHud` (os tokens `game-*` do design do alarme) e `Sons` (AudioTrack).
+O HUD não aloca por quadro: o que muda raramente (cartas do altar medidas, textos) fica em cache e é refeito só quando o valor muda. Fonte: `res/font/roboto.ttf` é a Roboto variável v3 do Google Fonts, sob a SIL Open Font License 1.1 (https://openfontlicense.org).
+O HUD lê da `Partida`: `lugar` (o lugar com nome onde o jogador está), `destino` (o que a bússola aponta: o altar ou o próximo lugar do circuito), `combo`, `bichoNaMira` e `atrito` (a câmera resiste ao arrastar com bicho na mira; barril não conta), `trocarArma()` / `escolherArma(id)` e `Arma.magnetismo` (o cone que o tiro segue).
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)
@@ -55,6 +57,7 @@ tema: exemplo          (um id de TEMAS)
 nascer: 4 4            (célula x y; o jogador nasce e, antes do 1º altar, volta aqui)
 marco: 20 19           (onde o chefe nasce; célula livre)
 circuito: 4,4 35,4 35,23 4,23   (anel fechado; as retas entre os pontos têm de ser passáveis)
+lugar: 20 4 6 Old Square        (opcional, uma linha por lugar: célula x y, raio, nome em inglês; a bússola e o nome ao entrar)
 legenda:
 .: piso=grama
 #: parede=pedra altura=1.5

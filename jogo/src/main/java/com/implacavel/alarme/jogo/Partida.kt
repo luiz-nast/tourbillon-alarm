@@ -165,6 +165,16 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     var armaSaindo: Arma = jogador.arma
         private set
 
+    /** A sequência de mortes rápidas (o ×2 e o ×3 da tela). */
+    val combo = Combo()
+    /** O lugar com nome em que o jogador está, se está em algum. */
+    val lugar: Lugar? get() = mapa.lugares.firstOrNull { it.contem(jogador.x, jogador.y) }
+    /** Para onde a bússola aponta agora. */
+    private val bussola = Bussola(this)
+    val destino: Destino? get() = bussola.destino()
+
+    private var armaVista = jogador.arma
+    private var anterior: Arma? = null
     private val sorteio = Random(semente)
     /** O sorteio do jogo: as armas o usam para o erro de pontaria. */
     internal val acaso get() = sorteio
@@ -234,9 +244,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             frota.reaparecer(t, jogador.x, jogador.y, veiculos)
             encontros(t)
             altares()
+            combo.passo(t)
             if (jogador.vida <= 0) morrer()
         }
         desdeATroca += dt
+        bichoNaMira = voltandoEm <= 0 && alvoNaMira(jogador.arma, soBichos = true) != null
         val andando = detector.passo(dt, jogador.x, jogador.y, if (dirigindo != null) ESCALA_DE_VEICULO else 1.0)
         parado = if (andando) 0.0 else parado + dt
         return Estado(
@@ -249,6 +261,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** O botão DRIVE vale: dentro de um veículo (para sair) ou perto de um parado (para entrar). */
     val podeDirigir get() = dirigindo != null || veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
+    /** Há bicho na linha do tiro (o barril não conta), medido no fim do último passo: a mira do HUD e o [atrito] leem isto. */
+    var bichoNaMira = false
+        private set
+
+    /** O quanto a câmera resiste ao arrastar quando há bicho na mira: 1 solto, menos que 1 mais preso ao bicho. */
+    val atrito get() = if (bichoNaMira) ATRITO_NO_ALVO else 1.0
 
     fun evento(tipo: TipoDeEvento, quem: String = "") { eventos += Evento(tipo, quem) }
 
@@ -434,20 +452,41 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val dano = j.danoDoTiro(a.danoCom(j))
         if (dano >= TIRO_FORTE) tremer(minOf(0.5, 0.25 + (dano - TIRO_FORTE) * 0.03))
         if (a.velocidadeProjetil == 0.0) quebrarVidros(a)
+        // Magnetismo: o projétil sai para o alvo dentro do cone da arma, não para onde a mira passou raspando (o tiro instantâneo já usa o cone em alvosNaMira).
+        val mira = j.angulo
+        if (a.velocidadeProjetil > 0) alvoNaMira(a)?.let { j.angulo = atan2(it.y - j.y, it.x - j.x) }
         comoAutor(a.id) { a.disparar(this, dano) }
+        j.angulo = mira
         if (a.municao >= 0 && j.municao[a.id] == 0) naMao(j.armas.first()) // acabou: volta à Pistola
     }
 
     /** O alvo mais perto na mira é um bicho dentro do alcance da arma? O auto-fire só atira nesse caso (nunca num barril ou móvel). */
     private fun alvoAlcancavel(a: Arma): Boolean {
         val alcance = a.alcanceCom(jogador)
-        return alvosNaMira(a, jogador.angulo).firstOrNull()?.let { it is Bicho && hypot(it.x - jogador.x, it.y - jogador.y) <= alcance } == true
+        return alvoNaMira(a)?.let { it is Bicho && hypot(it.x - jogador.x, it.y - jogador.y) <= alcance } == true
     }
 
-    /** O alvo mais perto na linha da mira, mais perto que a parede; o magnetismo da arma alarga a linha em cone. */
-    internal fun alvoNaMira(a: Arma): Alvo? = alvosNaMira(a, jogador.angulo).firstOrNull()
+    /**
+     * O alvo mais perto na linha da mira, mais perto que a parede e à vista (sem quina no meio); o magnetismo da arma alarga a linha em cone. Com [soBichos], o
+     * barril não conta (o tiro o acerta, mas a mira, o atrito e o auto-fire só reagem a bicho). Sem alocar: roda a cada quadro.
+     */
+    internal fun alvoNaMira(a: Arma, soBichos: Boolean = false): Alvo? {
+        val j = jogador
+        val dx = cos(j.angulo)
+        val dy = sin(j.angulo)
+        val parede = distanciaParede(j.x, j.y, j.angulo)
+        val cone = tan(a.magnetismo)
+        var melhor: Alvo? = null
+        var menor = Double.MAX_VALUE
+        for (i in 0 until bichos.size + if (soBichos) 0 else quebraveis.size) {
+            val it: Alvo = if (i < bichos.size) bichos[i] else quebraveis[i - bichos.size]
+            val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
+            if (frente in 0.0..parede && frente < menor && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone && linhaLivre(j.x, j.y, it.x, it.y)) { melhor = it; menor = frente }
+        }
+        return melhor
+    }
 
-    /** Os alvos na linha da mira em [ang], do mais perto ao mais longe, até a parede; o [magnetismo] (o da arma, se não for dado) alarga a linha em cone. */
+    /** Os alvos na linha da mira em [ang], do mais perto ao mais longe, até a parede (que [paredes] células finas deixam passar) e à vista; o [magnetismo] (o da arma, se não for dado) alarga a linha em cone. */
     internal fun alvosNaMira(a: Arma, ang: Double, magnetismo: Double = a.magnetismo, paredes: Int = 0): List<Alvo> {
         val j = jogador
         val dx = cos(ang)
@@ -456,7 +495,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val cone = tan(magnetismo)
         return alvos().filter {
             val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
-            frente in 0.0..parede && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone
+            frente in 0.0..parede && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone &&
+                distanciaParede(j.x, j.y, atan2(it.y - j.y, it.x - j.x), paredes) >= hypot(it.x - j.x, it.y - j.y)
         }.sortedBy { (it.x - j.x) * dx + (it.y - j.y) * dy }
     }
 
@@ -512,6 +552,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun morrer() {
         jogador.vida = 0.0
         voltandoEm = TEMPO_VOLTA
+        combo.zerar()
         mortesDoJogador++
         evento(TipoDeEvento.MORREU)
     }
@@ -588,6 +629,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
         if (contar) {
             mortes++
+            combo.matou()
             abatidos.merge(autor, 1, Int::plus)
             // O elite sempre solta vida e munição em dobro.
             if (b.elite || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
@@ -846,6 +888,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         const val TEMPO_DA_TROCA = 0.3
         /** Com a escolha do altar aberta, o jogo anda a esta fração do tempo. */
         private const val CAMERA_LENTA = 0.2
+        private const val ATRITO_NO_ALVO = 0.6
         private const val ALTURA_QUE_FECHA_A_VISTA = 1.5f
         /** Dano de um tiro a partir do qual a tela treme. */
         private const val TIRO_FORTE = 3

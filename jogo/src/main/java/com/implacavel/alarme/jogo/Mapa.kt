@@ -50,6 +50,7 @@ class Mapa private constructor(
     val nascer: Ponto,
     val marco: Ponto,
     val circuito: List<Ponto>,
+    val lugares: List<Lugar>,
     val largura: Int,
     val altura: Int,
     private val grade: Array<Celula>,
@@ -60,6 +61,9 @@ class Mapa private constructor(
         val n = ceil(hypot(b.x - a.x, b.y - a.y)).toInt().coerceAtLeast(1)
         (0 until n).map { Ponto(a.x + (b.x - a.x) * it / n, a.y + (b.y - a.y) * it / n) }
     }
+
+    /** O índice da [trilha] mais perto de cada lugar de [lugares]: a bússola ordena os lugares pelo circuito. */
+    val posicaoDosLugares: List<Int> = lugares.map { l -> trilha.indices.minBy { hypot(trilha[it].x - l.x, trilha[it].y - l.y) } }
 
     /** Índices (y * largura + x) das células de porta. */
     val portas: List<Int> = grade.indices.filter { grade[it].porta }
@@ -143,7 +147,11 @@ class Mapa private constructor(
             val iLegenda = linhas.indexOf("legenda:")
             val iGrade = linhas.indexOf("grade:")
             require(iLegenda in 0 until iGrade) { "faltam 'legenda:' e 'grade:' nessa ordem" }
-            val cabecalho = linhas.take(iLegenda).filter { it.isNotBlank() }.associate { it.substringBefore(':').trim() to it.substringAfter(':').trim() }
+            val lugares = linhas.take(iLegenda).filter { it.startsWith("lugar:") }.map {
+                val (x, y, raio, nome) = it.substringAfter(':').trim().split(' ', limit = 4)
+                Lugar(nome, x.toInt() + 0.5, y.toInt() + 0.5, raio.toDouble())
+            }
+            val cabecalho = linhas.take(iLegenda).filter { it.isNotBlank() && !it.startsWith("lugar:") }.associate { it.substringBefore(':').trim() to it.substringAfter(':').trim() }
             val legenda = linhas.subList(iLegenda + 1, iGrade).filter { it.isNotBlank() }.associate { it[0] to celula(it.substringAfter(':')) }
             val linhasDaGrade = linhas.drop(iGrade + 1).filter { it.isNotEmpty() }
             val largura = linhasDaGrade.first().length
@@ -155,7 +163,7 @@ class Mapa private constructor(
             fun campo(k: String) = requireNotNull(cabecalho[k]) { "falta '$k:' no cabeçalho" }
             val mapa = Mapa(
                 campo("id"), campo("nome"), campo("tema"), ponto(campo("nascer")), ponto(campo("marco")),
-                campo("circuito").split(' ').filter { it.isNotEmpty() }.map(::ponto), largura, linhasDaGrade.size, grade,
+                campo("circuito").split(' ').filter { it.isNotEmpty() }.map(::ponto), lugares, largura, linhasDaGrade.size, grade,
             )
             require(mapa.tema in TEMAS.map { it.id }) { "tema '${mapa.tema}' não existe" }
             return mapa
