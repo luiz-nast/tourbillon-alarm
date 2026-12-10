@@ -50,7 +50,7 @@ class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Doubl
         if (vida <= 0) return
         dor = 0.0
         vida -= tipo.danoRecebido(this, dano, area)
-        if (vida <= 0) p.matar(this)
+        if (vida <= 0) p.matar(this) else p.evento(TipoDeEvento.BICHO_FERIDO, tipo.id, x, y)
     }
 }
 
@@ -134,7 +134,7 @@ open class TipoDeBicho(
         b.tempo = 0.0
         b.oculto = false
         b.mira = Ponto(p.jogador.x, p.jogador.y)
-        p.evento(TipoDeEvento.AVISO_DE_BICHO, id)
+        p.evento(TipoDeEvento.AVISO_DE_BICHO, id, b.x, b.y)
     }
 
     /**

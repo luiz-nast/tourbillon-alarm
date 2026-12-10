@@ -56,7 +56,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     var pilotoDirige by bot::dirige
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
     private var render = Render(executor, NUCLEOS)
-    private val sons = Sons()
+    private val mesa = Misturador()
+    private val sons = Sons(mesa)
+    private val saida = Saida(mesa)
     private val armaNaTela = ArmaNaTela()
     private val dp = resources.displayMetrics.density
     private var thread: Thread? = null
@@ -99,6 +101,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     @Volatile private var layout = Layout(0f, 0f, dp)
 
     init {
+        Banco.aquecer()
         holder.addCallback(this)
     }
 
@@ -112,16 +115,20 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         pixels = IntArray(largura * ALTURA)
         quadro = Bitmap.createBitmap(largura, ALTURA, Bitmap.Config.ARGB_8888)
         layout = criarLayout(w.toFloat(), alturaTela.toFloat())
+        saida.retomar()
         rodando = true
         thread = Thread(this, "jogo").also { it.start() }
     }
 
-    override fun surfaceDestroyed(h: SurfaceHolder) = sair()
+    override fun surfaceDestroyed(h: SurfaceHolder) {
+        saida.pausar()
+        sair()
+    }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         sair()
-        sons.soltar()
+        saida.soltar()
     }
 
     private fun sair() {
@@ -181,7 +188,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                 }
                 if (e.escolha == null) escolhaDesde = 0 else if (escolhaDesde == 0L) escolhaDesde = System.nanoTime() / 1_000_000
                 medidor.passo(dt, e)
-                e.eventos.forEach(sons::tocar)
+                sons.passo(partida, dt)
+                e.eventos.forEach { sons.tocar(it, partida.jogador) }
                 hud.passo(partida, e, dt)
             }
             val mortes = e.mortes

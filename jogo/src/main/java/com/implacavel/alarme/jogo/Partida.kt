@@ -43,10 +43,21 @@ data class Entrada(
     val escolher: Int = -1,
 )
 
-/** Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_MORREU). */
-enum class TipoDeEvento { TIRO, ACERTO, AVISO_DE_BICHO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, VIDRO, ATROPELOU }
+/**
+ * Coisas que a tela transforma em som ou tremida. [quem] é o id da arma (TIRO) ou do bicho (AVISO_DE_BICHO, BICHO_FERIDO,
+ * BICHO_MORREU); os outros não levam id. VIDRO é o vidro de uma janela quebrando.
+ */
+enum class TipoDeEvento {
+    TIRO, ACERTO, AVISO_DE_BICHO, BICHO_FERIDO, BICHO_MORREU, DANO, MORREU, VOLTOU, NASCEU_ENCONTRO, ALTAR_A_VISTA, ALTAR_PEGO, EXPLOSAO, PORTA, QUEBROU, VIDRO, ATROPELOU,
+}
 
-data class Evento(val tipo: TipoDeEvento, val quem: String = "")
+data class Evento(val tipo: TipoDeEvento, val quem: String = "") {
+    /** Onde aconteceu, em células (NaN: junto do jogador): a tela dá volume e lado por aqui. Fora do `equals`, que compara só o fato. */
+    var x = Double.NaN
+        internal set
+    var y = Double.NaN
+        internal set
+}
 
 /** O que a tela precisa depois de cada passo. [voltandoEm] é o tempo que falta, em segundos, quando [morto]; [escolha] são as cartas do altar. */
 data class Estado(
@@ -268,7 +279,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** O quanto a câmera resiste ao arrastar quando há bicho na mira: 1 solto, menos que 1 mais preso ao bicho. */
     val atrito get() = if (bichoNaMira) ATRITO_NO_ALVO else 1.0
 
-    fun evento(tipo: TipoDeEvento, quem: String = "") { eventos += Evento(tipo, quem) }
+    fun evento(tipo: TipoDeEvento, quem: String = "", x: Double = Double.NaN, y: Double = Double.NaN) { eventos += Evento(tipo, quem).also { it.x = x; it.y = y } }
 
     /** A tela treme com [forca] (0..1), se for mais que o tremor em curso. */
     fun tremer(forca: Double) { if (forca > tremor) tremor = minOf(1.0, forca) }
@@ -415,8 +426,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         for (i in bichos.indices.reversed()) {
             val b = bichos.getOrNull(i) ?: continue // um golpe pode tirar outros da lista
             if (hypot(b.x - v.x, b.y - v.y) >= v.tipo.raio + b.raio) continue
-            if (b.vida <= DANO_DO_ATROPELO) { evento(TipoDeEvento.ATROPELOU, b.tipo.id); tremer(0.4); b.levar(b.vida, this) }
-            else if (golpeDoVeiculo <= 0) { evento(TipoDeEvento.ATROPELOU, b.tipo.id); tremer(0.4); b.levar(DANO_DO_ATROPELO, this); golpeDoVeiculo = 0.5; avariar(DANO_DO_ATROPELO.toDouble()) }
+            if (b.vida <= DANO_DO_ATROPELO) { evento(TipoDeEvento.ATROPELOU, "", b.x, b.y); tremer(0.4); b.levar(b.vida, this) }
+            else if (golpeDoVeiculo <= 0) { evento(TipoDeEvento.ATROPELOU, "", b.x, b.y); tremer(0.4); b.levar(DANO_DO_ATROPELO, this); golpeDoVeiculo = 0.5; avariar(DANO_DO_ATROPELO.toDouble()) }
             if (dirigindo == null) break // explodiu: o resto morre pela explosão, como ambiente
         }
         autor = AMBIENTE
@@ -624,7 +635,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         b.tempo = 0.0
         mortos += b
         estados.esquecer(b)
-        evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
+        evento(TipoDeEvento.BICHO_MORREU, b.tipo.id, b.x, b.y)
         particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.tipo), 18)
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
         if (contar) {
@@ -683,7 +694,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador se [doJogador] (a granada dele não o fere: o Morteiro vale no meio do bando). */
     fun explodir(x: Double, y: Double, raio: Double, dano: Int, doJogador: Boolean = true) {
-        evento(TipoDeEvento.EXPLOSAO)
+        evento(TipoDeEvento.EXPLOSAO, "", x, y)
         particulas.fogo(x, y, raio)
         tremer(1.2 - hypot(jogador.x - x, jogador.y - y) / 8)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this, area = true) }
@@ -732,7 +743,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (!bloqueia(cx, cy)) return
         if (c.janela) { quebrarVidro(cx, cy); return }
         faiscaNaFace(cx, cy, 0.5, Particulas.corDaParede(c.parede ?: return), 10)
-        if (c.quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(null) }
+        if (c.quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(null); evento(TipoDeEvento.QUEBROU, "", cx + 0.5, cy + 0.5) }
     }
 
     /** Faíscas na face da célula (cx, cy) que olha para o jogador, a 0,55 do centro: de dentro da parede o render as esconderia. */
@@ -746,7 +757,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun quebrarVidro(cx: Int, cy: Int) {
         vidroQuebrado[cy * mapa.largura + cx] = true
         faiscaNaFace(cx, cy, 0.85, COR_DO_VIDRO, 26)
-        evento(TipoDeEvento.VIDRO)
+        evento(TipoDeEvento.VIDRO, "", cx + 0.5, cy + 0.5)
     }
 
     /** O tiro instantâneo atravessa o vidro e o quebra: a primeira janela inteira na linha da mira, antes da parede que barra a vista e de qualquer alvo que o tiro acerte antes dela. */
@@ -796,7 +807,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val antes = abertura[i]
             val passo = (VELOCIDADE_DA_PORTA * dt).toFloat()
             abertura[i] = if (alguem) minOf(1f, antes + passo) else maxOf(0f, antes - passo)
-            if (antes == 0f && abertura[i] > 0f) evento(TipoDeEvento.PORTA)
+            if (antes == 0f && abertura[i] > 0f) evento(TipoDeEvento.PORTA, "", cx, cy)
         }
     }
 
@@ -830,7 +841,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
             bichos += Bicho(tipos.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
         }
-        evento(TipoDeEvento.NASCEU_ENCONTRO)
+        evento(TipoDeEvento.NASCEU_ENCONTRO, "", centro.x, centro.y)
     }
 
     /** Os tipos de um encontro: no máximo dois, e um tipo que o jogador ainda não viu vem sozinho. */
@@ -843,7 +854,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun nascerChefe() {
         chefeNasceu = true
         bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y)
-        evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id)
+        evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id, mapa.marco.x, mapa.marco.y)
     }
 
     private fun altares() {
@@ -852,14 +863,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (proximoAltar < limiares.size && mortes >= limiares[proximoAltar]) {
                 val p = mapa.trilha[(progresso + DISTANCIA_DO_ALTAR).mod(mapa.trilha.size)]
                 altar = Altar(p.x, p.y, proximoAltar++)
-                evento(TipoDeEvento.ALTAR_A_VISTA)
+                evento(TipoDeEvento.ALTAR_A_VISTA, "", p.x, p.y)
             }
             return
         }
         if (!perto(a.x, a.y, ALCANCE_DO_ALTAR)) return
         altar = null
         ultimoAltar = Ponto(a.x, a.y)
-        evento(TipoDeEvento.ALTAR_PEGO)
+        evento(TipoDeEvento.ALTAR_PEGO, "", a.x, a.y)
         // Ver Progressao: arma nova nos altares de índice par, escolha entre duas melhorias (uma com custo) nos outros.
         val nova = Progressao.arma(jogador, a.indice, sorteio)
         if (nova != null) receber(nova) else escolha = Progressao.cartas(jogador, sorteio).ifEmpty { null }
