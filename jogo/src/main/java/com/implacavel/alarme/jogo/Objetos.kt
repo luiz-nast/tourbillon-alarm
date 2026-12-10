@@ -1,10 +1,16 @@
 package com.implacavel.alarme.jogo
 
-/** Um tipo de objeto do mapa (a legenda diz `objeto=<id>`). [aoQuebrar] roda quando a [vida] acaba. O sprite vem de [SpritesDeObjetos] pelo [id]. */
-open class Objeto(val id: String, val vida: Int = 1) {
+/**
+ * Um tipo de objeto do mapa (a legenda diz `objeto=<id>`). [vida] 0 é cenário (não leva tiro); acima disso ele quebra e roda
+ * [aoQuebrar]. [barra] barra o corpo e o tiro lento, mas nunca a vista nem o tiro instantâneo (é cobertura); [toca] roda
+ * [aoTocar] quando o jogador chega perto. O sprite vem de [SpritesDeObjetos] pelo [id].
+ */
+open class Objeto(val id: String, val vida: Int = 0, val barra: Boolean = false, val toca: Boolean = false) {
     val sprite: Sprite by lazy { SpritesDeObjetos.todas.getValue(id) }
 
     open fun aoQuebrar(p: Partida, o: ObjetoVivo) = Unit
+
+    open fun aoTocar(p: Partida, o: ObjetoVivo) = Unit
 }
 
 class ObjetoVivo(val tipo: Objeto, override val x: Double, override val y: Double) : Alvo {
@@ -19,9 +25,7 @@ class ObjetoVivo(val tipo: Objeto, override val x: Double, override val y: Doubl
 }
 
 /** O barril explode em área (raio 2,5; dano 40), em cadeia com os vizinhos. */
-val BARRIL = object : Objeto("barril") {
-    override fun aoQuebrar(p: Partida, o: ObjetoVivo) = p.explodir(o.x, o.y, 2.5, 40)
-}
+val BARRIL = Explosivo("barril", vida = 1, barra = false, raio = 2.5, dano = 40)
 
 /** Os objetos que a legenda do mapa pode pôr. Uma fatia nova acrescenta uma linha. */
 val OBJETOS = listOf(BARRIL)

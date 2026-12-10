@@ -29,8 +29,14 @@ data class Celula(
     val telhado: String? = null,
     val janela: Boolean = false,
 ) {
-    /** Dá para andar por aqui (a porta conta: ela abre). */
-    val passavel get() = parede == null || passa || porta
+    /** Um móvel que barra o corpo mora aqui (ver [Objeto.barra]). */
+    val obstaculo = objetoDe(objeto)?.barra == true
+
+    /** O terreno deixa andar (a porta conta: ela abre), com ou sem móvel. */
+    val andavel get() = parede == null || passa || porta
+
+    /** Dá para andar por aqui: terreno [andavel] e sem móvel que barra. */
+    val passavel get() = andavel && !obstaculo
 }
 
 /**
@@ -63,10 +69,14 @@ class Mapa private constructor(
     /** A fila da busca, reaproveitada (a busca só roda na thread do jogo). */
     private val fila = IntArray(largura * altura)
 
-    /** BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. Refaz o [campo] dado, se vier. */
-    fun distancias(cx: Int, cy: Int, campo: IntArray = IntArray(largura * altura)): IntArray {
+    /**
+     * BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. Refaz o [campo] dado, se vier.
+     * [ocupada] (y * largura + x) diz onde um móvel fecha a célula; sem ela vale o da legenda, a [Partida] passa o estado vivo (móvel quebrado abre).
+     */
+    fun distancias(cx: Int, cy: Int, campo: IntArray = IntArray(largura * altura), ocupada: BooleanArray? = null): IntArray {
         campo.fill(-1)
-        if (!celula(cx, cy).passavel) return campo
+        fun livre(x: Int, y: Int) = celula(x, y).let { it.andavel && !(ocupada?.get(y * largura + x) ?: it.obstaculo) }
+        if (!livre(cx, cy)) return campo
         var inicio = 0
         var fim = 0
         campo[cy * largura + cx] = 0
@@ -76,7 +86,7 @@ class Mapa private constructor(
             for ((dx, dy) in VIZINHOS) {
                 val nx = i % largura + dx
                 val ny = i / largura + dy
-                if (celula(nx, ny).passavel && campo[ny * largura + nx] < 0) {
+                if (livre(nx, ny) && campo[ny * largura + nx] < 0) {
                     campo[ny * largura + nx] = campo[i] + 1
                     fila[fim++] = ny * largura + nx
                 }
@@ -124,7 +134,7 @@ class Mapa private constructor(
             require(!c.janela || c.parede != null) { "janela precisa de parede=" }
             require(c.teto == null || c.teto in Pisos.todas) { "teto '${c.teto}' não existe (é um nome de piso)" }
             require(c.telhado == null || c.telhado in Paredes.todas) { "telhado '${c.telhado}' não existe (é um nome de parede)" }
-            require(c.objeto == null || OBJETOS.any { it.id == c.objeto } || VEICULOS.any { it.id == c.objeto }) { "objeto '${c.objeto}' não existe" }
+            require(c.objeto == null || objetoDe(c.objeto) != null || VEICULOS.any { it.id == c.objeto }) { "objeto '${c.objeto}' não existe" }
             return c
         }
 

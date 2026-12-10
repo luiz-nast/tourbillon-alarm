@@ -14,6 +14,7 @@ import kotlin.math.sin
 class Piloto {
     private var campo = IntArray(0)
     private var campoCelula = -1
+    private var geracao = -1
 
     fun entrada(p: Partida): Entrada {
         if (p.voltandoEm > 0) return Entrada()
@@ -37,7 +38,7 @@ class Piloto {
         val m = p.mapa
         val j = p.jogador
         val celula = destino.x.toInt() + destino.y.toInt() * m.largura
-        if (celula != campoCelula) { campo = m.distancias(destino.x.toInt(), destino.y.toInt()); campoCelula = celula }
+        if (celula != campoCelula || p.geracaoDoMapa != geracao) { campo = p.distancias(destino.x.toInt(), destino.y.toInt()); campoCelula = celula; geracao = p.geracaoDoMapa }
         val cx = j.x.toInt()
         val cy = j.y.toInt()
         val aqui = campo.getOrElse(cy * m.largura + cx) { -1 }

@@ -70,12 +70,15 @@ class Bando {
 
     operator fun get(i: Int) = todos[i]
 
-    fun soltar(id: String, x: Double, y: Double, elev: Double, vx: Double, vy: Double, ve: Double, vida: Double) {
+    fun soltar(id: String, x: Double, y: Double, elev: Double, vx: Double, vy: Double, ve: Double, vida: Double) =
+        soltar(SpritesDeArmas.efeitos.getValue(id), x, y, elev, vx, vy, ve, vida)
+
+    fun soltar(quadros: List<Sprite>, x: Double, y: Double, elev: Double, vx: Double, vy: Double, ve: Double, vida: Double) {
         if (vivos == MAXIMO) return
         todos[vivos++].apply {
             this.x = x; this.y = y; this.elev = elev; this.vx = vx; this.vy = vy; this.ve = ve; this.vida = vida
             idade = 0.0
-            quadros = SpritesDeArmas.efeitos.getValue(id)
+            this.quadros = quadros
         }
     }
 
