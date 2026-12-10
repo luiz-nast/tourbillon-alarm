@@ -21,7 +21,7 @@ class RegraDaLava : RegraDoTema {
 
 /**
  * Tudo que muda de um mapa para outro além da grade: o céu (do [ceuTopo] ao [ceuHorizonte]), a [nevoa] (cor do fundo), a [luz]
- * (quanto escurece com a distância), o [som] de ambiente, os [bichos] que moram, o [chefe] e as [regras]. O [ceuPropio] troca o
+ * (quanto escurece com a distância), o [som] de ambiente, os [bichos] que moram, o [chefe] e as [regras]. O [ceuProprio] troca o
  * degradê com nuvens por um céu do tema (aurora, vulcão, deserto): recebe (x, y) do panorama de [CEU_L] x [CEU_A] (y = 0 é o
  * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB.
  */
@@ -35,11 +35,11 @@ class Tema(
     val bichos: List<TipoDeBicho>,
     val chefe: TipoDeBicho,
     val regras: List<() -> RegraDoTema>,
-    val ceuPropio: ((Int, Int) -> Int)? = null,
+    val ceuProprio: ((Int, Int) -> Int)? = null,
 ) {
-    /** Panorama [CEU_L] x [CEU_A] em volta da câmera: o [ceuPropio] ou o degradê com nuvens. */
+    /** Panorama [CEU_L] x [CEU_A] em volta da câmera: o [ceuProprio] ou o degradê com nuvens. */
     val ceu: IntArray by lazy {
-        gerar(CEU_L, CEU_A, ceuPropio ?: { x, y ->
+        gerar(CEU_L, CEU_A, ceuProprio ?: { x, y ->
             val t = y / (CEU_A - 1.0)
             val k = 2 * PI * x / CEU_L
             val nuvem = sin(k * 3 + y * 0.09) + sin(k * 7 - y * 0.05 + 1) * 0.7 + ruido(x / 4, y / 3, 30, 11) / 60.0

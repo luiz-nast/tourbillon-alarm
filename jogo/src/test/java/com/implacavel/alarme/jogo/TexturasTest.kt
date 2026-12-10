@@ -46,7 +46,7 @@ class TexturasTest {
     }
 
     @Test fun temaAceitaCeuProprioEOPadraoTemDegradeENuvens() {
-        val proprio = Tema("x", 0, 0, 0, 0.0, "", emptyList(), CHEFE_DO_EXEMPLO, emptyList(), ceuPropio = { _, y -> 0xFF000000.toInt() or y })
+        val proprio = Tema("x", 0, 0, 0, 0.0, "", emptyList(), CHEFE_DO_EXEMPLO, emptyList(), ceuProprio = { _, y -> 0xFF000000.toInt() or y })
         assertEquals(Tema.CEU_L * Tema.CEU_A, proprio.ceu.size)
         assertEquals(0xFF000000.toInt() or 5, proprio.ceu[5 * Tema.CEU_L + 17])
         val padrao = TEMAS.first().ceu
