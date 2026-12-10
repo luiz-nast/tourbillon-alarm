@@ -13,7 +13,9 @@ import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.RASTEJO
 import com.implacavel.alarme.jogo.Fase
+import com.implacavel.alarme.jogo.Item
 import com.implacavel.alarme.jogo.ObjetoVivo
+import com.implacavel.alarme.jogo.TipoDeItem
 import com.implacavel.alarme.jogo.objetoDe
 import com.implacavel.alarme.jogo.TEMAS
 import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
@@ -60,6 +62,7 @@ class AtividadeTeste : Activity() {
                 e.copy(atirar = e.atirar || atirar)
             }
             intent.getIntExtra("barris", 0).takeIf { it > 0 }?.let { n -> pedir { fileiraDeBarris(it, n) } }
+            if (intent.getBooleanExtra("itens", false)) pedir { it.itens += listOf(TipoDeItem.VIDA, TipoDeItem.MUNICAO).mapIndexed { i, t -> Item(it.jogador.x + 3.0, it.jogador.y + (i - 0.5) * 1.5, t) } }
             if (intent.hasExtra("lento")) pedir { it.cameraLenta(60.0, intent.getFloatExtra("lento", 1f).toDouble()) }
             if (intent.hasExtra("vida")) avariarVeiculos(intent.getFloatExtra("vida", 1f).toDouble())
         }
