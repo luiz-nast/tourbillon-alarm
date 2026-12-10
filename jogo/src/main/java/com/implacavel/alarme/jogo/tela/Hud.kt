@@ -303,6 +303,17 @@ class Hud(ctx: Context) {
 
     // ---- os controles
 
+    /** A dica do arrastar que vira, até o primeiro toque. A tela a desenha antes da arma na mão, para a arma ficar por cima e a primeira imagem do jogo sair limpa. */
+    fun dicaDeVirar(c: Canvas, l: Layout, t: Toque) {
+        if (!t.dicaDeVirar) return
+        val dp = l.dp
+        val v = l.virar
+        circulo(c, dp, v.x, v.y, v.r, false, FUNDO_DO_BOTAO, DICA)
+        seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f, DICA)
+        seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f, DICA)
+        rotulo(c, l, "Turn", v.x, v.y + l.tiroD.r, DICA) // na linha do Fire, que é maior
+    }
+
     private fun controles(c: Canvas, l: Layout, p: Partida, e: Estado, t: Toque) {
         val dp = l.dp
         val ativo = t.andarAtivo
@@ -319,13 +330,6 @@ class Hud(ctx: Context) {
             seta(c, px, py - 6 * dp, dp, 0f, -1f, alfa)
             seta(c, px, py + 6 * dp, dp, 0f, 1f, alfa)
             if (!ativo) rotulo(c, l, "Walk", cx, cy + dir.r, DICA)
-        }
-        if (t.dicaDeVirar) {
-            val v = l.virar
-            circulo(c, dp, v.x, v.y, v.r, t.virando, FUNDO_DO_BOTAO, DICA)
-            seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f, DICA)
-            seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f, DICA)
-            rotulo(c, l, "Turn", v.x, v.y + l.tiroD.r, DICA) // na linha do Fire, que é maior
         }
         botaoDeTiro(c, l, l.tiroD, t)
         botaoDeTiro(c, l, l.tiroE, t)

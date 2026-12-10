@@ -226,10 +226,12 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         val c = holder.lockHardwareCanvas() ?: return
         try {
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            toque.dicaDeVirar = !jaVirou
+            hud.dicaDeVirar(c, layout, toque)
             if (partida.dirigindo == null) armaNaTela.desenhar(c, c.width.toFloat(), c.height.toFloat(), partida) // dentro do veículo, o capô (no render) toma o lugar da arma
             toque.andarAtivo = andarAtivo; toque.centroX = centroX; toque.centroY = centroY; toque.andarX = andarX; toque.andarY = andarY
             toque.atirando = atirando > 0; toque.virando = virando; toque.fileiraAberta = gesto.aberta
-            toque.dicaDeAndar = !jaAndou; toque.dicaDeVirar = !jaVirou
+            toque.dicaDeAndar = !jaAndou
             hud.desenhar(c, layout, partida, e, toque, outras)
         } finally {
             val t = System.nanoTime()
