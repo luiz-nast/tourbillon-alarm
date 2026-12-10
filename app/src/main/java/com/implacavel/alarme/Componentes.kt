@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -103,14 +102,10 @@ fun BotaoCheio(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) { Text(texto) }
 }
 
-/** O botão de texto de 48 dp (Cancel, Got it, Discard, "Delete alarm" com a lixeira): [cor] da palavra e do [icone] vetorial, se tiver. */
+/** O botão de texto de 48 dp (Cancel, Got it, Discard): [cor] da palavra. O "Delete alarm" é do editor. */
 @Composable
-fun BotaoDeTexto(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, cor: Color = Cores.tinta, icone: Int? = null) {
+fun BotaoDeTexto(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, cor: Color = Cores.tinta) {
     TextButton(onClick = onClick, modifier = modifier.height(48.dp), colors = ButtonDefaults.textButtonColors(contentColor = cor)) {
-        if (icone != null) {
-            Icon(painterResource(icone), contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(Espaco.pequeno))
-        }
         Text(texto)
     }
 }
