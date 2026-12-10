@@ -95,6 +95,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private val sLado = IntArray(MAX_SPRITES)
     private val sTex = arrayOfNulls<IntArray>(MAX_SPRITES)
     private val sSombra = BooleanArray(MAX_SPRITES)
+    private val sMarco = BooleanArray(MAX_SPRITES)
     /** A profundidade (os bits do double, que ordenam como número) com o índice do sprite nos 10 bits de baixo: um sort de longs ordena sem alocar. */
     private val chaves = LongArray(MAX_SPRITES)
     private var nSprites = 0
@@ -389,19 +390,19 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     // ---- sprites e partículas
 
-    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0) {
+    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0, marco: Boolean = false) {
         if (nSprites == MAX_SPRITES) return
         val sx = x - px
         val sy = y - py
         val prof = inversa * (-planoY * sx + planoX * sy)
-        if (prof < 0.2 || prof > alcance) return
+        if (prof < 0.2 || prof > (if (marco) ALCANCE_DO_MARCO else alcance)) return
         val lateral = inversa * (dirY * sx - dirX * sy)
         val linhaAlta = foco / prof
         val larg = (linhaAlta * s.larg).toInt()
         val centro = (largura / 2.0 * (1 + lateral / prof)).toInt()
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
         val i = nSprites++
-        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra
+        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra; sMarco[i] = marco
         sTopo[i] = (meio + olho * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
@@ -410,7 +411,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         nSprites = 0
         val p = partida
         val inversa = 1.0 / (planoX * dirY - dirX * planoY)
-        for (i in 0 until p.objetos.size) p.objetos[i].let { projetar(it.x, it.y, it.tipo.sprite, true, inversa) }
+        for (i in 0 until p.objetos.size) p.objetos[i].let { projetar(it.x, it.y, it.tipo.sprite, !it.tipo.marco, inversa, marco = it.tipo.marco) }
         for (i in 0 until p.veiculos.size) p.veiculos[i].let { projetar(it.x, it.y, it.sprite(px, py), true, inversa) }
         for (i in 0 until p.itens.size) p.itens[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.tipo.sprite), true, inversa) }
         for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, it.figura ?: SpritesDeObjetos.todas.getValue(it.sprite), false, inversa, it.elevacao) }
@@ -446,7 +447,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
             val prof = sProf[s]
             val xs = sCentro[s] - sLarg[s] / 2
-            val nv = nevoa(prof)
+            // O marco além do alcance só encontra as paredes que o raio viu, e a névoa nunca o apaga de todo
+            val pz = if (sMarco[s]) minOf(prof, alcance + 0.5) else prof
+            val nv = if (sMarco[s]) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
             val m = maxOf(luz(prof), 110) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
             val tex = sTex[s]!!
@@ -457,9 +460,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             if (sSombra[s]) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
             val inc = lado * 65536 / h
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
-                if (prof >= zLonge[x]) continue
-                val atrasDaJanela = prof >= zJanela[x]
-                val ate = if (prof < zPerto[x]) altura else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
+                if (pz >= zLonge[x]) continue
+                val atrasDaJanela = pz >= zJanela[x]
+                val ate = if (pz < zPerto[x]) altura else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
                 colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
@@ -575,6 +578,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             return true
         }
         const val ALCANCE = 26.0
+
+        /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
+        const val ALCANCE_DO_MARCO = 160.0
+        const val NEVOA_DO_MARCO = 40
         const val OLHO = 0.5
         /** Quanto o plano da câmera abre na velocidade máxima do veículo. */
         const val FOV_DO_VEICULO = 0.3
