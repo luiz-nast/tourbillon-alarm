@@ -213,7 +213,6 @@ object SpritesDeFloresta {
         pintar(disco(0.3, 0.38, 0.14), 0xF4FFF8, liso = true)
         pintar(disco(0.55, 0.78, 0.09), 0xF4FFF8, liso = true)
         pintar(disco(-0.1, 0.8, 0.08), 0xF4FFF8, liso = true)
-        halo(0.0, 0.8, 1.2, 0x2A9C94)
     }
 
     // ---- serraria
