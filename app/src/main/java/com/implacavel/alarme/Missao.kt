@@ -120,7 +120,7 @@ private const val PAGINA_YOUTUBE = 0
 private const val PAGINA_CAMERA = 1
 
 /** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas de 96 dp com o anel do progresso. */
-private val VISOR = 392.dp // a câmera grande da etapa (312 de largura): cabe com o rodapé e os botões do teste num celular de 780 dp, com 24 dp até o pop-up
+private val VISOR = 384.dp // a câmera grande da etapa (312 de largura): cabe com o rodapé e os botões do teste num celular de 780 dp, com 24 dp até o pop-up
 private val BOLHA = 96.dp
 private val MARGEM_BOLHA = 16.dp
 
@@ -293,6 +293,7 @@ fun EtapaConversa(conversa: Conversa) {
     val ouvido = conversa.ouvido.split(" ").takeLast(12).joinToString(" ")
     Column {
         Text(if (ouvido.isBlank()) "" else "You", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+        Spacer(Modifier.height(Espaco.minimo))
         Text(ouvido, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2, maxLines = 2)
         Spacer(Modifier.height(Espaco.bloco))
         Text(
