@@ -214,7 +214,7 @@ class NucleoTest {
     }
 
     @Test fun todoRegistroTemSprite() {
-        TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.isNotEmpty()) } }
+        TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.andar.isNotEmpty()) } }
         ARMAS.forEach { assertTrue(it.id, it.sprite.isNotEmpty()) }
         OBJETOS.forEach { assertNotNull(it.id, it.sprite) }
         VEICULOS.forEach { assertNotNull(it.id, it.sprite) }

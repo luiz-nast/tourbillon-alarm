@@ -46,7 +46,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     /** Gancho de teste (o `:jogoteste` usa): roda na thread do jogo antes de cada passo e devolve a [Entrada] do quadro, ou nulo para congelar a cena (o laço segue desenhando o mesmo quadro). */
     @Volatile var roteiro: ((Partida) -> Entrada?)? = null
 
-    private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
+    val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
     private val bot = Piloto()
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela

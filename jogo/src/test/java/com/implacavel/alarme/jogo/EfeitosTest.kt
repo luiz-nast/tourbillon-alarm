@@ -79,7 +79,7 @@ class EfeitosTest {
         b.levar(b.vida, p)
         assertTrue(p.particulas.vivas >= 10)
         val gosma = Particulas.corDoBicho(RASTEJO)
-        val corpo = Pintura.media(RASTEJO.quadros[0].pixels)
+        val corpo = Pintura.media(RASTEJO.quadros.andar[0].normal.pixels)
         assertTrue("o corpo é laranja", ((corpo shr 16) and 255) > (corpo and 255) + 40)
         assertTrue("a gosma tem tom próprio (verde), longe do corpo", ((gosma shr 8) and 255) > ((gosma shr 16) and 255) + 60)
         assertTrue("e é viva: maior canal alto, menor baixo", maxOf((gosma shr 16) and 255, (gosma shr 8) and 255, gosma and 255) > 220 && minOf((gosma shr 16) and 255, (gosma shr 8) and 255, gosma and 255) < 60)

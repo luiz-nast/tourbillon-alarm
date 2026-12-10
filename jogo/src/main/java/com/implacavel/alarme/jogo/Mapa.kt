@@ -60,21 +60,25 @@ class Mapa private constructor(
 
     fun celula(cx: Int, cy: Int): Celula = if (cx in 0 until largura && cy in 0 until altura) grade[cy * largura + cx] else FORA
 
-    /** BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. */
-    fun distancias(cx: Int, cy: Int): IntArray {
-        val campo = IntArray(largura * altura) { -1 }
+    /** A fila da busca, reaproveitada (a busca só roda na thread do jogo). */
+    private val fila = IntArray(largura * altura)
+
+    /** BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. Refaz o [campo] dado, se vier. */
+    fun distancias(cx: Int, cy: Int, campo: IntArray = IntArray(largura * altura)): IntArray {
+        campo.fill(-1)
         if (!celula(cx, cy).passavel) return campo
-        val fila = ArrayDeque<Int>()
+        var inicio = 0
+        var fim = 0
         campo[cy * largura + cx] = 0
-        fila.add(cy * largura + cx)
-        while (fila.isNotEmpty()) {
-            val i = fila.removeFirst()
+        fila[fim++] = cy * largura + cx
+        while (inicio < fim) {
+            val i = fila[inicio++]
             for ((dx, dy) in VIZINHOS) {
                 val nx = i % largura + dx
                 val ny = i / largura + dy
                 if (celula(nx, ny).passavel && campo[ny * largura + nx] < 0) {
                     campo[ny * largura + nx] = campo[i] + 1
-                    fila.add(ny * largura + nx)
+                    fila[fim++] = ny * largura + nx
                 }
             }
         }

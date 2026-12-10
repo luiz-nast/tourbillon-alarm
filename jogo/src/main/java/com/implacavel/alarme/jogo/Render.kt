@@ -411,6 +411,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         for (i in 0 until p.itens.size) p.itens[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.tipo.sprite), true, inversa) }
         for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.sprite), false, inversa) }
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar"), true, inversa) }
+        for (i in 0 until p.mortos.size) p.mortos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
         for (i in 0 until p.bichos.size) p.bichos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
         java.util.Arrays.sort(chaves, 0, nSprites) // do mais perto ao mais longe; o desenho vai do fim para o começo
     }

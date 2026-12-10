@@ -11,6 +11,8 @@ import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.RASTEJO
+import com.implacavel.alarme.jogo.Fase
+import com.implacavel.alarme.jogo.TEMAS
 import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 import kotlin.math.cos
 import kotlin.math.sin
@@ -22,7 +24,10 @@ import kotlin.math.sin
  * parada no quadro certo, para o print (espera 0,8 s, atira ou leva dano e congela: `vidro` atira numa janela com um bicho 5 células atrás, e para com os cacos no ar;
  * `flash` atira num bicho 3 células à frente, no quadro do tiro; `impacto` atira na parede à frente; `dano` leva 20 de dano e para com o vermelho nas bordas;
  * `gosma` atira num bicho 3 células à frente até ele morrer e para com a gosma no ar). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
- * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra. Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
+ * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra.
+ * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
+ * (fora da mira, para o auto-fire do EASY não os matar);
+ * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
     private lateinit var tela: TelaDoJogoNova
@@ -41,7 +46,31 @@ class AtividadeTeste : Activity() {
             intent.getStringExtra("cena")?.let { roteiro = roteiroDa(it) }
             intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
         }
+        intent.getStringExtra("bicho")?.let { id ->
+            val tipo = TEMAS.flatMap { it.bichos + it.chefe }.first { it.id == id }
+            val n = intent.getIntExtra("n", 3)
+            val dist = intent.getIntExtra("dist", 7)
+            val lado = intent.getIntExtra("lado", 0)
+            with(tela.partida) {
+                bichosDoTema = listOf(tipo)
+                repeat(n) {
+                    val b = Bicho(tipo, jogador.x + dist + it * 2.5, jogador.y + lado + (it - (n - 1) / 2.0) * 1.6, elite = it == n - 1 && intent.getBooleanExtra("elite", false))
+                    if (intent.getBooleanExtra("aviso", false)) b.fase = Fase.AVISO
+                    bichos += b
+                }
+            }
+        }
         setContentView(tela)
+        intent.getFloatExtra("congelar", 0f).takeIf { it > 0 }?.let { segundos ->
+            // Para o laço (a última imagem fica na tela) quando o primeiro bicho, vivo ou caindo, chega à idade pedida: a foto sai igual toda vez.
+            val vigia = object : Runnable {
+                override fun run() {
+                    val b = (tela.partida.bichos + tela.partida.mortos).firstOrNull()
+                    if (b != null && b.idade + (if (b.fase == Fase.MORRENDO) b.tempo else 0.0) >= segundos) tela.encerrar() else tela.postDelayed(this, 5)
+                }
+            }
+            tela.post(vigia)
+        }
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }
     }
 

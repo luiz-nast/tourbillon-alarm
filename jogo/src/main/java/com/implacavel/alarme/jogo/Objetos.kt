@@ -11,7 +11,7 @@ class ObjetoVivo(val tipo: Objeto, override val x: Double, override val y: Doubl
     override val raio = 0.4
     var vida = tipo.vida
 
-    override fun levar(dano: Int, p: Partida) {
+    override fun levar(dano: Int, p: Partida, area: Boolean) {
         if (vida <= 0) return
         vida -= dano
         if (vida <= 0) p.quebrar(this)

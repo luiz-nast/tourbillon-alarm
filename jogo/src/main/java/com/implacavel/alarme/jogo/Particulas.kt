@@ -87,7 +87,7 @@ class Particulas {
 
         /** A cor da gosma de um bicho: o corpo dele com o matiz girado um terço da roda (laranja vira verde-limão, verde vira roxo) e a saturação no máximo, para ler como gosma e não como lasca de pelo. */
         fun corDoBicho(t: TipoDeBicho) = coresDeBicho.getOrPut(t) {
-            val c = Pintura.media(t.quadros[0].pixels)
+            val c = Pintura.media(t.quadros.andar[0].normal.pixels)
             val r = (c shr 16) and 255
             val g = (c shr 8) and 255
             val b = c and 255
