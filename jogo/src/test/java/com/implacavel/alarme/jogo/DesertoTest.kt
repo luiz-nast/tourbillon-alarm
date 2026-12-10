@@ -53,6 +53,11 @@ class DesertoTest {
         assertTrue("mas devagar (45% da velocidade): $andou", andou < Partida.VELOCIDADE * 0.5 * RegraDoDeserto.FUNDO + 0.05)
     }
 
+    @Test fun aAreiaMovedicaNaoEntraEmCasa() {
+        val dentro = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).let { it.prende && it.teto != null } }
+        assertTrue("areia movediça debaixo de teto: ${dentro.take(5)}", dentro.isEmpty())
+    }
+
     @Test fun sairEPisarDeNovoPrendeDeNovo() {
         val (x, y) = naAreia()
         val p = partida()

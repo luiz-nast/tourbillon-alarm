@@ -409,7 +409,7 @@ POCAS = [(66, 60, 3.5, 2.5), (96, 62, 3, 3), (58, 84, 4, 3), (70, 106, 3, 2.5), 
 for i, (cx, cy, rx, ry) in enumerate(POCAS):
     def movedica(x, y, d, i=i):
         k = c(x, y)
-        if k['parede'] is None and k['objeto'] is None and k['piso'] not in ('estrada', 'laje-templo'): k.update(piso='areia-movedica-borda' if d > 0.62 else 'areia-movedica', flags=frozenset(['prende']))
+        if k['parede'] is None and k['objeto'] is None and k['teto'] is None and k['piso'] not in ('estrada', 'laje-templo'): k.update(piso='areia-movedica-borda' if d > 0.62 else 'areia-movedica', flags=frozenset(['prende']))
     blob(cx, cy, rx, ry, movedica, wob=0.3, sal=70 + i)
     reservar(cx - 4, cy - 4, cx + 4, cy + 4)
 # a borda: movediça sem vizinha de areia vira "borda"; o resto fica funda. (feito acima por distância)
