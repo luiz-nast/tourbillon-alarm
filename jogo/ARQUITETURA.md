@@ -63,7 +63,7 @@ O HUD lê da `Partida`: `lugar` (o lugar com nome onde o jogador está), `destin
 id: exemplo            (igual ao nome do arquivo)
 nome: Clareira
 tema: exemplo          (um id de TEMAS)
-nascer: 4 4            (célula x y; o jogador nasce e, antes do 1º altar, volta aqui)
+nascer: 4 4            (célula x y e, opcional, o ângulo em radianos para onde olha, 0 = leste; o jogador nasce e, antes do 1º altar, volta aqui)
 marco: 20 19           (onde o chefe nasce; célula livre)
 circuito: 4,4 35,4 35,23 4,23   (anel fechado; as retas entre os pontos têm de ser passáveis)
 lugar: 20 4 6 Old Square        (opcional, uma linha por lugar: célula x y, raio, nome em inglês; a bússola e o nome ao entrar)
@@ -108,6 +108,6 @@ adb install -r jogoteste/build/outputs/apk/debug/jogoteste-debug.apk
 adb shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es mapa exemplo --ei meta 10 --es dificuldade NORMAL --ez piloto true --ei segundos 40
 adb logcat -d -s JogoTeste        # quadros por segundo a cada 5 s e, ao fechar, "Métricas: ..."
 ```
-Extras: `--es mapa <id>` (`veiculos` é um bairro de teste fora do índice, com 4 carros e 1 buggy), `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ez dirigir true` (com `piloto`: o bot entra num veículo e atropela), `--ef vida F` (os veículos nascem com a fração F da vida: fumaça abaixo de 0,4, fogo abaixo de 0,2), `--ei segundos N` (fecha sozinho), `--es em x,y,angulo` (onde nasce), `--es cena vidro|flash|impacto|dano|gosma` (uma cena parada no quadro certo para o print: atira ou leva dano e congela, pelo gancho `TelaDoJogoNova.roteiro`), `--es bicho <id>` (ver abaixo), `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro) e `--ez alvos true` (4 bichos parados à frente).
+Extras: `--es mapa <id>` (`veiculos` é um bairro de teste fora do índice, com 4 carros e 1 buggy), `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ez dirigir true` (com `piloto`: o bot entra num veículo e atropela), `--ef vida F` (os veículos nascem com a fração F da vida: fumaça abaixo de 0,4, fogo abaixo de 0,2), `--ei segundos N` (fecha sozinho), `--es em x,y,angulo` (onde nasce), `--es cena vidro|flash|impacto|dano|gosma` (uma cena parada no quadro certo para o print: atira ou leva dano e congela, pelo gancho `TelaDoJogoNova.roteiro`), `--es bicho <id>` (ver abaixo), `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro) e `--ez alvos true` (4 bichos parados à frente) e `--ez imortal true` (a vida volta ao máximo a cada quadro).
 
 `:jogoteste`: `TelaDoJogoNova.pedir(f)` põe um pedido na fila da partida; `entradaDeTeste` e `congelado` são os ganchos de teste; `cercar`, `--es arma` e `--ei congelarTiro` vivem na `AtividadeTeste`.

@@ -54,6 +54,8 @@ class Mapa private constructor(
     val largura: Int,
     val altura: Int,
     private val grade: Array<Celula>,
+    /** Para onde o jogador olha ao nascer, em radianos (0 = leste): o terceiro número de `nascer:`, opcional. */
+    val olhar: Double = 0.0,
 ) {
     val trilha: List<Ponto> = circuito.indices.flatMap { i ->
         val a = circuito[i]
@@ -164,6 +166,7 @@ class Mapa private constructor(
             val mapa = Mapa(
                 campo("id"), campo("nome"), campo("tema"), ponto(campo("nascer")), ponto(campo("marco")),
                 campo("circuito").split(' ').filter { it.isNotEmpty() }.map(::ponto), lugares, largura, linhasDaGrade.size, grade,
+                campo("nascer").trim().split(Regex("[ ,]+")).getOrNull(2)?.toDouble() ?: 0.0,
             )
             require(mapa.tema in TEMAS.map { it.id }) { "tema '${mapa.tema}' não existe" }
             return mapa
