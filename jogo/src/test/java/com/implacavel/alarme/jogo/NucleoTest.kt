@@ -29,7 +29,9 @@ class NucleoTest {
             assertTrue("$id: marco inalcançável", alcanca(m.marco))
             m.trilha.forEach { assertTrue("$id: a trilha passa por parede em $it", m.celula(it.x.toInt(), it.y.toInt()).passavel && alcanca(it)) }
             for (cy in 0 until m.altura) for (cx in 0 until m.largura) {
-                if (m.celula(cx, cy).objeto != null) assertTrue("$id: objeto em ($cx, $cy) inalcançável", campo[cy * m.largura + cx] >= 0)
+                // móvel que barra ou segredo atrás de parede quebrável: vale um vizinho alcançável ou quebrável
+                if (m.celula(cx, cy).objeto != null) assertTrue("$id: objeto em ($cx, $cy) inalcançável", campo[cy * m.largura + cx] >= 0 ||
+                    listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).any { (dx, dy) -> m.celula(cx + dx, cy + dy).quebravel || campo.getOrElse((cy + dy) * m.largura + cx + dx) { -1 } >= 0 })
             }
         }
     }
@@ -216,7 +218,7 @@ class NucleoTest {
     @Test fun todoRegistroTemSprite() {
         TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.isNotEmpty()) } }
         ARMAS.forEach { assertTrue(it.id, it.sprite.isNotEmpty()) }
-        OBJETOS.forEach { assertNotNull(it.id, it.sprite) }
+        (OBJETOS + MOVEIS).forEach { assertNotNull(it.id, it.sprite) }
         VEICULOS.forEach { assertNotNull(it.id, it.sprite) }
     }
 

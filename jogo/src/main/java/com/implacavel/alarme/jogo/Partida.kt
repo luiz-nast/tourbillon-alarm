@@ -88,7 +88,16 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val bichos = mutableListOf<Bicho>()
     val projeteis = mutableListOf<Projetil>()
     val itens = mutableListOf<Item>()
+    /** Os objetos do mapa que ainda existem, para o desenho; [quebraveis] são os que levam tiro e [tocaveis] os que agem quando o jogador chega. */
     val objetos = mutableListOf<ObjetoVivo>()
+    private val quebraveis = mutableListOf<ObjetoVivo>()
+    private val tocaveis = mutableListOf<ObjetoVivo>()
+    /** Células com um móvel que barra o corpo e o tiro lento (a vista e o tiro instantâneo passam); some quando ele quebra. */
+    private val ocupada = BooleanArray(mapa.largura * mapa.altura)
+    /** Chamas e poeira em curso, para o desenho. */
+    val efeitos = mutableListOf<Efeito>()
+    private class Agendado(var espera: Double, val acao: () -> Unit)
+    private val agenda = mutableListOf<Agendado>()
     val veiculos = mutableListOf<VeiculoNoMapa>()
     /** 0 = fechada, 1 = aberta (porta aberta, parede quebrada); índice y * largura + x. */
     val abertura = FloatArray(mapa.largura * mapa.altura)
@@ -142,7 +151,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val nome = mapa.celula(cx, cy).objeto ?: continue
             val x = cx + 0.5
             val y = cy + 0.5
-            OBJETOS.firstOrNull { it.id == nome }?.let { objetos += ObjetoVivo(it, x, y) } ?: veiculos.add(VeiculoNoMapa(VEICULOS.first { it.id == nome }, x, y))
+            val tipo = objetoDe(nome)
+            if (tipo == null) { veiculos += VeiculoNoMapa(VEICULOS.first { it.id == nome }, x, y); continue }
+            val o = ObjetoVivo(tipo, x, y)
+            objetos += o
+            if (tipo.vida > 0) quebraveis += o
+            if (tipo.toca) tocaveis += o
+            ocupada[cy * mapa.largura + cx] = tipo.barra
         }
         achar(mapa.trilha.size)
     }
@@ -165,6 +180,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             bichos.toList().forEach { it.tipo.passo(it, this, t) }
             itens.toList().forEach { item(it, t) }
             portas(t)
+            cenario(t)
             encontros(t)
             altares()
             if (jogador.vida <= 0) morrer()
@@ -183,14 +199,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     private fun perto(x: Double, y: Double, raio: Double) = hypot(jogador.x - x, jogador.y - y) < raio
 
-    private fun alvos(): List<Alvo> = bichos + objetos
+    private fun alvos(): List<Alvo> = bichos + quebraveis
 
     // ---- jogador
 
-    /** A célula barra o corpo? Parede que não passa e porta fechada barram, de qualquer altura. */
+    /** A célula barra o corpo? Parede que não passa e porta fechada barram, de qualquer altura; móvel que barra também. */
     fun bloqueia(cx: Int, cy: Int): Boolean {
         val c = mapa.celula(cx, cy)
-        return c.parede != null && !c.passa && abertura[cy * mapa.largura + cx] <= 0.6f
+        return if (c.parede != null) !c.passa && abertura[cy * mapa.largura + cx] <= 0.6f else c.objeto != null && ocupada[cy * mapa.largura + cx]
     }
 
     private fun cabe(x: Double, y: Double) =
@@ -259,7 +275,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
-    fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).altura >= ALTURA_QUE_FECHA_A_VISTA
+    fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).let { it.parede != null && it.altura >= ALTURA_QUE_FECHA_A_VISTA }
 
     /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang] (DDA). */
     fun distanciaParede(x: Double, y: Double, ang: Double): Double {
@@ -346,7 +362,33 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     internal fun quebrar(o: ObjetoVivo) {
         objetos -= o
+        quebraveis -= o
+        ocupada[o.y.toInt() * mapa.largura + o.x.toInt()] = false
         o.tipo.aoQuebrar(this, o)
+    }
+
+    /** Roda [acao] daqui a [espera] segundos, com o mesmo autor de agora (a cadeia de barris conta para a arma que a começou). */
+    fun agendar(espera: Double, acao: () -> Unit) {
+        val dono = autor
+        agenda += Agendado(espera) { autor = dono; acao(); autor = AMBIENTE }
+    }
+
+    /** Uma bola de fogo já, e o dano de [explodir] logo depois: a cadeia de barris corre de um em um. */
+    fun explosao(x: Double, y: Double, raio: Double, dano: Int) {
+        efeitos += Efeito(x, y, if (raio > 3) SpritesDeMoveis.CHAMA_GRANDE else SpritesDeMoveis.CHAMA, 0.9)
+        agendar(ATRASO_DA_EXPLOSAO) { explodir(x, y, raio, dano) }
+    }
+
+    /** Um item cai em (x, y): munição da arma na mão, se ela gasta, senão vida. */
+    fun soltar(x: Double, y: Double) {
+        itens += Item(x, y, if (jogador.arma.municao >= 0 && sorteio.nextBoolean()) TipoDeItem.MUNICAO else TipoDeItem.VIDA)
+    }
+
+    private fun cenario(dt: Double) {
+        for (a in agenda.toList()) { a.espera -= dt; if (a.espera <= 0) { agenda -= a; a.acao() } }
+        efeitos.forEach { it.idade += dt }
+        efeitos.removeAll { it.idade >= it.duracao }
+        tocaveis.firstOrNull { perto(it.x, it.y, ALCANCE_DO_TOQUE) }?.let { tocaveis -= it; objetos -= it; it.tipo.aoTocar(this, it) }
     }
 
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
@@ -479,13 +521,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             jogador.armas += nova
             jogador.arma = nova
             if (nova.municao >= 0) jogador.municao[nova.id] = nova.municao
-        } else {
-            val cartas = listOfNotNull(
-                jogador.arma.melhorias.filter { it !in jogador.melhorias }.randomOrNull(sorteio),
-                MELHORIAS_GERAIS.filter { it !in jogador.melhorias }.randomOrNull(sorteio),
-            )
-            escolha = cartas.ifEmpty { null }
-        }
+        } else oferecer()
+    }
+
+    /** Abre a escolha entre duas melhorias (a da arma na mão e uma geral) do altar. */
+    internal fun oferecer() {
+        escolha = listOfNotNull(
+            jogador.arma.melhorias.filter { it !in jogador.melhorias }.randomOrNull(sorteio),
+            MELHORIAS_GERAIS.filter { it !in jogador.melhorias }.randomOrNull(sorteio),
+        ).ifEmpty { null }
     }
 
     private fun escolher(i: Int) {
@@ -511,6 +555,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val ALCANCE_DA_PORTA = 2.2
         private const val VELOCIDADE_DA_PORTA = 2.5
         private const val ALCANCE_DO_ALTAR = 1.0
+        private const val ALCANCE_DO_TOQUE = 0.9
+        private const val ATRASO_DA_EXPLOSAO = 0.12
         private const val DISTANCIA_DO_ALTAR = 12
         private const val COLETA = 0.4
         private const val VOO_DO_ITEM = 8.0

@@ -24,8 +24,11 @@ data class Celula(
     val quebravel: Boolean = false,
     val objeto: String? = null,
 ) {
-    /** Dá para andar por aqui (a porta conta: ela abre). */
-    val passavel get() = parede == null || passa || porta
+    /** Um móvel que barra o corpo mora aqui (ver [Objeto.barra]). */
+    val obstaculo = objetoDe(objeto)?.barra == true
+
+    /** Dá para andar por aqui (a porta conta: ela abre; o móvel que barra não). */
+    val passavel get() = (parede == null || passa || porta) && !obstaculo
 }
 
 /**
@@ -109,7 +112,7 @@ class Mapa private constructor(
             require(c.parede == null || c.parede in Paredes.todas) { "parede '${c.parede}' não existe" }
             require(c.altura in listOf(0.5f, 1f, 1.5f)) { "altura ${c.altura}: só 0.5, 1 ou 1.5" }
             require(!c.porta || c.parede != null) { "porta precisa de parede=" }
-            require(c.objeto == null || OBJETOS.any { it.id == c.objeto } || VEICULOS.any { it.id == c.objeto }) { "objeto '${c.objeto}' não existe" }
+            require(c.objeto == null || objetoDe(c.objeto) != null || VEICULOS.any { it.id == c.objeto }) { "objeto '${c.objeto}' não existe" }
             return c
         }
 
