@@ -7,7 +7,7 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 
 | Arquivo | O que tem |
 |---|---|
-| `Partida.kt` | `Partida(mapa, meta, dificuldade, semente).passo(dt, Entrada): Estado`; `Dificuldade`, `Entrada`, `Evento`, `Estado`; encontros, altares, chefe, tiro, projéteis, itens, portas, morrer e voltar |
+| `Partida.kt` | `Partida(mapa, meta, dificuldade, semente, mortesIniciais).passo(dt, Entrada): Estado`; `Dificuldade`, `Entrada`, `Evento`, `Estado`; encontros, altares, chefe, tiro, projéteis, itens, portas, morrer e voltar |
 | `Mapa.kt` | `Mapa` (lê o arquivo de texto), `Celula`, BFS, `trilha` |
 | `Tema.kt` | `Tema`, `RegraDoTema` (+ `RegraDaLava`), lista `TEMAS` |
 | `Bichos.kt` | `TipoDeBicho` (fases ANDAR, AVISO, RECUO), `Bicho`, `Alvo`; `RASTEJO` e o chefe do exemplo |
@@ -24,12 +24,12 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)
-- **Bicho:** um `TipoDeBicho` em `Bichos.kt` (herde e troque `passo` ou `golpe` para tiro, salto, explosão); o sprite em `SpritesDeBichos.todas` (o mesmo id); ponha-o em `Tema.bichos` do tema onde mora. O projétil de bicho (Cuspidor) ainda não existe: hoje só a arma do jogador cria `Projetil`, e ele só acerta `Alvo`s.
-- **Arma:** uma `Arma` em `Armas.kt` + o nome na lista `ARMAS` (o altar 1 ou 3 a sorteia); o sprite da mão em `SpritesDeArmas.todas`. `velocidadeProjetil > 0` voa, `area > 0` explode, `municao >= 0` gasta.
+- **Bicho:** um `TipoDeBicho` em `Bichos.kt` (herde e troque `passo` ou `golpe` para tiro, salto, explosão); o sprite em `SpritesDeBichos.todas` (o mesmo id); ponha-o em `Tema.bichos` do tema onde mora. Para atirar, o `golpe` faz `p.projeteis += Projetil(..., doBicho = true, sprite = "id")`: ele fere só o jogador. Para o aviso visível (garras, brilho), sobrescreva `sprite(bicho)`.
+- **Arma:** uma `Arma` em `Armas.kt` + o nome na lista `ARMAS` (o altar 1 ou 3 a sorteia); o sprite da mão em `SpritesDeArmas.todas`. `velocidadeProjetil > 0` voa, `area > 0` explode, `municao >= 0` gasta. Um jeito de atirar diferente (leque, perfurar, corrente): herde `Arma` e sobrescreva `disparar(partida, dano)`.
 - **Melhoria:** `Melhoria(id, nome, custo) { jogador -> ... }` em `Arma.melhorias` (a primeira carta do altar) ou em `MELHORIAS_GERAIS` (a segunda). O que ela muda mora no `Jogador`.
 - **Objeto:** `Objeto("id")` em `Objetos.kt` (sobrescreva `aoQuebrar`) + a linha em `OBJETOS` + o sprite em `SpritesDeObjetos.todas`. No mapa, `objeto=<id>` na legenda.
 - **Veículo:** `Veiculo` + a linha em `VEICULOS` + o sprite (mesmo id); o mapa o põe com `objeto=<id>`.
-- **Regra de tema:** um `object : RegraDoTema` em `Tema.kt` (o gancho `passo(partida, dt)` roda depois de andar e atirar e lê `Celula.esconde/danoPorSegundo/escorrega/prende`); ponha em `Tema.regras`. A `RegraDaLava` é o exemplo.
+- **Regra de tema:** uma `class : RegraDoTema` em `Tema.kt` (o gancho `passo(partida, dt)` roda antes de andar; a `Partida` cria uma instância por partida, então o estado da regra vive nela; lê `Celula.esconde/danoPorSegundo/escorrega/prende`); ponha o construtor (`::MinhaRegra`) em `Tema.regras`. A `RegraDaLava` é o exemplo.
 - **Tema:** uma linha em `TEMAS` (céu, névoa, luz, som, bichos, chefe, regras).
 - **Textura:** uma linha em `Paredes.todas` ou `Pisos.todas`; o nome vai na legenda do mapa.
 - **Mapa:** um arquivo em `resources/mapas/` e o id no `indice.txt`. **Sem código novo**; o `NucleoTest` já carrega todo mapa do índice e confere os pontos, e o `SimulacaoTest` joga cada um.
@@ -56,7 +56,7 @@ Atributos da legenda (separados por espaço): `piso=<textura>` (padrão `terra`)
 (padrão 1.5), `passa` (parede atravessável), `porta` (abre quando alguém chega perto), `esconde`, `dano=<por segundo>`,
 `escorrega`, `prende`, `quebravel`, `objeto=<id>`. Altura 1.5 fecha a vista; as mais baixas deixam ver o que está atrás.
 Hoje a `Partida` e o `Render` usam piso, parede, altura, passa, porta, dano e objeto; `esconde`, `escorrega`, `prende` e
-`quebravel` são lidos só pelas fatias (regras de tema e objetos).
+`quebravel` são lidos só pelas fatias (regras de tema e objetos). Quebrar uma parede é `partida.abertura[y * largura + x] = 1f`: `bloqueia` e o render já tratam abertura > 0,6 em qualquer célula como passagem.
 
 ## Rodar
 ```
