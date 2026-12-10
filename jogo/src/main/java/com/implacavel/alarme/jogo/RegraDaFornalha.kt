@@ -1,8 +1,8 @@
 package com.implacavel.alarme.jogo
 
 /**
- * A regra do tema Fornalha: a lava queima (o `dano=` da célula, por segundo) e a crosta racha. Quem pisa numa célula de `piso=crosta`
- * a arma: com [AVISO] s ela esquenta (as juntas brilham mais) e com [RACHA] s vira lava e queima com o `dano=` da própria célula;
+ * A regra do tema Fornalha: a lava queima (o `dano=` da célula, por segundo) e a crosta racha. Pisar numa célula de `piso=crosta`
+ * dispara o relógio dela: com [AVISO] s ela esquenta (as juntas brilham mais) e com [RACHA] s vira lava e queima com o `dano=` da própria célula;
  * [REFAZ] s depois a crosta se refaz. O barril de magma explode por ser um [Explosivo], não por esta regra.
  */
 class RegraDaFornalha : RegraDoTema {

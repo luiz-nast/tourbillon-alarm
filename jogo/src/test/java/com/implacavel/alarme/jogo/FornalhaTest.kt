@@ -117,9 +117,10 @@ class FornalhaTest {
         p.em(1.5)
         val cuspidor = Bicho(CUSPIDOR_DE_FORNALHA, 9.5, 1.5).also { p.bichos += it }
         val chefe = Bicho(CHEFE_DE_FORNALHA, 12.5, 1.5).also { p.bichos += it }
-        repeat(30 * 4) { p.passo(dt, Entrada()) }
-        val figuras = p.projeteis.map { it.sprite }.toSet()
-        assertTrue("projéteis: $figuras", "cuspe-fornalha" in figuras || "rajada-fornalha" in figuras)
+        val figuras = HashSet<String>()
+        repeat(30 * 12) { p.passo(dt, Entrada()); p.projeteis.forEach { figuras += it.sprite } }
+        assertTrue("projéteis: $figuras", "cuspe-fornalha" in figuras)
+        assertTrue("projéteis: $figuras", "rajada-fornalha" in figuras)
         assertTrue(figuras.none { it == "cuspe" || it == "rajada" })
         assertTrue(cuspidor in p.bichos && chefe in p.bichos)
     }
@@ -144,6 +145,16 @@ class FornalhaTest {
         )
         m.lugares.forEach { l -> assertTrue("o circuito passa por ${l.nome}", m.trilha.any { l.contem(it.x, it.y) }) }
         assertTrue("o circuito é a rota entre os lugares: de 300 a 500 células", m.trilha.size in 300..500)
+    }
+
+    @Test fun cadaLugarTemOsSeusMoveis() {
+        val m = Mapa.carregar("fornalha")
+        fun em(lugar: String, objeto: String) = (0 until m.altura).sumOf { y -> (0 until m.largura).count { x -> m.celula(x, y).objeto == objeto && m.lugares.first { it.nome == lugar }.contem(x + 0.5, y + 0.5) } }
+        listOf("The Foundry" to "caldeirao", "The Foundry" to "forno", "The Foundry" to "bigorna", "The Foundry" to "lingotes", "The Mines" to "vagonete",
+            "Geyser Field" to "geiser", "Obsidian Temple" to "pilar-obsidiana", "Obsidian Temple" to "estatua-obsidiana")
+            .forEach { (lugar, objeto) -> assertTrue("$lugar sem $objeto", em(lugar, objeto) > 0) }
+        val todos = (0 until m.altura).flatMap { y -> (0 until m.largura).map { x -> m.celula(x, y).objeto } }.toSet()
+        assertTrue("falta rocha no mapa", "rocha" in todos)
     }
 
     @Test fun circuitoNuncaPisaEmLavaNemCrosta() {
@@ -193,7 +204,7 @@ class FornalhaTest {
         assertNotEquals(TEMAS.first().ceu[0], tema.ceu[0])
     }
 
-    @Test fun lavaIgnoraANeveoaENoEscuroOChaoComumNao() {
+    @Test fun lavaIgnoraANevoaENoEscuroOChaoComumNao() {
         val corredor = { piso: String ->
             val faixa = ".".repeat(14) + "L".repeat(25) + "#"
             val m = Mapa.ler(

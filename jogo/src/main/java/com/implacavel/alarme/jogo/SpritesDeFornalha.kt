@@ -3,6 +3,7 @@ package com.implacavel.alarme.jogo
 import com.implacavel.alarme.jogo.Pintura.L
 import com.implacavel.alarme.jogo.Pintura.cor
 import com.implacavel.alarme.jogo.Pintura.ruido
+import com.implacavel.alarme.jogo.Pintura.tom
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sin
@@ -25,8 +26,6 @@ object SpritesDeFornalha {
 
     /** Laranja de ferro em brasa (o que a tela do pincel pintou com ruído de 3 em cada canal). */
     private fun quente(c: Int) = (c shr 16) and 255 > 235 && (c shr 8) and 255 in 90..190 && c and 255 < 110
-
-    private fun tom(c: Int, d: Int) = cor(((c shr 16) and 255) + d, ((c shr 8) and 255) + d, (c and 255) + d)
 
     /** Uma tela de [L] x [L] onde se pinta forma por forma, de trás para a frente. */
     private class Tela {
