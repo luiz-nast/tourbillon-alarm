@@ -12,7 +12,7 @@ import kotlin.math.sin
 /**
  * O raycaster crescido, em software: céu em panorama, chão texturizado (floor casting), paredes de alturas diferentes
  * (cada raio guarda todas as paredes baixas até uma alta, e desenha de trás para a frente), porta que levanta, sprites com
- * profundidade, luz e névoa do tema e a arma na mão. Escreve ARGB direto num IntArray; as faixas de linhas e de colunas
+ * profundidade, luz e névoa do tema, e os efeitos das armas (a arma na mão é desenhada pela tela, em resolução cheia). Escreve ARGB direto num IntArray; as faixas de linhas e de colunas
  * rodam em paralelo no [executor] que a tela entrega, em [faixas] partes (no teste, uma thread e uma faixa). Um quadro por
  * vez: guarda o estado do quadro em campos.
  */
@@ -77,7 +77,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         paralelo(w, ::paredes)
         projetarSprites()
         paralelo(w, ::desenharSprites)
-        armaNaMao()
     }
 
     private fun resolverMapa() {
@@ -184,7 +183,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun projetarSprites() {
         nSprites = 0
         val inversa = 1.0 / (planoX * dirY - dirX * planoY)
-        fun projetar(x: Double, y: Double, s: Sprite) {
+        fun projetar(x: Double, y: Double, s: Sprite, elev: Double = 0.0) {
             if (nSprites == MAX_SPRITES) return
             val sx = x - px
             val sy = y - py
@@ -197,15 +196,16 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
             val i = nSprites++
             sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt()
-            sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * s.alt).toInt(); sTex[i] = s.pixels
+            sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         }
         val p = partida
         for (o in p.objetos) projetar(o.x, o.y, o.tipo.sprite)
         for (v in p.veiculos) projetar(v.x, v.y, v.tipo.sprite)
         for (i in p.itens) projetar(i.x, i.y, SpritesDeObjetos.todas.getValue(i.tipo.sprite))
-        for (t in p.projeteis) projetar(t.x, t.y, SpritesDeObjetos.todas.getValue(t.sprite))
+        for (t in p.projeteis) projetar(t.x, t.y, t.figura ?: SpritesDeObjetos.todas.getValue(t.sprite), t.elevacao)
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar")) }
         for (b in p.bichos) projetar(b.x, b.y, b.tipo.sprite(b))
+        for (e in p.efeitos) projetar(e.x, e.y, e.figura, e.elev)
         // Inserção do mais longe para o mais perto (poucas dezenas visíveis)
         for (i in 0 until nSprites) {
             var j = i
@@ -233,19 +233,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     if (c ushr 24 != 0) buf[y * largura + x] = sombra(c, luz, nev)
                 }
             }
-        }
-    }
-
-    /** A arma na mão, embaixo no meio, que recua quando atira. */
-    private fun armaNaMao() {
-        val tex = partida.jogador.arma.sprite
-        val tamanho = altura * 3 / 5
-        val x0 = largura / 2 - tamanho / 2
-        val recuo = ((1 - partida.desdeOTiro / 0.12).coerceIn(0.0, 1.0) * tamanho / 8).toInt()
-        val y0 = altura - tamanho + recuo + tamanho / 10
-        for (y in maxOf(0, y0) until minOf(altura, y0 + tamanho)) for (x in maxOf(0, x0) until minOf(largura, x0 + tamanho)) {
-            val c = tex[((y - y0) * Pintura.L / tamanho) * Pintura.L + (x - x0) * Pintura.L / tamanho]
-            if (c ushr 24 != 0) buf[y * largura + x] = c
         }
     }
 
