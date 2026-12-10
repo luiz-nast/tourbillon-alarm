@@ -150,6 +150,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             OBJETOS.firstOrNull { it.id == nome }?.let { objetos += ObjetoVivo(it, x, y) } ?: vagas.add(Vaga(VEICULOS.first { it.id == nome }, x, y, rumoDaVaga(cx, cy)))
         }
         vagas.forEach { veiculos += VeiculoNoMapa(it.tipo, it.x, it.y, it.angulo) }
+        vagas.map { it.tipo }.distinct().forEach { it.sprites } // fotografa agora, não no meio de um quadro
         achar(mapa.trilha.size)
     }
 

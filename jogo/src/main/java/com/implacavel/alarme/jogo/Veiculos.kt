@@ -27,7 +27,7 @@ class Veiculo(
     val olho: Double,
     val cor: Int,
 ) {
-    val sprites: List<Sprite> by lazy { SpritesDeVeiculos.todas.getValue(id) }
+    val sprites: List<Sprite> by lazy { SpritesDeVeiculos.de(id) }
 }
 
 /** O carro da cidade: pesado, agarra bem. */

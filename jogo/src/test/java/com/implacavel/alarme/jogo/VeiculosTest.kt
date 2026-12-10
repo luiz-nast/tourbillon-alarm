@@ -161,6 +161,14 @@ class VeiculosTest {
         assertEquals(novo.tipo.vida, novo.vida, 1e-9)
     }
 
+    @Test fun semVagaLivreELongeNaoReaparece() {
+        val p = dentro() // as outras três vagas têm carro; a de onde este saiu está perto do jogador
+        val antes = p.veiculos.size
+        destruir(p)
+        repeat((40.0 / dt).toInt()) { p.bichos.clear(); p.passo(dt, Entrada()) }
+        assertEquals(antes, p.veiculos.size)
+    }
+
     @Test fun veiculoContaUmTercoDaDistanciaNoDetector() {
         val aPe = partida()
         assertTrue((1..45).map { aPe.passo(dt, Entrada(andarY = 1.0)).andando }.last()) // 4,5 células a pé

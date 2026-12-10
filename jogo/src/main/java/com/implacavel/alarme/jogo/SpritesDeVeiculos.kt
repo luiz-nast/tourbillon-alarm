@@ -24,8 +24,11 @@ private typealias Material = (Double, Double, Double, Double, Double, Double) ->
  * brilho, bordas escuras e 2x2 amostras por pixel. Sem imagem pronta: tudo sai de código.
  */
 object SpritesDeVeiculos {
-    val todas: Map<String, List<Sprite>> by lazy {
-        mapOf("carro" to fotografar(modeloDoCarro(), 2.2, 0.82), "buggy" to fotografar(modeloDoBuggy(), 2.0, 0.95))
+    /** Os 8 sprites do veículo [id] (o [Veiculo] guarda o resultado: fotografar custa uns 400 ms). Um veículo novo acrescenta uma linha. */
+    fun de(id: String): List<Sprite> = when (id) {
+        "carro" -> fotografar(modeloDoCarro(), 2.2, 0.82)
+        "buggy" -> fotografar(modeloDoBuggy(), 2.0, 0.95)
+        else -> error("veículo '$id' sem sprites")
     }
 
     // ---- o traçador
