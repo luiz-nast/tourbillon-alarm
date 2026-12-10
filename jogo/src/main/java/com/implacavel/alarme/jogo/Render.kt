@@ -41,6 +41,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var altura = 0
     private var meio = 0
     private var foco = 0.0
+    private var olho = OLHO
+    private var plano = PLANO
     private var px = 0.0
     private var py = 0.0
     private var dirX = 0.0
@@ -144,12 +146,15 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         kLuz = p.tema.luz * p.dificuldade.escuridao / (visibilidade * visibilidade)
         if (mapaDoCache !== mapa) resolverMapa()
         if (camera.size != w || ey.size != h) tabelas(w, h)
-        foco = w / (2 * PLANO)
+        val v = p.dirigindo // dentro do veículo: câmera mais alta e campo de visão que abre com a velocidade
+        olho = v?.tipo?.olho ?: OLHO
+        plano = PLANO + if (v != null) FOV_DO_VEICULO * (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0) else 0.0
+        foco = w / (2 * plano)
         px = p.jogador.x; py = p.jogador.y
         dirX = cos(angulo); dirY = sin(angulo)
-        planoX = -dirY * PLANO; planoY = dirX * PLANO
+        planoX = -dirY * plano; planoY = dirX * plano
         val volta = angulo / (2 * PI) * CEU_L
-        for (x in 0 until w) ceuU[x] = floor(volta + ceuDaColuna[x]).toInt() and (CEU_L - 1)
+        for (x in 0 until w) ceuU[x] = floor(volta + if (plano == PLANO) ceuDaColuna[x] else atan(camera[x] * plano) / (2 * PI) * CEU_L).toInt() and (CEU_L - 1)
         flash = if (p.desdeOTiro < FLASH_S) ((1 - p.desdeOTiro / FLASH_S) * FLASH_FORCA).toInt() else 0
         dor = (p.dor * 256).toInt()
         paralelo(CHAO, h)
@@ -160,6 +165,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         nsDaFase[SPRITES] += System.nanoTime() - t0
         paralelo(SPRITES, w)
         val t1 = System.nanoTime()
+        if (v != null) Capo.desenhar(buf, largura, altura, p)
         nsDaFase[EFEITOS] += System.nanoTime() - t1
         if (flash > 0 || dor > 0) paralelo(EFEITOS, h)
         quadrosMedidos++
@@ -219,11 +225,11 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun chaoLinha(y: Int) {
         val linha = y * largura
         if (y < meio) {
-            val dc = if (temTeto) (ALTURA_DO_TETO - OLHO) * foco / (meio - y - 0.5) else alcance
+            val dc = if (temTeto) (ALTURA_DO_TETO - olho) * foco / (meio - y - 0.5) else alcance
             if (dc < alcance) tetoLinha(y, dc, linha) else ceuLinha(y, linha)
             return
         }
-        val d = OLHO * foco / (y + 0.5 - meio)
+        val d = olho * foco / (y + 0.5 - meio)
         if (d >= alcance) { buf.fill(nevoaCor, linha, linha + largura); return }
         val nv = nevoa(d)
         val m = luz(d) * (256 - nv) shr 8
@@ -316,7 +322,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 val i = celula[k]
                 val linhaAlta = foco / dist[k]
                 val h = alturaDe[i] * linhaAlta
-                val topo = meio + OLHO * linhaAlta - h
+                val topo = meio + olho * linhaAlta - h
                 val ini = maxOf(0, (topo + 0.5).toInt()) // a linha entra se o centro dela (y + 0,5) cai dentro da parede: sem sobra de piso no pé
                 val fim = minOf(altura, (topo + h * (1 - abertura[i]) + 0.5).toInt())
                 val nv = nevoa(dist[k])
@@ -396,7 +402,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
         val i = nSprites++
         sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra
-        sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
+        sTopo[i] = (meio + olho * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
 
@@ -405,7 +411,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val p = partida
         val inversa = 1.0 / (planoX * dirY - dirX * planoY)
         for (i in 0 until p.objetos.size) p.objetos[i].let { projetar(it.x, it.y, it.tipo.sprite, true, inversa) }
-        for (i in 0 until p.veiculos.size) p.veiculos[i].let { projetar(it.x, it.y, it.tipo.sprite, true, inversa) }
+        for (i in 0 until p.veiculos.size) p.veiculos[i].let { projetar(it.x, it.y, it.sprite(px, py), true, inversa) }
         for (i in 0 until p.itens.size) p.itens[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.tipo.sprite), true, inversa) }
         for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, it.figura ?: SpritesDeObjetos.todas.getValue(it.sprite), false, inversa, it.elevacao) }
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar"), true, inversa) }
@@ -428,7 +434,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val tam = (q.tam[i] * (0.4 + 0.6 * q.restante(i)) * linhaAlta).toInt().coerceIn(1, 12)
             val centro = (largura / 2.0 * (1 + inversa * (dirY * sx - dirX * sy) / prof)).toInt()
             val n = nParticulas++
-            pX[n] = centro - tam / 2; pY[n] = (meio + (OLHO - q.z[i]) * linhaAlta).toInt() - tam / 2; pTam[n] = tam; pProf[n] = prof; pCor[n] = q.cor[i]
+            pX[n] = centro - tam / 2; pY[n] = (meio + (olho - q.z[i]) * linhaAlta).toInt() - tam / 2; pTam[n] = tam; pProf[n] = prof; pCor[n] = q.cor[i]
         }
     }
 
@@ -492,7 +498,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     /** A sombra elíptica no chão, sob o pé do sprite (em [pe], a linha do chão): escurece o que já está pintado, mais no centro. */
     private fun sombraNoChao(x0: Int, x1: Int, centro: Int, pe: Int, rx: Int, prof: Double) {
         if (rx < 2) return
-        val ry = (rx * OLHO / prof).coerceIn(1.0, rx * 0.5).toInt()
+        val ry = (rx * olho / prof).coerceIn(1.0, rx * 0.5).toInt()
         val rx2 = rx.toLong() * rx // em Long: rx * ry passa de 46341 num sprite grande perto
         val ry2 = ry.toLong() * ry
         val denominador = rx2 * ry2
@@ -570,6 +576,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         }
         const val ALCANCE = 26.0
         const val OLHO = 0.5
+        /** Quanto o plano da câmera abre na velocidade máxima do veículo. */
+        const val FOV_DO_VEICULO = 0.3
         const val ALTA = 1.5f
         const val ALTURA_DO_TETO = 1.5
         /** Abertura (porta, parede quebrada) a partir da qual dá para ver e passar: a parede deixa de esconder o que está atrás. */

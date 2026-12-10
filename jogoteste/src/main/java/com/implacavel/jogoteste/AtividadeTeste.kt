@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
- * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--es em x,y,angulo`
+ * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir true` (e o bot dirige), `--ef vida F` (os veículos nascem com a fração F da vida), `--es em x,y,angulo`
  * (onde o jogador nasce, ângulo em radianos), `--ei segundos N` (fecha sozinho) e `--es cena vidro|flash|impacto|dano|gosma`: uma cena
  * parada no quadro certo, para o print (espera 0,8 s, atira ou leva dano e congela: `vidro` atira numa janela com um bicho 5 células atrás, e para com os cacos no ar;
  * `flash` atira num bicho 3 células à frente, no quadro do tiro; `impacto` atira na parede à frente; `dano` leva 20 de dano e para com o vermelho nas bordas;
@@ -41,9 +41,11 @@ class AtividadeTeste : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        val antes = System.nanoTime()
         tela = TelaDoJogoNova(this, 0, intent.getIntExtra("meta", 70), intent.getStringExtra("mapa") ?: "exemplo") { _, _ -> }.apply {
             tag = TAG
             piloto = intent.getBooleanExtra("piloto", false)
+            pilotoDirige = intent.getBooleanExtra("dirigir", false)
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
             intent.getStringExtra("cena")?.let { roteiro = roteiroDa(it) }
             intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
@@ -55,6 +57,7 @@ class AtividadeTeste : Activity() {
                 if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs) congelado = true
                 e.copy(atirar = e.atirar || atirar)
             }
+            if (intent.hasExtra("vida")) avariarVeiculos(intent.getFloatExtra("vida", 1f).toDouble())
         }
         intent.getStringExtra("bicho")?.let { id ->
             val tipo = TEMAS.flatMap { it.bichos + it.chefe }.first { it.id == id }
@@ -70,6 +73,7 @@ class AtividadeTeste : Activity() {
                 }
             }
         }
+        Log.i(TAG, "Partida montada em ${(System.nanoTime() - antes) / 1_000_000} ms")
         setContentView(tela)
         intent.getFloatExtra("congelar", 0f).takeIf { it > 0 }?.let { segundos ->
             // Para o laço (a última imagem fica na tela) quando o primeiro bicho, vivo ou caindo, chega à idade pedida: a foto sai igual toda vez.

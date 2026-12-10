@@ -22,18 +22,6 @@ object SpritesDeObjetos {
             },
             0.7, 0.8,
         ),
-        "buggy" to Sprite(
-            gerar(L, L) { x, y ->
-                val n = ruido(x, y, 8)
-                when {
-                    disco(x, y, 14, 54, 8) || disco(x, y, 50, 54, 8) -> cor(30, 30, 30)
-                    x in 2..62 && y in 34..52 -> cor(220 + n, 170 + n, 40 + n)
-                    x in 14..44 && y in 20..34 -> cor(110 + n, 160 + n, 200 + n)
-                    else -> 0
-                }
-            },
-            1.4, 0.9,
-        ),
         "altar" to Sprite(
             gerar(L, L) { x, y ->
                 val n = ruido(x, y, 8)

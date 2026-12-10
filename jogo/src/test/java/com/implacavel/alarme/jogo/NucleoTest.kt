@@ -161,20 +161,6 @@ class NucleoTest {
         assertFalse(p.bloqueia(porta % p.mapa.largura, porta / p.mapa.largura))
     }
 
-    @Test fun buggyAndaSozinhoEAcabaEmQuarentaSegundos() {
-        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
-        val buggy = p.veiculos.single()
-        p.jogador.x = buggy.x
-        p.jogador.y = buggy.y
-        assertTrue(p.passo(dt, Entrada()).podeDirigir)
-        assertTrue(p.passo(dt, Entrada(dirigir = true)).emVeiculo)
-        val x = p.jogador.x
-        p.passo(dt, Entrada())
-        assertTrue(p.jogador.x > x)
-        repeat((BUGGY.duracao / dt).toInt() + 5) { p.passo(dt, Entrada()) }
-        assertFalse(p.passo(dt, Entrada()).emVeiculo)
-    }
-
     @Test fun lavaQueimaPorSegundo() {
         val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
         p.jogador.x = 9.5
@@ -190,19 +176,6 @@ class NucleoTest {
         assertEquals(70, p.meta)
         assertEquals(20, p.mortes)
         assertNull(p.altar)
-    }
-
-    @Test fun veiculoContaUmTercoDaDistanciaNoDetector() {
-        val aPe = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
-        assertTrue((1..45).map { aPe.passo(dt, Entrada(andarY = 1.0)).andando }.last()) // 4,5 células
-        val buggy = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.NORMAL, 1)
-        val v = buggy.veiculos.single()
-        buggy.jogador.x = v.x
-        buggy.jogador.y = v.y
-        buggy.passo(dt, Entrada(dirigir = true))
-        // 6 células em 0,9 s: inteiras passariam do limiar de 3, em terço (2) não
-        assertFalse((1..27).any { buggy.passo(dt, Entrada()).andando })
-        assertTrue(buggy.jogador.x - v.x > 5)
     }
 
     @Test fun altarEscolhaEMelhoriaFuncionamJuntos() {
@@ -221,7 +194,7 @@ class NucleoTest {
         TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.andar.isNotEmpty()) } }
         ARMAS.forEach { assertTrue(it.id, it.sprite.isNotEmpty()) }
         (OBJETOS + MOVEIS).forEach { assertNotNull(it.id, it.sprite) }
-        VEICULOS.forEach { assertNotNull(it.id, it.sprite) }
+        VEICULOS.forEach { assertEquals(it.id, 8, it.sprites.size) }
     }
 
     @Test fun muretaNaoBarraATiroNemAVista() {

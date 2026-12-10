@@ -55,6 +55,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private val medidor = Medidor(partida)
     private val pedidos = ConcurrentLinkedQueue<(Partida) -> Unit>() // o que outra thread pede à partida: só a do jogo mexe nela
     private val bot = Piloto()
+    /** Só para teste: o bot entra num veículo e o dirige. */
+    var pilotoDirige by bot::dirige
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
     private var render = Render(executor, NUCLEOS)
     private val sons = Sons()
@@ -130,6 +132,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     /** Pede à [Partida] que faça [f] no próximo quadro: só a thread do jogo mexe nela (o HUD chama `trocarArma` assim). */
     fun pedir(f: (Partida) -> Unit) { pedidos += f }
 
+    /** Só para teste: os veículos parados começam com esta fração da vida (para ver a fumaça e o fogo). */
+    fun avariarVeiculos(fracao: Double) = partida.veiculos.forEach { it.vida = it.tipo.vida * fracao }
+
     fun encerrar(): String {
         sair()
         return medidor.resultado().toString()
@@ -138,6 +143,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     /** O laço do jogo, no máximo 60 quadros por segundo; o tempo de cada passo é o real (no máximo 50 ms, pra um engasgo não atravessar parede). */
     override fun run() {
         val bitmap = quadro ?: return
+        partida.prepararSprites()
         var antes = System.nanoTime()
         var desde = antes
         var quadros = 0
@@ -206,7 +212,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val w = c.width.toFloat()
             val h = c.height.toFloat()
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
-            armaNaTela.desenhar(c, w, h, partida)
+            if (partida.dirigindo == null) armaNaTela.desenhar(c, w, h, partida) // dentro do veículo, o capô (no render) toma o lugar da arma
             if (e.morto) pintar(c, 0xAA300000.toInt(), w, h) else mira(c, w / 2, h / 2) // a cruz cortaria o "Back in N s"
             hud(c, w, h, e)
             controles(c, w, h, e)
@@ -252,6 +258,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         tinta.color = 0x99000000.toInt()
         c.drawRoundRect(barra, 7 * dp, 7 * dp, tinta)
         tinta.color = Color.rgb((255 * (1 - fracao)).toInt().coerceAtLeast(60), (220 * fracao).toInt().coerceAtLeast(40), 40)
+        if (e.emVeiculo) tinta.alpha = 70 // dentro do veículo quem apanha é ele: a vida de quem dirige não é a que cai
         c.drawRoundRect(RectF(barra.left, barra.top, barra.left + barra.width() * fracao, barra.bottom), 7 * dp, 7 * dp, tinta)
         tinta.color = 0xAA1E1A2E.toInt()
         c.drawRoundRect(botaoDificuldade, 24 * dp, 24 * dp, tinta)
@@ -285,7 +292,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val b = botaoDirigir(w, h)
             tinta.color = 0xCC3C9AFF.toInt()
             c.drawCircle(b.x, b.y, RAIO_DO_TIRO * dp, tinta)
-            c.drawText("DRIVE", b.x, b.y + 7 * dp, texto)
+            c.drawText(if (e.emVeiculo) "EXIT" else "DRIVE", b.x, b.y + 7 * dp, texto)
         }
     }
 
