@@ -27,7 +27,7 @@ object SpritesDeVeiculos {
     /** Os 8 sprites do veículo [id] (o [Veiculo] guarda o resultado: fotografar custa uns 400 ms). Um veículo novo acrescenta uma linha. */
     fun de(id: String): List<Sprite> = when (id) {
         "carro" -> fotografar(modeloDoCarro(), 2.2, 0.82)
-        "buggy" -> fotografar(modeloDoBuggy(), 2.0, 0.95, separar = true)
+        "buggy" -> fotografar(modeloDoBuggy(), 2.0, 0.95, separar = true, ambiente = 0.76)
         else -> error("veículo '$id' sem sprites")
     }
 
@@ -122,7 +122,8 @@ object SpritesDeVeiculos {
     /** Cor com este alfa é emissiva (faróis): não escurece com a luz. */
     private const val EMISSIVA = 0xFE
 
-    private fun fotografar(formas: List<Forma>, larg: Double, alt: Double, separar: Boolean = false): List<Sprite> = (0 until 8).map { k ->
+    /** [ambiente] é a luz mínima (0..1) do lado que não pega o sol: mais alta, a sombra não vira massa preta. */
+    private fun fotografar(formas: List<Forma>, larg: Double, alt: Double, separar: Boolean = false, ambiente: Double = 0.40): List<Sprite> = (0 until 8).map { k ->
         val psi = PI / 2 - k * PI / 4
         val c = cos(psi)
         val s = sin(psi)
@@ -157,7 +158,7 @@ object SpritesDeVeiculos {
                 val nx = nMelhor[0] * c - nMelhor[1] * s
                 val ny = nMelhor[0] * s + nMelhor[1] * c
                 val nz = nMelhor[2]
-                var luz = if (base ushr 24 == EMISSIVA) 1.2 else (0.40 + 0.60 * max(0.0, nx * LUZ[0] + ny * LUZ[1] + nz * LUZ[2])) * (0.78 + 0.22 * (z / alt).coerceAtMost(1.0))
+                var luz = if (base ushr 24 == EMISSIVA) 1.2 else (ambiente + (1 - ambiente) * max(0.0, nx * LUZ[0] + ny * LUZ[1] + nz * LUZ[2])) * (0.78 + 0.22 * (z / alt).coerceAtMost(1.0))
                 val brilho = forma.brilho * max(0.0, nx * MEIO[0] + ny * MEIO[1] + nz * MEIO[2]).pow(18) * 160
                 luz += ruido(u, v, 4, sub) / 255.0
                 r += (((base shr 16) and 255) * luz + brilho).toInt().coerceIn(0, 255)
@@ -257,8 +258,9 @@ object SpritesDeVeiculos {
     // ---- o buggy: tubo, motor de fora e rodas de borracha grossa (nariz em +x)
 
     private fun modeloDoBuggy(): List<Forma> {
-        val amarelo = { alto: Double -> cor((255 - 30 * (1 - alto)).toInt(), (208 - 36 * (1 - alto)).toInt(), (48 - 10 * (1 - alto)).toInt()) }
-        val tubo = lisa(212, 216, 224)
+        val amarelo = { alto: Double -> cor((255 - 16 * (1 - alto)).toInt(), (230 - 24 * (1 - alto)).toInt(), (56 - 10 * (1 - alto)).toInt()) }
+        val farol: Material = { _, _, _, _, _, _ -> cor(255, 246, 205, EMISSIVA) }
+        val tubo = lisa(232, 84, 44) // a gaiola laranja-vermelha: dá cor e separa do casco amarelo
         val casco: Material = { x, y, z, nx, ny, _ ->
             when {
                 abs(ny) > 0.9 && abs(z - 0.285) < 0.012 -> cor(30, 30, 36)
@@ -275,10 +277,10 @@ object SpritesDeVeiculos {
             when {
                 abs(ny) > 0.5 && d < 0.09 -> if (d < 0.03) cor(90, 90, 100) else cor(255, 214, 60)
                 abs(ny) > 0.5 && d < 0.14 -> cor(232, 236, 244)
-                abs(ny) > 0.5 && d > 0.18 -> cor(40, 40, 46)
+                abs(ny) > 0.5 && d > 0.18 -> cor(66, 66, 76)
                 abs(ny) > 0.5 -> cor(118, 118, 130)
-                ((a + PI) / (2 * PI) * 14).toInt() % 2 == 0 -> cor(78, 78, 88)
-                else -> cor(112, 112, 124)
+                ((a + PI) / (2 * PI) * 14).toInt() % 2 == 0 -> cor(100, 100, 112)
+                else -> cor(140, 140, 154)
             }
         })
         val cabine = listOf(
@@ -286,6 +288,7 @@ object SpritesDeVeiculos {
             barra(-0.46, 0.38, -0.46, 0.88, 0.04, 0.26, 0.31, tubo), barra(-0.46, 0.38, -0.46, 0.88, 0.04, -0.31, -0.26, tubo),
             barra(-0.46, 0.88, 0.30, 0.88, 0.04, 0.26, 0.31, tubo), barra(-0.46, 0.88, 0.30, 0.88, 0.04, -0.31, -0.26, tubo),
             caixa(0.27, 0.33, -0.31, 0.31, 0.85, 0.91, tubo, 0.35), caixa(-0.49, -0.43, -0.31, 0.31, 0.85, 0.91, tubo, 0.35),
+            caixa(0.33, 0.39, -0.22, 0.22, 0.86, 0.94, farol, 0.0), // a barra de faróis no alto da gaiola
             barra(0.30, 0.88, 0.62, 0.42, 0.036, 0.26, 0.31, tubo), barra(0.30, 0.88, 0.62, 0.42, 0.036, -0.31, -0.26, tubo),
             barra(-0.46, 0.88, -0.10, 0.40, 0.032, 0.26, 0.31, tubo), barra(-0.46, 0.88, -0.10, 0.40, 0.032, -0.31, -0.26, tubo),
             barra(-0.08, 0.62, 0.30, 0.88, 0.03, -0.31, 0.31, tubo),
