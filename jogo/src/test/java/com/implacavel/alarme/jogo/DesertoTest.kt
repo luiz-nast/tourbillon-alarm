@@ -88,7 +88,7 @@ class DesertoTest {
     private val campo = mapa.distancias(mapa.nascer.x.toInt(), mapa.nascer.y.toInt())
     private fun livre(x: Int, y: Int) = mapa.celula(x, y).let { it.parede == null || it.porta } && campo[y * mapa.largura + x] >= 0
 
-    /** Os lugares com muro, com o retângulo do muro (x0, y0, x1, y1) como o `gera_deserto.py` o desenha. */
+    /** Os lugares com muro, com o retângulo do muro (x0, y0, x1, y1). */
     private val recintos = mapOf("Broken Pyramid" to listOf(72, 22, 88, 38), "Temple Ruins" to listOf(118, 49, 146, 75), "Adobe Village" to listOf(104, 124, 140, 155), "Lost Station" to listOf(70, 128, 98, 153))
 
     @Test fun cadaLugarComMuroTemTresAberturasNoMuroAlcancaveisDeFora() {
