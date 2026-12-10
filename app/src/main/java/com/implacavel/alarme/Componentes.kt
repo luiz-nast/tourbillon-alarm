@@ -40,6 +40,8 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -260,3 +262,14 @@ fun FaixaDeAviso(estado: SnackbarHostState, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** O interruptor do design: ligado, trilho em tinta e a bolinha branca com o visto; desligado, trilho no fundo com contorno de 2 dp. */
+@Composable
+fun Interruptor(ligado: Boolean, onMudou: (Boolean) -> Unit, modifier: Modifier = Modifier) = Switch(
+    ligado, onMudou, modifier,
+    thumbContent = if (ligado) ({ Icon(painterResource(R.drawable.ic_visto), contentDescription = null, Modifier.size(16.dp)) }) else null,
+    colors = SwitchDefaults.colors(
+        checkedThumbColor = Color.White, checkedTrackColor = Cores.tinta, checkedBorderColor = Cores.tinta, checkedIconColor = Cores.tinta,
+        uncheckedThumbColor = Cores.contorno, uncheckedTrackColor = Cores.fundo, uncheckedBorderColor = Cores.contorno,
+    ),
+)
