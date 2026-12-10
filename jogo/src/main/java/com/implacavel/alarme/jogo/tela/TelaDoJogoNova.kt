@@ -14,8 +14,6 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import com.implacavel.alarme.jogo.ARMAS
-import com.implacavel.alarme.jogo.Bicho
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Estado
@@ -23,7 +21,6 @@ import com.implacavel.alarme.jogo.Mapa
 import com.implacavel.alarme.jogo.Medidor
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.Piloto
-import com.implacavel.alarme.jogo.RASTEJO
 import com.implacavel.alarme.jogo.Render
 import com.implacavel.alarme.jogo.TipoDeEvento
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -45,11 +42,10 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
-    /** Teste: segura o tiro, como um dedo no FIRE. */
-    @Volatile var atirarSempre = false
-    /** Teste: congela o jogo (o desenho segue) quando passam tantos ms desde um tiro, para o print pegar o clarão; -1 desliga. */
-    @Volatile var congelarMs = -1
-    private var congelado = false
+    /** Só para teste (`:jogoteste`): muda a entrada de cada quadro, na thread do jogo. */
+    @Volatile var entradaDeTeste: ((Partida, Entrada) -> Entrada)? = null
+    /** Só para teste: congela o jogo (o desenho segue), para o print pegar o clarão. */
+    @Volatile var congelado = false
     @Volatile var dificuldade = Dificuldade.NORMAL
     var tag = "Jogo"
 
@@ -127,18 +123,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         executor.shutdownNow()
     }
 
-    /** Teste: quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */
-    fun cercar() {
-        pedidos += { p ->
-            p.jogador.vida = 1e9
-            listOf(3.0 to 0.0, 4.5 to 0.9, 5.5 to -0.8, 7.0 to 0.3).forEach { (dx, dy) ->
-                Bicho(RASTEJO, p.jogador.x + dx, p.jogador.y + dy).also { it.vida = 99; p.bichos += it; p.estados.atordoar(it, 999.0) }
-            }
-        }
-    }
-
-    /** Teste: dá a arma de [id] ao jogador (munição cheia) e a põe na mão. */
-    fun darArma(id: String) { pedidos += { p -> ARMAS.first { it.id == id }.let(p::receber) } }
+    /** Pede à [Partida] que faça [f] no próximo quadro: só a thread do jogo mexe nela (o HUD chama `trocarArma` assim). */
+    fun pedir(f: (Partida) -> Unit) { pedidos += f }
 
     fun encerrar(): String {
         sair()
@@ -162,13 +148,13 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             partida.dificuldade = dificuldade
             while (true) (pedidos.poll() ?: break)(partida)
             partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
-            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0 || atirarSempre, dirigir.getAndSet(false), escolhida.getAndSet(-1))
+            val bruta = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
+            val entrada = entradaDeTeste?.invoke(partida, bruta) ?: bruta
             val e = if (congelado) estado!! else partida.passo(dt, entrada)
             if (!congelado) {
                 estado = e
                 medidor.passo(dt, e)
                 reagir(e, dt)
-                congelado = congelarMs >= 0 && partida.desdeOTiro < 1.0 && partida.desdeOTiro * 1000 >= congelarMs
             }
             val mortes = e.mortes
             if (mortes != mortesAvisadas || e.andando != andando) {
