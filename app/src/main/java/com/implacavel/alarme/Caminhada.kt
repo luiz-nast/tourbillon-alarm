@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -282,7 +283,7 @@ class ContadorDaCaminhada(
 
     fun ligar() {
         Log.i(TAG, "Caminhada: começou, ${andadoMs / 1000} s já andados de ${metaMs() / 1000}")
-        sentidos.zerarContagem(manter = andadoMs > 0)
+        sentidos.zerarContagem(manter = andadoMs > 0 || sentidos.passos > 0)
         sentidos.aoAvaliar = { avaliacao ->
             andadoMs += avaliacao.soma
             conferindoMs = avaliacao.conferindo
@@ -380,7 +381,8 @@ fun EtapaCaminhada(
         else -> retorno(recente(sentidos.leitura, agora))
     }
     val naPrazo = !detalhar && agora < prazoAte
-    Column(Modifier.fillMaxWidth()) {
+    // No prazo a coluna toma a altura que a casca dá (herói de altura cheia), pra um peso empurrar as ondas ao pé
+    Column(Modifier.fillMaxWidth().then(if (naPrazo) Modifier.fillMaxHeight() else Modifier)) {
         if (naPrazo) {
             Spacer(Modifier.height(Espaco.grupo))
             Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
@@ -424,8 +426,11 @@ fun EtapaCaminhada(
             Spacer(Modifier.height(Espaco.bloco))
             BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
         }
-        // A casca dá ao herói a altura natural (ela rola): as ondas têm a altura da maquete, 260 dp, e ficam no pé quando a casca põe o herói no topo
-        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(260.dp))
+        // As ondas têm a altura da maquete, 260 dp; com a casca de herói cheio o peso as prende ao pé (numa casca de altura natural, o peso é 0)
+        if (naPrazo) {
+            Spacer(Modifier.weight(1f))
+            Ondas(Modifier.fillMaxWidth().height(260.dp))
+        }
     }
 }
 
