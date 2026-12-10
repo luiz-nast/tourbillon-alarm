@@ -227,24 +227,24 @@ object SpritesDeArmas {
             p.maoDireita(0.62, -0.23)
         },
         "escopeta" to { p ->
-            p.escala = 0.9
-            p.ancora(0.8, -0.2)
-            p.cano(0.0, 0.7, -0.045, 0.048, 0.05, ACO_ESCURO)                                      // o cano de baixo
-            p.cano(0.0, 0.7, 0.085, 0.048, 0.05, ACO_CLARO)                                        // o de cima: o par grosso é a cara da escopeta
-            p.linha(0.0, 0.02, 0.7, 0.02, 0.012, FURO)                                             // a fresta entre os dois canos
-            p.linha(0.0, 0.14, 0.7, 0.14, 0.014, BRONZE)                                           // a quilha de latão em cima
-            p.cano(-0.02, 0.07, 0.024, 0.115, 0.115, ACO_CLARO)                                    // o aro que prende as duas bocas
-            p.disco(0.03, 0.15, 0.016, BRONZE)                                                     // a massa de mira
-            p.madeira(listOf(0.26, -0.19, 0.26, 0.0, 0.64, 0.0, 0.68, -0.2))                       // o guarda-mão (a bomba), grosso
-            repeat(5) { p.linha(0.35 + it * 0.055, -0.15, 0.35 + it * 0.055, -0.02, 0.01, cor(60, 34, 16)) }
-            p.placa(listOf(0.66, -0.1, 0.66, 0.15, 0.96, 0.16, 0.98, -0.1), ACO_CLARO)            // a caixa da culatra, de aço claro
-            p.placa(listOf(0.72, 0.0, 0.72, 0.08, 0.86, 0.08, 0.86, 0.0), cor(14, 14, 18))        // a janela
-            p.disco(0.7, 0.0, 0.016, BRONZE)
-            p.madeira(listOf(0.78, -0.1, 0.94, -0.1, 0.98, -0.38, 0.84, -0.4))                    // a empunhadura de madeira
-            p.madeira(listOf(0.94, 0.02, 1.04, 0.0, 1.08, -0.2, 0.96, -0.14))                     // a coronha
-            p.guardaMato(0.6, -0.1, 0.79, -0.22)
-            p.maoApoio(0.3, -0.1)
-            p.maoDireita(0.88, -0.24)
+            p.escala = 1.0
+            p.ancora(0.72, -0.45)
+            p.cano(0.0, 0.5, -0.075, 0.056, 0.058, ACO_ESCURO)                                     // o cano de baixo
+            p.cano(0.0, 0.5, 0.105, 0.056, 0.058, ACO_CLARO)                                       // o de cima: o par grosso é a cara da escopeta
+            p.linha(0.0, 0.015, 0.5, 0.015, 0.03, FURO)                                            // a fresta escura entre os dois canos
+            p.linha(0.0, 0.175, 0.5, 0.175, 0.014, BRONZE)                                         // a quilha de latão em cima
+            repeat(2) { p.disco(0.0, -0.075 + it * 0.18, 0.058, ACO_CLARO); p.disco(0.0, -0.075 + it * 0.18, 0.04, FURO) } // as duas bocas redondas
+            p.cano(0.4, 0.46, 0.015, 0.14, 0.14, ACO_CLARO)                                        // o aro que prende os canos
+            p.disco(0.08, 0.2, 0.016, BRONZE)                                                      // a massa de mira
+            p.madeira(listOf(0.1, -0.24, 0.1, -0.12, 0.44, -0.12, 0.46, -0.26))                    // o guarda-mão de madeira, grosso
+            repeat(4) { p.linha(0.17 + it * 0.06, -0.23, 0.17 + it * 0.06, -0.13, 0.012, cor(60, 34, 16)) }
+            p.placa(listOf(0.46, -0.12, 0.46, 0.16, 0.7, 0.17, 0.72, -0.12), ACO_CLARO)            // a caixa da culatra, de aço claro
+            p.placa(listOf(0.52, 0.0, 0.52, 0.08, 0.64, 0.08, 0.64, 0.0), cor(14, 14, 18))         // a janela
+            p.madeira(listOf(0.58, -0.12, 0.7, -0.12, 0.74, -0.4, 0.62, -0.42))                    // a empunhadura de madeira
+            p.madeira(listOf(0.7, 0.14, 0.7, -0.14, 1.0, -0.2, 1.04, -0.56, 0.84, -0.6, 0.74, -0.3)) // a coronha, grande, desce para fora do quadro
+            p.guardaMato(0.46, -0.12, 0.64, -0.23)
+            p.maoApoio(0.3, -0.2)
+            p.maoDireita(0.66, -0.26)
         },
         "metralha" to { p ->
             p.escala = 0.95
@@ -364,7 +364,7 @@ object SpritesDeArmas {
 
     /** A boca do cano de cada arma, em (s, h). */
     private val bocas = mapOf(
-        "pistola" to (-0.05 to 0.045), "escopeta" to (-0.04 to 0.05), "metralha" to (-0.05 to 0.03), "arpao" to (-0.16 to 0.0),
+        "pistola" to (-0.05 to 0.045), "escopeta" to (-0.04 to 0.015), "metralha" to (-0.05 to 0.03), "arpao" to (-0.16 to 0.0),
         "morteiro" to (-0.16 to 0.02), "raio" to (-0.06 to 0.0), "lanca-chamas" to (-0.04 to 0.0), "rifle" to (-0.09 to 0.03),
     )
 
