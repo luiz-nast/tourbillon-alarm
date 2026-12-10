@@ -205,7 +205,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         for (t in p.projeteis) projetar(t.x, t.y, t.figura ?: SpritesDeObjetos.todas.getValue(t.sprite), t.elevacao)
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar")) }
         for (b in p.bichos) projetar(b.x, b.y, b.tipo.sprite(b))
-        for (e in p.efeitos) projetar(e.x, e.y, e.figura, e.elev)
+        for (i in 0 until p.efeitos.vivos) p.efeitos[i].let { projetar(it.x, it.y, it.figura, it.elev) }
         // Inserção do mais longe para o mais perto (poucas dezenas visíveis)
         for (i in 0 until nSprites) {
             var j = i

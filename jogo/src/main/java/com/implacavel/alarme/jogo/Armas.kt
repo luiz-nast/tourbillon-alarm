@@ -48,6 +48,9 @@ open class Arma(
     /** O dano de um tiro e o intervalo entre tiros, já com as melhorias de [j]. */
     fun danoCom(j: Jogador) = dano + j.danoExtra + j.extra("$id.dano").toInt()
 
+    /** O alcance do tiro, em células, já com as melhorias de [j]. */
+    fun alcanceCom(j: Jogador) = alcance + j.extra("$id.alcance")
+
     fun intervaloCom(j: Jogador) = intervalo * j.multIntervalo / (1 + j.extra("$id.cadencia")).coerceAtLeast(0.4)
 
     /** O tiro, com [dano] já somado às melhorias: um projétil lento, ou balas instantâneas na linha da mira. */
@@ -58,19 +61,37 @@ open class Arma(
             return
         }
         val n = leque + j.extra("$id.leque").toInt()
+        val abre = (if (leque > 1) abertura else ABERTURA_DUPLA) + j.extra("$id.abertura")
+        val empurrados = LinkedHashMap<Bicho, Double>()
         var acertou = false
         for (i in 0 until n) {
-            val bala = j.angulo + (if (n > 1) (i / (n - 1.0) - 0.5) * (abertura + j.extra("$id.abertura")) else 0.0) +
+            val bala = j.angulo + (if (n > 1) (i / (n - 1.0) - 0.5) * abre else 0.0) +
                 (if (desvio > 0) p.acaso.nextDouble(-desvio, desvio) else 0.0)
-            acertou = atingir(p, bala, dano, n > 1) || acertou
+            acertou = atingir(p, bala, dano, leque > 1, empurrados) || acertou
         }
         if (!acertou) p.baterNaMira()
+        val empurra = j.extra("$id.empurra")
+        for ((b, ang) in empurrados) if (b.vida > 0) empurrar(p, b, ang, empurra)
+    }
+
+    /** Empurra [b] [dist] células na direção [ang], em passos curtos: para na parede em vez de atravessá-la. */
+    private fun empurrar(p: Partida, b: Bicho, ang: Double, dist: Double) {
+        var andado = 0.0
+        while (andado < dist) {
+            val passo = min(PASSO_DO_EMPURRAO, dist - andado)
+            val x = b.x + cos(ang) * passo
+            val y = b.y + sin(ang) * passo
+            if (p.bloqueia(x.toInt(), y.toInt())) return
+            b.x = x
+            b.y = y
+            andado += passo
+        }
     }
 
     /** Uma bala instantânea na direção [ang]: fere os alvos da linha e devolve se acertou algum. [solta] (leque) não desenha trilha por bala. */
-    private fun atingir(p: Partida, ang: Double, dano: Int, solta: Boolean): Boolean {
+    private fun atingir(p: Partida, ang: Double, dano: Int, solta: Boolean, empurrados: MutableMap<Bicho, Double>): Boolean {
         val j = p.jogador
-        val alcance = alcance + j.extra("$id.alcance")
+        val alcance = alcanceCom(j)
         val alvos = p.alvosNaMira(this, ang, if (solta) CONE_DO_CHUMBO else magnetismo).filter { hypot(it.x - j.x, it.y - j.y) <= alcance }.take(furos + j.extra("$id.furos").toInt())
         val fim = alvos.lastOrNull()?.let { hypot(it.x - j.x, it.y - j.y) } ?: min(alcance, p.distanciaParede(j.x, j.y, ang))
         if (rastro != null && !solta) Efeitos.trilha(p, rastro, j.x + cos(ang) * 0.6, j.y + sin(ang) * 0.6, j.x + cos(ang) * fim, j.y + sin(ang) * fim, 1.1, 0.1)
@@ -79,20 +100,18 @@ open class Arma(
         for (a in alvos) {
             p.acertar()
             a.levar(dano, p)
-            Efeitos.faiscas(p, a.x, a.y, 0.3, 2)
             if (prende > 0) p.estados.atordoar(a, prende)
-            if (empurra > 0 && a is Bicho && a.vida > 0) {
-                val x = a.x + cos(ang) * empurra
-                val y = a.y + sin(ang) * empurra
-                if (!p.bloqueia(x.toInt(), y.toInt())) { a.x = x; a.y = y }
-            }
+            if (empurra > 0 && a is Bicho) empurrados.putIfAbsent(a, ang)
         }
         return alvos.isNotEmpty()
     }
 
     private companion object {
-        /** Cada bala de um leque é quase exata: o magnetismo da arma já virou a mira para o bicho, e um cone largo faria o bicho do meio roubar os chumbos dos outros. */
+        /** Cada chumbo de um leque é quase exato: um cone largo faria o bicho do meio roubar os chumbos dos outros. As armas de uma bala só (e o tiro duplo) usam o magnetismo da arma. */
         const val CONE_DO_CHUMBO = 0.04
+        /** A abertura do tiro duplo de uma arma de uma bala só: as duas balas saem quase juntas. */
+        const val ABERTURA_DUPLA = 0.02
+        const val PASSO_DO_EMPURRAO = 0.4
     }
 }
 
@@ -121,10 +140,10 @@ class Morteiro : Arma(
 
 /** O Raio acerta o alvo da mira e pula para o mais perto de cada um, até 4 bichos (e objetos) no total. */
 class Raio : Arma(
-    "raio", "Arc gun", dano = 2, intervalo = 0.5, municao = 36, magnetismo = 0.14, tier = 2, coice = 0.4, papel = "Chains between 4 bichos",
+    "raio", "Arc gun", dano = 2, intervalo = 0.5, municao = 36, magnetismo = 0.14, tier = 2, coice = 0.4, papel = "Chains between 4 foes",
     melhorias = listOf(
         melhoria("raio", "saltos", "Long arc: jumps to 2 more", null, "saltos" to 2.0),
-        melhoria("raio", "atordoa", "Stun arc: freezes bichos for 1.5 s", null, "atordoa" to 1.5),
+        melhoria("raio", "atordoa", "Stun arc: freezes foes for 1.5 s", null, "atordoa" to 1.5),
         melhoria("raio", "carga", "Overcharge: +2 damage", "Slower fire", "dano" to 2.0, "cadencia" to -0.3),
     ),
 ) {
@@ -153,7 +172,6 @@ class Raio : Arma(
         for (a in atingidos) {
             p.acertar()
             a.levar(dano, p)
-            Efeitos.faiscas(p, a.x, a.y, 0.35, 3)
             if (atordoa > 0) p.estados.atordoar(a, atordoa)
         }
     }
@@ -167,7 +185,7 @@ class Raio : Arma(
 
 /** O Lança-chamas fere todo alvo num cone curto a cada tiro e põe fogo nele: o fogo segue ferindo, 1 por segundo, por uns 3 s. */
 class LancaChamas : Arma(
-    "lanca-chamas", "Flamer", dano = 1, intervalo = 0.12, municao = 90, magnetismo = 0.2, tier = 1, coice = 0.25, papel = "Short cone, burns over time",
+    "lanca-chamas", "Flamer", dano = 1, intervalo = 0.12, municao = 90, magnetismo = 0.2, tier = 1, coice = 0.25, papel = "Short cone, burns over time", alcance = 4.0,
     melhorias = listOf(
         melhoria("lanca-chamas", "alcance", "Pressure tank: longer flame", "Slower fire", "alcance" to 1.5, "cadencia" to -0.2),
         melhoria("lanca-chamas", "napalm", "Napalm mix: burns 3 s longer", null, "napalm" to 3.0),
@@ -176,7 +194,7 @@ class LancaChamas : Arma(
 ) {
     override fun disparar(p: Partida, dano: Int) {
         val j = p.jogador
-        val alcance = ALCANCE + j.extra("$id.alcance")
+        val alcance = alcanceCom(j)
         Efeitos.chama(p, alcance)
         val atingidos = p.alvos().filter {
             val d = hypot(it.x - j.x, it.y - j.y)
@@ -191,7 +209,6 @@ class LancaChamas : Arma(
     }
 
     private companion object {
-        const val ALCANCE = 4.0
         const val CONE = 0.3
     }
 }
@@ -202,7 +219,7 @@ val PISTOLA = Arma(
         melhoria("pistola", "pesada", "Heavy rounds: +1 damage", "Slower fire", "dano" to 1.0, "cadencia" to -0.3),
         melhoria("pistola", "leve", "Quick trigger: faster fire", null, "cadencia" to 0.25),
         melhoria("pistola", "duplo", "Double tap: 2 bullets a shot", "Slower fire", "leque" to 1.0, "cadencia" to -0.15),
-        melhoria("pistola", "perfura", "Piercing: through 1 bicho", null, "furos" to 1.0),
+        melhoria("pistola", "perfura", "Piercing: through 1 foe", null, "furos" to 1.0),
     ),
 )
 
@@ -211,7 +228,7 @@ val ESCOPETA = Arma(
     leque = 7, abertura = 0.5, desvio = 0.02, alcance = 9.0,
     melhorias = listOf(
         melhoria("escopeta", "largo", "Wide choke: +3 pellets", "Shorter range", "leque" to 3.0, "abertura" to 0.15, "alcance" to -2.5),
-        melhoria("escopeta", "empurra", "Slam: pushes bichos back", "Slower fire", "empurra" to 1.2, "cadencia" to -0.2),
+        melhoria("escopeta", "empurra", "Slam: pushes foes back", "Slower fire", "empurra" to 1.2, "cadencia" to -0.2),
         melhoria("escopeta", "bomba", "Quick pump: faster fire", null, "cadencia" to 0.3),
     ),
 )
@@ -221,7 +238,7 @@ val METRALHA = Arma(
     desvio = 0.035, alcance = 24.0, rastro = "traco",
     melhorias = listOf(
         melhoria("metralha", "frio", "Cooled barrel: faster fire", null, "cadencia" to 0.3),
-        melhoria("metralha", "tracante", "Tracers: bullets pierce 1 bicho", "Slower fire", "furos" to 1.0, "cadencia" to -0.15),
+        melhoria("metralha", "tracante", "Tracers: bullets pierce 1 foe", "Slower fire", "furos" to 1.0, "cadencia" to -0.15),
         melhoria("metralha", "pesada", "Heavy slugs: +1 damage", "Slower fire", "dano" to 1.0, "cadencia" to -0.35),
     ),
 )
@@ -231,7 +248,7 @@ val ARPAO = Arma(
     furos = 6, alcance = 30.0, rastro = "arpao",
     melhorias = listOf(
         melhoria("arpao", "farpa", "Barbed tip: +2 damage", "Slower fire", "dano" to 2.0, "cadencia" to -0.25),
-        melhoria("arpao", "prende", "Pinning shaft: bichos stuck 2 s", null, "prende" to 2.0),
+        melhoria("arpao", "prende", "Pinning shaft: foes stuck 2 s", null, "prende" to 2.0),
         melhoria("arpao", "corda", "Long rope: through 4 more", null, "furos" to 4.0),
     ),
 )
@@ -241,7 +258,7 @@ val RIFLE = Arma(
     alcance = 40.0, rastro = "traco",
     melhorias = listOf(
         melhoria("rifle", "ponta", "Hollow points: +3 damage", "Slower fire", "dano" to 3.0, "cadencia" to -0.3),
-        melhoria("rifle", "fura", "Armor piercing: through 2 bichos", null, "furos" to 2.0),
+        melhoria("rifle", "fura", "Armor piercing: through 2 foes", null, "furos" to 2.0),
         melhoria("rifle", "ferrolho", "Smooth bolt: faster fire", null, "cadencia" to 0.3),
     ),
 )

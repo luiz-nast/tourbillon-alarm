@@ -233,7 +233,7 @@ class ArmasTest {
         assertSame(PISTOLA, p.jogador.arma)
     }
 
-    @Test fun trocaLevaMeioSegundoDeDescerESubirEBloqueiaOTiro() {
+    @Test fun trocaLevaTrintaCentesimosDeDescerESubirEBloqueiaOTiro() {
         val p = partida().com(PISTOLA)
         p.escolherArma("pistola")
         p.receber(METRALHA)
@@ -334,9 +334,8 @@ class ArmasTest {
         assertEquals(PISTOLA.dano + 1, PISTOLA.danoCom(j))
         assertEquals(ESCOPETA.dano, ESCOPETA.danoCom(j))
         assertTrue(PISTOLA.intervaloCom(j) > PISTOLA.intervalo)
-        melhoria(PISTOLA, "pistola-leve").aplicar(j)
-        melhoria(PISTOLA, "pistola-leve").aplicar(j)
-        assertTrue("rápido demais não passa de 2,5x", PISTOLA.intervaloCom(j) >= PISTOLA.intervalo / 2.5 - 1e-9)
+        j.somar("pistola.cadencia", -2.0) // o corte: a cadência não deixa o intervalo passar de 2,5x o base
+        assertEquals(PISTOLA.intervalo * 2.5, PISTOLA.intervaloCom(j), 1e-9)
     }
 
     @Test fun melhoriaGeralComCustoFazOQueDiz() {
@@ -374,4 +373,76 @@ class ArmasTest {
     }
 
     private fun melhoria(arma: Arma, id: String) = arma.melhorias.first { it.id == id }
+
+    // ---- revisão: empurrão, tiro duplo, troca, auto-fire e atordoamento
+
+    @Test fun empurraUmaVezPorBichoEPoraNaParede() {
+        val p = partida().com(ESCOPETA)
+        melhoria(ESCOPETA, "escopeta-empurra").aplicar(p.jogador)
+        val b = p.bicho(2.0, vida = 99)
+        p.atirar()
+        assertEquals("um empurrão só, mesmo com vários chumbos", 1.2, Math.hypot(b.x - p.jogador.x, b.y - p.jogador.y) - 2.0, 0.15)
+        val q = partida().com(ESCOPETA)
+        melhoria(ESCOPETA, "escopeta-empurra").aplicar(q.jogador)
+        val (px, py) = (0 until q.mapa.altura).flatMap { y -> (0 until q.mapa.largura).map { it to y } }
+            .first { (x, y) -> (0..3).all { !q.bloqueia(x + it, y) } && q.bloqueia(x + 4, y) && !q.bloqueia(x + 5, y) }
+        q.jogador.x = px + 0.5; q.jogador.y = py + 0.5
+        val parede = px + 4
+        val colado = q.bicho(parede - 0.1 - q.jogador.x, vida = 99)
+        q.atirar()
+        assertTrue("não atravessa a parede", colado.x < parede)
+    }
+
+    @Test fun tiroDuploDaPistolaNaoPerdeOBichoLongeNemOTraco() {
+        val p = partida().com(PISTOLA)
+        melhoria(PISTOLA, "pistola-duplo").aplicar(p.jogador)
+        val b = p.bicho(18.0, vida = 99)
+        p.atirar()
+        assertTrue("as duas balas acertam o bicho no centro", b.vida <= 97)
+    }
+
+    @Test fun trocarPulaArmaSemMunicao() {
+        val p = partida().com(ESCOPETA)
+        p.receber(METRALHA)
+        p.jogador.municao["escopeta"] = 0
+        p.escolherArma("pistola")
+        p.trocarArma()
+        assertSame("a Escopeta vazia não entra", METRALHA, p.jogador.arma)
+    }
+
+    @Test fun escolherArmaVaziaNaoTroca() {
+        val p = partida().com(ESCOPETA)
+        p.jogador.municao["escopeta"] = 0
+        p.escolherArma("pistola")
+        p.escolherArma("escopeta")
+        assertSame(PISTOLA, p.jogador.arma)
+    }
+
+    @Test fun autoFireSoAtiraDentroDoAlcance() {
+        val p = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS)
+        p.bicho(20.0, vida = 99)
+        repeat(10) { p.passo(dt, Entrada()) }
+        assertEquals("fora do alcance de 4 células, não gasta combustível", LANCA_CHAMAS.municao, p.jogador.municao["lanca-chamas"])
+        val perto = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS)
+        perto.bicho(3.0, vida = 99)
+        repeat(3) { perto.passo(dt, Entrada()) }
+        assertTrue(perto.jogador.municao.getValue("lanca-chamas") < LANCA_CHAMAS.municao)
+    }
+
+    @Test fun atordoamentoTemImunidadeDepoisEOChefeNaoPara() {
+        val p = partida().com(PISTOLA)
+        val b = p.bicho(5.0)
+        p.estados.atordoar(b, 0.3)
+        assertTrue(p.estados.atordoado(b))
+        repeat(12) { p.passo(dt, Entrada()) } // 0,4 s: acordou
+        assertFalse(p.estados.atordoado(b))
+        p.estados.atordoar(b, 0.3)
+        assertFalse("logo depois de acordar, imune", p.estados.atordoado(b))
+        repeat(40) { p.passo(dt, Entrada()) }
+        p.estados.atordoar(b, 0.3)
+        assertTrue("passada a imunidade, para de novo", p.estados.atordoado(b))
+        val chefe = Bicho(p.tema.chefe, p.jogador.x + 6, p.jogador.y).also { p.bichos += it }
+        p.estados.atordoar(chefe, 2.0)
+        assertFalse(p.estados.atordoado(chefe))
+    }
 }

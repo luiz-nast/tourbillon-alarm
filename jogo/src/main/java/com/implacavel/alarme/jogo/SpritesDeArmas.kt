@@ -21,8 +21,8 @@ import kotlin.math.sqrt
  */
 class Arte(val pixels: IntArray, val bocaX: Float, val bocaY: Float, val flash: Int)
 
-/** Como a arma está desenhada na hora: a [arma] (na troca, a que sai ou a que entra), o deslocamento em frações do tamanho do desenho, o giro e o [flash] (0..1). */
-class Pose(val arma: Arma, val dx: Double, val dy: Double, val giro: Double, val flash: Double)
+/** Como a arma está desenhada na hora: a [arma] (na troca, a que sai ou a que entra), o deslocamento em frações do tamanho do desenho, o giro e o [flash] (1..0). Mutável: a tela reaproveita um só. */
+class Pose(var arma: Arma = PISTOLA, var dx: Double = 0.0, var dy: Double = 0.0, var giro: Double = 0.0, var flash: Double = 0.0)
 
 /**
  * As armas na mão (gerados por código: nada de arquivo) e os desenhos das armas no mundo. Cada arma é desenhada em 2x, com
@@ -46,10 +46,11 @@ object SpritesDeArmas {
     // ---- a pose (a tela só obedece)
 
     private const val DURACAO_DO_COICE = 0.2
-    private const val DURACAO_DO_FLASH = 0.07
+    /** O clarão dura mais nas armas lentas, de tiro forte: 0,1 s; nas rápidas, 0,07 s. */
+    fun duracaoDoFlash(a: Arma) = if (a.intervalo >= 0.5) 0.1 else 0.07
 
     /** O balanço ao andar, o recuo do tiro, o flash do cano e a troca (a que estava desce em 0,15 s; a nova sobe em 0,15 s). */
-    fun pose(p: Partida): Pose {
+    fun pose(p: Partida, saida: Pose = Pose()): Pose {
         val a = p.jogador.arma
         val fase = p.caminhado * 2.6
         var dx = sin(fase) * 0.022 * p.balanco
@@ -66,7 +67,10 @@ object SpritesDeArmas {
             dy += descida * 1.05
             giro += descida * 0.25
         }
-        return Pose(mostrada, dx, dy, giro, if (mostrada === a) (1 - p.desdeOTiro / DURACAO_DO_FLASH).coerceIn(0.0, 1.0) else 0.0)
+        return saida.also {
+            it.arma = mostrada; it.dx = dx; it.dy = dy; it.giro = giro
+            it.flash = if (mostrada === a) (1 - p.desdeOTiro / duracaoDoFlash(a)).coerceIn(0.0, 1.0) else 0.0
+        }
     }
 
     // ---- as receitas das armas (coordenadas da arma: u de lado, v de cima para baixo, 0..1; o cano fica em u = 0,5)
@@ -438,11 +442,12 @@ object SpritesDeArmas {
 
     // ---- os desenhos que as armas soltam no mundo (64 x 64, de [Efeito]); o alfa é tudo ou nada
 
-    private fun bolha(quadro: Int, raio: Int, cores: (Double) -> Int, larg: Double, sal: Int) = Sprite(
+    /** Uma bolha de [raio] px; [vazada] deixa só metade dos pixels (xadrez), que lê como translúcido sem alfa no render. */
+    private fun bolha(quadro: Int, raio: Int, cores: (Double) -> Int, larg: Double, sal: Int, vazada: Boolean = false) = Sprite(
         gerar(L, L) { x, y ->
             val d = hypot(x - 31.5, y - 31.5)
             val r = raio * (0.78 + ruido(x, y, 50, sal + quadro) / 100.0)
-            if (d <= r) cores(d / raio) else 0
+            if (d <= r && !(vazada && (x + y) % 2 == 0)) cores(d / raio) else 0
         },
         larg, larg,
     )
@@ -450,16 +455,11 @@ object SpritesDeArmas {
     private val QUENTE = { t: Double -> if (t < 0.4) cor(255, 244, 170) else if (t < 0.75) cor(255, 160, 50) else cor(214, 70, 30) }
 
     val efeitos: Map<String, List<Sprite>> = mapOf(
-        "chama" to List(5) { k ->
-            bolha(k, 8 + k * 4, { t -> if (k == 4) cor(92, 70, 64) else mix(QUENTE(t), cor(110, 40, 24), k / 5.0) }, 0.32 + 0.1 * k, 3)
-        },
-        "faisca" to List(3) { k -> bolha(k, 7 - k * 2, { cor(255, 232 - k * 30, 130 - k * 30) }, 0.14, 5) },
+        "chama" to List(4) { k -> bolha(k, 9 + k * 4, { t -> mix(QUENTE(t), cor(150, 50, 24), k / 4.0) }, 0.2 + 0.07 * k, 3, vazada = true) },
+        "brasa" to List(3) { k -> bolha(k, 8 + k * 2, { t -> mix(QUENTE(t), cor(150, 50, 24), k / 3.0) }, 0.2, 3, vazada = true) },
         "raio" to List(3) { k -> bolha(k, 10 - k * 2, { t -> if (t < 0.5) cor(240, 255, 255) else cor(110, 200, 255) }, 0.3, 7) },
         "traco" to List(2) { k -> bolha(k, 6 - k, { t -> if (t < 0.5) cor(255, 250, 210) else cor(255, 214, 110) }, 0.16, 9) },
         "arpao" to List(3) { k -> bolha(k, 9 - k * 2, { t -> if (t < 0.5) cor(230, 255, 255) else cor(90, 200, 220) }, 0.24, 11) },
-        "explosao" to List(6) { k ->
-            bolha(k, 12 + k * 3, { t -> if (k >= 4) mix(cor(120, 80, 60), cor(60, 52, 52), t) else mix(QUENTE(t), cor(190, 60, 30), k / 6.0) }, 0.9 + 0.35 * k, 13)
-        },
         "granada" to listOf(
             Sprite(
                 gerar(L, L) { x, y ->
