@@ -85,4 +85,4 @@ adb shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es mapa exemplo
 adb logcat -d -s JogoTeste        # quadros por segundo a cada 5 s e, ao fechar, "Métricas: ..."
 ```
 Extras: `--es mapa <id>`, `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho).
-Para prints: `--ef px <x> --ef py <y> --ef ang <graus>` põem o jogador (o ângulo 0 olha para +x), `--ef lento <0..1>` multiplica o tempo e `--ef tiro <s>` atira uma vez aos s segundos de jogo (`TelaDoJogoNova.cenario`; ferramenta de desenvolvimento, sem efeito no jogo).
+Para prints: `--ef x <x> --ef y <y> --ef graus <graus>` põem o jogador (0 olha para +x; `TelaDoJogoNova.posicionar`). Tiro e câmera lenta não têm gancho: o tiro vai por `adb shell input tap` no botão e a cadeia de explosão se vê num `screenrecord`.

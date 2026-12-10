@@ -12,7 +12,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
  * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga) e `--ei segundos N` (fecha
- * sozinho). Para prints: `--ef px/py/ang` (posição e graus), `--ef lento` (multiplica o tempo) e `--ef tiro` (um tiro aos s segundos). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
+ * sozinho). Para prints: `--ef x`/`--ef y`/`--ef graus` (onde o jogador nasce e para onde olha). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
     private lateinit var tela: TelaDoJogoNova
@@ -29,7 +29,7 @@ class AtividadeTeste : Activity() {
             piloto = intent.getBooleanExtra("piloto", false)
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
         }
-        if (intent.hasExtra("px")) tela.cenario(intent.getFloatExtra("px", 0f).toDouble(), intent.getFloatExtra("py", 0f).toDouble(), intent.getFloatExtra("ang", 0f).toDouble(), intent.getFloatExtra("lento", 1f).toDouble(), intent.getFloatExtra("tiro", -1f).toDouble())
+        if (intent.hasExtra("x")) tela.posicionar(intent.getFloatExtra("x", 0f).toDouble(), intent.getFloatExtra("y", 0f).toDouble(), intent.getFloatExtra("graus", 0f).toDouble())
         setContentView(tela)
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }
     }

@@ -116,12 +116,11 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         executor.shutdownNow()
     }
 
-    @Volatile private var lento = 1.0
-    @Volatile private var tiroEm = -1.0
-    private var relogio = 0.0
-    /** Ferramenta de prints do `:jogoteste`: põe o jogador em (x, y) olhando [graus], multiplica o tempo por [lento] e atira uma vez aos [tiroEm] s (negativo: nunca). */
-    fun cenario(x: Double, y: Double, graus: Double, lento: Double, tiroEm: Double) {
-        partida.jogador.x = x; partida.jogador.y = y; partida.jogador.angulo = Math.toRadians(graus); this.lento = lento; this.tiroEm = tiroEm
+    /** Só para teste: põe o jogador em (x, y) olhando para [graus] (0 = leste, 90 = sul), antes do primeiro quadro. */
+    fun posicionar(x: Double, y: Double, graus: Double) {
+        partida.jogador.x = x
+        partida.jogador.y = y
+        partida.jogador.angulo = Math.toRadians(graus)
     }
 
     fun encerrar(): String {
@@ -141,12 +140,11 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         var msTela = 0.0
         while (rodando) {
             val inicio = System.nanoTime()
-            val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05) * lento
-            relogio += dt
+            val dt = ((inicio - antes) / 1e9).coerceAtMost(0.05)
             antes = inicio
             partida.dificuldade = dificuldade
             partida.jogador.angulo += giro.sumThenReset() // o arrastar vira 1:1, sem o limite do giro do piloto
-            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0 || (tiroEm >= 0 && relogio >= tiroEm && relogio < tiroEm + 0.1), dirigir.getAndSet(false), escolhida.getAndSet(-1))
+            val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
             val e = partida.passo(dt, entrada)
             estado = e
             medidor.passo(dt, e)
