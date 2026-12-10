@@ -177,9 +177,11 @@ private fun TelaAlarme(alarme: Alarme) {
         val testes: (@Composable () -> Unit)? = noTeste?.let { e ->
             { BotoesDoTeste(e.indice, Cores.tinta, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
         }
-        val pagina: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, false, heroi) }
+        val pagina: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Centro, heroi) }
         // O herói colado ao topo (a Camera: a linha de status faz parte dele e fica a 20 dp do nome, a sobra vai pro vão de baixo)
-        val paginaNoTopo: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, true, heroi) }
+        val paginaNoTopo: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Topo, heroi) }
+        // O herói com toda a altura que sobra (a Walk no prazo: as ondas ficam presas ao pé)
+        val paginaCheia: @Composable (@Composable () -> Unit) -> Unit = { heroi -> Casca(maxHeight, rolagem, topo, rodape, aviso, testes, PosicaoDoHeroi.Cheio, heroi) }
         when {
             comemorando -> EtapaFim(alarme, duracao, onFeito = { AlarmeService.desligar(ctx) })
             liberado -> TelaDoAlarmeTocando(alarme, agora) { BotaoCheio("Turn off", { AlarmeService.desligar(ctx) }, Modifier.width(160.dp)) }
@@ -190,7 +192,7 @@ private fun TelaAlarme(alarme: Alarme) {
             verificacao != null -> verificacao?.let { passo -> pagina { EtapaVerificacao(passo) } }
             conversa != null -> conversa?.let { c -> pagina { EtapaConversa(c) } }
             caminhada != null -> caminhada?.let { c ->
-                pagina {
+                (if (relogio >= c.prazoAte) paginaCheia else paginaNoTopo) {
                     // Tudo vem do serviço, que soma e bipa com a tela fechada também
                     val s = sentidos
                     if (s == null) {
@@ -275,9 +277,12 @@ fun TelaDoAlarmeTocando(
     }
 }
 
+/** Onde a [Casca] põe o herói: no meio do que sobra, colado ao topo ou ocupando toda a sobra. */
+private enum class PosicaoDoHeroi { Centro, Topo, Cheio }
+
 /**
  * A casca igual em todas as atividades: o topo ("Step 2 of 3" e o nome), o herói com a altura natural no meio do que sobra (ou colado
- * ao topo, com [heroiNoTopo]), a faixa
+ * ao topo, ou com toda a sobra, conforme a [posicao]), a faixa
  * reservada de 56 dp do pop-up do degrau (vazia até o degrau 1), o [rodape] e, nos testes, os botões de etapa ([testes]). Numa
  * coluna rolável com a altura da tela ([alturaMinima]): se o herói não couber (celular deitado ou pequeno), a coluna cresce e rola.
  */
@@ -289,7 +294,7 @@ private fun Casca(
     rodape: Rodape?,
     aviso: AvisoDaEscada?,
     testes: (@Composable () -> Unit)?,
-    heroiNoTopo: Boolean,
+    posicao: PosicaoDoHeroi,
     heroi: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().verticalScroll(rolagem).heightIn(min = alturaMinima).safeDrawingPadding().padding(horizontal = Espaco.margem)) {
@@ -299,9 +304,13 @@ private fun Casca(
                 Text(nome, style = MaterialTheme.typography.titleLarge.entrelinhaCentrada(), color = Cores.tinta)
             }
         }
-        if (!heroiNoTopo) Spacer(Modifier.weight(1f))
-        heroi()
-        Spacer(Modifier.weight(1f))
+        if (posicao == PosicaoDoHeroi.Cheio) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { heroi() }
+        } else {
+            if (posicao == PosicaoDoHeroi.Centro) Spacer(Modifier.weight(1f))
+            heroi()
+            Spacer(Modifier.weight(1f))
+        }
         // O pop-up encosta na base da faixa: com os 16 dp de baixo e o ar de cima da linha do número, ~24 dp de tinta até ele
         Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) { aviso?.let { PopupDoDegrau(it) } }
         Spacer(Modifier.height(Espaco.medio))
