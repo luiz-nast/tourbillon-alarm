@@ -44,7 +44,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     @Volatile var dificuldade = Dificuldade.NORMAL
     var tag = "Jogo"
 
-    private val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
+    val partida = Partida(Mapa.carregar(mapa), meta, dificuldade, System.nanoTime(), base)
     private val medidor = Medidor(partida)
     private val bot = Piloto()
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela

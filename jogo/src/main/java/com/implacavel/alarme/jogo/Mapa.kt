@@ -59,17 +59,19 @@ class Mapa private constructor(
     fun distancias(cx: Int, cy: Int): IntArray {
         val campo = IntArray(largura * altura) { -1 }
         if (!celula(cx, cy).passavel) return campo
-        val fila = ArrayDeque<Int>()
+        val fila = IntArray(campo.size) // sem boxing: a busca roda várias vezes por segundo
+        var inicio = 0
+        var fim = 0
         campo[cy * largura + cx] = 0
-        fila.add(cy * largura + cx)
-        while (fila.isNotEmpty()) {
-            val i = fila.removeFirst()
+        fila[fim++] = cy * largura + cx
+        while (inicio < fim) {
+            val i = fila[inicio++]
             for ((dx, dy) in VIZINHOS) {
                 val nx = i % largura + dx
                 val ny = i / largura + dy
                 if (celula(nx, ny).passavel && campo[ny * largura + nx] < 0) {
                     campo[ny * largura + nx] = campo[i] + 1
-                    fila.add(ny * largura + nx)
+                    fila[fim++] = ny * largura + nx
                 }
             }
         }

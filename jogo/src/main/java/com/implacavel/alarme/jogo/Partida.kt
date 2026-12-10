@@ -86,6 +86,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private val regras = tema.regras.map { it() }
     val jogador = Jogador(mapa.nascer.x, mapa.nascer.y)
     val bichos = mutableListOf<Bicho>()
+    /** Bichos caindo (a animação de morte): já não contam, só o [Render] os desenha, por [TipoDeBicho.DURACAO_DA_MORTE]. */
+    val mortos = mutableListOf<Bicho>()
+    /** Quem nasce nos encontros: os bichos do tema (o `:jogoteste` troca por um só, para ver cada tipo). */
+    var bichosDoTema = tema.bichos
     val projeteis = mutableListOf<Projetil>()
     val itens = mutableListOf<Item>()
     val objetos = mutableListOf<ObjetoVivo>()
@@ -134,8 +138,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var proximoAltar = limiares.count { it <= mortesIniciais }
     private var chefeNasceu = false
     private var ultimoAltar = mapa.nascer
-    private var campo = IntArray(0)
-    private var campoCelula = -1
+    /** Os campos de distância por célula de destino (os últimos), para não refazer a busca a cada passo de cada bicho. */
+    private val campos = object : LinkedHashMap<Int, IntArray>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, IntArray>) = size > MAX_CAMPOS
+    }
 
     init {
         for (cy in 0 until mapa.altura) for (cx in 0 until mapa.largura) {
@@ -145,6 +151,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             OBJETOS.firstOrNull { it.id == nome }?.let { objetos += ObjetoVivo(it, x, y) } ?: veiculos.add(VeiculoNoMapa(VEICULOS.first { it.id == nome }, x, y))
         }
         achar(mapa.trilha.size)
+        (tema.bichos + tema.chefe).forEach { it.quadros.preparar() }
     }
 
     fun passo(dt: Double, entrada: Entrada): Estado {
@@ -163,6 +170,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             atirar(t, entrada)
             projeteis.toList().forEach { projetil(it, t) }
             bichos.toList().forEach { it.tipo.passo(it, this, t) }
+            mortos.removeAll { it.tempo += t; it.tempo > TipoDeBicho.DURACAO_DA_MORTE }
             itens.toList().forEach { item(it, t) }
             portas(t)
             encontros(t)
@@ -303,10 +311,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         jogador.y = ultimoAltar.y
         jogador.vida = jogador.vidaMax.toDouble()
         bichos.clear()
+        mortos.clear()
         projeteis.clear()
         veiculo = null
         tempoEncontro = RESPIRO
-        campoCelula = -1
         detector.reiniciar()
         achar(mapa.trilha.size)
         evento(TipoDeEvento.VOLTOU)
@@ -314,34 +322,52 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     // ---- bichos, tiros e itens
 
-    /** Anda [passo] em direção ao jogador: na célula dele vai nele; senão, ao centro da vizinha mais perto dele pelo BFS. */
-    fun aproximar(b: Bicho, passo: Double) {
-        val j = jogador
-        val celula = j.x.toInt() + j.y.toInt() * mapa.largura
-        if (celula != campoCelula) { campo = mapa.distancias(j.x.toInt(), j.y.toInt()); campoCelula = celula }
+    /** O campo de distâncias (BFS) até a célula de [alvo]: cada célula tem os passos até ele, -1 onde não chega. */
+    fun campoAte(alvo: Ponto): IntArray {
+        val celula = alvo.x.toInt() + alvo.y.toInt() * mapa.largura
+        return campos.getOrPut(celula) { mapa.distancias(alvo.x.toInt(), alvo.y.toInt()) }
+    }
+
+    /** Anda [passo] até (x, y), em linha reta. */
+    fun mover(b: Bicho, x: Double, y: Double, passo: Double) {
+        val d = hypot(x - b.x, y - b.y)
+        val andou = minOf(d, passo)
+        if (d > 0) { b.x += (x - b.x) / d * andou; b.y += (y - b.y) / d * andou }
+    }
+
+    /**
+     * Anda [passo] em direção a [alvo] (o jogador, se não vier): na célula dele vai nele; senão, ao centro da vizinha mais perto
+     * dele pelo BFS. Devolve false, sem andar, se não há caminho.
+     */
+    fun aproximar(b: Bicho, passo: Double, alvo: Ponto = Ponto(jogador.x, jogador.y)): Boolean {
+        val campo = campoAte(alvo)
         val cx = b.x.toInt()
         val cy = b.y.toInt()
-        val alvo = if (cx == j.x.toInt() && cy == j.y.toInt()) Ponto(j.x, j.y) else {
+        val destino = if (cx == alvo.x.toInt() && cy == alvo.y.toInt()) alvo else {
             val aqui = campo.getOrElse(cy * mapa.largura + cx) { -1 }
-            if (aqui < 0) return
+            if (aqui < 0) return false
             listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
                 .map { (dx, dy) -> Triple(cx + dx, cy + dy, campo.getOrElse((cy + dy) * mapa.largura + cx + dx) { -1 }) }
                 .filter { it.third in 0 until aqui }
                 .minByOrNull { it.third }
-                ?.let { Ponto(it.first + 0.5, it.second + 0.5) } ?: return
+                ?.let { Ponto(it.first + 0.5, it.second + 0.5) } ?: return false
         }
-        val d = hypot(alvo.x - b.x, alvo.y - b.y)
-        val andou = minOf(d, passo)
-        if (d > 0) { b.x += (alvo.x - b.x) / d * andou; b.y += (alvo.y - b.y) / d * andou }
+        mover(b, destino.x, destino.y, passo)
+        return true
     }
 
     internal fun matar(b: Bicho) {
         bichos -= b
+        b.fase = Fase.MORRENDO
+        b.tempo = 0.0
+        mortos += b
         mortes++
         abatidos.merge(autor, 1, Int::plus)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id)
-        if (sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
-        if (jogador.arma.municao >= 0) itens += Item(b.x, b.y, TipoDeItem.MUNICAO)
+        // O elite sempre solta vida e munição em dobro.
+        if (b.elite || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
+        if (jogador.arma.municao >= 0) repeat(if (b.elite) 2 else 1) { itens += Item(b.x, b.y, TipoDeItem.MUNICAO) }
+        b.tipo.aoMorrer(b, this)
     }
 
     internal fun quebrar(o: ObjetoVivo) {
@@ -448,7 +474,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         repeat(sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)) {
             val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
-            bichos += Bicho(tema.bichos.random(sorteio), ponto.x, ponto.y)
+            bichos += Bicho(bichosDoTema.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
         }
         evento(TipoDeEvento.NASCEU_ENCONTRO)
     }
@@ -518,6 +544,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val PRIMEIRO_ENCONTRO = 3.0
         private const val RESPIRO = 8.0
         private const val MAX_VIVOS = 16
+        private const val MAX_CAMPOS = 48
         private const val DISTANCIA_MIN = 10
         private const val DISTANCIA_MAX = 16
         private const val JANELA_DA_TRILHA = 25
