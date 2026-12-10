@@ -18,7 +18,7 @@ class ArmasVisuaisTest {
             assertEquals(it.id, SpritesDeArmas.TAM * SpritesDeArmas.TAM, it.arte.pixels.size)
             assertTrue("${it.id}: boca fora da imagem", it.arte.bocaX in 0f..1f && it.arte.bocaY in 0f..1f)
             val cheio = mascara(it).count { c -> c }
-            assertTrue("${it.id}: desenho vazio ou enchendo a imagem ($cheio)", cheio in 6_000..40_000)
+            assertTrue("${it.id}: desenho vazio ou enchendo a imagem ($cheio)", cheio in 9_000..70_000)
         }
     }
 
@@ -55,8 +55,8 @@ class ArmasVisuaisTest {
             val quadro = BufferedImage(w * escala, h * escala, BufferedImage.TYPE_INT_ARGB)
             for (y in 0 until h * escala) for (x in 0 until w * escala) quadro.setRGB(x, y, pixels[y / escala * w + x / escala])
             val pose = SpritesDeArmas.pose(p)
-            val tam = h * escala * 43 / 100
-            val x0 = w * escala / 2 + tam / 10 - (pose.arma.arte.bocaX * tam).toInt() + (pose.dx * tam).toInt()
+            val tam = h * escala * 66 / 100
+            val x0 = (w * escala * 0.57).toInt() - (pose.arma.arte.bocaX * tam).toInt() + (pose.dx * tam).toInt()
             val y0 = h * escala - (tam * 0.99).toInt() + (pose.dy * tam).toInt()
             val arte = pose.arma.arte
             for (y in 0 until tam) for (x in 0 until tam) {
