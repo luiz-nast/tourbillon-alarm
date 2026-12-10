@@ -90,7 +90,7 @@ object SpritesDeFloresta {
     }
 
     private val betula = mundo(1.8, 3.4, 128) {
-        pintar(capsula(0.0, 1.0, 0.05, 3.36, 0.07, 0.1), 0xE6E2D2)
+        pintar(capsula(0.0, 1.0, 0.05, 3.18, 0.07, 0.1), 0xE6E2D2)
         for (v in listOf(1.5, 1.95, 2.4, 2.8, 3.15)) pintar(poligono(-0.07, v, 0.12, v + 0.02, 0.1, v + 0.1, -0.06, v + 0.07), 0x2A2622, liso = true)
         pintar(capsula(0.0, 1.6, -0.45, 0.95, 0.04), 0xE6E2D2)
         pintar(capsula(0.03, 1.4, 0.4, 0.8, 0.04), 0xE6E2D2)

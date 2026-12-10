@@ -246,7 +246,7 @@ class FlorestaTest {
             val px = SpritesDeObjetos.todas.getValue(id).pixels
             val lado = Math.round(Math.sqrt(px.size.toDouble())).toInt()
             val borda = (0 until lado).flatMap { listOf(it, (lado - 1) * lado + it, it * lado, it * lado + lado - 1) }
-            assertTrue("$id tem pixel na borda", borda.all { px[it] ushr 24 == 0 })
+            assertTrue("$id tem pixel na borda em ${borda.filter { px[it] ushr 24 != 0 }.map { it % lado to it / lado }}", borda.all { px[it] ushr 24 == 0 })
         }
     }
 
