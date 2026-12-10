@@ -9,7 +9,9 @@ data class Ponto(val x: Double, val y: Double)
 /**
  * O que um caractere da legenda diz sobre a célula. Parede = [parede] não nula; ela barra, a menos que [passa] ou [porta]
  * (a porta abre quando alguém chega perto). [esconde], [danoPorSegundo], [escorrega] e [prende] são lidos pelas [RegraDoTema];
- * [quebravel] pela fatia dos objetos; [objeto] nasce no centro da célula (ver [OBJETOS] e [VEICULOS]).
+ * [quebravel] pela fatia dos objetos; [objeto] nasce no centro da célula (ver [OBJETOS] e [VEICULOS]). [teto] é a textura do teto
+ * sobre a célula (um nome de [Pisos]; sem ele, céu). [telhado] pinta o topo da parede, visto de fora (um nome de [Paredes]).
+ * [janela] é uma parede com uma faixa de vidro no meio: dá para ver e atirar através, e o tiro a quebra (vira [quebravel]).
  */
 data class Celula(
     val piso: String = "terra",
@@ -23,6 +25,9 @@ data class Celula(
     val porta: Boolean = false,
     val quebravel: Boolean = false,
     val objeto: String? = null,
+    val teto: String? = null,
+    val telhado: String? = null,
+    val janela: Boolean = false,
 ) {
     /** Dá para andar por aqui (a porta conta: ela abre). */
     val passavel get() = parede == null || passa || porta
@@ -102,13 +107,19 @@ class Mapa private constructor(
                 escorrega = "escorrega" in kv,
                 prende = "prende" in kv,
                 porta = "porta" in kv,
-                quebravel = "quebravel" in kv,
+                quebravel = "quebravel" in kv || "janela" in kv,
                 objeto = kv["objeto"],
+                teto = kv["teto"],
+                telhado = kv["telhado"],
+                janela = "janela" in kv,
             )
             require(c.piso in Pisos.todas) { "piso '${c.piso}' não existe" }
             require(c.parede == null || c.parede in Paredes.todas) { "parede '${c.parede}' não existe" }
             require(c.altura in listOf(0.5f, 1f, 1.5f)) { "altura ${c.altura}: só 0.5, 1 ou 1.5" }
             require(!c.porta || c.parede != null) { "porta precisa de parede=" }
+            require(!c.janela || c.parede != null) { "janela precisa de parede=" }
+            require(c.teto == null || c.teto in Pisos.todas) { "teto '${c.teto}' não existe (é um nome de piso)" }
+            require(c.telhado == null || c.telhado in Paredes.todas) { "telhado '${c.telhado}' não existe (é um nome de parede)" }
             require(c.objeto == null || OBJETOS.any { it.id == c.objeto } || VEICULOS.any { it.id == c.objeto }) { "objeto '${c.objeto}' não existe" }
             return c
         }
