@@ -3,8 +3,7 @@ package com.implacavel.alarme.jogo
 /**
  * Um tipo de objeto do mapa (a legenda diz `objeto=<id>`). [vida] 0 é cenário (não leva tiro); acima disso ele quebra e roda
  * [aoQuebrar]. [barra] barra o corpo e o tiro lento, mas nunca a vista nem o tiro instantâneo (é cobertura); [toca] roda
- * [aoTocar] quando o jogador chega perto. O [marco] (a árvore gigante, o vulcão) se vê de qualquer distância, além do alcance da névoa,
- * e aparece por cima das paredes. O sprite vem de [SpritesDeObjetos] pelo [id].
+ * [aoTocar] quando o jogador chega perto. O [marco] (a árvore gigante, o vulcão) se vê além do alcance da névoa; só as paredes que o raio alcançou o cobrem. O sprite vem de [SpritesDeObjetos] pelo [id].
  */
 open class Objeto(val id: String, val vida: Int = 0, val barra: Boolean = false, val toca: Boolean = false, val marco: Boolean = false) {
     val sprite: Sprite by lazy { SpritesDeObjetos.todas.getValue(id) }

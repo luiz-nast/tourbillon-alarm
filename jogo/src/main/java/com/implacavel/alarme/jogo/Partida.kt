@@ -102,7 +102,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val tema = TEMAS.first { it.id == mapa.tema }
     /** As regras do tema desta partida: estado delas mora aqui, não no tema. */
     private val regras = tema.regras.map { it() }
-    val jogador = Jogador(mapa.nascer.x, mapa.nascer.y)
+    val jogador = Jogador(mapa.nascer.x, mapa.nascer.y).also { it.angulo = mapa.olhar }
     val bichos = mutableListOf<Bicho>()
     /** Bichos caindo (a animação de morte): já não contam, só o [Render] os desenha, por [TipoDeBicho.DURACAO_DA_MORTE]. */
     val mortos = mutableListOf<Bicho>()
@@ -144,9 +144,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /**
      * O que as [RegraDoTema] ligam e o núcleo já lê. Voltam ao padrão antes de cada passo das regras: a regra liga de novo a cada passo.
      * [escondido]: os bichos não perseguem nem avisam (moita). [visibilidade]: 1 = normal, menos que 1 aproxima a névoa e escurece (nevasca, tempestade).
-     * [multChao]: multiplica a velocidade do jogador (areia que prende, moita lenta); 0 prende.
+     * [multChao]: multiplica a velocidade do jogador (areia que prende, moita lenta); 0 prende. [cobertura] (0..1): a moldura de folhas
+     * nas bordas da tela de quem está na moita (1 = escondido).
      */
     var escondido = false
+    var cobertura = 0.0
     var visibilidade = 1.0
     var multChao = 1.0
     /** Pedidos ao render: [tremor] (0..1) e [dor] (0..1, o vermelho de quem levou dano) decaem sozinhos; [particulas] voam e caem. */
@@ -241,6 +243,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             escondido = false
             visibilidade = 1.0
             multChao = 1.0
+            cobertura = 0.0
             regras.forEach { it.passo(this, t) }
             estados.passo(t)
             efeitos.passo(t)
