@@ -78,4 +78,4 @@ adb install -r jogoteste/build/outputs/apk/debug/jogoteste-debug.apk
 adb shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es mapa exemplo --ei meta 10 --es dificuldade NORMAL --ez piloto true --ei segundos 40
 adb logcat -d -s JogoTeste        # quadros por segundo a cada 5 s e, ao fechar, "Métricas: ..."
 ```
-Extras: `--es mapa <id>`, `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho), `--es em x,y,angulo` (onde nasce) e `--es cena vidro|flash|impacto|dano` (uma cena parada no quadro certo para o print: atira ou leva dano e congela, pelo gancho `TelaDoJogoNova.roteiro`).
+Extras: `--es mapa <id>`, `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho), `--es em x,y,angulo` (onde nasce) e `--es cena vidro|flash|impacto|dano|gosma` (uma cena parada no quadro certo para o print: atira ou leva dano e congela, pelo gancho `TelaDoJogoNova.roteiro`).
