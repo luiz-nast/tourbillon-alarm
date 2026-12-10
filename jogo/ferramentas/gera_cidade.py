@@ -85,20 +85,6 @@ def livre(x, y): return dentro(x, y) and g[y][x]['parede'] is None and g[y][x]['
 
 
 # ---- ruas
-def rua_ns(xs, y0, y1):
-    x0 = xs[0]
-    piso(x0, y0, x0 + 10, y1, 'passeio')
-    piso(x0 + 3, y0, x0 + 7, y1, 'asfalto')
-    piso(x0 + 5, y0, x0 + 5, y1, 'faixa')
-
-
-def rua_ew(ys, x0, x1):
-    y0 = ys[0]
-    piso(x0, y0, x1, y0 + 10, 'passeio')
-    piso(x0, y0 + 3, x1, y0 + 7, 'asfalto')
-    piso(x0, y0 + 5, x1, y0 + 5, 'faixa-h')
-
-
 def avenida(x0, x1):
     piso(x0, 80, x1, 97, 'passeio')
     piso(x0, 83, x1, 94, 'asfalto')
@@ -156,17 +142,12 @@ def arvores(pts):
     for x, y in pts: tenta(x, y, 'arvore-praca')
 
 
-def cerca_ret(x0, y0, x1, y1, tex='cerca', altura=0.5, vaos=()):
-    moldura(x0, y0, x1, y1, tex, altura)
-    for x, y in vaos: vao(x, y, 'caminho')
-
-
 # ---- a casa (12 x 10, de frente para o sul; `norte` espelha em y e `esp` em x). Dois plantas: A (quatro cômodos) e B (planta aberta)
-def casa(x0, y0, planta='A', madeira=False, norte=False, esp=False):
+def casa(x0, y0, planta='A', fach='casa-tijolo', norte=False, esp=False):
     L = {}
 
     def c(x, y, **kw): L.setdefault((x, y), {}).update(kw)
-    fach = 'casa-madeira' if madeira else 'casa-tijolo'
+    madeira = fach == 'casa-madeira'
     P = frozenset(['porta'])
     for y in range(10):
         for x in range(12):
@@ -219,6 +200,10 @@ def casa(x0, y0, planta='A', madeira=False, norte=False, esp=False):
         if cel['parede'] and 'altura' not in kw: cel['altura'] = 1.5
 
 
+FACHADAS = ('casa-tijolo', 'casa-madeira', 'casa-azul', 'casa-ocre', 'casa-verde')
+ENFEITES = ('planta', 'lixeira', 'banco', 'hidrante', 'carro-parado', 'planta', 'cacamba')
+
+
 def vila(x0, x1, ya, yb, seed=0):
     """Duas fileiras de casas que se olham por uma viela de paralelepípedo: a de cima (y0 = ya) de frente para o sul, a de baixo (termina em yb) para o norte."""
     n = (x1 - x0 + 1) // 13
@@ -229,12 +214,18 @@ def vila(x0, x1, ya, yb, seed=0):
         for i in range(n):
             hx = x0 + sobra + i * (12 + sobra)
             k = seed + i + fila * 2
-            casa(hx, y0, planta='AB'[k % 2], madeira=(k % 3 == 1), norte=norte, esp=(k % 4 >= 2))
-            # o gramado da frente e o caminho até a viela
-            for yy in ((y0 + 10, y0 + 11) if not norte else (y0 - 1, y0 - 2)):
-                for xx in range(hx, hx + 12):
-                    if g[yy][xx]['parede'] is None and g[yy][xx]['piso'] != 'paralelepipedo': g[yy][xx]['piso'] = 'grama'
-            for tx, ty in [(hx - 1, y0 + (3 if not norte else 6)), (hx + 12, y0 + 5)]: tenta(tx, ty, 'arvore-praca')
+            esquina = i in (0, n - 1)
+            recuo = (k * 7 + fila) % 2  # a casa avança 1 célula para a viela e deixa um quintal atrás
+            hy = y0 + recuo if not norte else y0 - recuo
+            fach = ('casa-ocre', 'casa-verde')[k % 2] if esquina else FACHADAS[(k * 3 + fila) % len(FACHADAS)]
+            casa(hx, hy, planta='AB'[k % 2], fach=fach, norte=norte, esp=(k % 4 >= 2))
+            for yy in (range(y0, hy) if not norte else range(hy + 10, y0 + 10)):  # o quintal que o recuo deixa atrás
+                for xx in range(hx, hx + 12): g[yy][xx]['piso'] = 'grama'
+            frente = hy + 10 if not norte else hy - 1  # a linha da frente, na viela
+            tenta(hx + (1 if k % 2 else 10), frente, ENFEITES[(k + fila) % len(ENFEITES)])
+            for tx, ty in [(hx - 1, hy + (3 if not norte else 6)), (hx + 12, hy + 5)]: tenta(tx, ty, 'arvore-praca')
+            if esquina:  # a casa de esquina ganha árvores na lateral da rua
+                for ty in (hy + 2, hy + 7): tenta(hx - 1 if i == 0 else hx + 12, ty, 'arvore-praca')
     return n * 2
 
 
@@ -267,7 +258,7 @@ def escola():
     for x0, x1 in ((4, 11), (13, 19), (21, 27), (29, 35)):
         piso(x0, 49, x1, 53, 'escola-piso', 'forro-gesso')
     # entradas: saguão ao sul (duas folhas), porta da lateral leste, porta de serviço da cantina
-    porta(19, Y1, 'porta-vidro', 'escola-piso'); porta(20, Y1, 'porta-vidro', 'escola-piso')
+    porta(19, Y1, 'portao-escola', 'escola-piso'); porta(20, Y1, 'portao-escola', 'escola-piso')
     porta(X1, 55, 'porta-casa', 'escola-piso'); porta(33, Y1, 'porta-casa', 'ceramica')
     # janelas: as salas ao norte e as laterais
     janelas([(x, Y0) for x in (6, 9, 15, 18, 23, 26, 31, 34)] + [(X0, 51), (X1, 51), (X0, 60), (X1, 60), (5, Y1), (9, Y1), (15, Y1), (24, Y1), (26, Y1), (29, Y1), (36 - 1, Y1)])
@@ -337,8 +328,8 @@ def praca():
     tenta(61, 54, 'hidrante'); tenta(75, 70, 'hidrante')
     # o quiosque de lanches: 8 x 5, no canto sudoeste, com balcão e mesas
     qx, qy = 53, 69
-    predio(qx, qy, qx + 8, qy + 5, 'mercado', 'mercado-piso', 'forro-luz', 'telha')
-    porta(qx + 4, qy + 5, 'porta-vidro', 'mercado-piso'); porta(qx + 8, qy + 2, 'porta-casa', 'mercado-piso'); porta(qx, qy + 2, 'porta-casa', 'mercado-piso')
+    predio(qx, qy, qx + 8, qy + 5, 'quiosque', 'mercado-piso', 'forro-luz', 'telha')
+    porta(qx + 4, qy + 5, 'porta-toldo', 'mercado-piso'); porta(qx + 8, qy + 2, 'porta-casa', 'mercado-piso'); porta(qx, qy + 2, 'porta-casa', 'mercado-piso')
     janelas([(qx + 2, qy + 5), (qx + 6, qy + 5), (qx + 2, qy), (qx + 6, qy), (qx + 8, qy + 4)])
     moveis([(qx + 2, qy + 1, 'balcao-caixa'), (qx + 3, qy + 1, 'balcao-caixa'), (qx + 4, qy + 1, 'balcao-caixa'), (qx + 5, qy + 1, 'geladeira'), (qx + 6, qy + 3, 'mesa'), (qx + 7, qy + 3, 'cadeira'),
             (qx + 2, qy + 3, 'mesa'), (qx + 1, qy + 3, 'cadeira'), (qx + 1, qy + 1, 'caixa')])
@@ -359,7 +350,7 @@ def mercado():
     piso(103, 49, 107, 52, 'carpete', 'forro-gesso')
     porta(106, 53, 'porta-interna', 'mercado-piso')
     # entradas: frente (duas folhas), lado leste e doca ao norte
-    porta(116, Y1, 'porta-vidro', 'mercado-piso'); porta(117, Y1, 'porta-vidro', 'mercado-piso')
+    porta(116, Y1, 'porta-toldo', 'mercado-piso'); porta(117, Y1, 'porta-toldo', 'mercado-piso')
     porta(X1, 62, 'porta-vidro', 'mercado-piso'); porta(126, Y0, 'porta-casa', 'laje-posto')
     janelas([(x, Y1) for x in (104, 105, 109, 110, 111, 123, 124, 128, 129)] + [(X0, 58), (X0, 61), (X1, 58), (X1, 64), (105, Y0), (112, Y0), (118, Y0), (130, Y0)])
     # prateleiras em corredores (fileiras com folga) e as geladeiras ao fundo
@@ -486,7 +477,7 @@ def escritorios():
     porta(115, 121, 'porta-interna', 'ceramica'); porta(128, 121, 'porta-interna', 'laje-posto')
     for x in (108, 124): porta(x, 118, 'porta-interna', 'escritorio-piso')
     # entradas: saguão ao norte (duas folhas), a porta lateral oeste e a de carga ao sul
-    porta(117, Y0, 'porta-vidro', 'escritorio-piso'); porta(118, Y0, 'porta-vidro', 'escritorio-piso')
+    porta(117, Y0, 'porta-giratoria', 'escritorio-piso'); porta(118, Y0, 'porta-giratoria', 'escritorio-piso')
     porta(X0, 104, 'porta-vidro', 'escritorio-piso'); porta(120, Y1, 'porta-casa', 'laje-posto')
     janelas([(x, Y0) for x in (105, 108, 111, 114, 121, 124, 127, 130)] + [(X0, 114), (X0, 121), (X1, 104), (X1, 114), (X1, 121), (105, Y1), (110, Y1), (125, Y1), (130, Y1), (X1, 108), (X0, 109)])
     moveis([(112, 103, 'balcao-caixa'), (113, 103, 'balcao-caixa'), (114, 103, 'balcao-caixa'), (121, 103, 'balcao-caixa'), (122, 103, 'balcao-caixa'), (123, 103, 'balcao-caixa'),

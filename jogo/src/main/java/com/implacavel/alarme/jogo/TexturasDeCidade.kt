@@ -135,7 +135,58 @@ object TexturasDeCidade {
         return if (y < 14 || y > 118) cor(160 + n / 2, 156 + n / 2, 148 + n / 2) else cor(70 + n, 72 + n, 78 + n)
     }
 
+    /** Reboco pintado de casa: a cor da fachada com tábuas de friso a cada 32 pontos e a sujeira da chuva (a parede passa de 1 volta de textura: sem beiral nem rodapé). */
+    private fun reboco(r: Int, g: Int, b: Int): (Int, Int) -> Int = { x, y ->
+        val chuva = suave(x, y, 32, 10, 3) + ruido(x, y, 5)
+        if (y % 32 < 2) cor(r - 40 + chuva, g - 40 + chuva, b - 40 + chuva) else cor(r + chuva, g + chuva, b + chuva)
+    }
+
+    /** O quiosque da praça: azulejo verde-água de 16 pontos com juntas creme e uma fiada de listras mais escura a cada 64. */
+    private fun quiosque(x: Int, y: Int): Int {
+        val n = ruido(x, y, 14) + ruido(x / 3, y / 3, 12)
+        return when {
+            x % 16 == 0 || y % 16 == 0 -> cor(236 + n / 4, 230 + n / 4, 208 + n / 4)
+            y % 64 in 24..39 -> cor(26 + n, 104 + n, 100 + n)
+            else -> cor(70 + n, 176 + n, 164 + n)
+        }
+    }
+
+    /** O portão de ferro da escola (64 x 64): barras verdes de ponta de lança, uma travessa amarela a cada 32 pontos. */
+    private fun portaoDaEscola(x: Int, y: Int): Int {
+        val n = ruido(x, y, 16)
+        return when {
+            x < 4 || x > 59 || x in 30..33 -> cor(26 + n, 62 + n, 40 + n)
+            y % 32 in 14..17 -> cor(250 + n / 4, 214 + n / 2, 60 + n)
+            x % 8 in 2..4 -> if (y % 32 < 4 && x % 8 == 3) cor(150, 200, 150) else cor(34 + n, 110 + n, 62 + n)
+            else -> cor(14 + n / 2, 18 + n / 2, 22 + n / 2)
+        }
+    }
+
+    /** A porta giratória do escritório (64 x 64): aro dourado, vidro fumê e as pás em X, a cada 32 pontos. */
+    private fun portaGiratoria(x: Int, y: Int): Int {
+        val dx = abs(x % 32 - 16)
+        val dy = abs(y % 32 - 16)
+        return when {
+            x < 3 || x > 60 || x in 30..33 -> cor(204, 164, 64)
+            abs(dx - dy) < 2 -> cor(214, 218, 226)
+            else -> cor(40 + (x + y) % 24, 92 + (x + y) % 24, 110 + ruido(x, y, 8))
+        }
+    }
+
+    /** A porta de vidro do mercado (64 x 64), de caixilho vermelho vivo. */
+    private fun portaDoToldo(x: Int, y: Int): Int = when {
+        x < 4 || x > 59 || x in 30..33 || y % 32 in 15..17 -> cor(206, 48, 44)
+        else -> cor(126 - y % 32 / 3, 186 - y % 32 / 3, 214 + ruido(x, y, 8))
+    }
+
     val paredes: Map<String, IntArray> = mapOf(
+        "casa-azul" to textura(reboco(96, 138, 178)),
+        "casa-ocre" to textura(reboco(206, 170, 96)),
+        "casa-verde" to textura(reboco(120, 160, 112)),
+        "quiosque" to textura(::quiosque),
+        "portao-escola" to textura { x, y -> portaoDaEscola(x / 2, y / 2) },
+        "porta-giratoria" to textura { x, y -> portaGiratoria(x / 2, y / 2) },
+        "porta-toldo" to textura { x, y -> portaDoToldo(x / 2, y / 2) },
         "predio-vidro" to textura(::vidro),
         "predio-apto" to textura(::apartamento),
         "beco-tijolo" to textura(::tijoloDoBeco),
@@ -158,7 +209,7 @@ object TexturasDeCidade {
 
     /**
      * O céu ao cair da noite, num panorama de 512 x 128: índigo no alto com estrelas e uma lua, violeta no meio, o poente em brasa
-     * no horizonte e, por cima do brilho, o contorno dos prédios com as janelas acesas e o farol da torre.
+     * no horizonte e, por cima do brilho, o contorno dos prédios com as janelas acesas (a torre do marco é um sprite, não parte do céu).
      */
     fun ceu(x: Int, y: Int): Int {
         val t = y / (Tema.CEU_A - 1.0)
@@ -180,7 +231,7 @@ object TexturasDeCidade {
         return cor(r.toInt(), g.toInt(), b.toInt())
     }
 
-    /** A altura (em linhas do panorama) do contorno dos prédios em [x]: blocos de 10 a 26 colunas, com duas torres de rádio. */
+    /** A altura (em linhas do panorama) do contorno dos prédios em [x]: blocos de 10 a 26 colunas, com quatro antenas de rádio (uma a cada 128 colunas). */
     private fun alturaDoHorizonte(x: Int): Int {
         val bloco = x / 14
         val forma = 8 + (ruido(bloco, 3, 100, 31) + 100) * 22 / 200 + (if (ruido(bloco, 4, 100, 32) > 70) 12 else 0)

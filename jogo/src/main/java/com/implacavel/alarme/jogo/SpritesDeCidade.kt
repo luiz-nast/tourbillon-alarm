@@ -82,8 +82,8 @@ object SpritesDeCidade {
             val meio = abs(x - 64)
             val n = ruido(x, y, 6)
             when {
-                hypot(x - 64.0, y - 7.0) < 6 -> if (acesa) cor(255, 236, 224) else cor(110, 30, 28)
-                acesa && hypot(x - 64.0, y - 7.0) < 11 -> cor(255, 56, 44)
+                hypot(x - 64.0, y - 7.0) < 7 -> if (acesa) cor(255, 244, 232) else cor(110, 30, 28)
+                acesa && hypot(x - 64.0, y - 7.0) < 14 -> if (hypot(x - 64.0, y - 7.0) < 11) cor(255, 40, 30) else cor(190, 30, 36) // o halo do farol aceso
                 x in 63..65 && y in 6..40 -> if (y % 14 < 5) cor(230, 70, 60) else cor(210, 206, 198)
                 y in 36..46 && meio < 28 - (46 - y) / 2 -> if (y in 39..42 && x % 6 < 4) cor(255, 200, 92) else cor(70 + n, 72 + n, 82 + n) // o mirante
                 y in 46..52 && meio < 12 -> cor(96 + n, 98 + n, 108 + n)
@@ -92,7 +92,8 @@ object SpritesDeCidade {
                     when {
                         y >= 118 -> if (meio < 3 && y >= 121) cor(255, 214, 120) else cor(62 + n, 58 + n, 64 + n) // o embasamento, com a porta acesa
                         borda -> cor(84 + n, 82 + n, 80 + n)
-                        y % 10 in 3..7 && x % 7 in 2..4 -> if (ruido(x / 7, y / 10, 100, 3) > -50) cor(255, 196, 86) else cor(34 + n, 46 + n, 66 + n) // janela acesa ou escura
+                        y % 9 in 2..6 && x % 6 != 0 -> if (ruido(x / 6, y / 9, 100, 3) > -40) cor(255, 196 + n, 86) else cor(34 + n, 46 + n, 66 + n) // a faixa de janelas de cada andar: acesa ou escura
+                        y % 9 == 7 -> cor(70 + n, 68 + n, 72 + n) // a laje do andar
                         else -> cor(132 + n - (x - 64) / 3, 128 + n - (x - 64) / 3, 122 + n - (x - 64) / 3)
                     }
                 }
