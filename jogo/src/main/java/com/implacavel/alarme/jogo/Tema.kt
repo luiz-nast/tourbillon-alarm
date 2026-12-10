@@ -58,4 +58,5 @@ class Tema(
 /** Os temas. O tema de um mapa vem da linha `tema:` do arquivo dele. Uma fatia nova acrescenta uma linha. */
 val TEMAS = listOf(
     Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA), chefe = CHEFE_DO_EXEMPLO, regras = listOf(::RegraDaLava)),
+    CIDADE,
 )
