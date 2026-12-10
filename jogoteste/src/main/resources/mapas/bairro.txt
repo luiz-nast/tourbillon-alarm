@@ -1,0 +1,77 @@
+id: bairro
+nome: Bairro de teste
+tema: exemplo
+nascer: 27 10
+marco: 37 24
+circuito: 26,3 37,3 37,44 26,44
+legenda:
+.: piso=grama
+,: piso=terra
+=: piso=caminho
+a: piso=asfalto
+f: piso=faixa
+z: piso=zebra
+c: piso=calcada
+#: parede=pedra altura=1.5
+b: piso=assoalho parede=tijolo telhado=telha
+w: piso=grama parede=tijolo janela telhado=telha
+k: piso=calcada parede=concreto
+v: piso=calcada parede=concreto janela
+m: piso=assoalho parede=madeira telhado=telha
+n: piso=grama parede=madeira janela telhado=telha
+e: piso=terra parede=madeira altura=0.5
+r: piso=terra parede=pedra altura=1
+D: piso=assoalho parede=porta altura=1.5 porta
+i: piso=assoalho teto=forro
+t: piso=azulejo teto=forro
+o: piso=calcada teto=forro
+B: piso=grama objeto=barril
+grade:
+################################################################
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#..........................Bccafacc............................#
+#...bbbwbbwbbbbwbbb.........ccafacc............................#
+#...biiiiiiibtttttb.........ccafacc............................#
+#...biiiiiiibtttttw.........ccafacc.....mmmmmmmmmmmmm..........#
+#...biiiiiiibtttttb.........ccafacc.....miiiiiiiiiiim..........#
+#...wiiiiiiibtttttb.........ccafacc.....miiiiiiiiiiim..........#
+#...biiiiiiibtttttb.........ccafacc.....niiiiiiiiiiim..........#
+#...biiiiiiibtttttD=========ccafacc=====Diiiiiiiiiiim..........#
+#...biiiiiiiDbbDbbb.........ccafacc.....miiiiiiiiiiim..........#
+#...biiiiiiibiiiiib.........ccafacc.....niiiiiiiiiiim..........#
+#...wiiiiiiibiiiiib.........ccafacc.....miiiiiiiiiiim..........#
+#...biiiiiiibiiiiiw.........ccafacc.....miiiiiiiiiiim..........#
+#...biiiiiiibiiiiib.........ccafacc.....mmmnmmnmmnmmm..........#
+#...bbbwbbbbbbbwbbb.........ccafacc.....e,,,,,,,,,,,e..........#
+#...........................ccafacc.....e,,,,,,,,,,,e..........#
+#...........................ccafacc.....e,,,,,,,,,B,e..........#
+#...........................ccafacc.....e,,BB,,,,,,,e..........#
+#...........................cczzzcc.....e,,,,,,B,,,,e..........#
+#...........................cczzzcc.....e,,,,,,,,,,,e..........#
+#...........................ccafacc.....eeeeee,eeeeee..........#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#...kkkkvkkkkvkkvkk.........ccafacc............................#
+#...kttttttkooooook.........ccafacc............................#
+#...kttttttkooooook.......B.ccafacc.....#rrrrr,rrrrr#..........#
+#...kttttttkoooooov.........ccafacc.....r,,,,,,,,,,,r..........#
+#...kttttttkooooook.........ccafacc.....r,,,,,,,,,,,r..........#
+#...kttttttkooooook.........ccafacc.....r,,,,,,,,,,,r..........#
+#...kttttttkooooooD=========ccafacc.....,,,,,B,,,,,,,..........#
+#...kttttttDooooook.........ccafacc.....r,,,,,,,,,,,r..........#
+#...kttttttkooooook.........ccafacc.....r,,,,,,,,,,,r..........#
+#...kttttttkooooook.........ccafacc.....r,,,,,,,,,,,r..........#
+#...kttttttkoooooov.........ccafacc.....#rrrrrrrrrrr#..........#
+#...kttttttkooooook.........ccafacc............................#
+#...kttttttkooooook.........ccafacc.B..........................#
+#...kttttttkooooook.........ccafacc............................#
+#...kkkkvkkkkvkkvkk.........ccafacc............................#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+#...........................ccafacc............................#
+################################################################

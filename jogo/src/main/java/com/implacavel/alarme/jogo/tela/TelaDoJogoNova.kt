@@ -114,6 +114,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         executor.shutdownNow()
     }
 
+    /** Põe o jogador em (x, y) olhando para [angulo] (radianos); só antes de a tela abrir (o gancho de teste usa). */
+    fun posicionar(x: Double, y: Double, angulo: Double) = partida.jogador.run { this.x = x; this.y = y; this.angulo = angulo }
+
     fun encerrar(): String {
         sair()
         return medidor.resultado().toString()
