@@ -132,10 +132,10 @@ class AtividadeTeste : Activity() {
         else -> true
     }
 
-    /** Uma fileira de [n] barris à frente do jogador (a 4 células, de 1,4 em 1,4), para ver a explosão em cadeia. */
+    /** Uma fileira de [n] barris de lado a lado, a 5 células à frente do jogador (de 1,2 em 1,2), para ver a explosão em cadeia. */
     private fun fileiraDeBarris(p: Partida, n: Int) {
         val j = p.jogador
-        repeat(n) { p.objetos += ObjetoVivo(objetoDe("barril")!!, j.x + 4 + it * 1.4, j.y) }
+        repeat(n) { p.objetos += ObjetoVivo(objetoDe("barril")!!, j.x + 5, j.y + (it - (n - 1) / 2.0) * 1.2) }
     }
 
     /** Quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */
