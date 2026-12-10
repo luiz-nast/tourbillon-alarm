@@ -277,10 +277,10 @@ class VeiculosTest {
     }
 
     @Test fun pilotoDirigeEAtropelaSemPrender() {
-        val p = partida()
+        val p = Partida(Mapa.carregar("veiculos"), 70, Dificuldade.HARD, 1).also { it.jogador.x = 8.5 } // o bando do HARD é grande: o piloto dirige
         val piloto = Piloto(dirige = true)
         val medidor = Medidor(p)
-        repeat(30 * 600) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) } // o respiro entre encontros é de 50 s
+        repeat(30 * 600) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) }
         val m = medidor.resultado()
         println("veiculos 600 s: $m")
         assertTrue("atropelou ${p.abatidos}", (p.abatidos[Partida.ATROPELAR] ?: 0) >= 3)

@@ -442,7 +442,7 @@ class ArmasTest {
             val p = Partida(Mapa.carregar("exemplo"), 1000, Dificuldade.NORMAL, 5)
             p.receber(arma)
             val piloto = Piloto()
-            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o respiro entre encontros é de 50 s
+            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o respiro entre encontros é de 96 s no NORMAL (e há bicho solto a cada 16 s sem bicho)
             assertTrue("${arma.id}: o piloto devia matar com ela (${p.abatidos})", (p.abatidos[arma.id] ?: 0) >= 3)
         }
     }

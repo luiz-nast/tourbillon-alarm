@@ -39,6 +39,22 @@ class SimulacaoTest {
         }
     }
 
+    /** O bicho que treme entre duas células (numa porta) soma caminho mas não sai do lugar: está preso. Quem anda em círculo se afasta, e não está. */
+    @Test fun medidorPegaOBichoQueTremulaEnaoQuemAndaEmCirculo() {
+        fun presos(posicao: (Int) -> Pair<Double, Double>): Int {
+            val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.EASY, 1)
+            p.jogador.x = 10.5; p.jogador.y = 10.5
+            val b = Bicho(RASTEJO, 30.5, 10.5)
+            p.bichos += b
+            val medidor = Medidor(p)
+            val estado = Estado(100, 100, 0, false, 0.0, true, false, false, null, emptyList())
+            repeat(30 * 62) { i -> posicao(i).let { (x, y) -> b.x = x; b.y = y }; medidor.passo(1.0 / 30, estado) }
+            return medidor.resultado().presos
+        }
+        assertEquals("tremulando entre duas células", 1, presos { i -> (if (i % 2 == 0) 30.2 else 30.8) to 10.5 })
+        assertEquals("andando em círculo de 5 células", 0, presos { i -> 30.5 + 5 * kotlin.math.cos(i / 30.0) to 10.5 + 5 * kotlin.math.sin(i / 30.0) })
+    }
+
     @Test fun todoPontoDeNascerEAlcancavelDoSpawnDoJogador() {
         for (id in mapas) for (d in Dificuldade.entries) {
             val p = Partida(Mapa.carregar(id), 70, d, 3)

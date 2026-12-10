@@ -15,12 +15,13 @@ import kotlin.random.Random
  * O que muda com a dificuldade (a meta de mortes nunca muda; a vida dos bichos também não: nada de esponja de bala):
  * bichos por encontro, velocidade dos bichos, velocidade dos projéteis deles, tempo do aviso do golpe (1 = normal), dano
  * recebido, chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos mínimos entre o nascer de um
- * encontro e o seguinte; ele só vem depois que o bando caiu para poucos, e a morte do jogador não o encurta), os [grupos] em que o encontro se divide (à frente, atrás e mais adiante, para o bando cercar) e a
- * distância em que nascem à frente, de [longeMin] a [longeMax] células.
+ * encontro e o seguinte; ele só vem depois que o bando caiu para poucos, e a morte do jogador não o encurta), os [grupos] em que o
+ * encontro se divide (à frente, atrás e mais adiante, para o bando cercar), a distância em que nascem à frente, de [longeMin] a
+ * [longeMax] células, e o [vazio]: depois de tantos segundos sem bicho vivo, um bicho solto sai da vista (a rua nunca fica vazia).
  *
  * Os números saem da simulação (`SimulacaoTest` imprime a tabela de cada mapa): o piloto, que joga como uma pessoa boa, leva de
  * 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes; no HARD cai 3 vezes ou mais, e fecha em menos de 14 min; no EASY quase
- * nunca cai.
+ * nunca cai. O piloto limpa um bando em 5 a 10 s, então o tempo da partida vem do respiro e dos bichos soltos, não da luta.
  */
 enum class Dificuldade(
     val minEncontro: Int,
@@ -36,10 +37,11 @@ enum class Dificuldade(
     val grupos: Int,
     val longeMin: Int,
     val longeMax: Int,
+    val vazio: Double,
 ) {
-    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 38.0, 1, 10, 16),
-    NORMAL(7, 10, 1.25, 1.15, 0.7, 1.0, 0.07, false, 1.0, 60.0, 2, 6, 10),
-    HARD(12, 16, 1.3, 1.4, 0.65, 2.0, 0.06, false, 1.4, 75.0, 3, 5, 9),
+    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 50.0, 1, 10, 16, 18.0),
+    NORMAL(7, 10, 1.3, 1.2, 0.7, 1.0, 0.07, false, 1.0, 96.0, 2, 6, 10, 16.0),
+    HARD(12, 16, 1.35, 1.45, 0.55, 2.7, 0.06, false, 1.4, 120.0, 3, 5, 9, 14.0),
 }
 
 /**
@@ -840,14 +842,27 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         return abs(erro) < CAMPO_DE_VISAO && linhaLivre(j.x, j.y, x, y)
     }
 
+    /** Há quantos segundos não há bicho vivo. */
+    private var semBicho = 0.0
+
     private fun encontros(dt: Double) {
         achar(JANELA_DA_TRILHA)
         if (!chefeNasceu && mortes >= limiarDoChefe) nascerChefe()
         tempoEncontro -= dt
-        // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), ou à força se o respiro passou do teto.
-        if (tempoEncontro > 0 || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) return
-        tempoEncontro = dificuldade.respiro
-        // Quem fica parado leva o encontro mais perto, devagar (no máximo 6 células a menos).
+        semBicho = if (bichos.isEmpty()) semBicho + dt else 0.0
+        // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), depois do respiro, ou à força se o bando não cai.
+        if (tempoEncontro > 0 || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
+            // A rua nunca fica vazia por mais que [Dificuldade.vazio]: um bicho sai da vista, adiante no circuito (conta como morte).
+            if (semBicho >= dificuldade.vazio) {
+                val c = centroDoGrupo(2, 0)
+                bichos += Bicho(sortearTipos().random(sorteio), c.x, c.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
+                semBicho = 0.0
+            }
+            return
+        }
+        // Passados 10 min a partida aperta (respiro pela metade): quem morre muito não leva o alarme além do teto.
+        tempoEncontro = dificuldade.respiro * if (tempo > APERTAR_DEPOIS) 0.5 else 1.0
+        // Quem fica parado leva o encontro mais perto, devagar (no máximo 6 células a menos, e nunca a menos de DISTANCIA_SEGURA).
         val aproximar = minOf(6.0, parado / 5).toInt()
         val centros = (0 until dificuldade.grupos).map { centroDoGrupo(it, aproximar) }
         val tipos = sortearTipos()
@@ -861,14 +876,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     /**
-     * Onde nasce o grupo [k] do encontro, fora da vista: o 0 à frente no circuito (10 a 16 células), o 1 atrás, cortando a volta
-     * (8 a 14), e o 2, para o HARD, mais adiante (18 a 24), para o bando chegar de todos os lados.
+     * Onde nasce o grupo [k] do encontro, fora da vista, nunca a menos de [DISTANCIA_SEGURA] células do jogador (a punição de
+     * [aproximar] só desconta até esse piso): o 0 à frente no circuito (de [Dificuldade.longeMin] a [Dificuldade.longeMax]), o 1 atrás,
+     * cortando a volta (2 a menos), e o 2, para o HARD, mais adiante (2 a 8 além do máximo), para o bando chegar de todos os lados.
      */
     private fun centroDoGrupo(k: Int, aproximar: Int): Ponto {
         val candidatos = (1..8).map {
             val passos = when (k) {
-                0 -> sorteio.nextInt(dificuldade.longeMin, dificuldade.longeMax + 1) - aproximar
-                1 -> -sorteio.nextInt(dificuldade.longeMin - 2, dificuldade.longeMax - 1)
+                0 -> maxOf(sorteio.nextInt(dificuldade.longeMin, dificuldade.longeMax + 1) - aproximar, DISTANCIA_SEGURA)
+                1 -> -maxOf(sorteio.nextInt(dificuldade.longeMin - 2, dificuldade.longeMax - 1), DISTANCIA_SEGURA)
                 else -> sorteio.nextInt(dificuldade.longeMax + 2, dificuldade.longeMax + 9)
             }
             mapa.trilha[(progresso + passos).mod(mapa.trilha.size)]
@@ -959,6 +975,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
+        private const val APERTAR_DEPOIS = 600.0
+        /** Passos da trilha entre o jogador e o bando que nasce (a punição por ficar parado não passa daqui). */
+        internal const val DISTANCIA_SEGURA = 6
         /** Com tantos bichos vivos ou menos, o bando conta como caído e o próximo encontro pode nascer. */
         private const val POUCOS_BICHOS = 2
         /** Segundos além do respiro que o jogo espera o bando cair antes de mandar o encontro seguinte mesmo assim. */

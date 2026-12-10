@@ -88,7 +88,7 @@ class DificuldadeTest {
         assertTrue("o encontro seguinte nasceu em ${nasceu.getOrNull(1)} s com o bando de pé", nasceu.size == 2 && nasceu[1] - nasceu[0] > d.respiro + 20)
     }
 
-    @Test fun osProjeteisDoBichoSeguemADificuldadeEAVidaDosBichosNao() {
+    @Test fun osProjeteisDoBichoSeguemADificuldade() {
         fun velocidade(d: Dificuldade): Double {
             val p = Partida(Mapa.carregar("exemplo"), 70, d, 1)
             p.jogador.x = 10.5; p.jogador.y = 10.5
@@ -102,8 +102,48 @@ class DificuldadeTest {
         assertEquals(4.5 * Dificuldade.EASY.projetil, velocidade(Dificuldade.EASY), 1e-9)
         assertEquals(4.5 * Dificuldade.HARD.projetil, velocidade(Dificuldade.HARD), 1e-9)
         assertTrue(Dificuldade.HARD.projetil > Dificuldade.NORMAL.projetil && Dificuldade.NORMAL.projetil > Dificuldade.EASY.projetil)
-        // a vida de um bicho é a do tipo, igual nas três
-        for (d in Dificuldade.entries) assertEquals(RASTEJO.vida, Bicho(RASTEJO, 0.0, 0.0).vida)
+    }
+
+    /** Sem bicho vivo, a rua não fica vazia por mais que o `vazio` da dificuldade: um bicho sai da vista. */
+    @Test fun aRuaNuncaFicaVaziaPorMaisQueOVazio() {
+        for (d in Dificuldade.entries) {
+            val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+            p.jogador.vida = 1e9
+            var t = 0.0
+            var ultimo = 0.0
+            var maior = 0.0
+            while (t < 400) {
+                p.passo(dt, Entrada())
+                t += dt
+                if (p.bichos.isNotEmpty()) { maior = maxOf(maior, t - ultimo); ultimo = t; p.bichos.clear() }
+            }
+            assertTrue("$d: ficou $maior s sem bicho vivo, mais que o vazio de ${d.vazio} s", maior <= d.vazio + 0.2)
+        }
+    }
+
+    /** Parado, o jogador leva o encontro para perto, mas o bando nunca nasce a menos de 3 células dele (a punição é devagar e tem piso). */
+    @Test fun ficarParadoNaoColaOBandoNoJogador() {
+        for (d in Dificuldade.entries) {
+            val distancias = mutableListOf<Double>()
+            encontros(d, d.respiro * 3.5) { p -> distancias += p.bichos.minOf { hypot(it.x - p.jogador.x, it.y - p.jogador.y) } }
+            assertTrue("$d: só ${distancias.size} encontros", distancias.size >= 3)
+            assertTrue("$d: um bicho nasceu a ${distancias.min()} células do jogador parado", distancias.all { it >= 3.0 })
+        }
+    }
+
+    /** O encontro e o bicho solto nascem com a vida do tipo (o elite, o dobro) em toda dificuldade: a dificuldade não faz esponja de bala. */
+    @Test fun aVidaDosBichosNaoSegueADificuldade() {
+        for (d in Dificuldade.entries) {
+            val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+            p.jogador.vida = 1e9
+            var vistos = 0
+            repeat(30 * 400) {
+                p.passo(dt, Entrada())
+                p.bichos.forEach { vistos++; assertEquals("$d: ${it.tipo.id}", it.tipo.vida * (if (it.elite) 2 else 1), it.vida.toInt()) }
+                p.bichos.clear()
+            }
+            assertTrue("$d: só $vistos bichos", vistos > 20)
+        }
     }
 
     @Test fun osNumerosDoHardSaoDeVerdade() {
