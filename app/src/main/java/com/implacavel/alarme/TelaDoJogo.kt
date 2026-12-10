@@ -392,7 +392,6 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
                 when {
                     botaoDificuldade.contains(x, y) -> trocarDificuldade()
                     noTiro(x, y) -> { papeis[id] = Papel.ATIRAR; atirando++ }
-                    y < faixa -> Unit // a faixa do HUD não anda nem vira
                     x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
                     else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
                 }
