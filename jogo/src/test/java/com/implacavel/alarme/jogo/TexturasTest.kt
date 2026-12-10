@@ -2,6 +2,7 @@ package com.implacavel.alarme.jogo
 
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +32,7 @@ class TexturasTest {
         assertEquals("forro", m.celula(0, 0).teto)
         val janela = m.celula(1, 0)
         assertTrue(janela.janela)
-        assertTrue("a janela quebra com tiro", janela.quebravel)
+        assertFalse("o vidro quebra (vidroQuebrado), mas a janela não vira passagem", janela.quebravel)
         assertEquals("telha", janela.telhado)
         assertEquals(null, m.celula(2, 0).teto)
     }

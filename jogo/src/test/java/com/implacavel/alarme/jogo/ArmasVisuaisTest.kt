@@ -24,6 +24,24 @@ class ArmasVisuaisTest {
         }
     }
 
+    @Test fun aMaoELuvaDeCouroClaroComDedosSeparadosEnaoACinzaDeAntes() {
+        for (a in ARMAS) {
+            val px = a.arte.pixels
+            // couro claro: vermelho bem acima do verde e este acima do azul; a luva de antes era (96, 84, 70)
+            val couro = px.count { it ushr 24 > 200 && ((it shr 16) and 255) in 150..235 && ((it shr 8) and 255) in 90..190 && ((it shr 16) and 255) - ((it shr 8) and 255) > 35 && ((it shr 8) and 255) - (it and 255) > 25 }
+            assertTrue("${a.id}: pouco couro claro ($couro): a mão sumiu ou voltou à garra", couro >= 3_000)
+            // dedos separados: o contorno escuro entre eles aparece como pixels bem escuros cercados de couro
+            var fendas = 0
+            for (y in 1 until SpritesDeArmas.TAM - 1) for (x in 1 until SpritesDeArmas.TAM - 1) {
+                fun couroEm(i: Int) = px[i] ushr 24 > 200 && ((px[i] shr 16) and 255) - ((px[i] shr 8) and 255) > 35
+                val i = y * SpritesDeArmas.TAM + x
+                val escuro = px[i] ushr 24 > 200 && ((px[i] shr 16) and 255) < 130
+                if (escuro && couroEm(i - 1) && couroEm(i + 1)) fendas++
+            }
+            assertTrue("${a.id}: dedos sem fenda entre eles ($fendas)", fendas >= 40)
+        }
+    }
+
     @Test fun cadaArmaTemSilhuetaPropria() {
         for (a in ARMAS) for (b in ARMAS) if (a.id < b.id) {
             val ma = mascara(a)

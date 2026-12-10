@@ -287,4 +287,14 @@ class VeiculosTest {
         assertEquals("bicho preso: $m", 0, m.presos)
         assertTrue("o carro deixou o piloto parado demais (a escada de bipes tocaria): $m", m.maiorParado < 5.0)
     }
+
+    @Test fun oBuggyDeForaTemCorENaoViraMassaPreta() {
+        SpritesDeVeiculos.de("buggy").forEachIndexed { k, s ->
+            val cheios = s.pixels.filter { it ushr 24 != 0 }
+            val escuros = cheios.count { ((it shr 16) and 255) < 45 && ((it shr 8) and 255) < 45 && (it and 255) < 45 }
+            val quentes = cheios.count { ((it shr 16) and 255) > 190 && (it and 255) < 120 } // o amarelo e o laranja da gaiola
+            assertTrue("ângulo $k: ${escuros * 100 / cheios.size}% de pixels pretos", escuros * 100 / cheios.size < 10)
+            assertTrue("ângulo $k: só ${quentes * 100 / cheios.size}% de amarelo e laranja", quentes * 100 / cheios.size >= 5)
+        }
+    }
 }
