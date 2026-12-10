@@ -203,7 +203,6 @@ object SpritesDeFloresta {
             pintar(disco(u - r * 0.35, v - r * 0.2, r * 0.13), 0xF4FFF8, liso = true)
             pintar(disco(u + r * 0.3, v - r * 0.05, r * 0.1), 0xF4FFF8, liso = true)
         }
-        halo(0.0, 0.4, 0.55, 0x2A9C94)
     }
 
     private val cogumeloGigante = mundo(2.0, 2.5) {
@@ -339,7 +338,6 @@ object SpritesDeFloresta {
         pintar(capsula(0.0, 0.9, 0.16, 0.9, 0.03), 0x3E2A1C, liso = true)
         pintar(poligono(0.08, 0.92, 0.24, 0.92, 0.25, 1.15, 0.07, 1.15), 0xFFD070, liso = true)
         pintar(poligono(0.06, 0.92, 0.26, 0.92, 0.16, 0.8), 0x3E2A1C)
-        halo(0.16, 1.05, 0.28, 0xB8803A)
     }
 
     private val lareira = mundo(1.7, 1.8) {

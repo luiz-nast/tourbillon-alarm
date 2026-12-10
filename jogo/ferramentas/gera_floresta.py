@@ -312,8 +312,8 @@ for x in range(41, 52):
         c(x, y).piso = "laje-da-ponte"
         reservado[y][x] = True
 for x in range(42, 51):
-    parede(x, 23, "pedra-musgo", 1.0)
-    parede(x, 29, "pedra-musgo", 1.0)
+    parede(x, 23, "pedra-musgo", 0.5)
+    parede(x, 29, "pedra-musgo", 0.5)
 for x, y in [(41, 23), (51, 23), (41, 29), (51, 29)]:
     parede(x, y, "pedra-musgo", 1.5)
 for x in (40, 52):
@@ -533,7 +533,7 @@ clareira_dos_cogumelos()
 def torre():
     cx, cy = 106, 20
     limpa_disco(cx, cy, 12.5, "folhagem")
-    for x, y in celulas_no_raio(cx, cy, 12.5):
+    for x, y in celulas_no_raio(cx, cy, 17):  # sem árvore nem moita até 17 células: a torre inteira se vê da trilha ao sul
         reservado[y][x] = True
         d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
         if d < 7:

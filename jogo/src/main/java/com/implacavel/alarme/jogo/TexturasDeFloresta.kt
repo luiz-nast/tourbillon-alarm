@@ -150,7 +150,8 @@ object TexturasDeFloresta {
         val n = suave(x, y, 32, 12, 1) + suave(x, y, 8, 8, 2) + ruido(x, y, 9)
         return when {
             pinta(x, y, 3, 84, 7) -> tom(cor(128, 120, 106), n / 2 + ruido(x, y, 12))
-            pinta(x, y, 2, 88, 3) -> tom(cor(150, 104, 60), n / 2)
+            pinta(x, y, 2, 88, 3) -> tom(cor(146, 108, 70), n / 2) // folha seca, de tom perto do chão
+            abs(suave(x, y, 32, 100, 13)) < 3 -> tom(cor(98, 76, 52), n / 2) // uma raiz fina
             suave(x, y, 16, 100, 9) > 46 -> tom(cor(88, 106, 60), n)
             suave(x, y, 32, 100, 10) < -50 -> tom(cor(112, 90, 62), n)
             else -> tom(cor(136, 112, 82), n)
@@ -234,8 +235,8 @@ object TexturasDeFloresta {
         val n = suave(x, y, 32, 8, 1) + ruido(x, y, 5)
         val veio = abs(suave(x, y, 32, 100, 6)) < 3 || abs(suave(x, y, 16, 100, 8)) < 2
         return when {
-            pinta(x, y, 2, 88, 11) -> cor(196, 255, 240)
-            veio -> cor(70 + n, 214 + n, 190 + n)
+            pinta(x, y, 2, 88, 11) -> cor(120, 214, 196)
+            veio -> cor(48 + n / 2, 150 + n / 2, 134 + n / 2)
             suave(x, y, 16, 100, 4) > 40 -> tom(cor(30, 74, 62), n)
             else -> tom(cor(16, 36, 38), n)
         }
