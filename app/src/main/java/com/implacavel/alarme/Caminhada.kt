@@ -160,11 +160,7 @@ class SentidosDaCaminhada {
         avaliacao.ponto?.let { ponto ->
             val antes = pontoAntes
             val trecho = if (antes != null) hypot(ponto.first - antes.first, ponto.second - antes.second) else 0.0
-            when (avaliacao.movimento) {
-                Movimento.ANDANDO -> { distanciaM += conferidoM + trecho; conferidoM = 0.0 }
-                Movimento.CONFERINDO -> conferidoM += trecho
-                else -> conferidoM = 0.0
-            }
+            somarTrecho(avaliacao.movimento, trecho, distanciaM, conferidoM).let { (soma, conferido) -> distanciaM = soma; conferidoM = conferido }
             pontoAntes = ponto
             if (rota.size >= PONTOS_DA_ROTA) rota.removeAt(0)
             rota.add(ponto)
@@ -474,7 +470,7 @@ private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
     val meta = metaMs.coerceAtLeast(1)
     Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
         Text(tempoAndado(metaMs - andadoMs + 999), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
-        Text("left of ${(metaMs / 60_000f).roundToInt()} min", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
+        Text("left of ${rotuloDaMeta(metaMs)}", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
     }
     Spacer(Modifier.height(Espaco.conteudo))
     Canvas(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)) {
@@ -527,7 +523,7 @@ private fun retorno(leitura: LeituraGps?): Pair<Boolean, String> {
     return when (avaliacao.movimento) {
         Movimento.ANDANDO -> true to when (avaliacao.motivo) {
             "pelos passos" -> "Walking by your steps"
-            else -> "Walking ${avaliacao.velocidade?.let(::textoDaVelocidade).orEmpty()}"
+            else -> "Keep walking. GPS is locked."
         }
         Movimento.CONFERINDO -> true to when (avaliacao.motivo) {
             "começando" -> "Starting to walk…"

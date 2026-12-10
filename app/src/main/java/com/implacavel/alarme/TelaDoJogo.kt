@@ -31,6 +31,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -319,9 +320,8 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     /** O direcional (nasce onde o dedo toca), virar (a metade da direita, arrastando) e atirar: círculos de borda 2 dp, sem destaque. */
     private fun controles(c: Canvas, w: Float, h: Float) {
         val ativo = andarAtivo
-        // Em repouso, Walk, Turn e Fire de baixo têm o centro na mesma linha e os rótulos na mesma linha de base (o anel maior cresce pra cima)
+        // Em repouso, Walk, Turn e Fire de baixo têm o centro na mesma linha; cada rótulo fica a 8 dp da borda do seu círculo
         val fila = h - FILA_DOS_CONTROLES * dp
-        val rotulos = fila + RAIO_DO_DIRECIONAL * dp
         val (cx, cy) = if (ativo) centroX to centroY else (esquerda + RAIO_DO_DIRECIONAL * dp) to fila
         circulo(c, cx, cy, RAIO_DO_DIRECIONAL * dp, ativo, FUNDO_DO_DIRECIONAL)
         val px = cx + (if (ativo) andarX else 0.0).toFloat() * RAIO_DO_DIRECIONAL * dp
@@ -329,15 +329,15 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
         circulo(c, px, py, 28 * dp, ativo, FUNDO_DO_BOTAO)
         icone(c, SETA_CIMA, px, py - 6 * dp, 24)
         icone(c, SETA_BAIXO, px, py + 6 * dp, 24)
-        if (!ativo) rotulo(c, "Walk", cx, rotulos)
+        if (!ativo) rotulo(c, "Walk", cx, cy + RAIO_DO_DIRECIONAL * dp)
         val girar = pontoDeGirar(w, h)
         circulo(c, girar.x, girar.y, RAIO_DO_GIRAR * dp, virando, FUNDO_DO_BOTAO)
         icone(c, SETA_DUPLA, girar.x, girar.y, 24)
-        rotulo(c, "Turn", girar.x, rotulos)
-        for ((i, b) in botoesDeTiro(w, h).withIndex()) {
+        rotulo(c, "Turn", girar.x, girar.y + RAIO_DO_GIRAR * dp)
+        for (b in botoesDeTiro(w, h)) {
             circulo(c, b.x, b.y, RAIO_DO_BOTAO_DE_TIRO * dp, atirando > 0, FUNDO_DO_BOTAO)
             icone(c, MIRA, b.x, b.y, 36)
-            rotulo(c, "Fire", b.x, if (i == 0) rotulos else b.y + RAIO_DO_BOTAO_DE_TIRO * dp)
+            rotulo(c, "Fire", b.x, b.y + RAIO_DO_BOTAO_DE_TIRO * dp)
         }
     }
 
@@ -355,13 +355,12 @@ private class JogoView(ctx: Context, private val base: Int, private val meta: In
     /** Um ícone vetorial de 24 unidades, de [tamanho] dp, centrado em ([x], [y]). */
     private fun icone(c: Canvas, desenho: Path, x: Float, y: Float, tamanho: Int) {
         val escala = tamanho * dp / 24
-        c.save()
-        c.translate(x - 12 * escala, y - 12 * escala)
-        c.scale(escala, escala)
         tinta.style = Paint.Style.FILL
         tinta.color = corTexto
-        c.drawPath(desenho, tinta)
-        c.restore()
+        c.withTranslation(x - 12 * escala, y - 12 * escala) {
+            scale(escala, escala)
+            drawPath(desenho, tinta)
+        }
     }
 
     /** O nome do controle, 8 dp abaixo da borda de [baixo]. */

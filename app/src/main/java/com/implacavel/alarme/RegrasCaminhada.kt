@@ -575,5 +575,12 @@ fun tempoAndado(ms: Long): String {
     return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
 }
 
-/** Velocidade na tela: "1.3 m/s". */
-fun textoDaVelocidade(metrosPorSegundo: Float): String = String.format(Locale.ROOT, "%.1f m/s", metrosPorSegundo)
+/**
+ * A distância da caminhada depois de mais um [trecho] (m): o trecho em CONFERINDO fica guardado em `conferidoM` e entra
+ * quando vira ANDANDO (como o tempo); em qualquer outro movimento a conferência se perdeu e some. Devolve (distanciaM, conferidoM).
+ */
+fun somarTrecho(movimento: Movimento, trecho: Double, distanciaM: Double, conferidoM: Double): Pair<Double, Double> = when (movimento) {
+    Movimento.ANDANDO -> (distanciaM + conferidoM + trecho) to 0.0
+    Movimento.CONFERINDO -> distanciaM to (conferidoM + trecho)
+    else -> distanciaM to 0.0
+}
