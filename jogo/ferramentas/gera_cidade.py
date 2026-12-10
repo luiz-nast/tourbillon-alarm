@@ -528,7 +528,6 @@ def beco():
     piso(18, 98, 21, 131, 'paralelepipedo')
     # prédio oeste: x 2..17 y 100..130, de fundos para o beco; três cômodos com porta de fundos
     predio(2, 100, 17, 130, 'beco-tijolo', 'taco', 'forro-gesso')
-    for y in range(101, 130): g[y][17]['parede'] = 'beco-grafite' if (y // 4) % 2 == 0 else 'beco-tijolo'
     linha_h(3, 16, 112, 'interna-bege'); linha_h(3, 16, 120, 'interna-azulejo')
     piso(3, 101, 16, 111, 'carpete'); piso(3, 113, 16, 119, 'taco'); piso(3, 121, 16, 129, 'ceramica')
     porta(8, 112, 'porta-interna', 'taco'); porta(14, 120, 'porta-interna', 'taco'); porta(5, 120, 'porta-interna', 'taco')
@@ -539,7 +538,6 @@ def beco():
             (4, 123, 'balcao-cozinha'), (5, 123, 'balcao-cozinha'), (6, 123, 'fogao'), (11, 125, 'geladeira'), (12, 125, 'geladeira'), (4, 128, 'caixa'), (15, 128, 'barril'), (9, 127, 'mesa')])
     # prédio leste: x 22..37, com a passagem de uma rua à outra: a loja de esquina
     predio(22, 100, 37, 130, 'beco-tijolo', 'taco', 'forro-gesso')
-    for y in range(101, 130): g[y][22]['parede'] = 'beco-grafite' if (y // 4) % 2 == 1 else 'beco-tijolo'
     linha_h(23, 36, 111, 'interna-bege'); linha_h(23, 36, 121, 'interna-bege')
     piso(23, 101, 36, 110, 'mercado-piso', 'forro-luz'); piso(23, 112, 36, 120, 'taco', 'forro-gesso'); piso(23, 122, 36, 129, 'laje-posto', 'forro-gesso')
     for x in (29, 30): vao(x, 111, 'taco')
@@ -558,6 +556,10 @@ def beco():
     for x, y in [(19, 99), (20, 131)]: tenta(x, y, 'cone')
     for x, y in [(20, 112), (19, 112), (21, 126)]: (parede(x, y, 'concreto', 0.5) if livre(x, y) else None)
     tenta(18, 98, 'hidrante')
+    # a pichação mora em tapumes de rua (a parede de cômodo tem a mesma textura nas duas faces): só onde ninguém olha de dentro
+    for x, ys in [(18, (105, 106, 107, 117, 118, 119, 128, 129)), (21, (101, 102, 103, 110, 111, 113, 122, 123))]:
+        for y in ys:
+            if livre(x, y): parede(x, y, 'beco-grafite')
     # calçadas dos dois lados, postes e árvores
     for x, y in [(8, 98), (30, 98), (8, 131), (30, 131), (1, 114), (38, 114), (12, 98), (26, 98)]: tenta(x, y, 'poste')
     arvores([(4, 98), (16, 98), (34, 98), (4, 131), (16, 131), (34, 131), (38, 100), (38, 128)])

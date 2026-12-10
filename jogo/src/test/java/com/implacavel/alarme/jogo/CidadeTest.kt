@@ -73,6 +73,13 @@ class CidadeTest {
         listOf("poste", "semaforo", "hidrante", "banco", "lixeira", "placa", "bomba", "prateleira", "carteira", "cacamba", "totem-posto").forEach { id -> assertTrue("falta $id", celulas.any { it.objeto == id }) }
     }
 
+    @Test fun aPichacaoDoBecoNuncaFicaNaParedeDeUmComodo() {
+        for (y in 0 until mapa.altura) for (x in 0 until mapa.largura) {
+            if (mapa.celula(x, y).parede != "beco-grafite") continue
+            listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).forEach { (dx, dy) -> assertEquals("grafite com teto ao lado em ($x, $y)", null, mapa.celula(x + dx, y + dy).teto) }
+        }
+    }
+
     @Test fun aTorreMoraNoMarcoDoMapa() {
         val p = partida()
         val torre = p.objetos.single { it.tipo.id.startsWith("torre") }

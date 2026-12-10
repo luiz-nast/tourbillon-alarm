@@ -3,7 +3,7 @@ nome: Bairro Central
 tema: cidade
 nascer: 20 84
 marco: 93 86
-circuito: 20,84 19,58 23,56 40,55 53,60 60,63 78,63 79,64 101,63 102,70 116,69 117,58 126,58 132,58 132,62 150,63 165,64 178,65 178,58 176,56 176,55 183,54 184,55 179,59 179,62 187,77 169,84 140,89 140,112 134,120 134,125 120,125 120,123 124,123 124,117 126,117 124,111 124,109 118,108 117,99 112,98 106,96 87,110 84,112 68,113 69,116 69,128 71,138 93,157 103,171 118,176 121,182 142,182 146,177 160,180 170,180 170,179 172,179 188,171 188,163 186,161 142,156 122,138 44,140 40,186 19,170 19,148 20,120 21,111 21,108 21,96
+circuito: 20,84 19,58 23,56 40,55 53,60 60,63 78,63 79,64 101,63 102,70 116,69 117,58 126,58 132,58 132,62 150,63 165,64 178,65 178,58 176,56 176,55 183,54 184,55 179,59 179,62 187,77 169,84 140,89 140,112 134,120 134,125 120,125 120,123 124,123 124,117 126,117 124,111 124,109 118,108 117,99 112,98 106,96 87,110 84,112 68,113 69,116 69,128 71,138 93,157 103,171 118,176 121,182 142,182 146,177 160,180 170,180 170,179 172,179 188,171 188,163 186,161 142,156 122,138 44,140 40,186 19,170 19,148 20,125 19,114 18,111 19,108 20,101 23,92
 lugar: 19 62 9 Old School
 lugar: 68 62 11 Bandstand Square
 lugar: 117 58 12 Corner Market
@@ -222,7 +222,7 @@ z: piso=mercado-piso teto=forro-luz
 ı: piso=taco parede=casa-madeira altura=1.5 telhado=telha
 Ĳ: piso=taco parede=casa-madeira altura=1.5 janela telhado=telha
 ĳ: piso=paralelepipedo objeto=caixa
-Ĵ: piso=passeio parede=beco-grafite altura=1.5 telhado=laje
+Ĵ: piso=paralelepipedo parede=beco-grafite altura=1.5
 ĵ: piso=vaga objeto=cone
 Ķ: piso=vaga parede=concreto altura=1.5 telhado=laje
 ķ: piso=praca parede=escritorio altura=1.5 telhado=laje
@@ -241,64 +241,63 @@ z: piso=mercado-piso teto=forro-luz
 ń: piso=vaga objeto=carro-parado teto=forro-gesso
 Ņ: piso=vaga-v parede=concreto altura=1.5 telhado=laje
 ņ: piso=escritorio-piso objeto=balcao-caixa teto=forro-luz
-Ň: piso=passeio parede=beco-grafite altura=1.5 janela telhado=laje
-ň: piso=vaga objeto=carro-parado-azul teto=forro-gesso
-ŉ: piso=vaga objeto=carro teto=forro-gesso
-Ŋ: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
-ŋ: piso=praca parede=escritorio altura=1.5 janela telhado=laje
-Ō: piso=escritorio-piso objeto=banco teto=forro-luz
-ō: piso=vaga objeto=poste teto=forro-gesso
-Ŏ: piso=vaga objeto=lixeira teto=forro-gesso
-ŏ: piso=paralelepipedo objeto=barril
-Ő: piso=escritorio-piso parede=interna-bege altura=1.5 teto=forro-luz
-ő: piso=escritorio-piso parede=porta-vidro altura=1.5 porta teto=forro-luz
-Œ: piso=escritorio-piso objeto=lixeira teto=forro-luz
-œ: piso=carpete objeto=lixeira teto=forro-gesso
-Ŕ: piso=taco parede=porta-casa altura=1.5 porta
-ŕ: piso=escritorio-piso parede=porta-interna altura=1.5 porta teto=forro-luz
-Ŗ: piso=paralelepipedo parede=concreto altura=0.5
-ŗ: piso=taco objeto=escrivaninha teto=forro-gesso
-Ř: piso=taco objeto=balcao-caixa teto=forro-gesso
-ř: piso=taco parede=porta-vidro altura=1.5 porta
-Ś: piso=taco objeto=cama teto=forro-gesso
-ś: piso=escritorio-piso parede=interna-azulejo altura=1.5 teto=forro-luz
-Ŝ: piso=laje-posto objeto=estante teto=forro-gesso
-ŝ: piso=ceramica objeto=balcao-cozinha teto=forro-luz
-Ş: piso=escritorio-piso objeto=escrivaninha teto=forro-luz
-ş: piso=escritorio-piso objeto=cadeira teto=forro-luz
-Š: piso=ceramica objeto=planta teto=forro-luz
-š: piso=laje-posto objeto=carro
-Ţ: piso=ceramica objeto=barril teto=forro-gesso
-ţ: piso=vaga-v objeto=cone
-Ť: piso=vaga-v objeto=lixeira
-ť: piso=grama parede=concreto altura=0.5
-Ŧ: piso=quadra objeto=fonte
-ŧ: piso=caminho objeto=banco
-Ũ: piso=grama parede=cabana altura=1.5 telhado=telha
-ũ: piso=grama parede=cabana altura=1.5 janela telhado=telha
-Ū: piso=tabua parede=porta-casa altura=1.5 porta
-ū: piso=tabua objeto=escrivaninha teto=forro-madeira
-Ŭ: piso=tabua objeto=cadeira teto=forro-madeira
-ŭ: piso=tabua teto=forro-madeira
-Ů: piso=tabua objeto=estante teto=forro-madeira
-ů: piso=tabua objeto=mesa teto=forro-madeira
-Ű: piso=tabua objeto=caixa teto=forro-madeira
-ű: piso=laje-posto parede=concreto altura=1.5 telhado=laje
-Ų: piso=laje-posto parede=concreto altura=1.5 janela telhado=laje
-ų: piso=caminho parede=templo altura=1.5 telhado=telha
-Ŵ: piso=caminho parede=templo altura=1.5 janela telhado=telha
-ŵ: piso=laje-templo teto=forro-gesso
-Ŷ: piso=laje-templo objeto=planta teto=forro-gesso
-ŷ: piso=laje-templo objeto=bloco teto=forro-gesso
-Ÿ: piso=laje-templo objeto=caixa teto=forro-gesso
-Ź: piso=caminho parede=concreto altura=0.5
-ź: piso=grama objeto=banco
-Ż: piso=laje-templo parede=interna-bege altura=1.5 teto=forro-gesso
-ż: piso=laje-posto objeto=carro-parado-amarelo teto=forro-gesso
-Ž: piso=grama objeto=bloco
-ž: piso=laje-templo objeto=banco teto=forro-gesso
-ſ: piso=laje-templo parede=porta-casa altura=1.5 porta
-ƀ: piso=laje-posto objeto=barril
+Ň: piso=vaga objeto=carro-parado-azul teto=forro-gesso
+ň: piso=vaga objeto=carro teto=forro-gesso
+ŉ: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
+Ŋ: piso=praca parede=escritorio altura=1.5 janela telhado=laje
+ŋ: piso=escritorio-piso objeto=banco teto=forro-luz
+Ō: piso=vaga objeto=poste teto=forro-gesso
+ō: piso=vaga objeto=lixeira teto=forro-gesso
+Ŏ: piso=paralelepipedo objeto=barril
+ŏ: piso=escritorio-piso parede=interna-bege altura=1.5 teto=forro-luz
+Ő: piso=escritorio-piso parede=porta-vidro altura=1.5 porta teto=forro-luz
+ő: piso=escritorio-piso objeto=lixeira teto=forro-luz
+Œ: piso=carpete objeto=lixeira teto=forro-gesso
+œ: piso=taco parede=porta-casa altura=1.5 porta
+Ŕ: piso=escritorio-piso parede=porta-interna altura=1.5 porta teto=forro-luz
+ŕ: piso=paralelepipedo parede=concreto altura=0.5
+Ŗ: piso=taco objeto=escrivaninha teto=forro-gesso
+ŗ: piso=taco objeto=balcao-caixa teto=forro-gesso
+Ř: piso=taco parede=porta-vidro altura=1.5 porta
+ř: piso=taco objeto=cama teto=forro-gesso
+Ś: piso=escritorio-piso parede=interna-azulejo altura=1.5 teto=forro-luz
+ś: piso=laje-posto objeto=estante teto=forro-gesso
+Ŝ: piso=ceramica objeto=balcao-cozinha teto=forro-luz
+ŝ: piso=escritorio-piso objeto=escrivaninha teto=forro-luz
+Ş: piso=escritorio-piso objeto=cadeira teto=forro-luz
+ş: piso=ceramica objeto=planta teto=forro-luz
+Š: piso=laje-posto objeto=carro
+š: piso=ceramica objeto=barril teto=forro-gesso
+Ţ: piso=vaga-v objeto=cone
+ţ: piso=vaga-v objeto=lixeira
+Ť: piso=grama parede=concreto altura=0.5
+ť: piso=quadra objeto=fonte
+Ŧ: piso=caminho objeto=banco
+ŧ: piso=grama parede=cabana altura=1.5 telhado=telha
+Ũ: piso=grama parede=cabana altura=1.5 janela telhado=telha
+ũ: piso=tabua parede=porta-casa altura=1.5 porta
+Ū: piso=tabua objeto=escrivaninha teto=forro-madeira
+ū: piso=tabua objeto=cadeira teto=forro-madeira
+Ŭ: piso=tabua teto=forro-madeira
+ŭ: piso=tabua objeto=estante teto=forro-madeira
+Ů: piso=tabua objeto=mesa teto=forro-madeira
+ů: piso=tabua objeto=caixa teto=forro-madeira
+Ű: piso=laje-posto parede=concreto altura=1.5 telhado=laje
+ű: piso=laje-posto parede=concreto altura=1.5 janela telhado=laje
+Ų: piso=caminho parede=templo altura=1.5 telhado=telha
+ų: piso=caminho parede=templo altura=1.5 janela telhado=telha
+Ŵ: piso=laje-templo teto=forro-gesso
+ŵ: piso=laje-templo objeto=planta teto=forro-gesso
+Ŷ: piso=laje-templo objeto=bloco teto=forro-gesso
+ŷ: piso=laje-templo objeto=caixa teto=forro-gesso
+Ÿ: piso=caminho parede=concreto altura=0.5
+Ź: piso=grama objeto=banco
+ź: piso=laje-templo parede=interna-bege altura=1.5 teto=forro-gesso
+Ż: piso=laje-posto objeto=carro-parado-amarelo teto=forro-gesso
+ż: piso=grama objeto=bloco
+Ž: piso=laje-templo objeto=banco teto=forro-gesso
+ž: piso=laje-templo parede=porta-casa altura=1.5 porta
+ſ: piso=laje-posto objeto=barril
 grade:
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 "######################################$$$%%&%%$$$######################################$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
@@ -401,35 +400,35 @@ grade:
 "$ě$U$$$H$$$H$$$U$]XXX$$$$H$$$H$$$U$ě$$$$$%%&%%$$$qčqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqč$$$%%&%%$$$$$$$$$$$$$$U$$$$$$$$$$$$$$U$$$$$$$$$$$$$$%%&%%$$$###########################################"
 "$$$$$$$$$$$$$$$$$XĩXX$$$$$$$$$$$$$$$$$$$$%%&%%$$$qqqqqqqĆqqqqqqqqqqqqqqqqqqqqqqqqĆqqqqq$$$%%&%%$$$$$$$$$H$$$$$$Ě$H$$$$$$H$Ě$$$$$$$H$$$$$$$$%%&%%$$$###########################################"
 "$ĪĪĪīĪĪĪĪĬĪĪĪīĪĪĪXX\XĪĪĪĪīĪĪĪÁĪĪĪīĪĪĪU$$$%%&%%$$$qĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭqqqqĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭq$$$%%&%%$$$ÑÑÑĮĮĮįĮĮįĮĮįĮĮįĮĮİİĮĮįĮĮįĮĮįĮĮįĮĮĮÑÑÑ$$$%%&%%$$$###################ııĲıĲıı#################"
-"$Ī66666666666666ĪĳXXXĴzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĵqqqqqqqqqqqqqqqqqqqĶĶĶĶĶqqqqqqqqćĭq$$$%%&%%$$$ÑÑÑķĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸķÑÑÑ$$$%%&%%$$$#4454)454-544######ı.66//ı#454*44)44544####"
-"$Ī6ĹĹ6666ĺ6666B6ĪXXXXĴzzÊÊzÊzzÊÊzÝÝzĪ$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqĽ{ľĿŀqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑķĸŁŁĸĸĸĸĸĸĸĸĸĸłĸĸłĸĸĸĸĸĸĸĸĸĸŁŁĸķÑÑÑ$$$%%&%%$$$#4//.0789;<=4###>##Ĳ66666Ĳ#4322210.//.4####"
-"$Ī66666666Â666B6ĪXXXĳĴzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĻŃļĻńļŃńļĻńŃĻĐqĎqqĎĐĶ{{{ŅĐqĎĐqĎqqĎĭq$$$%%&%%$$$ÑÑÑķĸĸĸĸĸĸĸĸĸņņņĸĸĸĸĸĸņņņĸĸĸĸĸĸĸĸĸķÑÑÑ$$$%%&%%$$$>566608@8;==5######ı66666ı#532?22066665>###"
-"$ī66666666666666ŇX^XXīzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĻňļĻŉļĻļļĻňļĻđqĎđqĎđĶŅtĶŅđqĎĒqĎđqĎĭq$$$%%&%%$$$ÑÞÑŊĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸŋÑÞÑ$$$%%&%%$$$>46660888;==4#ııĲıııC666îı>432A22066664####"
-"$Ī66666666666666ĴXXXXĪzzzzzzzzzzzzzzī$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑķĸłĸĸĸĸĸłĸĸĸĸĸŌĸĸĸŌĸĸĸĸĸłĸĸĸĸĸłķÑÑÑ$$$%%&%%$$$#4B66088E;=F4#ĲIIJII00G00ı>42222D0C6BB4####"
-"$Ī66666666666666ĴX\XXĪzzÊÊzzzzÊÊzzzzĪ$H$$%%&%%$$$qĭļļļōļļļļŎļļļļqqqqqqqqqqqqqqqăqqqqqĭqH$$%%&%%$$$ÑÑÑķĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸķÑÑÑH$$%%&%%$$$#40G000G00G04>ıNLM;IIIIIOı#4;;G;000G004>###"
-"$Ī66666666666666ĴXXXŏĪzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭļļļļļļļļļōļļļqqqqqăqqqqqqqqqqqqqqqĭq$$$%%&%%$$$ÑÑÑķŐŐŐŐŐőŐŐŐŐŐŐŐĸĸĸŐŐŐŐŐŐŐŐŐőŐŐŐŐķÑÑÑ$$$%%&%%$$$#4OIIIIIMM=N4#Q===GIIIIKKĲ#4NMML;JIIKK4####"
-"$ī66666666666666ĪĳXXXŇzzzzzzzzzzzzyzĪ$$$$%%&%%$$$qĭĻŃļĻļļŃļļĻļŃĻqqĎqqĎqqĎqqĎqqĎqqĎqăĎĭq$$$%%&%%$$$ÑÜÑķŒĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸŋÑÜÑ$$$%%&%%$$$>5KKIIIR====Q#ıF==;RIVWIIı#5====GIPPPI5>###"
-"$Ī666666î66666C6ĪXX^XĴzèzzzzzzzzzzzzĪ$$$U%%&%%$$$qĭĻńļĻńļĻļļĻńļĻĐqĎĐqĎĐqĎqqĎĐqĎĐqĎĐqĎĭq$$U%%&%%$$$ÑÑÑŋĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸŒķÑÑÑ$$U%%&%%$$$#4IIWVII==MF4#ııĲĲııı*ıĲıı#4STS=;RPPPO4####"
-"$Ī6œ666666666666ŔXXXXĴzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĻňļĻňļĻňļĻŉļĻqqĎđqĎđqĎđqĎđqĎqqĎđqĎĭq$$$%%&%%$$$ÑÑÑķŐŐŐŕŐŐŐŐŐŕŐŐŐŐŐŕŐŐŐŐŐŕŐŐŐŐŐŕŐŐķÑÑÑ$$$%%&%%$$$X44554*445544XXXXXXXXXXXZXX44554454*454XXXX"
-"$Ī66666666666666ĪŏXXXĴ000000II000000Ī$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎqq$$$%%&%%$$$ÑÑÑķB6666CŐOIIIRŐC6666ŐIIIIRŐ6666CķÑÑÑ$$$%%&%%$$$XX\XXXXXXXXXXXXXXXXXXXXXXXXX]XXXXXXXXXXXXXX"
-"$Ī00000G00000000ĴXŖŖXĪIIIIIIIIIIIIIIĪ$$$$%%&%%$$$qqļļļļļļļļļļļļļqqqqqăqqqqqqqqqqqqqqqqq$$$%%&%%$$$ÑÑáķ6||666ŐIŗIŗIŐ6|6|6ŐIŗIŗIŐ6|6|6ķÑáÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-"$ĪIIIIIIIIIIIIIIĴXXXĳĪIIKKIIIIIIIRRIĪ$$$$%%&%%$$$qqļŃļļļļŃļļļļŃļqqqqqqqqqqqqqqqqqqqqqqq$$$%%&%%$$$ÑÑÑķ6ÂÂ666ŐIWIWIŐ6Â6Â6ŐIWIWIŐ6Â6Â6ķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-"HĪIIIIIIIIIIIŘŘIĴXXXXĪIIIIIIIIIIIIIIĪH$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑŋ666666ŐIIIIIŐ66666ŐIIIIIŐ66666ŋÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-"$ĪIVWIIIVWIIIIIIŇ^XXXŔIIIIIIIIIIIIIIř$$$$%%&%%$$$qĭĻńļĻńļĻńļĻńļĻqqĎĐqĎĐqĎĐqĎĐqĎqqĎĐqĎĭq$$$%%&%%$$$ÑÑÑķC66666ŐIIIIIŐ66666ŐIIIIIŐ66666ķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-"$īIIIIIIIIIIIIIIĪXXXXĴIIIIIIIIIIIIIIĪ$$$$%%&%%$$$qĭĻňļĻļļĻňļĻňļĻđqĎđqĎqqĎđqĎĒqĎđqĎđqĎĭq$$$%%&%%$$$ÑÑÑķ6||666ŐIŗIŗIŐ6|6|BŐOŗIŗIŐC|6|BķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-"$ĪIIIIIIIIIIIIIIĪXX\XĴIIIIIIIIIIIIIIĪ$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑķ6ÂÂ666ŐIWIWIŐ6Â6Â6ŐIWIWIŐ6Â6Â6ķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-"$ĪIOIIIIIIIIIIIIĪĳXXXĴIIŚŚIIIIWVIIIIĪ$$$$%%&%%$$$qĭļŃļōļļŃļļļļŃļqqqqqqqqqqqqqqqăqqqqqĭq$$$%%&%%$$$ÑÑÑķŐŐŐŐŐŕŐŐŐŐŐŐŐŐŐŐŐŐŐŐŐŕŐŐŐŐŐŐŐŐķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXYXXXXXXXXXXXXXXXXXX"
-"$ĪIIIIIIIIIIIIIIĪXXXŏŇIIIIIIIIIIIIOIī$$$$%%&%%$$$qĭļļļļļļļļļōļļļqqqqqăqqqqqqqqqqqqqqqĭq$$$%%&%%$$$ÑÑÑķààààààààààààśĸĸĸĸĸĸĸĸĸĸĸĸŐ{ŜŜŜķÑÑÑ$$$%%&%%$$$XX[XXXXXXXXXXX''(('*''((''XX^XXXXXXXXXXXXXX"
-"$Ī;;G;;;;;;;;G;;ĴXXXXĪIIIIIIIIIIIIIIĪ$$$$%%&%%$$HqĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$HÑÞÑķàŝŝŝæàààààààśĸŞĸŞĸŞĸŞĸŞĸĸŐ}{{}ķÑÞÑ$$$%%&%%$$H#44554454*454#'IIWVII==MF'#4454*4445544####"
-"$Ī==============ĴXXX^Ī0000000000G000Ī$$$$%%&%%$$$qĭĻńļĻļļĻńļĻńļĻĐqĎĐqĎqqĎĐqĎĐqĎĐqĎĐqĎĭq$$$%%&%%$$$ÑÑÑŋààààààààààààËĸşĸşĸşĸşĸşĸĸÇ{{{{ŋÑÑÑ$$$%%&%%$$$#4STS=;RPPPO4#(KKIIIR====Q#4IIWIIR;==F4####"
-"$Ī==============ŇXXXXĪ{{{{{{{{{{{{{{Ī$$$$%%&%%$$$qĭĻňļĻňļĻňļĻļļĻđqĎĒqĎđqĎđqĎqqĎđqĎđqĎĭq$$$%%&%%$$$ÑÑÑķààààààðïðàñàśĸŞĸŞĸŞĸŞĸŞĸĸŐ{ŜŜŜķÑÑÑ$$$%%&%%$$$>5====GIPPPI5#'OIIIIIMM=N'#5KKIIIIG===Q>###"
-"$Ī=MML==========ĴX\XXĪ{{{{{{{{{{{{{{Ī$$$$%%&%%U$$qĭĻŃļĻļļŃļļĻļŃĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%U$$ÑÑÑķàŠààààààààààśĸĸĸĸĸĸĸĸĸĸĸĸŐ{{{{ķÑÑÑ$$$%%&%%U$$#4NMML;JIIKK4#'0G000G00G0'#4OIIIII;MLN4####"
-"$Ī==============ĪXXĳXĴ{}}{{{{{{{{{}{ī$$$$%%&%%$$$qĭļļļļļļļļļōļļļqqqqqqqqqqqqqqqăqqqqqĭq$$$%%&%%$$$ÑÑÑķķķŋķķķķŋķķķķķķķķķtķķķķŋķķķķŋķķķÑÑÑ$$$%%&%%$$$#4;;G;000G004#'B66088E;=F'#400G00IIJII5####"
-"$ī========NN====ĪXXXXŇ{{{{{{{{{{{{{{Ī$$$$%%&%%$$$qĭļļļļļļļļļļļļļqqqqqqqqqqqqqĵqqqqqqqĭq$$$%%&%%$$$ffffffffffffffffffffffffffffffffffffff$$$%%&%%$$$#42222D0C6BB4>'6660888;=='#4B666C444544>###"
-"$Ī==============öŏXXŖĴ{{{{{È{{{{{{{{Ī$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$fffffkffffffffkfffffffffffffffffffffkf$$$%%&%%$$$>432A22066664#(66608@8;==(>4666664#########"
-"$Ī======T=======ĪX^XXĴ{{{{{{{{{{{É{{Ī$$$$%%&%%$$$qĭĻńļĻńļĻńļĻļļĻĐqĎĐqĎĐqĎĐqĎqqĎĐqĎĐqĎĭq$$$%%&%%$$$ffffffšffffffffffffkffffffffffĀfffffff$$$%%&%%$$$>532?22066665#'//.0789;<='#5666665##>##>###"
-"$Ī=F==========Ţ=ĴXXXĳĪ{È{{{{{{{{{{{{ĪU$$$%%&%%$$$qĭĻļļĻňļĻňļĻňļĻđqĎqqĎđqĎđqĎđqĎđqĎĒqĎĭq$$$%%&%%$$$fffffffffffffffffffffffjfføfffffffffff$$$%%&%%$$$#4322210.//.4#''(')'('-(''#4//66.4#########"
-"$Ī==============ĴXXXXĪ{{{{{{{{{{{{{{Ī$$$$%%&%%$$$qĭţqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqŤĭq$$$%%&%%$$$ffffffffffføffffffffffffffffffffÿfffff$$$%%&%%$$$#454*44)44544##############4454544#########"
+"$Ī66666666666666ĪĳXXĴĪzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĵqqqqqqqqqqqqqqqqqqqĶĶĶĶĶqqqqqqqqćĭq$$$%%&%%$$$ÑÑÑķĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸķÑÑÑ$$$%%&%%$$$#4454)454-544######ı.66//ı#454*44)44544####"
+"$Ī6ĹĹ6666ĺ6666B6ĪXXXĴĪzzÊÊzÊzzÊÊzÝÝzĪ$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqĽ{ľĿŀqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑķĸŁŁĸĸĸĸĸĸĸĸĸĸłĸĸłĸĸĸĸĸĸĸĸĸĸŁŁĸķÑÑÑ$$$%%&%%$$$#4//.0789;<=4###>##Ĳ66666Ĳ#4322210.//.4####"
+"$Ī66666666Â666B6ĪXXXĳĪzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĻŃļĻńļŃńļĻńŃĻĐqĎqqĎĐĶ{{{ŅĐqĎĐqĎqqĎĭq$$$%%&%%$$$ÑÑÑķĸĸĸĸĸĸĸĸĸņņņĸĸĸĸĸĸņņņĸĸĸĸĸĸĸĸĸķÑÑÑ$$$%%&%%$$$>566608@8;==5######ı66666ı#532?22066665>###"
+"$ī66666666666666īX^XXīzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĻŇļĻňļĻļļĻŇļĻđqĎđqĎđĶŅtĶŅđqĎĒqĎđqĎĭq$$$%%&%%$$$ÑÞÑŉĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸŊÑÞÑ$$$%%&%%$$$>46660888;==4#ııĲıııC666îı>432A22066664####"
+"$Ī66666666666666ĪĴXXXĪzzzzzzzzzzzzzzī$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑķĸłĸĸĸĸĸłĸĸĸĸĸŋĸĸĸŋĸĸĸĸĸłĸĸĸĸĸłķÑÑÑ$$$%%&%%$$$#4B66088E;=F4#ĲIIJII00G00ı>42222D0C6BB4####"
+"$Ī66666666666666ĪĴ\XXĪzzÊÊzzzzÊÊzzzzĪ$H$$%%&%%$$$qĭļļļŌļļļļōļļļļqqqqqqqqqqqqqqqăqqqqqĭqH$$%%&%%$$$ÑÑÑķĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸķÑÑÑH$$%%&%%$$$#40G000G00G04>ıNLM;IIIIIOı#4;;G;000G004>###"
+"$Ī66666666666666ĪĴXXŎĪzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭļļļļļļļļļŌļļļqqqqqăqqqqqqqqqqqqqqqĭq$$$%%&%%$$$ÑÑÑķŏŏŏŏŏŐŏŏŏŏŏŏŏĸĸĸŏŏŏŏŏŏŏŏŏŐŏŏŏŏķÑÑÑ$$$%%&%%$$$#4OIIIIIMM=N4#Q===GIIIIKKĲ#4NMML;JIIKK4####"
+"$ī66666666666666ĪĳXXXīzzzzzzzzzzzzyzĪ$$$$%%&%%$$$qĭĻŃļĻļļŃļļĻļŃĻqqĎqqĎqqĎqqĎqqĎqqĎqăĎĭq$$$%%&%%$$$ÑÜÑķőĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸŊÑÜÑ$$$%%&%%$$$>5KKIIIR====Q#ıF==;RIVWIIı#5====GIPPPI5>###"
+"$Ī666666î66666C6ĪXX^XĪzèzzzzzzzzzzzzĪ$$$U%%&%%$$$qĭĻńļĻńļĻļļĻńļĻĐqĎĐqĎĐqĎqqĎĐqĎĐqĎĐqĎĭq$$U%%&%%$$$ÑÑÑŊĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸĸőķÑÑÑ$$U%%&%%$$$#4IIWVII==MF4#ııĲĲııı*ıĲıı#4STS=;RPPPO4####"
+"$Ī6Œ666666666666œXXXĴĪzzzzzzzzzzzzzzĪ$$$$%%&%%$$$qĭĻŇļĻŇļĻŇļĻňļĻqqĎđqĎđqĎđqĎđqĎqqĎđqĎĭq$$$%%&%%$$$ÑÑÑķŏŏŏŔŏŏŏŏŏŔŏŏŏŏŏŔŏŏŏŏŏŔŏŏŏŏŏŔŏŏķÑÑÑ$$$%%&%%$$$X44554*445544XXXXXXXXXXXZXX44554454*454XXXX"
+"$Ī66666666666666ĪŎXXĴĪ000000II000000Ī$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎqq$$$%%&%%$$$ÑÑÑķB6666CŏOIIIRŏC6666ŏIIIIRŏ6666CķÑÑÑ$$$%%&%%$$$XX\XXXXXXXXXXXXXXXXXXXXXXXXX]XXXXXXXXXXXXXX"
+"$Ī00000G00000000ĪXŕŕXĪIIIIIIIIIIIIIIĪ$$$$%%&%%$$$qqļļļļļļļļļļļļļqqqqqăqqqqqqqqqqqqqqqqq$$$%%&%%$$$ÑÑáķ6||666ŏIŖIŖIŏ6|6|6ŏIŖIŖIŏ6|6|6ķÑáÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"$ĪIIIIIIIIIIIIIIĪXXXĳĪIIKKIIIIIIIRRIĪ$$$$%%&%%$$$qqļŃļļļļŃļļļļŃļqqqqqqqqqqqqqqqqqqqqqqq$$$%%&%%$$$ÑÑÑķ6ÂÂ666ŏIWIWIŏ6Â6Â6ŏIWIWIŏ6Â6Â6ķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"HĪIIIIIIIIIIIŗŗIĪXXXXĪIIIIIIIIIIIIIIĪH$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑŊ666666ŏIIIIIŏ66666ŏIIIIIŏ66666ŊÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"$ĪIVWIIIVWIIIIIIī^XXXœIIIIIIIIIIIIIIŘ$$$$%%&%%$$$qĭĻńļĻńļĻńļĻńļĻqqĎĐqĎĐqĎĐqĎĐqĎqqĎĐqĎĭq$$$%%&%%$$$ÑÑÑķC66666ŏIIIIIŏ66666ŏIIIIIŏ66666ķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"$īIIIIIIIIIIIIIIĪXXXXĪIIIIIIIIIIIIIIĪ$$$$%%&%%$$$qĭĻŇļĻļļĻŇļĻŇļĻđqĎđqĎqqĎđqĎĒqĎđqĎđqĎĭq$$$%%&%%$$$ÑÑÑķ6||666ŏIŖIŖIŏ6|6|BŏOŖIŖIŏC|6|BķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"$ĪIIIIIIIIIIIIIIĪĴX\XĪIIIIIIIIIIIIIIĪ$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$ÑÑÑķ6ÂÂ666ŏIWIWIŏ6Â6Â6ŏIWIWIŏ6Â6Â6ķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"$ĪIOIIIIIIIIIIIIĪĳXXXĪIIřřIIIIWVIIIIĪ$$$$%%&%%$$$qĭļŃļŌļļŃļļļļŃļqqqqqqqqqqqqqqqăqqqqqĭq$$$%%&%%$$$ÑÑÑķŏŏŏŏŏŔŏŏŏŏŏŏŏŏŏŏŏŏŏŏŏŔŏŏŏŏŏŏŏŏķÑÑÑ$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXYXXXXXXXXXXXXXXXXXX"
+"$ĪIIIIIIIIIIIIIIĪĴXXŎīIIIIIIIIIIIIOIī$$$$%%&%%$$$qĭļļļļļļļļļŌļļļqqqqqăqqqqqqqqqqqqqqqĭq$$$%%&%%$$$ÑÑÑķààààààààààààŚĸĸĸĸĸĸĸĸĸĸĸĸŏ{śśśķÑÑÑ$$$%%&%%$$$XX[XXXXXXXXXXX''(('*''((''XX^XXXXXXXXXXXXXX"
+"$Ī;;G;;;;;;;;G;;ĪXXXXĪIIIIIIIIIIIIIIĪ$$$$%%&%%$$HqĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$HÑÞÑķàŜŜŜæàààààààŚĸŝĸŝĸŝĸŝĸŝĸĸŏ}{{}ķÑÞÑ$$$%%&%%$$H#44554454*454#'IIWVII==MF'#4454*4445544####"
+"$Ī==============ĪXXX^Ī0000000000G000Ī$$$$%%&%%$$$qĭĻńļĻļļĻńļĻńļĻĐqĎĐqĎqqĎĐqĎĐqĎĐqĎĐqĎĭq$$$%%&%%$$$ÑÑÑŊààààààààààààËĸŞĸŞĸŞĸŞĸŞĸĸÇ{{{{ŊÑÑÑ$$$%%&%%$$$#4STS=;RPPPO4#(KKIIIR====Q#4IIWIIR;==F4####"
+"$Ī==============īXXXĴĪ{{{{{{{{{{{{{{Ī$$$$%%&%%$$$qĭĻŇļĻŇļĻŇļĻļļĻđqĎĒqĎđqĎđqĎqqĎđqĎđqĎĭq$$$%%&%%$$$ÑÑÑķààààààðïðàñàŚĸŝĸŝĸŝĸŝĸŝĸĸŏ{śśśķÑÑÑ$$$%%&%%$$$>5====GIPPPI5#'OIIIIIMM=N'#5KKIIIIG===Q>###"
+"$Ī=MML==========ĪX\XĴĪ{{{{{{{{{{{{{{Ī$$$$%%&%%U$$qĭĻŃļĻļļŃļļĻļŃĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%U$$ÑÑÑķàşààààààààààŚĸĸĸĸĸĸĸĸĸĸĸĸŏ{{{{ķÑÑÑ$$$%%&%%U$$#4NMML;JIIKK4#'0G000G00G0'#4OIIIII;MLN4####"
+"$Ī==============ĪXXĳXĪ{}}{{{{{{{{{}{ī$$$$%%&%%$$$qĭļļļļļļļļļŌļļļqqqqqqqqqqqqqqqăqqqqqĭq$$$%%&%%$$$ÑÑÑķķķŊķķķķŊķķķķķķķķķtķķķķŊķķķķŊķķķÑÑÑ$$$%%&%%$$$#4;;G;000G004#'B66088E;=F'#400G00IIJII5####"
+"$ī========NN====ĪXXXXī{{{{{{{{{{{{{{Ī$$$$%%&%%$$$qĭļļļļļļļļļļļļļqqqqqqqqqqqqqĵqqqqqqqĭq$$$%%&%%$$$ffffffffffffffffffffffffffffffffffffff$$$%%&%%$$$#42222D0C6BB4>'6660888;=='#4B666C444544>###"
+"$Ī==============öŎXXŕĪ{{{{{È{{{{{{{{Ī$$$$%%&%%$$$qĭĻļļĻļļĻļļĻļļĻqqĎqqĎqqĎqqĎqqĎqqĎqqĎĭq$$$%%&%%$$$fffffkffffffffkfffffffffffffffffffffkf$$$%%&%%$$$>432A22066664#(66608@8;==(>4666664#########"
+"$Ī======T=======ĪX^XXĪ{{{{{{{{{{{É{{Ī$$$$%%&%%$$$qĭĻńļĻńļĻńļĻļļĻĐqĎĐqĎĐqĎĐqĎqqĎĐqĎĐqĎĭq$$$%%&%%$$$ffffffŠffffffffffffkffffffffffĀfffffff$$$%%&%%$$$>532?22066665#'//.0789;<='#5666665##>##>###"
+"$Ī=F==========š=ĪĴXXĳĪ{È{{{{{{{{{{{{ĪU$$$%%&%%$$$qĭĻļļĻŇļĻŇļĻŇļĻđqĎqqĎđqĎđqĎđqĎđqĎĒqĎĭq$$$%%&%%$$$fffffffffffffffffffffffjfføfffffffffff$$$%%&%%$$$#4322210.//.4#''(')'('-(''#4//66.4#########"
+"$Ī==============ĪĴXXXĪ{{{{{{{{{{{{{{Ī$$$$%%&%%$$$qĭŢqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqĎqqţĭq$$$%%&%%$$$ffffffffffføffffffffffffffffffffÿfffff$$$%%&%%$$$#454*44)44544##############4454544#########"
 "$ĪĪĪĪīĪĪĪĪĪīĪĪĪĪĪXX\XĪĪīĪtĪĪĪĪĪĪĪīĪĪĪ$$$$%%&%%$$$qĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭqqqqĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭĭq$$$%%&%%$$$ffffffffffffffffffffffffffffffffffffff$$$%%&%%$$$###########################################"
 "$$$U$$$H$$$$$$$U$XXĩXě$$$$$$$H$$$U$$$$$$$%%&%%$$$qčqqqqqĆqqqqqqqqqqqqqqqqqqqqqqqqĆqqqqč$$$%%&%%$$$ffffffffffffffffffffffffffffffffffffff$$$%%&%%$$$###########################################"
 "$$$$$$$$$$$$$$$$$$$$$H$$$$$$$$$$$$$$$$$$$`````$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$H$$$$$$$$$$$$`````$$$$$$$$$$H$$$$$$$$$$$$$$$$$$$$$$$$$$$H$$$$$`````$$$$$$$$$$$$$$$$$H$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
@@ -445,50 +444,50 @@ grade:
 "$$$$$$$H$$$$$$$$$$$$$$$$$$$$$$$$$$$H$$$$$`````$$$$$$$$$$$$$$$$$H$$$$$$$$$$$$$$$$$$$$$$$$$$`````$$$$$$$$$$$$$$$$$$$$$$$$H$$$$$$$$$$$$$$$$$$$`````$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$H$$$$$$$$$$$$$$"
 "######################################$$$%%&%%$$$################eeeee#################$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
 "######################################$$$%%&%%$$$##>#############eeeee#################$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
-"######################################$$$%%&%%$$$###ťťťťťťeťťťťťťeeeee#################$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
-"#########################''('(''######$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%$$$#########''('(''######################$$$%%&%%$$$##############++,+)+,+-,++#################"
-"####4454)454-544#########'.66//'######$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%$$$#########'.66//'####454*44)44544######$$$%%&%%$$$#454*44)44544#+//.0789;<=+#4454544#########"
-"####4//.0789;<=4######>##(66666(>#####$$$%%&%%$$H###ťĂĂĂĂĂĂĂĂĂĂĂťeeûee#################$$$%%&%%$$H###>##>##(66666(####4322210.//.4######$$$%%&%%$$H#4322210.//.4#,66608@8;==,#4//66.4#########"
-"###>566608@8;==5###>#####'66666'######$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%$$$###>#####'66666'####532?22066665>#####$$$%%&%%$$$>532?22066665#+6660888;==+#5666665##>##>###"
-"###>46660888;==4####''('''C666B'######$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeepee#>###########>###$$$%%&%%$$$####''('''C666B'###>432A22066664######$$$%%&%%$$$>432A22066664#+B66088E;=F+>4666664#########"
-"####4B66088E;=F4####(IIJII00G00'>#####$$$%%&%%U$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%U$$####(IIJII00G00'>###42222D0C6BB4######$$$%%&%%U$$#42222D0C6BB4#+0G000G00G0+>4B666C444544####"
-"####40G000G00G04>###'NLM;IIIIIO'######$$$%%&%%$$$###ťĂĂĂĂĂĂŦĂĂĂĂťeeeee#################$$$%%&%%$$$####'NLM;IIIIIO'####4;;G;000G004>#####$$$%%&%%$$$#4;;G;000G004>+OIIIIIMM=N+#400G00IIJII5>###"
-"####4OIIIIIMM=N4####Q===GIIIIKK(>#####$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%$$$####Q===GIIIIKK(####4NMML;JIIKK4######$$$%%&%%$$$#4NMML;JIIKK4#,KKIIIR====Q#4OIIIII;MLN4####"
-"###>5KKIIIR====Q####'F==;RIVWII'######$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeŧeee#################$$$%%&%%$$$####'F==;RIVWII'####5====GIPPPI5>#####$$$%%&%%$$$>5====GIPPPI5#+IIWVII==MF+#5KKIIIIG===Q####"
-"####4IIWVII==MF4####''(('''*'(''######$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%$$$####''(('''*'(''####4STS=;RPPPO4######$$$%%&%%$$$#4STS=;RPPPO4#++,,+*++,,++#4IIWVIR;==F4####"
-"XXXX44554*445544XXXXXXXXXXXXXXZXXXXXXX$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťee÷ee#################$$$%%&%%$$$XXXXXXXXXXXXXXZXXXXX44554454*454XXXXXX$$$%%&%%$$$X44554454*454XXXXXXXXXXX[XX4454*4445544XXXX"
-"XXXXX\XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$###ťĂĂĂĂĂĂĂĂĂĂĂťeeeee#################$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXX]XXXXXXXXXXXXXXXX$$$%%&%%$$$XX]XXXXXXXXXXXXXXXXXXXXXXXXXYXXXXXXXXXXXXXX"
-"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$##>ťťťťťťeťťťťťťeeeee####>############$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+"######################################$$$%%&%%$$$###ŤŤŤŤŤŤeŤŤŤŤŤŤeeeee#################$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
+"#########################''('(''######$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%$$$#########''('(''######################$$$%%&%%$$$##############++,+)+,+-,++#################"
+"####4454)454-544#########'.66//'######$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%$$$#########'.66//'####454*44)44544######$$$%%&%%$$$#454*44)44544#+//.0789;<=+#4454544#########"
+"####4//.0789;<=4######>##(66666(>#####$$$%%&%%$$H###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeûee#################$$$%%&%%$$H###>##>##(66666(####4322210.//.4######$$$%%&%%$$H#4322210.//.4#,66608@8;==,#4//66.4#########"
+"###>566608@8;==5###>#####'66666'######$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%$$$###>#####'66666'####532?22066665>#####$$$%%&%%$$$>532?22066665#+6660888;==+#5666665##>##>###"
+"###>46660888;==4####''('''C666B'######$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeepee#>###########>###$$$%%&%%$$$####''('''C666B'###>432A22066664######$$$%%&%%$$$>432A22066664#+B66088E;=F+>4666664#########"
+"####4B66088E;=F4####(IIJII00G00'>#####$$$%%&%%U$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%U$$####(IIJII00G00'>###42222D0C6BB4######$$$%%&%%U$$#42222D0C6BB4#+0G000G00G0+>4B666C444544####"
+"####40G000G00G04>###'NLM;IIIIIO'######$$$%%&%%$$$###ŤĂĂĂĂĂĂťĂĂĂĂŤeeeee#################$$$%%&%%$$$####'NLM;IIIIIO'####4;;G;000G004>#####$$$%%&%%$$$#4;;G;000G004>+OIIIIIMM=N+#400G00IIJII5>###"
+"####4OIIIIIMM=N4####Q===GIIIIKK(>#####$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%$$$####Q===GIIIIKK(####4NMML;JIIKK4######$$$%%&%%$$$#4NMML;JIIKK4#,KKIIIR====Q#4OIIIII;MLN4####"
+"###>5KKIIIR====Q####'F==;RIVWII'######$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeŦeee#################$$$%%&%%$$$####'F==;RIVWII'####5====GIPPPI5>#####$$$%%&%%$$$>5====GIPPPI5#+IIWVII==MF+#5KKIIIIG===Q####"
+"####4IIWVII==MF4####''(('''*'(''######$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%$$$####''(('''*'(''####4STS=;RPPPO4######$$$%%&%%$$$#4STS=;RPPPO4#++,,+*++,,++#4IIWVIR;==F4####"
+"XXXX44554*445544XXXXXXXXXXXXXXZXXXXXXX$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤee÷ee#################$$$%%&%%$$$XXXXXXXXXXXXXXZXXXXX44554454*454XXXXXX$$$%%&%%$$$X44554454*454XXXXXXXXXXX[XX4454*4445544XXXX"
+"XXXXX\XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$###ŤĂĂĂĂĂĂĂĂĂĂĂŤeeeee#################$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXX]XXXXXXXXXXXXXXXX$$$%%&%%$$$XX]XXXXXXXXXXXXXXXXXXXXXXXXXYXXXXXXXXXXXXXX"
+"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$##>ŤŤŤŤŤŤeŤŤŤŤŤŤeeeee####>############$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$################eeeee#############>###$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXYXXXXXXX$$$%%&%%$$$eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee$$$%%&%%$$$XXXXXXXXXXXXXXYXXXXXXXXXXXXXXXXXXXXXXX$$$%%&%%$$$XXXXXXXXXXXXXXXXXXXXXXXXYXXXXXXXXXXXXXXXXXX"
 "XXXXX[XXXXXXXXXXXXXX''(('*''((''XXXXXX$$$%%&%%$$$eeeeeeeeeeeeeepeeeeeeepeeeeeeeeeeeeeee$$$%%&%%$$$XXXX''(('*''((''XXXXX^XXXXXXXXXXXXXXXX$$$%%&%%$$$XX^XXXXXXXXXXX44554454*454XX\XXXXXXXXXXXXXX"
 "####44554454*454####'IIWVII==MF'######H$$%%&%%$$$epeeeeeeeeeeeeee÷eeeeeeeeeeeeeeeeeeepeH$$%%&%%$$$####'IIWVII==MF'####4454*4445544######H$$%%&%%$$$#4454*4445544#4STS=;RPPPO4#445544*45544####"
-"####4STS=;RPPPO4####(KKIIIR====Q>#####$$$%%&%%$$$eeeeeeûeeeeeeeûŧeeeeeŧeeûeeeeeeeeeeeee$$$%%&%%$$$###>(KKIIIR====Q####4IIWIIR;==F4######$$$%%&%%$$$#4IIWVIR;==F4#5====GIPPPI5#4FM==IIVWII4####"
+"####4STS=;RPPPO4####(KKIIIR====Q>#####$$$%%&%%$$$eeeeeeûeeeeeeeûŦeeeeeŦeeûeeeeeeeeeeeee$$$%%&%%$$$###>(KKIIIR====Q####4IIWIIR;==F4######$$$%%&%%$$$#4IIWVIR;==F4#5====GIPPPI5#4FM==IIVWII4####"
 "###>5====GIPPPI5####'OIIIIIMM=N'######$$$%%&%%$$$eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee$$$%%&%%$$$####'OIIIIIMM=N'####5KKIIIIG===Q>#####$$$%%&%%$$$>5KKIIIIG===Q#4NMML;JIIKK4#Q====RIIIKK5>###"
 "####4NMML;JIIKK4####'0G000G00G0'######$$U%%&%%$$$################eeeee#>#######>#######$$U%%&%%$$$####'0G000G00G0'####4OIIIII;MLN4######$$U%%&%%$$$#4OIIIII;MLN4#4;;G;000G004#4N=MMIIIIIO4####"
 "####4;;G;000G004####'B66088E;=F'>#####$$$%%&%%$$$################eeeee#################$$$%%&%%$$$####'B66088E;=F'>###400G00IIJII5######$$$%%&%%$$$#400G00IIJII5#42222D0C6BB4#40G00G000G04####"
-"####42222D0C6BB4>##>'6660888;=='######$$$%%&%%$$$################eeeeeťťťťťťťeťťťťťťť##$$$%%&%%$$$###>'6660888;=='####4B666C444544>#####$$$%%&%%$$$#4B666C444544>432A22066664#4F=;E88066B4>###"
-"###>432A22066664####(66608@8;==(>#####$$$%%&%%$$$#####ŨŨũŨŪŨũŨŨ##eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$###>(66608@8;==(###>4666664###########$$$%%&%%$$$>4666664######532?22066665>4==;88806664####"
-"###>532?22066665####'//.0789;<='######$$$%%&%%$$$#####ŨūŬŭŭŭŭŮŨ##eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$####'//.0789;<='####5666665##>##>#####$$$%%&%%$$$>5666665##>###4322210.//.4#5==;8@806665>###"
-"####4322210.//.4####''(')'('-(''######$$$%%&%%$$$#####ŨŭŭŭŭŭŭŭŨ##eeeŧeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$####''(')'('-(''####4//66.4###########$$$%%&%%$$$#4//66.4######454*44)44544#4=<;9870.//4####"
-"####454*44)44544######################$$$%%&%%$$$#####ŪŭŭŭŭŭŭŭŪ##eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$####################4454544###########$$$%%&%%$$$#4454544###################445-454)4544####"
-"######################################$$$%%&%%$$$#####ŨŭŭŭůŭŭŰŨ##eepeeťĂĂĂĂĂĂŦĂĂĂĂĂĂť##$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
-"######################################$$$%%&%%$$$#####ŨŨũŨŨŨũŨŨ##eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$######################################$$$%%&%%$$$####ffffffffffffffffffffff#################"
-"#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$################eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$######################################$$$%%&%%$$$####ffűűŲűűűűűtűűűűűŲűűűff#################"
-"#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$##>#############eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$######################################$$$%%&%%$$$####ffűŜŜ{{{{{{{{{{{{Ŝ}űff#################"
-"#####eeųųųŴųųųųųųŴųųųee###############$$$%%&%%$$H#############>##eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$H#ddddddddddddddddeeedddddddddddddddd##$$$%%&%%$$H####ffŲ{{{{{{{ľĿ{{{{{{{Ųff#################"
-"#####eeųŵŶŵŵŵŷŷŵŵŵŶŵųee###############$$$%%&%%$$$################eeeeeťĂĂĂĂĂĂĂĂĂĂĂĂĂť##$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffű{{{{{{{{{{{{{{{{űff#################"
-"#####eeŴŵŸŵŵŵŵŵŵŵŵŸŵŴee###############$$$%%&%%$$$eeeeeeeeeeeeeeeeeeeeeŹŹŹŹŹŹŹeŹŹŹŹŹŹŹee$$$%%&%%$$$#d#ź##ź##ź##ź##ź##ź##ź##ź##ź##ź##ź#d##$$$%%&%%$$$####ffű{{{{{{{{{{{{{{{{űff#################"
-"#####eeųŻŻŻŻŻŵŵŻŻŻŻŻųee###############$$$%%&%%U$$eeeeeeeeeeeeeepeeeeeeepeeeeeeeeeeeeeee$$$%%&%%U$$#d#################################d##$$$%%&%%U$$####fft{{{ż{{{{{{{Ô{{{{tff#################"
-"#####eeųŵŵŵŵŵŵŵŵŵŵŵŵųee###############$$$%%&%%$$$eeeeeeeeeeeeeeeeeeee÷eeeeeeeeeûeeeeeee$$$%%&%%$$$#d>#Ž###########################Ž#>d##$$$%%&%%$$$####ffű{{{{{{{{{{{{{{{{űff#################"
-"#####eeŴŵžžžžŵŵžžžžŵŴee###############$$$%%&%%$$$eeeeeeeeeeeeeeeŧeeeeeŧeeeeeeeeeeeeeeee$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffű{{{{{{{{{{{{{{{{űff#################"
-"#####eeųŵŵŵŵŵŵŵŵŵŵŵŵųee###############$$$%%&%%$$$eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee$$$%%&%%$$$#e#################################e##$$$%%&%%$$$####ffŲ{{{{{{{}{{{{{{{{Ųff#################"
-"#####eeųŵžžžžŵŵžžžžŵųee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$#e#################################e##$$$%%&%%$$$####ffűÈ{{{{{{{{{{{{{ÉÉűff#################"
-"#####eeſŵŵŵŵŵŵŵŵŵŵŵŵſee###############$$$%%&%%$$$################eŧeee#################$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffűűűfffűűŲűűfffűűűűff#################"
-"#####eeųŵžžžžŵŵžžžžŵųee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$#d##Ž###########################Ž##d##$$$%%&%%$$$####ffffffffffffffffffffff#################"
-"#####eeųŵŵŵŵŵŵŵŵŵŵŵŵųee###############$$$%%&%%$$$##>#############eepee##>##########>###$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffffffffffffffffffffff#################"
-"#####eeųųųŴųųſſųųŴųųųee###############$$$%%&%%$$$##########>#####eeeee#################$$$%%&%%$$$#d>###############################>d##$$$%%&%%$$$####fffjffføffffffšffffjff#################"
-"#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$#ddddddddddddddddeeedddddddddddddddd##$$$%%&%%$$$####ffffffffffƀfffffffffff#################"
+"####42222D0C6BB4>##>'6660888;=='######$$$%%&%%$$$################eeeeeŤŤŤŤŤŤŤeŤŤŤŤŤŤŤ##$$$%%&%%$$$###>'6660888;=='####4B666C444544>#####$$$%%&%%$$$#4B666C444544>432A22066664#4F=;E88066B4>###"
+"###>432A22066664####(66608@8;==(>#####$$$%%&%%$$$#####ŧŧŨŧũŧŨŧŧ##eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$###>(66608@8;==(###>4666664###########$$$%%&%%$$$>4666664######532?22066665>4==;88806664####"
+"###>532?22066665####'//.0789;<='######$$$%%&%%$$$#####ŧŪūŬŬŬŬŭŧ##eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$####'//.0789;<='####5666665##>##>#####$$$%%&%%$$$>5666665##>###4322210.//.4#5==;8@806665>###"
+"####4322210.//.4####''(')'('-(''######$$$%%&%%$$$#####ŧŬŬŬŬŬŬŬŧ##eeeŦeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$####''(')'('-(''####4//66.4###########$$$%%&%%$$$#4//66.4######454*44)44544#4=<;9870.//4####"
+"####454*44)44544######################$$$%%&%%$$$#####ũŬŬŬŬŬŬŬũ##eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$####################4454544###########$$$%%&%%$$$#4454544###################445-454)4544####"
+"######################################$$$%%&%%$$$#####ŧŬŬŬŮŬŬůŧ##eepeeŤĂĂĂĂĂĂťĂĂĂĂĂĂŤ##$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
+"######################################$$$%%&%%$$$#####ŧŧŨŧŧŧŨŧŧ##eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$######################################$$$%%&%%$$$####ffffffffffffffffffffff#################"
+"#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$################eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$######################################$$$%%&%%$$$####ffŰŰűŰŰŰŰŰtŰŰŰŰŰűŰŰŰff#################"
+"#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$##>#############eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$######################################$$$%%&%%$$$####ffŰśś{{{{{{{{{{{{ś}Űff#################"
+"#####eeŲŲŲųŲŲŲŲŲŲųŲŲŲee###############$$$%%&%%$$H#############>##eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$H#ddddddddddddddddeeedddddddddddddddd##$$$%%&%%$$H####ffű{{{{{{{ľĿ{{{{{{{űff#################"
+"#####eeŲŴŵŴŴŴŶŶŴŴŴŵŴŲee###############$$$%%&%%$$$################eeeeeŤĂĂĂĂĂĂĂĂĂĂĂĂĂŤ##$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffŰ{{{{{{{{{{{{{{{{Űff#################"
+"#####eeųŴŷŴŴŴŴŴŴŴŴŷŴųee###############$$$%%&%%$$$eeeeeeeeeeeeeeeeeeeeeŸŸŸŸŸŸŸeŸŸŸŸŸŸŸee$$$%%&%%$$$#d#Ź##Ź##Ź##Ź##Ź##Ź##Ź##Ź##Ź##Ź##Ź#d##$$$%%&%%$$$####ffŰ{{{{{{{{{{{{{{{{Űff#################"
+"#####eeŲźźźźźŴŴźźźźźŲee###############$$$%%&%%U$$eeeeeeeeeeeeeepeeeeeeepeeeeeeeeeeeeeee$$$%%&%%U$$#d#################################d##$$$%%&%%U$$####fft{{{Ż{{{{{{{Ô{{{{tff#################"
+"#####eeŲŴŴŴŴŴŴŴŴŴŴŴŴŲee###############$$$%%&%%$$$eeeeeeeeeeeeeeeeeeee÷eeeeeeeeeûeeeeeee$$$%%&%%$$$#d>#ż###########################ż#>d##$$$%%&%%$$$####ffŰ{{{{{{{{{{{{{{{{Űff#################"
+"#####eeųŴŽŽŽŽŴŴŽŽŽŽŴųee###############$$$%%&%%$$$eeeeeeeeeeeeeeeŦeeeeeŦeeeeeeeeeeeeeeee$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffŰ{{{{{{{{{{{{{{{{Űff#################"
+"#####eeŲŴŴŴŴŴŴŴŴŴŴŴŴŲee###############$$$%%&%%$$$eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee$$$%%&%%$$$#e#################################e##$$$%%&%%$$$####ffű{{{{{{{}{{{{{{{{űff#################"
+"#####eeŲŴŽŽŽŽŴŴŽŽŽŽŴŲee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$#e#################################e##$$$%%&%%$$$####ffŰÈ{{{{{{{{{{{{{ÉÉŰff#################"
+"#####eežŴŴŴŴŴŴŴŴŴŴŴŴžee###############$$$%%&%%$$$################eŦeee#################$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffŰŰŰfffŰŰűŰŰfffŰŰŰŰff#################"
+"#####eeŲŴŽŽŽŽŴŴŽŽŽŽŴŲee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$#d##ż###########################ż##d##$$$%%&%%$$$####ffffffffffffffffffffff#################"
+"#####eeŲŴŴŴŴŴŴŴŴŴŴŴŴŲee###############$$$%%&%%$$$##>#############eepee##>##########>###$$$%%&%%$$$#d#################################d##$$$%%&%%$$$####ffffffffffffffffffffff#################"
+"#####eeŲŲŲųŲŲžžŲŲųŲŲŲee###############$$$%%&%%$$$##########>#####eeeee#################$$$%%&%%$$$#d>###############################>d##$$$%%&%%$$$####fffjffføffffffŠffffjff#################"
+"#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$#ddddddddddddddddeeedddddddddddddddd##$$$%%&%%$$$####ffffffffffſfffffffffff#################"
 "#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$######################################$$$%%&%%$$$####ffffffffffffffffffffff#################"
 "#####eeeeeeeeeeeeeeeeee###############$$$%%&%%$$$################eeeee#################$$$%%&%%$$$######################################$$$%%&%%$$$###########################################"
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
