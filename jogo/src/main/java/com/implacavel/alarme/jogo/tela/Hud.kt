@@ -13,7 +13,10 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import com.implacavel.alarme.jogo.Arma
 import com.implacavel.alarme.jogo.Combo
+import com.implacavel.alarme.jogo.Destino
+import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Estado
+import com.implacavel.alarme.jogo.Melhoria
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.R
 import com.implacavel.alarme.jogo.TipoDeEvento
@@ -26,11 +29,30 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** O que a tela diz ao HUD sobre os dedos: o direcional, os tiros, o arrastar e a fileira de armas. */
-class Toque(
-    val andarAtivo: Boolean, val centroX: Float, val centroY: Float, val andarX: Double, val andarY: Double,
-    val atirando: Boolean, val virando: Boolean, val fileiraAberta: Boolean,
-)
+/** O que a tela diz ao HUD sobre os dedos: o direcional, os tiros, o arrastar e a fileira de armas. Um só, reescrito a cada quadro. */
+class Toque {
+    var andarAtivo = false
+    var centroX = 0f
+    var centroY = 0f
+    var andarX = 0.0
+    var andarY = 0.0
+    var atirando = false
+    var virando = false
+    var fileiraAberta = false
+}
+
+/** Uma string refeita só quando a [chave] (o valor que a define) muda: o desenho não aloca a cada quadro. */
+private class TextoEmCache {
+    private var chave = Long.MIN_VALUE
+    private var texto = ""
+    inline fun obter(k: Long, fazer: () -> String): String {
+        if (k != chave) { chave = k; texto = fazer() }
+        return texto
+    }
+}
+
+/** As três linhas de uma carta do altar, já medidas: o nome, o que muda e o preço. */
+private class CartaPronta(val titulo: StaticLayout, val detalhe: StaticLayout, val preco: StaticLayout)
 
 /**
  * O HUD e os controles desenhados por cima do quadro do jogo, na linguagem do design do alarme (Roboto, game-hud, bordas de 2 dp,
@@ -48,11 +70,20 @@ class Hud(ctx: Context) {
     private val caminho = Path()
     private val retf = RectF()
     private val icones = HashMap<String, Bitmap?>()
+    private val retDoIcone = RectF()
+    private val numeros = Array(1000) { it.toString() }
+    private val nomesDaDificuldade = Dificuldade.entries.map { it.name.lowercase().replaceFirstChar(Char::titlecase) }
+    private val textoDasMortes = TextoEmCache()
+    private val textoDoDestino = TextoEmCache()
+    private var cartasDe: List<Melhoria>? = null
+    private var layoutDasCartas: Layout? = null
+    private var cartasProntas = emptyList<CartaPronta>()
 
     private var flashDoTiro = 0.0
     private var flashDoDano = 0.0
     private var marcaDeAcerto = 0.0
     private var naMira = false
+    private var destino: Destino? = null
     private var lugarVisto: String? = null
     private var nomeDoLugar = ""
     private var tempoDoNome = 0.0
@@ -79,30 +110,39 @@ class Hud(ctx: Context) {
             TipoDeEvento.MORREU -> flashDoDano = 0.6
             else -> Unit
         }
-        naMira = !e.morto && p.alvoNaMira(p.jogador.arma) != null
+        naMira = p.bichoNaMira
+        destino = p.destino
+        // Só o lugar diferente do último mostrado ganha o nome: quem oscila na borda do raio não o vê de novo a cada passo
         val lugar = p.lugar?.nome
-        if (lugar != lugarVisto) {
+        if (lugar != null && lugar != lugarVisto) {
             lugarVisto = lugar
-            if (lugar != null) { nomeDoLugar = lugar; tempoDoNome = TEMPO_DO_NOME }
+            nomeDoLugar = lugar
+            tempoDoNome = TEMPO_DO_NOME
         }
         val sequencia = p.combo.sequencia
         if (sequencia > sequenciaVista && p.combo.multiplicador >= 2) popDoCombo = 0.25
         sequenciaVista = sequencia
     }
 
-    fun desenhar(c: Canvas, l: Layout, p: Partida, e: Estado, toque: Toque, armas: List<Arma>) {
+    /** [outras] são as armas do jogador que não estão na mão: a fileira. Com a escolha do altar aberta, só ela e a faixa ficam por cima do véu. */
+    fun desenhar(c: Canvas, l: Layout, p: Partida, e: Estado, toque: Toque, outras: List<Arma>) {
         if (flashDoTiro > 0) preencher(c, 0x33FFE08A, l)
         if (flashDoDano > 0) preencher(c, (0x88 * (flashDoDano / 0.3).coerceAtMost(1.0)).toInt() shl 24 or 0xCC0000, l)
-        if (e.morto) preencher(c, 0xAA300000.toInt(), l) else mira(c, l.w / 2, l.h / 2, l.dp)
-        if (!e.morto) {
-            p.destino?.let { setaNaBorda(c, l, p, it.x, it.y) }
+        val escolha = if (e.morto) null else e.escolha
+        if (e.morto) preencher(c, 0xAA300000.toInt(), l)
+        else if (escolha != null) preencher(c, VEU_DO_ALTAR, l)
+        else {
+            mira(c, l.w / 2, l.h / 2, l.dp)
+            destino?.let { setaNaBorda(c, l, p, it.x, it.y) }
             combo(c, l, p)
         }
         faixa(c, l, p, e)
-        if (e.escolha == null) nomeDoLugar(c, l)
-        controles(c, l, p, e, toque)
-        if (toque.fileiraAberta) fileira(c, l, p, armas)
-        e.escolha?.let { altar(c, l, it.map { m -> m.nome to m.custo }) }
+        if (escolha != null) altar(c, l, escolha)
+        else {
+            nomeDoLugar(c, l)
+            controles(c, l, p, e, toque)
+            if (toque.fileiraAberta) fileira(c, l, p, outras)
+        }
         if (e.morto) voltando(c, l, e)
     }
 
@@ -121,9 +161,9 @@ class Hud(ctx: Context) {
         val ponta = 18 * dp
         tinta.style = Paint.Style.STROKE
         tinta.strokeCap = Paint.Cap.ROUND
-        for ((largura, tom) in listOf(5 * dp to 0xFF000000.toInt(), 2.5f * dp to cor)) {
-            tinta.strokeWidth = largura
-            tinta.color = tom
+        for (passe in 0..1) {
+            tinta.strokeWidth = (if (passe == 0) 5f else 2.5f) * dp
+            tinta.color = if (passe == 0) PRETO else cor
             c.drawLine(x - ponta, y, x - folga, y, tinta)
             c.drawLine(x + folga, y, x + ponta, y, tinta)
             c.drawLine(x, y - ponta, x, y - folga, tinta)
@@ -133,10 +173,10 @@ class Hud(ctx: Context) {
             val expande = (1 - marcaDeAcerto / 0.2).toFloat() * 6 * dp
             val de = 11 * dp + expande
             val ate = 21 * dp + expande
-            for ((largura, tom) in listOf(5 * dp to 0xFF000000.toInt(), 2.5f * dp to CoresDoHud.TEXTO)) {
-                tinta.strokeWidth = largura
-                tinta.color = tom
-                for (sx in listOf(-1, 1)) for (sy in listOf(-1, 1)) c.drawLine(x + sx * de * 0.7071f, y + sy * de * 0.7071f, x + sx * ate * 0.7071f, y + sy * ate * 0.7071f, tinta)
+            for (passe in 0..1) {
+                tinta.strokeWidth = (if (passe == 0) 5f else 2.5f) * dp
+                tinta.color = if (passe == 0) PRETO else CoresDoHud.TEXTO
+                for (sx in SINAIS) for (sy in SINAIS) c.drawLine(x + sx * de * 0.7071f, y + sy * de * 0.7071f, x + sx * ate * 0.7071f, y + sy * ate * 0.7071f, tinta)
             }
         }
         tinta.strokeCap = Paint.Cap.BUTT
@@ -151,7 +191,7 @@ class Hud(ctx: Context) {
         val escala = 1f + (popDoCombo.coerceAtLeast(0.0) / 0.25).toFloat() * 0.5f
         c.save()
         c.scale(escala, escala, x, y)
-        escrever(c, "×$m", x, y, 34f, t700, CoresDoHud.TEXTO, Paint.Align.LEFT, sombra = true, dp = l.dp)
+        escrever(c, if (m == 2) "×2" else "×3", x, y, 34f, t700, CoresDoHud.TEXTO, Paint.Align.LEFT, sombra = true, dp = l.dp)
         c.restore()
         val largura = 44 * l.dp * (p.combo.resta / Combo.JANELA).toFloat().coerceIn(0f, 1f)
         tinta.style = Paint.Style.FILL
@@ -165,11 +205,11 @@ class Hud(ctx: Context) {
         val dp = l.dp
         preencher(c, CoresDoHud.com(CoresDoHud.HUD, 0.94f), l.faixa)
         escrever(c, "Kills", l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
-        escrever(c, "${e.mortes} of ${p.meta}", l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
+        escrever(c, textoDasMortes.obter(e.mortes.toLong() shl 32 or p.meta.toLong()) { "${e.mortes} of ${p.meta}" }, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
         bussola(c, l, p)
         val v = l.vida
         escrever(c, "Health", v.e, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, dp = dp)
-        escrever(c, "${e.vida}", v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
+        escrever(c, numero(e.vida), v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
         retf.set(v.e, l.topo + 44 * dp, v.d, l.topo + 52 * dp)
         tinta.style = Paint.Style.FILL
         tinta.color = CoresDoHud.TRILHO
@@ -183,7 +223,7 @@ class Hud(ctx: Context) {
         tinta.color = CoresDoHud.CONTORNO
         retf.set(d.e + dp, d.t + dp, d.d - dp, d.b - dp)
         c.drawRoundRect(retf, 28 * dp, 28 * dp, tinta)
-        escrever(c, p.dificuldade.name.lowercase().replaceFirstChar(Char::titlecase), d.cx, d.cy + 5.5f * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        escrever(c, nomesDaDificuldade[p.dificuldade.ordinal], d.cx, d.cy + 5.5f * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
     private fun preencher(c: Canvas, cor: Int, r: Ret) {
@@ -194,7 +234,7 @@ class Hud(ctx: Context) {
 
     /** A fita: marcas a cada 15 graus em volta do rumo do jogador (a do meio é o rumo) e um losango no destino; embaixo, o nome e a distância. */
     private fun bussola(c: Canvas, l: Layout, p: Partida) {
-        val d = p.destino ?: return
+        val d = destino ?: return
         val dp = l.dp
         val b = l.bussola
         val erro = erroAte(p, d.x, d.y)
@@ -211,7 +251,7 @@ class Hud(ctx: Context) {
         val x = b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade
         losango(c, x, l.topo + 20 * dp, if (d.altar) 9 * dp else 7 * dp, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
-        escrever(c, "${d.nome}  $metros m", b.cx, l.topo + 53 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        escrever(c, textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { "${d.nome}  $metros m" }, b.cx, l.topo + 53 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
     /** Losango cheio (o lugar) ou vazado (o altar), de meia diagonal [r]. */
@@ -228,28 +268,24 @@ class Hud(ctx: Context) {
     private fun erroAte(p: Partida, x: Double, y: Double) =
         (atan2(y - p.jogador.y, x - p.jogador.x) - p.jogador.angulo + PI).mod(2 * PI) - PI
 
-    /** Fora do campo de visão, uma seta na borda da tela aponta de que lado fica o destino. */
+    /** Fora do campo de visão, só uma ponta de seta grande na borda aponta de que lado fica o destino: sem círculo, para não parecer botão. */
     private fun setaNaBorda(c: Canvas, l: Layout, p: Partida, x: Double, y: Double) {
         val erro = erroAte(p, x, y)
         if (abs(erro) < CAMPO) return
         val dp = l.dp
-        val direita = erro > 0
-        val cx = if (direita) l.w - l.seguraD - 28 * dp else l.seguraE + 28 * dp
-        val cy = l.h * 0.5f
-        tinta.style = Paint.Style.FILL
-        tinta.color = CoresDoHud.com(CoresDoHud.HUD, 0.8f)
-        c.drawCircle(cx, cy, 20 * dp, tinta)
+        val s = if (erro > 0) 1 else -1
+        val cx = if (s > 0) l.w - l.seguraD - 20 * dp else l.seguraE + 20 * dp
+        val cy = l.h * 0.46f // entre o Fire de cima e o direcional, longe do ícone da arma
         tinta.style = Paint.Style.STROKE
-        tinta.strokeWidth = 2 * dp
-        tinta.color = CoresDoHud.CONTORNO
-        c.drawCircle(cx, cy, 19 * dp, tinta)
-        val s = if (direita) 1 else -1
-        tinta.color = CoresDoHud.TEXTO
         tinta.strokeCap = Paint.Cap.ROUND
         tinta.strokeJoin = Paint.Join.ROUND
         caminho.rewind()
-        caminho.moveTo(cx - s * 4 * dp, cy - 8 * dp); caminho.lineTo(cx + s * 4 * dp, cy); caminho.lineTo(cx - s * 4 * dp, cy + 8 * dp)
-        c.drawPath(caminho, tinta)
+        caminho.moveTo(cx - s * 6 * dp, cy - 17 * dp); caminho.lineTo(cx + s * 6 * dp, cy); caminho.lineTo(cx - s * 6 * dp, cy + 17 * dp)
+        for (passe in 0..1) {
+            tinta.strokeWidth = (if (passe == 0) 8f else 4.5f) * dp
+            tinta.color = if (passe == 0) PRETO else CoresDoHud.TEXTO
+            c.drawPath(caminho, tinta)
+        }
         tinta.strokeCap = Paint.Cap.BUTT
         tinta.strokeJoin = Paint.Join.MITER
     }
@@ -260,8 +296,8 @@ class Hud(ctx: Context) {
         val alfa = (tempoDoNome / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
         val dp = l.dp
         val y = l.faixa.b + 44 * dp
-        escrever(c, "Now entering", l.w / 2, y - 30 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp, sombra = true)
-        escrever(c, nomeDoLugar, l.w / 2, y, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp, sombra = true)
+        escrever(c, "Now entering", l.w / 2, y - 30 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp, sombra = true, alfa = alfa)
+        escrever(c, nomeDoLugar, l.w / 2, y, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp, sombra = true, alfa = alfa)
     }
 
     // ---- os controles
@@ -270,7 +306,8 @@ class Hud(ctx: Context) {
         val dp = l.dp
         val ativo = t.andarAtivo
         val dir = l.direcional
-        val (cx, cy) = if (ativo) t.centroX to t.centroY else dir.x to dir.y
+        val cx = if (ativo) t.centroX else dir.x
+        val cy = if (ativo) t.centroY else dir.y
         circulo(c, dp, cx, cy, dir.r, ativo, FUNDO_DO_DIRECIONAL)
         val px = cx + (if (ativo) t.andarX else 0.0).toFloat() * dir.r
         val py = cy - (if (ativo) t.andarY else 0.0).toFloat() * dir.r
@@ -283,18 +320,21 @@ class Hud(ctx: Context) {
         seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f)
         seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f)
         rotulo(c, l, "Turn", v.x, v.y + l.tiroD.r) // na linha do Fire, que é maior
-        for (b in listOf(l.tiroD, l.tiroE)) {
-            circulo(c, dp, b.x, b.y, b.r, t.atirando, FUNDO_DO_BOTAO)
-            alvoDoTiro(c, b.x, b.y, dp)
-            rotulo(c, l, "Fire", b.x, b.y + b.r)
-        }
-        icone(c, l, p)
+        botaoDeTiro(c, l, l.tiroD, t)
+        botaoDeTiro(c, l, l.tiroE, t)
+        caixaDaArma(c, l, l.icone, p.jogador.arma, p, naMao = true)
         if (e.podeDirigir && !t.fileiraAberta) {
             val d = l.dirigir
             circulo(c, dp, d.x, d.y, d.r, false, FUNDO_DO_BOTAO)
             volante(c, d.x, d.y, dp)
             rotulo(c, l, "Drive", d.x, d.y + d.r)
         }
+    }
+
+    private fun botaoDeTiro(c: Canvas, l: Layout, b: Circulo, t: Toque) {
+        circulo(c, l.dp, b.x, b.y, b.r, t.atirando, FUNDO_DO_BOTAO)
+        alvoDoTiro(c, b.x, b.y, l.dp)
+        rotulo(c, l, "Fire", b.x, b.y + b.r)
     }
 
     /** Um círculo translúcido game-hud de borda 2 dp: game-outline, e game-text enquanto [aceso] (um dedo nele). */
@@ -332,7 +372,7 @@ class Hud(ctx: Context) {
         tinta.strokeCap = Paint.Cap.ROUND
         tinta.color = CoresDoHud.TEXTO
         c.drawCircle(x, y, 9 * dp, tinta)
-        for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) c.drawLine(x + dx * 12 * dp, y + dy * 12 * dp, x + dx * 17 * dp, y + dy * 17 * dp, tinta)
+        for (k in 0..3) c.drawLine(x + DX[k] * 12 * dp, y + DY[k] * 12 * dp, x + DX[k] * 17 * dp, y + DY[k] * 17 * dp, tinta)
         tinta.style = Paint.Style.FILL
         c.drawCircle(x, y, 2.5f * dp, tinta)
         tinta.strokeCap = Paint.Cap.BUTT
@@ -345,7 +385,7 @@ class Hud(ctx: Context) {
         tinta.strokeCap = Paint.Cap.ROUND
         tinta.color = CoresDoHud.TEXTO
         c.drawCircle(x, y, 13 * dp, tinta)
-        for (g in listOf(PI, 0.0, PI / 2)) c.drawLine(x + cos(g).toFloat() * 3 * dp, y + sin(g).toFloat() * 3 * dp, x + cos(g).toFloat() * 13 * dp, y + sin(g).toFloat() * 13 * dp, tinta)
+        for (g in RAIOS_DO_VOLANTE) c.drawLine(x + cos(g).toFloat() * 3 * dp, y + sin(g).toFloat() * 3 * dp, x + cos(g).toFloat() * 13 * dp, y + sin(g).toFloat() * 13 * dp, tinta)
         tinta.style = Paint.Style.FILL
         c.drawCircle(x, y, 3 * dp, tinta)
         tinta.strokeCap = Paint.Cap.BUTT
@@ -357,18 +397,12 @@ class Hud(ctx: Context) {
 
     // ---- a arma na mão
 
-    private fun icone(c: Canvas, l: Layout, p: Partida) {
-        val j = p.jogador
-        caixaDaArma(c, l, l.icone, j.arma, p, destacada = false)
+    private fun fileira(c: Canvas, l: Layout, p: Partida, outras: List<Arma>) {
+        for (i in 0 until minOf(outras.size, l.fileira.size)) caixaDaArma(c, l, l.fileira[i], outras[i], p, naMao = false)
     }
 
-    private fun fileira(c: Canvas, l: Layout, p: Partida, armas: List<Arma>) {
-        val rets = l.fileira(armas.size)
-        armas.forEachIndexed { i, a -> caixaDaArma(c, l, rets[i], a, p, destacada = a === p.jogador.arma) }
-    }
-
-    /** A caixa de uma arma: o desenho dela e, embaixo, a munição ("∞" quando não gasta). Contorno claro na que está na mão. */
-    private fun caixaDaArma(c: Canvas, l: Layout, r: Ret, a: Arma, p: Partida, destacada: Boolean) {
+    /** A caixa de uma arma: o desenho dela, o nome e, embaixo, a munição ("∞" quando não gasta). Contorno claro na que está na mão. */
+    private fun caixaDaArma(c: Canvas, l: Layout, r: Ret, a: Arma, p: Partida, naMao: Boolean) {
         val dp = l.dp
         retf.set(r.e, r.t, r.d, r.b)
         tinta.style = Paint.Style.FILL
@@ -376,18 +410,22 @@ class Hud(ctx: Context) {
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
         tinta.style = Paint.Style.STROKE
         tinta.strokeWidth = 2 * dp
-        tinta.color = if (destacada || r === l.icone) CoresDoHud.TEXTO else CoresDoHud.CONTORNO
+        tinta.color = if (naMao) CoresDoHud.TEXTO else CoresDoHud.CONTORNO
         retf.inset(dp, dp)
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
         icones.getOrPut(a.id) { recortar(a.sprite) }?.let { b ->
-            val area = 34 * dp
+            val area = 28 * dp
             val escala = minOf(area / b.width, area / b.height)
             val w = b.width * escala
             val h = b.height * escala
-            c.drawBitmap(b, null, RectF(r.cx - w / 2, r.t + 6 * dp + (area - h) / 2, r.cx + w / 2, r.t + 6 * dp + (area + h) / 2), suave)
+            retDoIcone.set(r.cx - w / 2, r.t + 5 * dp + (area - h) / 2, r.cx + w / 2, r.t + 5 * dp + (area + h) / 2)
+            c.drawBitmap(b, null, retDoIcone, suave)
         }
-        val municao = if (a.municao < 0) "∞" else "${p.jogador.municao[a.id] ?: 0}"
-        escrever(c, municao, r.cx, r.b - 6 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        t500.textSize = 11 * dp
+        val folga = r.larg - 8 * dp
+        val tamanho = 11f * minOf(1f, folga / t500.measureText(a.nome)) // um nome comprido encolhe para caber na caixa
+        escrever(c, a.nome, r.cx, r.t + 46 * dp, tamanho, t500, CoresDoHud.APAGADO, Paint.Align.CENTER, dp = dp)
+        escrever(c, if (a.municao < 0) "∞" else numero(p.jogador.municao[a.id] ?: 0), r.cx, r.b - 6 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
     /** O sprite da mão sem a margem transparente, para caber inteiro no ícone. */
@@ -408,43 +446,61 @@ class Hud(ctx: Context) {
     // ---- o altar e a morte
 
     /** O título e as duas cartas do altar: o nome em cima, o que muda no meio e, embaixo, o preço. */
-    private fun altar(c: Canvas, l: Layout, cartas: List<Pair<String, String?>>) {
+    private fun altar(c: Canvas, l: Layout, escolha: List<Melhoria>) {
         val dp = l.dp
         escrever(c, "Choose one", l.w / 2, l.faixa.b + 30 * dp, 22f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
-        cartas.forEachIndexed { i, (nome, custo) ->
-            val r = l.carta(i)
+        val prontas = cartasDoAltar(l, escolha)
+        for (i in 0 until minOf(prontas.size, l.cartas.size)) {
+            val r = l.cartas[i]
+            val k = prontas[i]
             retf.set(r.e, r.t, r.d, r.b)
             tinta.style = Paint.Style.FILL
-            tinta.color = CoresDoHud.com(CoresDoHud.HUD, 0.97f)
+            tinta.color = CoresDoHud.HUD
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
             tinta.style = Paint.Style.STROKE
             tinta.strokeWidth = 2 * dp
             tinta.color = CoresDoHud.CONTORNO
             retf.inset(dp, dp)
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
-            val largura = (r.larg - 48 * dp).toInt()
-            val titulo = bloco(nome.substringBefore(": "), t500, 24f * dp, CoresDoHud.TEXTO, largura)
-            val detalhe = bloco(nome.substringAfter(": ", ""), t400, 18f * dp, CoresDoHud.APAGADO, largura)
-            val preco = bloco(custo?.let { "Trade-off: $it" } ?: "No trade-off", t400, 14f * dp, CoresDoHud.APAGADO, largura)
-            val alto = titulo.height + 8 * dp + detalhe.height
-            var y = r.t + (r.alt - preco.height - 24 * dp - alto) / 2 + 12 * dp
-            for (b in listOf(titulo, detalhe)) {
-                c.save(); c.translate(r.cx - largura / 2f, y); b.draw(c); c.restore()
-                y += b.height + 8 * dp
-            }
-            tinta.style = Paint.Style.STROKE
+            val x = r.cx - k.titulo.width / 2f
+            val alto = k.titulo.height + 8 * dp + k.detalhe.height
+            val y = r.t + (r.alt - k.preco.height - 24 * dp - alto) / 2 + 12 * dp
+            c.save(); c.translate(x, y); k.titulo.draw(c); c.restore()
+            c.save(); c.translate(x, y + k.titulo.height + 8 * dp); k.detalhe.draw(c); c.restore()
             tinta.strokeWidth = dp
             tinta.color = CoresDoHud.TRILHO
-            c.drawLine(r.e + 24 * dp, r.b - 24 * dp - preco.height - 12 * dp, r.d - 24 * dp, r.b - 24 * dp - preco.height - 12 * dp, tinta)
-            c.save(); c.translate(r.cx - largura / 2f, r.b - 24 * dp - preco.height); preco.draw(c); c.restore()
+            val linha = r.b - 24 * dp - k.preco.height - 12 * dp
+            c.drawLine(r.e + 24 * dp, linha, r.d - 24 * dp, linha, tinta)
+            c.save(); c.translate(x, r.b - 24 * dp - k.preco.height); k.preco.draw(c); c.restore()
         }
     }
 
-    private fun bloco(s: String, t: TextPaint, tamanho: Float, cor: Int, largura: Int): StaticLayout {
-        t.textSize = tamanho
-        t.color = cor
-        t.textAlign = Paint.Align.LEFT
-        t.clearShadowLayer()
+    /** As cartas medidas, refeitas só quando a escolha (ou a tela) muda: medir texto a cada quadro seria o maior custo do HUD. */
+    private fun cartasDoAltar(l: Layout, escolha: List<Melhoria>): List<CartaPronta> {
+        if (escolha !== cartasDe || l !== layoutDasCartas) {
+            cartasDe = escolha
+            layoutDasCartas = l
+            val dp = l.dp
+            val largura = (l.cartas[0].larg - 48 * dp).toInt()
+            cartasProntas = escolha.map { m ->
+                CartaPronta(
+                    bloco(m.nome.substringBefore(": "), t500, 24f * dp, CoresDoHud.TEXTO, largura),
+                    bloco(m.nome.substringAfter(": ", ""), t400, 18f * dp, CoresDoHud.APAGADO, largura),
+                    bloco(m.custo?.let { "Trade-off: $it" } ?: "No trade-off", t400, 14f * dp, CoresDoHud.APAGADO, largura),
+                )
+            }
+        }
+        return cartasProntas
+    }
+
+    /** Um bloco de texto com o próprio Paint (cópia de [base]): o StaticLayout o usa de novo a cada desenho. */
+    private fun bloco(s: String, base: TextPaint, tamanho: Float, cor: Int, largura: Int): StaticLayout {
+        val t = TextPaint(base).apply {
+            textSize = tamanho
+            color = cor
+            textAlign = Paint.Align.LEFT
+            clearShadowLayer()
+        }
         return StaticLayout.Builder.obtain(s, 0, s.length, t, largura).setAlignment(Alignment.ALIGN_CENTER).build()
     }
 
@@ -455,16 +511,24 @@ class Hud(ctx: Context) {
         escrever(c, "Back in ${ceil(e.voltandoEm).toInt()} s", l.w / 2, meio + 40 * dp, 26f, t400, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
     }
 
-    /** Um texto de [tamanho] dp; [sombra] para ler por cima do jogo. */
-    private fun escrever(c: Canvas, s: String, x: Float, y: Float, tamanho: Float, t: TextPaint, cor: Int, alinhar: Paint.Align = Paint.Align.LEFT, sombra: Boolean = false, dp: Float) {
+    private fun numero(n: Int) = if (n in numeros.indices) numeros[n] else n.toString()
+
+    /** Um texto de [tamanho] dp; [sombra] para ler por cima do jogo, com a opacidade [alfa] (o texto que some em fade leva a sombra junto). */
+    private fun escrever(c: Canvas, s: String, x: Float, y: Float, tamanho: Float, t: TextPaint, cor: Int, alinhar: Paint.Align = Paint.Align.LEFT, sombra: Boolean = false, dp: Float, alfa: Float = 1f) {
         t.textSize = tamanho * dp
         t.color = cor
         t.textAlign = alinhar
-        if (sombra) t.setShadowLayer(3 * dp, 0f, dp, 0xFF000000.toInt()) else t.clearShadowLayer()
+        if (sombra) t.setShadowLayer(3 * dp, 0f, dp, CoresDoHud.com(PRETO, alfa)) else t.clearShadowLayer()
         c.drawText(s, x, y, t)
     }
 
     private companion object {
+        const val PRETO = 0xFF000000.toInt()
+        const val VEU_DO_ALTAR = 0xB317110F.toInt() // game-hud a 70%
+        val SINAIS = intArrayOf(-1, 1)
+        val DX = intArrayOf(1, -1, 0, 0)
+        val DY = intArrayOf(0, 0, 1, -1)
+        val RAIOS_DO_VOLANTE = doubleArrayOf(PI, 0.0, PI / 2)
         const val TEMPO_DO_NOME = 2.0
         const val FADE_DO_NOME = 1.5
         /** Meio campo de visão do render (atan 0,75): fora dele o destino ganha a seta na borda. */

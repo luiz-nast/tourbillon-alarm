@@ -56,7 +56,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private var quadro: Bitmap? = null
 
     // Toque (a thread principal escreve, a do jogo lê)
-    private enum class Papel { ANDAR, VIRAR, ATIRAR, ICONE }
+    private enum class Papel { ANDAR, VIRAR, ATIRAR, ICONE, CARTA }
     private val papeis = mutableMapOf<Int, Papel>()
     @Volatile private var centroX = 0f
     @Volatile private var centroY = 0f
@@ -69,10 +69,15 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private val dirigir = AtomicBoolean(false)
     private val giro = DoubleAdder() // o arrastar da direita, em radianos, até a thread do jogo gastar
     private val ultimoX = HashMap<Int, Float>()
+    private val cartaDoDedo = HashMap<Int, Int>() // a carta em que cada dedo desceu: só vale se ele subir nela
+    @Volatile private var escolhaDesde = 0L // ms em que a escolha do altar abriu (0 = fechada): os toques dos primeiros instantes são do jogo, não da carta
 
     // O que a thread do jogo guarda entre quadros, pro desenho e pro toque
     @Volatile private var estado: Estado? = null
-    @Volatile private var armas: List<Arma> = emptyList() // as armas do jogador, para a fileira (o toque as lê da thread principal)
+    @Volatile private var outras: List<Arma> = emptyList() // as armas do jogador fora da mão, para a fileira (o toque as lê da thread principal)
+    private var armaDaLista: Arma? = null
+    private var totalDeArmas = 0
+    private val toque = Toque()
 
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val hud = Hud(ctx)
@@ -141,7 +146,13 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
             val entrada = if (piloto) bot.entrada(partida) else Entrada(andarX, andarY, 0.0, atirando > 0, dirigir.getAndSet(false), escolhida.getAndSet(-1))
             val e = partida.passo(dt, entrada)
             estado = e
-            if (armas.size != partida.jogador.armas.size) armas = partida.jogador.armas.toList()
+            val j = partida.jogador
+            if (j.arma !== armaDaLista || j.armas.size != totalDeArmas) {
+                armaDaLista = j.arma
+                totalDeArmas = j.armas.size
+                outras = j.armas.filter { it !== j.arma }
+            }
+            if (e.escolha == null) escolhaDesde = 0 else if (escolhaDesde == 0L) escolhaDesde = System.nanoTime() / 1_000_000
             medidor.passo(dt, e)
             e.eventos.forEach(sons::tocar)
             hud.passo(partida, e, dt)
@@ -174,7 +185,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         val c = holder.lockHardwareCanvas() ?: return
         try {
             c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
-            hud.desenhar(c, layout, partida, e, Toque(andarAtivo, centroX, centroY, andarX, andarY, atirando > 0, virando, gesto.aberta), armas)
+            toque.andarAtivo = andarAtivo; toque.centroX = centroX; toque.centroY = centroY; toque.andarX = andarX; toque.andarY = andarY
+            toque.atirando = atirando > 0; toque.virando = virando; toque.fileiraAberta = gesto.aberta
+            hud.desenhar(c, layout, partida, e, toque, outras)
         } finally {
             holder.unlockCanvasAndPost(c)
         }
@@ -201,11 +214,11 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                 val id = e.getPointerId(i)
                 val x = e.getX(i)
                 val y = e.getY(i)
-                val carta = estado?.escolha?.indices?.firstOrNull { l.carta(it).contem(x, y) }
-                val naFileira = if (gesto.aberta) l.fileira(armas.size).indexOfFirst { it.contem(x, y) } else -1
+                val carta = cartaEm(l, x, y, depoisDaCarenciaDoAltar = true)
+                val naFileira = if (gesto.aberta) l.fileira.take(outras.size).indexOfFirst { it.contem(x, y) } else -1
                 when {
-                    carta != null -> escolhida.set(carta)
-                    naFileira >= 0 -> { armaEscolhida.set(armas[naFileira].id); gesto.fechar() }
+                    carta != null -> { papeis[id] = Papel.CARTA; cartaDoDedo[id] = carta }
+                    naFileira >= 0 -> { armaEscolhida.set(outras[naFileira].id); gesto.fechar() }
                     l.icone.contem(x, y) -> if (gesto.aberta) gesto.fechar() else { papeis[id] = Papel.ICONE; gesto.apertou(System.nanoTime() / 1_000_000) }
                     estado?.podeDirigir == true && !gesto.aberta && l.dirigir.contem(x, y) -> dirigir.set(true)
                     else -> {
@@ -213,7 +226,6 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                         when {
                             l.tiroD.contem(x, y, l.alcanceDoTiro - l.tiroD.r) || l.tiroE.contem(x, y, l.alcanceDoTiro - l.tiroE.r) -> { papeis[id] = Papel.ATIRAR; atirando++ } // antes da faixa: o Fire de cima chega a ela
                             l.dificuldade.contem(x, y) -> trocarDificuldade()
-                            y < l.faixa.b -> Unit // a faixa do HUD não anda nem vira
                             x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
                             else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
                         }
@@ -243,15 +255,29 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                 when (papeis.remove(id)) {
                     Papel.ANDAR -> { andarX = 0.0; andarY = 0.0; andarAtivo = false }
                     Papel.ATIRAR -> atirando--
+                    Papel.CARTA -> {
+                        val carta = cartaDoDedo.remove(id)
+                        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_POINTER_UP) {
+                            if (carta != null && carta == cartaEm(l, e.getX(e.actionIndex), e.getY(e.actionIndex), depoisDaCarenciaDoAltar = false)) escolhida.set(carta)
+                        }
+                    }
                     Papel.ICONE -> if (e.actionMasked == MotionEvent.ACTION_CANCEL) gesto.cancelar() else if (gesto.soltou(System.nanoTime() / 1_000_000)) trocarArma.set(true)
                     else -> Unit
                 }
                 ultimoX.remove(id)
-                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false; gesto.cancelar() }
+                if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); cartaDoDedo.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false; gesto.cancelar() }
                 virando = papeis.containsValue(Papel.VIRAR)
             }
         }
         return true
+    }
+
+    /** A carta do altar sob o dedo, se a escolha está aberta. Um dedo que desce nos primeiros [CARENCIA_DO_ALTAR_MS] ms é do jogo (Fire, andar), não da carta. */
+    private fun cartaEm(l: Layout, x: Float, y: Float, depoisDaCarenciaDoAltar: Boolean): Int? {
+        val desde = escolhaDesde
+        if (estado?.escolha == null || desde == 0L) return null
+        if (depoisDaCarenciaDoAltar && System.nanoTime() / 1_000_000 - desde < CARENCIA_DO_ALTAR_MS) return null
+        return l.cartas.indices.firstOrNull { l.cartas[it].contem(x, y) }
     }
 
     private fun trocarDificuldade() {
@@ -261,6 +287,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     }
 
     private companion object {
+        const val CARENCIA_DO_ALTAR_MS = 400L
         const val ALTURA = 180
         const val QUADRO_NS = 1_000_000_000L / 60
         val NUCLEOS = Runtime.getRuntime().availableProcessors().coerceIn(1, 6)

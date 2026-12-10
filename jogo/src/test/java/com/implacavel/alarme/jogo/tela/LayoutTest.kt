@@ -5,6 +5,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Geometria só de teste: o retângulo do círculo, o cruzamento de dois e todos os alvos de toque do HUD. */
+private val Circulo.ret get() = Ret(x - r, y - r, x + r, y + r)
+private fun Ret.cruza(o: Ret) = e < o.d && o.e < d && t < o.b && o.t < b
+private fun Layout.alvos() = listOf(dificuldade, tiroD.ret, tiroE.ret, dirigir.ret, icone) + cartas + fileira
+
 class LayoutTest {
     private val dp = 2.8125f // o S24: 2340 x 1080 px
     private val telas = listOf(
@@ -39,15 +44,22 @@ class LayoutTest {
             val tiroE = Circulo(l.tiroE.x, l.tiroE.y, l.alcanceDoTiro).ret
             val peças = mapOf("tiroD" to tiro, "tiroE" to tiroE, "icone" to l.icone, "dirigir" to l.dirigir.ret, "dificuldade" to l.dificuldade, "virar" to l.virar.ret)
             for ((a, ra) in peças) for ((b, rb) in peças) if (a < b) assertFalse("$a cruza $b", ra.cruza(rb))
-            for ((i, f) in l.fileira(8).withIndex()) for ((nome, r) in peças) if (nome != "dirigir") assertFalse("fileira $i cruza $nome", f.cruza(r))
+            for ((i, f) in l.fileira.withIndex()) for ((nome, r) in peças) if (nome != "dirigir") assertFalse("fileira $i cruza $nome", f.cruza(r))
         }
     }
 
-    @Test fun fileiraTemUmaCaixaPorArmaDaMaisAntigaParaAMaisPerto() {
+    @Test fun fileiraVaiDoIconeParaAEsquerdaSemBuracos() {
         val l = telas[0]
-        val f = l.fileira(3)
-        assertEquals(3, f.size)
-        assertTrue(f[0].d < f[1].e && f[1].d < f[2].e && f[2].d < l.icone.e)
+        assertEquals(Layout.ARMAS_NA_FILEIRA, l.fileira.size)
+        assertTrue(l.fileira[0].d < l.icone.e)
+        for (k in 1 until l.fileira.size) assertTrue(l.fileira[k].d < l.fileira[k - 1].e)
+    }
+
+    @Test fun cartasDoAltarCabemNaTelaEFicamLadoALado() {
+        for (l in telas) {
+            assertTrue(l.cartas[0].d < l.cartas[1].e)
+            assertTrue(l.cartas[0].t >= l.faixa.b)
+        }
     }
 
     @Test fun faixaNaoCobreOTiroDeCima() {

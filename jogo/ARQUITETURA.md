@@ -21,7 +21,8 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
 `.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço e o toque), `Hud` (tudo que se desenha por cima do quadro: faixa, bússola, arma na mão, DRIVE, altar, nome do lugar, combo, mira), `Layout` (a geometria do HUD e dos controles, em Kotlin puro, testada: alvos de 48 dp ou mais, área segura do recorte), `GestoDaArma` (toque curto alterna, segurar abre a fileira; puro), `CoresDoHud` (os tokens `game-*` do design do alarme) e `Sons` (AudioTrack).
-O HUD lê da `Partida`: `lugar` (o lugar com nome onde o jogador está), `destino` (o que a bússola aponta: o altar ou o próximo lugar do circuito), `combo`, `atrito` (a câmera resiste ao arrastar com bicho na mira), `trocarArma()` / `escolherArma(id)` e `Arma.magnetismo` (o cone que o tiro segue).
+O HUD não aloca por quadro: o que muda raramente (cartas do altar medidas, textos) fica em cache e é refeito só quando o valor muda. Fonte: `res/font/roboto.ttf` é a Roboto variável v3 do Google Fonts, sob a SIL Open Font License 1.1 (https://openfontlicense.org).
+O HUD lê da `Partida`: `lugar` (o lugar com nome onde o jogador está), `destino` (o que a bússola aponta: o altar ou o próximo lugar do circuito), `combo`, `bichoNaMira` e `atrito` (a câmera resiste ao arrastar com bicho na mira; barril não conta), `trocarArma()` / `escolherArma(id)` e `Arma.magnetismo` (o cone que o tiro segue).
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)

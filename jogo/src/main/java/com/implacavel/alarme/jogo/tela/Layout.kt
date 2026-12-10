@@ -9,12 +9,10 @@ class Ret(val e: Float, val t: Float, val d: Float, val b: Float) {
     val larg get() = d - e
     val alt get() = b - t
     fun contem(x: Float, y: Float) = x in e..d && y in t..b
-    fun cruza(o: Ret) = e < o.d && o.e < d && t < o.b && o.t < b
 }
 
 class Circulo(val x: Float, val y: Float, val r: Float) {
     fun contem(px: Float, py: Float, folga: Float = 0f) = hypot(px - x, py - y) <= r + folga
-    val ret get() = Ret(x - r, y - r, x + r, y + r)
 }
 
 /**
@@ -51,12 +49,12 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     /** O botão DRIVE, em diagonal acima do "virar", longe do tiro. */
     val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 96 * dp, 32 * dp)
 
-    /** O ícone da arma na mão, acima do tiro da direita. */
-    val icone = Ret(tiroD.x - 28 * dp, tiroD.y - 132 * dp, tiroD.x + 28 * dp, tiroD.y - 76 * dp)
+    /** O ícone da arma na mão (sprite, nome e munição), acima do tiro da direita. */
+    val icone = Ret(tiroD.x - 28 * dp, tiroD.y - 144 * dp, tiroD.x + 28 * dp, tiroD.y - 76 * dp)
 
-    /** A fileira com todas as armas, para a esquerda do ícone. */
-    fun fileira(n: Int) = List(n) { i ->
-        val d = icone.e - 4 * dp - (n - 1 - i) * 56 * dp
+    /** A fileira com as outras armas, para a esquerda do ícone: a caixa [k] é a k-ésima a partir dele. */
+    val fileira = Array(ARMAS_NA_FILEIRA) { k ->
+        val d = icone.e - 4 * dp - k * 56 * dp
         Ret(d - 52 * dp, icone.t, d, icone.b)
     }
 
@@ -64,13 +62,14 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     val direcional = Circulo(seguraE + 120 * dp, h - 110 * dp, 56 * dp)
 
     /** As duas cartas do altar, grandes, abaixo do título. */
-    fun carta(i: Int): Ret {
+    val cartas = Array(2) { i ->
         val e = maxOf(w * 0.1f, margemE)
         val d = minOf(w * 0.9f, w - margemD)
         val larg = (d - e - 24 * dp) / 2
-        return Ret(e + i * (larg + 24 * dp), faixa.b + 64 * dp, e + i * (larg + 24 * dp) + larg, h - 40 * dp)
+        Ret(e + i * (larg + 24 * dp), faixa.b + 64 * dp, e + i * (larg + 24 * dp) + larg, h - 40 * dp)
     }
 
-    /** Todo alvo de toque do HUD (para os testes de tamanho e de área segura). */
-    fun alvos(armas: Int = 8) = listOf(dificuldade, tiroD.ret, tiroE.ret, dirigir.ret, icone, carta(0), carta(1)) + fileira(armas)
+    companion object {
+        const val ARMAS_NA_FILEIRA = 8
+    }
 }
