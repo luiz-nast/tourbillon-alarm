@@ -358,4 +358,18 @@ class RenderTest {
         p.objetos += ObjetoVivo(PINHEIRO_ALTO, 1.5, 0.5)
         assertArrayEquals(sem, quadro(p, 1.5, 17.5, -PI / 2))
     }
+
+    @Test fun aCopaAtrasDeParedeSomeAosPoucosNasUltimasCelulas() {
+        val linhas = arrayOf("...", "###") + Array(17) { "..." }
+        val p = Partida(sala(".: piso=grama\n#: parede=tijolo altura=1.5", *linhas), 10, Dificuldade.NORMAL, 1)
+        fun copa(d: Double): Int {
+            val sem = quadro(p, 1.5, 0.5 + d, -PI / 2)
+            p.objetos += ObjetoVivo(PINHEIRO_ALTO, 1.5, 0.5)
+            return diferentes(sem, quadro(p, 1.5, 0.5 + d, -PI / 2)).also { p.objetos.clear() }
+        }
+        val perto = copa(10.5)
+        val meio = copa(13.0)
+        assertTrue("some aos poucos: $perto, $meio", meio in 1 until perto)
+        assertEquals("depois do alcance, nada", 0, copa(14.5))
+    }
 }

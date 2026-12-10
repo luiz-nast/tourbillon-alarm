@@ -83,6 +83,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var zJanela = DoubleArray(0)
     private var topoJanela = IntArray(0)
     private var topoFecha = IntArray(0)
+    private var marcoNaColuna = BooleanArray(0) // a coluna já leva o marco: o sprite na frente dele ganha a mesma névoa limitada
     /** A parede que fecha o raio foi alcançada de fora (sem teto): só então o que é alto atrás dela aparece acima do topo. */
     private var fechaFora = BooleanArray(0)
     private var vidroDe = IntArray(0)
@@ -184,7 +185,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         ex = IntArray(w) { (it - w / 2).let { d -> d * d * 256 / ((w / 2) * (w / 2)) } }
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
         ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w)
-        zJanela = DoubleArray(w); topoJanela = IntArray(w); topoFecha = IntArray(w); fechaFora = BooleanArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
+        zJanela = DoubleArray(w); topoJanela = IntArray(w); topoFecha = IntArray(w); fechaFora = BooleanArray(w); marcoNaColuna = BooleanArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
     /** O que o mapa diz de cada célula, já em texturas de [T] x [T]; as de parede e telhado giradas, para ler a coluna em sequência. */
@@ -456,6 +457,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun limite(x: Int, prof: Double) = if (prof < zPerto[x]) altura else if (prof < zLonge[x]) topoPerto[x] else 0
 
     private fun desenharSprites(x0: Int, x1: Int) {
+        marcoNaColuna.fill(false, x0, x1)
         for (k in 0 until nSprites) {
             val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
             val prof = sProf[s]
@@ -465,6 +467,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val nv = if (sMarco[s]) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
             val m = maxOf(luz(prof), if (sMarco[s]) LUZ_MINIMA_DO_MARCO else 110) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
+            val nvMarco = minOf(nv, NEVOA_DO_MARCO)
+            val mMarco = maxOf(luz(prof), LUZ_MINIMA_DO_MARCO) * (256 - nvMarco) shr 8
+            val somaMarco = somaDaNevoa(nvMarco)
             val tex = sTex[s]!!
             val lado = sLado[s]
             val ys = sTopo[s]
@@ -472,17 +477,22 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val w = sLarg[s].coerceAtLeast(1)
             if (sSombra[s] && prof < ALCANCE_DA_SOMBRA) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
             val inc = lado * 65536 / h
+            val colunasQueSomem = if (sMarco[s]) 0 else ((prof - (ALCANCE_DA_COPA - FAIXA_DA_COPA)) / FAIXA_DA_COPA * 4).toInt().coerceIn(0, 4) // de 0 a 4 colunas em cada 4
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
                 val atras = pz >= zLonge[x]
-                if (atras && (!sAlto[s] || !fechaFora[x] || (prof > ALCANCE_DA_COPA && !sMarco[s]))) continue // o que é alto (árvore, torre, marco) atrás da parede, vista de fora, aparece acima do topo dela; o baixo, o de longe e tudo visto de dentro de um teto, some
+                if (atras && (!sAlto[s] || !fechaFora[x] || (x and 3) < colunasQueSomem)) continue // o que é alto (árvore, torre, marco) atrás da parede, vista de fora, aparece acima do topo dela; o baixo, o de longe e tudo visto de dentro de um teto, some
                 val atrasDaJanela = pz >= zJanela[x]
                 val ate = if (pz < zPerto[x]) altura else if (atras) minOf(topoPerto[x], topoFecha[x]) else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
-                colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
+                if (sMarco[s]) marcoNaColuna[x] = true
+                val naFrenteDoMarco = marcoNaColuna[x] && !sMarco[s] // senão a árvore da frente vira um buraco pálido na copa viva do marco
+                val mc = if (naFrenteDoMarco) mMarco else m
+                val somac = if (naFrenteDoMarco) somaMarco else soma
+                colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, mc, somac, false)
                 if (atrasDaJanela && !atras && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
                     val g0 = maxOf(y0, vidroDe[x])
-                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x])
+                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, mc, somac, !vidroLimpo[x])
                 }
             }
         }
@@ -553,7 +563,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     val limite = 116 + onda * onda / 4
                     if (d >= limite - 6) {
                         val fundo = d - limite
-                        val verde = if (fundo < 0) 0x0F2A16 else if (onda < 2) 0x3C8A3E else TONS_DA_FOLHA[ao / FOLHA % TONS_DA_FOLHA.size]
+                        val folha = TONS_DA_FOLHA[ao / FOLHA % TONS_DA_FOLHA.size]
+                        val verde = if (fundo < 0) 0x0F2A16 else if (onda < 2) 0x3C8A3E else if (fundo > 36) (folha shr 1) and 0x7F7F7F else folha // escurece para a borda da tela: folha em camadas
                         c = verde or OPACO
                     }
                 }
@@ -612,12 +623,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         const val ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE = 3.0
 
         /** Além disto (em células) a sombra no chão some: é cara (um elipse por sprite) e a névoa já a apaga. */
-    const val ALCANCE_DA_SOMBRA = 12.0
+        const val ALCANCE_DA_SOMBRA = 12.0
 
-    /** Até onde (em células) a copa atrás de uma parede se desenha acima dela: mais longe custa muito overdraw e ninguém repara (o marco não conta). */
-    const val ALCANCE_DA_COPA = 14.0
+        /** Até onde (em células) a copa atrás de uma parede se desenha acima dela: mais longe custa muito overdraw e ninguém repara (o marco não conta). Nas [FAIXA_DA_COPA] células antes ela some aos poucos, em colunas salteadas. */
+        const val ALCANCE_DA_COPA = 14.0
+        const val FAIXA_DA_COPA = 3.0
 
-    /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
+        /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
         const val PERTO_DEMAIS = 2.2
 
         /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
