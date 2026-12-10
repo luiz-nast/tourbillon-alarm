@@ -44,7 +44,7 @@ object SpritesDeFloresta {
             val cy = y(v)
             val rp = rx(r)
             for (py in 0 until lado) for (px in 0 until lado) {
-                if (p.pixels[py * lado + px] != 0 || (px + py) and 1 != 0) continue
+                if (p.pixels[py * lado + px] != 0 || ((px * 73856093) xor (py * 19349663)) and 1 != 0) continue
                 val d = hypot(px + 0.5 - cx, (py + 0.5 - cy) * larg / alt) / rp
                 if (d < 1 && ruido(px, py, 100, sal) < (1 - d) * 230 - 90) p.pixels[py * lado + px] = c or (0xFF shl 24)
             }
@@ -100,18 +100,19 @@ object SpritesDeFloresta {
         salpicar(33)
     }
 
-    /** O marco: a árvore vermelha gigante. Tronco enorme com raízes, e uma copa de folhas carmim, laranja e ouro. */
-    private val arvoreGigante = mundo(13.0, 25.0, 256) {
-        pintar(poligono(-1.5, 9.0, 1.5, 9.0, 1.8, 17.0, 2.2, 22.0, 3.6, 24.8, -3.6, 24.8, -2.2, 22.0, -1.8, 17.0), 0x8A3A2C)
-        for (r in listOf(-1.0, -0.3, 0.5, 1.2)) pintar(capsula(r, 13.0, r * 1.5, 24.6, 0.07, 0.12), 0x5A2A22, liso = true)
-        pintar(capsula(-2.2, 23.2, -5.4, 24.9, 0.5, 0.2), 0x7C3428)
-        pintar(capsula(2.2, 23.2, 5.4, 24.9, 0.5, 0.2), 0x7C3428)
-        pintar(capsula(-1.4, 11.0, -4.8, 6.0, 0.55, 0.2), 0x7C3428)
-        pintar(capsula(1.4, 10.5, 4.6, 5.6, 0.55, 0.2), 0x7C3428)
-        copas(0x6E1C26, 0.0, 6.0, 4.4, -3.6, 6.8, 3.0, 3.6, 6.6, 3.0, -2.0, 3.0, 3.0, 2.2, 3.0, 3.0, -5.2, 7.8, 1.7, 5.2, 7.6, 1.7, 0.0, 8.8, 2.4)
-        copas(0xA02C2E, -3.4, 5.2, 2.4, 3.6, 5.0, 2.4, 0.0, 3.6, 2.8, -1.4, 7.0, 2.0, 1.8, 7.2, 2.0, -5.0, 6.4, 1.3, 5.0, 6.4, 1.3, 0.0, 1.9, 1.7)
-        copas(0xD04A30, -3.0, 4.0, 1.5, 3.2, 3.8, 1.5, 0.0, 2.4, 1.6, -1.2, 5.2, 1.3, 1.6, 5.0, 1.3, -4.3, 5.4, 0.9, 4.2, 5.2, 0.9)
-        copas(0xEE8A3A, -2.2, 3.0, 0.8, 2.0, 2.6, 0.8, -0.6, 1.5, 0.7, 1.0, 4.2, 0.7, -3.5, 4.6, 0.55)
+    /**
+     * O marco: a árvore vermelha gigante, baixa e larga para a copa inteira caber no quadro de longe (a câmera não olha para cima): tronco curto
+     * com raízes e uma copa de carmim, vermelho vivo, laranja e ouro, que fura a névoa verde.
+     */
+    private val arvoreGigante = mundo(24.0, 11.0, 256) {
+        pintar(poligono(-1.3, 6.0, 1.3, 6.0, 1.5, 9.4, 2.4, 10.2, 3.8, 10.96, -3.8, 10.96, -2.4, 10.2, -1.5, 9.4), 0x9A3B24)
+        for (r in listOf(-0.9, -0.3, 0.4, 1.0)) pintar(capsula(r, 7.0, r * 1.6, 10.9, 0.06, 0.1), 0x5A2A22, liso = true)
+        pintar(capsula(-1.0, 6.6, -5.0, 4.4, 0.45, 0.2), 0x7C3428)
+        pintar(capsula(1.0, 6.6, 5.0, 4.4, 0.45, 0.2), 0x7C3428)
+        copas(0x7A1226, 0.0, 3.6, 4.2, -6.0, 4.6, 3.4, 6.0, 4.6, 3.4, -9.0, 5.4, 2.4, 9.0, 5.4, 2.4, -3.5, 2.2, 3.0, 3.5, 2.2, 3.0, 0.0, 1.5, 2.6, -7.5, 3.0, 2.4, 7.5, 3.0, 2.4)
+        copas(0xD02024, -3.6, 3.6, 2.8, 3.6, 3.4, 2.8, 0.0, 2.6, 3.0, -7.0, 4.4, 2.2, 7.0, 4.2, 2.2, -9.0, 5.2, 1.5, 9.0, 5.0, 1.5, -5.4, 5.6, 1.8, 5.4, 5.4, 1.8, 0.0, 5.4, 2.0)
+        copas(0xF2641C, -3.0, 2.6, 1.7, 3.4, 2.4, 1.7, 0.0, 1.6, 1.6, -6.0, 3.8, 1.3, 6.2, 3.6, 1.3, -1.5, 4.4, 1.3, 2.0, 4.6, 1.2, -8.0, 4.8, 0.9, 8.0, 4.8, 0.9)
+        copas(0xFFB42E, -2.4, 1.8, 0.9, 2.6, 1.5, 0.9, 0.0, 1.0, 0.8, -5.0, 3.0, 0.7, 5.2, 2.8, 0.7, -3.0, 4.0, 0.6)
         salpicar(34, 26)
         salpicar(35, 14)
     }

@@ -33,25 +33,14 @@ object TexturasDeFloresta {
         return if (sol) cor(214, 214, 104) else tom(base, luz + ruido(x, y, 6, 3))
     }
 
-    /** Casca vermelha de árvore velha: sulcos verticais, musgo na sombra de baixo. */
-    private fun casca(x: Int, y: Int): Int {
-        val sulco = abs(Math.floorMod(x * 3 + suave(x, y, 32, 40, 1), 24) - 12)
-        val n = ruido(x, y / 16, 14, 2) + ruido(x, y, 6)
-        val base = tom(cor(126, 66, 48), n + sulco * 3 - 18)
-        val musgo = suave(x, y, 16, 100, 5) > 38 && sulco > 6
-        return if (musgo) tom(cor(70, 112, 58), n / 2) else base
-    }
-
-    /** Rocha da floresta: camadas de cinza, rachaduras e musgo nas bordas das camadas. */
+    /** Rocha da floresta: camadas de cinza e musgo nas bordas das camadas. */
     private fun rocha(x: Int, y: Int): Int {
         val h = y + suave(x, y, 64, 18, 3)
         val camada = Math.floorMod(Math.floorDiv(h, 32), 4)
         val n = ruido(camada, 3, 16, 5) + suave(x, y, 16, 10, 2) + ruido(x, y, 8)
-        val fenda = abs(suave(x, y, 32, 100, 7)) < 2
         val borda = Math.floorMod(h, 32)
         val musgo = borda < 5 && suave(x, y, 16, 100, 8) > -20
         return when {
-            fenda -> cor(46, 48, 50)
             musgo -> tom(cor(76, 118, 62), n / 2 + 4 - borda * 4)
             else -> tom(cor(122, 126, 122), n - (if (borda > 26) 18 else 0))
         }
@@ -68,20 +57,6 @@ object TexturasDeFloresta {
         val franja = yd > 22 && suave(x, y, 8, 100, 9) > 100 - (yd - 22) * 14
         val base = tom(cor(142, 146, 140), peca + suave(x, y, 16, 12, 4) + ruido(x, y, 7) + minOf(minOf(xd - 2, yd - 2), 3) * 3 - 8)
         return if (franja) tom(cor(66, 120, 60), ruido(x, y, 12)) else base
-    }
-
-    /** Palanque de troncos redondos, de 16 pontos de largura: a luz corre pelo cilindro, e uma corda amarra no alto e embaixo. */
-    private fun palicada(x: Int, y: Int): Int {
-        val xd = x % 16
-        val tronco = x / 16
-        val cilindro = 30 - abs(xd - 6) * 7
-        val casca = ruido(x, y / 16, 14, 4 + tronco) + ruido(x, y, 6)
-        val corda = y % 64 in 22..29 || y % 64 in 52..57
-        return when {
-            xd == 0 || xd == 15 -> cor(30, 20, 14)
-            corda -> tom(cor(196, 170, 112), ruido(x, y, 10) + (if ((x + y) % 6 < 2) -26 else 0))
-            else -> tom(cor(120, 82, 52), cilindro + casca)
-        }
     }
 
     /** Tábuas em pé, curtidas pelo tempo, com vãos escuros, pregos e duas vigas. */
@@ -175,8 +150,10 @@ object TexturasDeFloresta {
         val n = suave(x, y, 32, 12, 1) + suave(x, y, 8, 8, 2) + ruido(x, y, 9)
         return when {
             pinta(x, y, 3, 84, 7) -> tom(cor(128, 120, 106), n / 2 + ruido(x, y, 12))
-            pinta(x, y, 2, 88, 3) -> tom(cor(168, 110, 46), n / 2)
-            else -> tom(cor(136, 110, 80), n)
+            pinta(x, y, 2, 88, 3) -> tom(cor(150, 104, 60), n / 2)
+            suave(x, y, 16, 100, 9) > 46 -> tom(cor(88, 106, 60), n)
+            suave(x, y, 32, 100, 10) < -50 -> tom(cor(112, 90, 62), n)
+            else -> tom(cor(136, 112, 82), n)
         }
     }
 
@@ -266,10 +243,8 @@ object TexturasDeFloresta {
 
     val paredes: Map<String, IntArray> = mapOf(
         "mata" to textura(::mata),
-        "casca" to textura(::casca),
         "rocha" to textura(::rocha),
         "pedra-musgo" to textura(::pedraMusgo),
-        "palicada" to textura(::palicada),
         "serraria" to textura(::serraria),
         "tabua-parede" to textura(::tabuaParede),
         "telha-madeira" to textura(::telhaDeMadeira),
