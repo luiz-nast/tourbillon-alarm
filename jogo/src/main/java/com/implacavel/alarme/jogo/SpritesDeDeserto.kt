@@ -176,8 +176,8 @@ object SpritesDeDeserto {
             for (x in 12..48 step 9) risco(x.toDouble(), 18.0, x + 5.0, 18.0, 2.0, 0x4A5060)
             risco(6.0, 14.0, 12.0, 27.0, 1.5, 0x8A5A38)
         },
-        // O marco: a torre do farol que sai do alto da pirâmide quebrada. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa.
-        "farol" to desenhar(2.4, 9.0) {
+        // O marco: a torre do farol que sai do alto da pirâmide quebrada. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa. Com 5 de altura (as paredes do núcleo têm 4), só a lanterna sobe acima delas e cai abaixo da faixa do HUD de 18 células para lá.
+        "farol" to desenhar(1.3, 5.0) {
             pintar(poligono(18.0, 63.0, 46.0, 63.0, 40.0, 24.0, 24.0, 24.0), 0xE4D2A4)
             for (y in listOf(28.0, 40.0, 52.0)) pintar(poligono(24.0 - (y - 28) / 12.0, y, 40.0 + (y - 28) / 12.0, y, 40.0 + (y - 20) / 12.0, y + 6.0, 24.0 - (y - 20) / 12.0, y + 6.0), 0x1AA6A0, liso = true)
             pintar(poligono(20.0, 20.0, 44.0, 20.0, 44.0, 25.0, 20.0, 25.0), 0x6A4A32)

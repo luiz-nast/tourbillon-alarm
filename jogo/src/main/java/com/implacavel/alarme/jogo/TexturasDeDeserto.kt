@@ -257,23 +257,23 @@ object TexturasDeDeserto {
 
     /**
      * O marco visto de longe (a [Tema.silhuetaDoMarco]): a pirâmide quebrada com a torre do farol e a lanterna acesa, centrada na coluna
-     * [Tema.COLUNA_DO_MARCO]; 0 onde é transparente. O Render a desloca para o rumo real do marco, e a luz fica baixa o bastante para
-     * aparecer abaixo da faixa do HUD. Panorama esticado: os lados são quase retos.
+     * [Tema.COLUNA_DO_MARCO]; 0 onde é transparente. O Render a desloca para o rumo real do marco, e a lanterna fica em 54..66 de 128 (a 250..330 de 1080 da tela, abaixo da faixa do HUD) e o
+     * corpo passa de 60, acima das paredes de perto; a silhueta tem sempre o tamanho cheio. Panorama esticado: os lados são quase retos.
      */
     fun marco(x: Int, y: Int): Int {
         val dx = x - Tema.COLUNA_DO_MARCO
         val altura = Tema.CEU_A - 1 - y
-        val limite = (26 - abs(dx)).coerceAtLeast(0) * 38 / 26
-        val corpo = altura in 0..minOf(limite, if (dx < -3) 38 else 28) // o topo partido: a metade da direita perdeu a ponta
-        val torre = abs(dx - 7) <= 1 && altura in 28..54
-        val lanterna = abs(dx - 7) <= 3 && altura in 50..58
+        val limite = (34 - abs(dx)).coerceAtLeast(0) * 62 / 34
+        val corpo = altura in 0..minOf(limite, if (dx < -3) 62 else 46) // o topo partido: a metade da direita perdeu a ponta
+        val torre = abs(dx - 7) <= 1 && altura in 40..56
+        val lanterna = abs(dx - 7) <= 3 && altura in 54..66
         return when {
             lanterna -> cor(255, 252, 226)
             torre -> cor(228, 208, 160)
             corpo -> tom(if (dx < 0) cor(220, 168, 100) else cor(150, 96, 64), (if (altura % 7 == 0) -22 else 0) + ruido(x, y, 6, 39))
             else -> {
-                val r = hypot((dx - 7).toDouble(), (altura - 54).toDouble()) // o halo: um degradê translúcido em volta da lanterna
-                if (r < 24) cor(255, 236, 170, (1 - r / 24).let { it * it * 230 }.toInt().coerceAtLeast(1)) else 0
+                val r = hypot((dx - 7).toDouble(), (altura - 60).toDouble()) // o halo: um degradê translúcido em volta da lanterna
+                if (r < 28) cor(255, 236, 170, (1 - r / 28).let { it * it * 230 }.toInt().coerceAtLeast(1)) else 0
             }
         }
     }

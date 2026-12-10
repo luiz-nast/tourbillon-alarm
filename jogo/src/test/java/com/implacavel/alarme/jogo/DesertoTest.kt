@@ -178,7 +178,7 @@ class DesertoTest {
         val pixels = IntArray(w * 180)
         Render(executor).renderizar(pixels, w, 180, p)
         executor.shutdownNow()
-        val luz = TexturasDeDeserto.marco(Tema.COLUNA_DO_MARCO + 7, Tema.CEU_A - 1 - 54)
+        val luz = TexturasDeDeserto.marco(Tema.COLUNA_DO_MARCO + 7, Tema.CEU_A - 1 - 60)
         return pixels.indices.filter { pixels[it] == luz }.map { it % w }
     }
 
@@ -193,6 +193,22 @@ class DesertoTest {
         assertTrue("a leste do jogador, não à frente de quem olha para o norte", colunasDaLuz(m.x - 90, m.y, -PI / 2).isEmpty())
         assertTrue("a leste, de frente, aparece", colunasDaLuz(m.x - 90, m.y, 0.0).isNotEmpty())
         assertTrue("dentro do alcance da névoa é o marco do mapa, não a silhueta", colunasDaLuz(m.x, m.y + 20, -PI / 2).isEmpty())
+    }
+
+    @Test fun aLuzDoFarolSeVeAbaixoDoHudDeQualquerDistanciaComACorpoGrande() {
+        val m = mapa.marco
+        for (d in listOf(40.0, 100.0, 150.0)) {
+            val pixels = IntArray(320 * 180)
+            val p = partida()
+            p.jogador.x = m.x; p.jogador.y = m.y + d; p.jogador.angulo = -PI / 2
+            val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+            Render(executor).renderizar(pixels, 320, 180, p)
+            executor.shutdownNow()
+            val luz = TexturasDeDeserto.marco(Tema.COLUNA_DO_MARCO + 7, Tema.CEU_A - 1 - 60)
+            val linhas = pixels.indices.filter { pixels[it] == luz }.map { it / 320 }
+            assertTrue("a ${d.toInt()} células a luz aparece: ${linhas.size}", linhas.size > 20)
+            assertTrue("e só abaixo da faixa do HUD (linha 36): ${linhas.min()}", linhas.min() > 36)
+        }
     }
 
     @Test fun aTempestadeCobreOCeuComACorDaAreia() {
@@ -239,7 +255,7 @@ class DesertoTest {
         for ((x, y, angulo) in listOf(Triple(64.5, 52.5, kotlin.math.atan2(m.y - 52.5, m.x - 64.5)), Triple(63.5, 52.5, kotlin.math.atan2(m.y - 52.5, m.x - 63.5)), Triple(98.5, 32.5, PI))) {
             val com = quadro(mapa, x, y, angulo)
             val sem = quadro(vazio, x, y, angulo)
-            val acima = (0 until 70 * 320).count { com[it] != sem[it] } // as 70 linhas de cima: o anel de altura 2 não chega lá
+            val acima = (36 * 320 until 90 * 320).count { com[it] != sem[it] } // só abaixo da faixa do HUD (20% de cima): o anel de altura 2 não chega lá
             assertTrue("de ($x, $y) a pirâmide alta e o farol aparecem: $acima pixels", acima > 150)
         }
     }

@@ -60,8 +60,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     /** A silhueta do marco no céu (nula quando o marco está dentro do alcance), a coluna do panorama onde ela se desloca e quanto da névoa cobre o céu. */
     private var silhueta: IntArray? = null
     private var marcoU = 0
-    /** Quanto a silhueta encolhe com a distância, em 1/256: a de [ALCANCE] é o tamanho cheio. */
-    private var marcoEscala = 256
     private var ceuNevoa = 0
     private var ceuSoma = 0
     private var quadro = 0
@@ -164,7 +162,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val paraOMarcoY = p.mapa.marco.y - p.jogador.y
         val aoMarco = hypot(paraOMarcoX, paraOMarcoY)
         silhueta = p.tema.silhueta?.takeIf { aoMarco > ALCANCE }
-        marcoEscala = (256 * ALCANCE / aoMarco).toInt().coerceIn(MARCO_MIN, 256)
         marcoU = (atan2(paraOMarcoY, paraOMarcoX) / (2 * PI) * CEU_L).toInt() - Tema.COLUNA_DO_MARCO
         kLuz = p.tema.luz * p.dificuldade.escuridao / (visibilidade * visibilidade)
         if (mapaDoCache !== mapa) resolverMapa()
@@ -309,11 +306,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         var c = ceu[v + u]
         val s = silhueta
         if (s != null) {
-            val k = marcoEscala
-            val rel = (((u - marcoU) and (CEU_L - 1)) - Tema.COLUNA_DO_MARCO + CEU_L / 2 and (CEU_L - 1)) - CEU_L / 2 // a coluna em relação ao marco, de -256 a 255
-            val dx = (rel shl 8) / k + Tema.COLUNA_DO_MARCO // encolhe em volta da coluna do marco e do horizonte
-            val dy = CEU_A - 1 - ((CEU_A - 1 - v / CEU_L) shl 8) / k
-            if (dy >= 0) s[dy * CEU_L + (dx and (CEU_L - 1))].let {
+            val dx = (u - marcoU) and (CEU_L - 1) // a coluna da silhueta no rumo do marco, sem encolher
+            s[v + dx].let {
                 val a = it ushr 24
                 if (a == 255) c = it else if (a != 0) c = mistura(c, it, a) // o halo da lanterna: translúcido sobre o céu
             }
@@ -664,7 +658,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         /** Quanto o plano da câmera abre na velocidade máxima do veículo. */
         const val FOV_DO_VEICULO = 0.3
         const val ALTA = 1.5f
-        const val MARCO_MIN = 96
         const val ALTURA_DO_TETO = 1.5
         /** Abertura (porta, parede quebrada) a partir da qual dá para ver e passar: a parede deixa de esconder o que está atrás. */
         const val ABERTA = 0.6f
