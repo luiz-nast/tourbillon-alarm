@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
 
 /** O mapa Deserto: a regra do tema (tempestade e areia movediça), o desenho do mapa, as peles dos bichos e a simulação com o piloto. */
 class DesertoTest {
@@ -119,12 +120,47 @@ class DesertoTest {
         assertTrue("nenhum Rastejo com a pele de outro tema", p.bichos.none { it.tipo === RASTEJO })
     }
 
-    @Test fun oCeuTemOSolEAPiramideDoNorte() {
-        val ceu = TEMAS.first { it.id == "deserto" }.ceu
-        assertTrue("céu com muita cor", ceu.toSet().size > 200)
-        val claro = { c: Int -> ((c shr 16) and 255) + ((c shr 8) and 255) + (c and 255) }
-        val lanterna = (43..51).flatMap { y -> (388..394).map { x -> ceu[y * Tema.CEU_L + x] } }.maxOf(claro)
-        assertTrue("a lanterna do farol acesa no norte", lanterna > 3 * 240)
+    /** As colunas (de 0 a [w]) onde a luz do farol (a cor exata da lanterna da silhueta) aparece num quadro desenhado de ([x], [y]) olhando para [angulo]. */
+    private fun colunasDaLuz(x: Double, y: Double, angulo: Double, w: Int = 320): List<Int> {
+        val p = partida()
+        p.jogador.x = x; p.jogador.y = y; p.jogador.angulo = angulo
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val pixels = IntArray(w * 180)
+        Render(executor).renderizar(pixels, w, 180, p)
+        executor.shutdownNow()
+        val luz = TexturasDeDeserto.marco(Tema.COLUNA_DO_MARCO + 7, Tema.CEU_A - 1 - 54)
+        return pixels.indices.filter { pixels[it] == luz }.map { it % w }
+    }
+
+    @Test fun oCeuTemOSolEAOMarcoApareceNoRumoCertoSoDeLonge() {
+        assertTrue("céu com muita cor", TEMAS.first { it.id == "deserto" }.ceu.toSet().size > 200)
+        val m = mapa.marco
+        // do sul do marco, 90 células: ele está ao norte
+        val aoNorte = colunasDaLuz(m.x, m.y + 90, -PI / 2)
+        assertTrue("a luz do farol à frente, um pouco à direita do centro: ${aoNorte.size} pixels", aoNorte.size > 20 && aoNorte.average() in 160.0..200.0)
+        assertTrue("de costas para ele, nada", colunasDaLuz(m.x, m.y + 90, PI / 2).isEmpty())
+        // do oeste, o marco está a leste: o céu não o põe ao norte
+        assertTrue("a leste do jogador, não à frente de quem olha para o norte", colunasDaLuz(m.x - 90, m.y, -PI / 2).isEmpty())
+        assertTrue("a leste, de frente, aparece", colunasDaLuz(m.x - 90, m.y, 0.0).isNotEmpty())
+        assertTrue("dentro do alcance da névoa é o marco do mapa, não a silhueta", colunasDaLuz(m.x, m.y + 20, -PI / 2).isEmpty())
+    }
+
+    @Test fun aTempestadeCobreOCeuComACorDaAreia() {
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        fun ceuNoTopo(visibilidade: Double): Int {
+            val p = partida()
+            p.visibilidade = visibilidade
+            val pixels = IntArray(320 * 180)
+            Render(executor).renderizar(pixels, 320, 180, p)
+            return pixels[40 * 320 + 160]
+        }
+        val limpo = ceuNoTopo(1.0)
+        val auge = ceuNoTopo(RegraDoDeserto.MINIMA)
+        executor.shutdownNow()
+        val nevoa = TEMAS.first { it.id == "deserto" }.nevoa
+        fun distancia(a: Int, b: Int) = (0..2).sumOf { kotlin.math.abs(((a shr (8 * it)) and 255) - ((b shr (8 * it)) and 255)) }
+        assertTrue("céu limpo é turquesa, longe da areia: ${distancia(limpo, nevoa)}", distancia(limpo, nevoa) > 150)
+        assertTrue("no auge o céu é quase a cor da areia: ${distancia(auge, nevoa)}", distancia(auge, nevoa) < 60)
     }
 
     @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {

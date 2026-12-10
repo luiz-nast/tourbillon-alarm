@@ -51,7 +51,7 @@ object TexturasDeDeserto {
         return if (seixo > 150) tom(cor(206, 180, 140), seixo / 12 - 10) else c
     }
 
-    /** Areia movediça: úmida, escura, com anéis em volta de bolhas; a [borda] ganha a crosta clara e os grãos que brilham. */
+    /** Areia movediça: úmida, escura, com anéis em volta de bolhas; a [borda] ganha salpicos de crosta clara. */
     private fun movedica(x: Int, y: Int, borda: Boolean): Int {
         val f = cos(VOLTA * 2 * x) + cos(VOLTA * 2 * y)
         val anel = abs(f - 0.5) < 0.16
@@ -62,7 +62,7 @@ object TexturasDeDeserto {
             anel -> cor(84, 54, 30)
             else -> tom(escuro, (f * 8).toInt() + suave(x, y, 16, 10, 9) + ruido(x, y, 5))
         }
-        val crosta = borda && (minOf(x % 128, 127 - x % 128, y % 128, 127 - y % 128) < 10 || ruido(x, y, 100, 12) > 70)
+        val crosta = borda && mancha(x, y, 8, 12) > 120 // só salpicos, sem moldura no limite do ladrilho: a borda da poça é contínua
         return if (crosta) tom(cor(232, 190, 110), ruido(x, y, 14)) else c
     }
 
@@ -223,14 +223,12 @@ object TexturasDeDeserto {
     private fun duna(x: Int, base: Double, amp: Double, fase: Double) =
         base + amp * (sin(2 * PI * 3 * x / Tema.CEU_L + fase) * 0.55 + sin(2 * PI * 7 * x / Tema.CEU_L + fase * 2) * 0.3 + sin(2 * PI * 13 * x / Tema.CEU_L + fase * 3) * 0.15)
 
-    private const val AZIMUTE_DO_MARCO = 384 // o norte (-y) no panorama; o marco do mapa fica ao norte do centro
     private const val SOL_X = 90
     private const val SOL_Y = 78
 
     /**
-     * O céu: do turquesa fundo ao creme do horizonte, o sol baixo com o seu halo, fiapos de cirros, duas fiadas de dunas e, no
-     * norte, a silhueta da pirâmide quebrada com a lanterna do farol acesa. O panorama é esticado na tela (cerca de 5 vezes mais
-     * largo que alto): por isso o sol e a luz são elipses estreitas e a pirâmide tem os lados quase retos.
+     * O céu: do turquesa fundo ao creme do horizonte, o sol baixo com o seu halo, fiapos de cirros, e duas fiadas de dunas. O panorama
+     * é esticado na tela (cerca de 5 vezes mais largo que alto): por isso o sol e a luz são elipses estreitas.
      */
     fun ceu(x: Int, y: Int): Int {
         val t = y / (Tema.CEU_A - 1.0)
@@ -242,29 +240,26 @@ object TexturasDeDeserto {
         if (dsol < 60 * 60) c = mistura(c, cor(255, 250, 214), if (dsol < 22 * 22) 1.0 else (1 - dsol / 3600.0) * 0.55)
         val horizonte = Tema.CEU_A - 1
         if (y > horizonte - duna(x, 9.0, 5.0, 1.0)) c = mistura(cor(232, 196, 142), c, 0.25)
-        c = marco(x, y, c)
         return if (y > horizonte - duna(x, 4.0, 3.5, 4.0)) tom(cor(206, 160, 100), ruido(x, y, 5, 38)) else c
     }
 
-    /** A pirâmide do norte: lado claro à esquerda, sombra à direita, o topo partido e a torre do farol com a luz que brilha. */
-    private fun marco(x: Int, y: Int, fundo: Int): Int {
-        val horizonte = Tema.CEU_A - 1
-        val dx = x - AZIMUTE_DO_MARCO
-        val altura = horizonte - y
-        val limite = (26 - abs(dx)).coerceAtLeast(0) * 62 / 26
-        val dentro = altura in 0..minOf(limite, if (dx < -3) 62 else 46) // o topo partido: a metade da direita perdeu a ponta
-        val torre = abs(dx - 7) <= 1 && altura in 44..80
-        val lanterna = abs(dx - 7) <= 3 && altura in 76..84
-        val halo = (((dx - 7) * 7.6) * ((dx - 7) * 7.6) + ((altura - 82) * 1.4) * ((altura - 82) * 1.4)) < 20 * 20
+    /**
+     * O marco visto de longe (a [Tema.silhuetaDoMarco]): a pirâmide quebrada com a torre do farol e a lanterna acesa, centrada na coluna
+     * [Tema.COLUNA_DO_MARCO]; 0 onde é transparente. O Render a desloca para o rumo real do marco, e a luz fica baixa o bastante para
+     * aparecer abaixo da faixa do HUD. Panorama esticado: os lados são quase retos.
+     */
+    fun marco(x: Int, y: Int): Int {
+        val dx = x - Tema.COLUNA_DO_MARCO
+        val altura = Tema.CEU_A - 1 - y
+        val limite = (26 - abs(dx)).coerceAtLeast(0) * 38 / 26
+        val corpo = altura in 0..minOf(limite, if (dx < -3) 38 else 28) // o topo partido: a metade da direita perdeu a ponta
+        val torre = abs(dx - 7) <= 1 && altura in 28..54
+        val lanterna = abs(dx - 7) <= 3 && altura in 50..58
         return when {
             lanterna -> cor(255, 252, 226)
             torre -> cor(228, 208, 160)
-            dentro -> {
-                val degrau = if (altura % 9 == 0) -22 else 0
-                tom(if (dx < 0) cor(220, 168, 100) else cor(150, 96, 64), degrau + ruido(x, y, 6, 39))
-            }
-            halo -> mistura(fundo, cor(255, 246, 196), 0.3)
-            else -> fundo
+            corpo -> tom(if (dx < 0) cor(220, 168, 100) else cor(150, 96, 64), (if (altura % 7 == 0) -22 else 0) + ruido(x, y, 6, 39))
+            else -> 0
         }
     }
 }

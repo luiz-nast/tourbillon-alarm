@@ -23,7 +23,8 @@ class RegraDaLava : RegraDoTema {
  * Tudo que muda de um mapa para outro além da grade: o céu (do [ceuTopo] ao [ceuHorizonte]), a [nevoa] (cor do fundo), a [luz]
  * (quanto escurece com a distância), o [som] de ambiente, os [bichos] que moram, o [chefe] e as [regras]. O [ceuProprio] troca o
  * degradê com nuvens por um céu do tema (aurora, vulcão, deserto): recebe (x, y) do panorama de [CEU_L] x [CEU_A] (y = 0 é o
- * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB.
+ * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB. A [silhuetaDoMarco] (mesmo formato; 0 = transparente, centrada na coluna
+ * [COLUNA_DO_MARCO]) é o marco do mapa visto de longe: o [Render] a põe no céu no rumo real do marco, quando ele está além do alcance da névoa.
  */
 class Tema(
     val id: String,
@@ -36,6 +37,7 @@ class Tema(
     val chefe: TipoDeBicho,
     val regras: List<() -> RegraDoTema>,
     val ceuProprio: ((Int, Int) -> Int)? = null,
+    val silhuetaDoMarco: ((Int, Int) -> Int)? = null,
 ) {
     /** Panorama [CEU_L] x [CEU_A] em volta da câmera: o [ceuProprio] ou o degradê com nuvens. */
     val ceu: IntArray by lazy {
@@ -49,8 +51,12 @@ class Tema(
         })
     }
 
+    /** A silhueta do marco em panorama, ou nula. */
+    val silhueta: IntArray? by lazy { silhuetaDoMarco?.let { gerar(CEU_L, CEU_A, it) } }
+
     companion object {
         const val CEU_L = 512
+        const val COLUNA_DO_MARCO = CEU_L / 2
         const val CEU_A = 128
     }
 }
@@ -58,5 +64,5 @@ class Tema(
 /** Os temas. O tema de um mapa vem da linha `tema:` do arquivo dele. Uma fatia nova acrescenta uma linha. */
 val TEMAS = listOf(
     Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA), chefe = CHEFE_DO_EXEMPLO, regras = listOf(::RegraDaLava)),
-    Tema("deserto", ceuTopo = 0x1284A4, ceuHorizonte = 0xF6E2B0, nevoa = 0xFFF0D6A4.toInt(), luz = 0.0007, som = "areia", bichos = listOf(RASTEJO_DO_DESERTO, LIGEIRO_DO_DESERTO, CUSPIDOR_DO_DESERTO, BOLHA_DO_DESERTO), chefe = CHEFE_DO_DESERTO, regras = listOf(::RegraDoDeserto), ceuProprio = TexturasDeDeserto::ceu),
+    Tema("deserto", ceuTopo = 0x1284A4, ceuHorizonte = 0xF6E2B0, nevoa = 0xFFF0D6A4.toInt(), luz = 0.0007, som = "areia", bichos = listOf(RASTEJO_DO_DESERTO, LIGEIRO_DO_DESERTO, CUSPIDOR_DO_DESERTO, BOLHA_DO_DESERTO), chefe = CHEFE_DO_DESERTO, regras = listOf(::RegraDoDeserto), ceuProprio = TexturasDeDeserto::ceu, silhuetaDoMarco = TexturasDeDeserto::marco),
 )

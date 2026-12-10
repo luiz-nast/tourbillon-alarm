@@ -9,8 +9,10 @@ import java.util.concurrent.Semaphore
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -54,6 +56,11 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var alcance = ALCANCE
     private var nevoaCor = 0
     private var ceu = IntArray(0)
+    /** A silhueta do marco no céu (nula quando o marco está dentro do alcance), a coluna do panorama onde ela se desloca e quanto da névoa cobre o céu. */
+    private var silhueta: IntArray? = null
+    private var marcoU = 0
+    private var ceuNevoa = 0
+    private var ceuSoma = 0
     private var quadro = 0
 
     // O que o mapa diz de cada célula, resolvido uma vez por mapa. Paredes e telhados ficam de lado (coluna por coluna) para a leitura vertical ser contínua.
@@ -143,6 +150,12 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         nevoaCor = p.tema.nevoa
         visibilidade = p.visibilidade.coerceIn(0.1, 1.0)
         alcance = ALCANCE * visibilidade
+        ceuNevoa = ((1 - visibilidade) * 360).toInt().coerceAtMost(240) // a tempestade cobre o céu também
+        ceuSoma = somaDaNevoa(ceuNevoa)
+        val paraOMarcoX = p.mapa.marco.x - p.jogador.x
+        val paraOMarcoY = p.mapa.marco.y - p.jogador.y
+        silhueta = p.tema.silhueta?.takeIf { hypot(paraOMarcoX, paraOMarcoY) > ALCANCE }
+        marcoU = (atan2(paraOMarcoY, paraOMarcoX) / (2 * PI) * CEU_L).toInt() - Tema.COLUNA_DO_MARCO
         kLuz = p.tema.luz * p.dificuldade.escuridao / (visibilidade * visibilidade)
         if (mapaDoCache !== mapa) resolverMapa()
         if (camera.size != w || ey.size != h) tabelas(w, h)
@@ -251,7 +264,16 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     private fun ceuLinha(y: Int, linha: Int) {
         val v = minOf(CEU_A - 1, y * CEU_A / meio) * CEU_L
-        for (x in 0 until largura) buf[linha + x] = ceu[v + ceuU[x]]
+        for (x in 0 until largura) buf[linha + x] = pixelDoCeu(v, x)
+    }
+
+    /** O céu na coluna [x] da linha [v] do panorama: o fundo, a silhueta do marco por cima (no rumo dele) e a névoa da tempestade. */
+    private fun pixelDoCeu(v: Int, x: Int): Int {
+        val u = ceuU[x]
+        var c = ceu[v + u]
+        val s = silhueta
+        if (s != null) s[v + ((u - marcoU) and (CEU_L - 1))].let { if (it != 0) c = it }
+        return if (ceuNevoa > 0) sombra(c, 256 - ceuNevoa, ceuSoma) else c
     }
 
     /** Uma linha acima do horizonte quando o mapa tem teto: a textura onde a célula tem teto, o céu onde não tem. */
@@ -268,7 +290,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val cx = fx shr 16
             val cy = fy shr 16
             val t = if (cx in 0 until mw && cy in 0 until mh) tetoDe[cy * mw + cx] else null
-            buf[linha + x] = if (t != null) sombra(t[((fy shr 9) and (T - 1) shl TB) or ((fx shr 9) and (T - 1))], m, soma) else ceu[v + ceuU[x]]
+            buf[linha + x] = if (t != null) sombra(t[((fy shr 9) and (T - 1) shl TB) or ((fx shr 9) and (T - 1))], m, soma) else pixelDoCeu(v, x)
             fx += sx
             fy += sy
         }
