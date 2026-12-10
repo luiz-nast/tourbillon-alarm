@@ -113,8 +113,8 @@ then the activities, then the celebration; none of them has a way out by touch.
 | Repeat | ![Repeat](design/06-repeat.png) |
 | Talk | ![Talk](design/06-talk.png) |
 | Walk, before the deadline | ![Walk deadline](design/06-walk-prazo.png) |
-| Walk | ![Walk](design/06-walk.png) |
-| Game | ![Game](design/06-game.png) |
+| Walk (the route card draws the GPS trail, no street map) | ![Walk](design/06-walk.png) |
+| Game (landscape, not portrait like the mockup: the HUD is one 72 dp strip, step and kills on the left, health and the difficulty pill on the right; controls rest on the 24 dp margins) | ![Game](design/06-game.png) |
 | Step pop-up, Camera | ![Camera pop-up](design/07-degrau-camera.png) |
 | Step pop-up, beep | ![Beep pop-up](design/07-degrau-bipe.png) |
 | Step pop-up, Game | ![Game pop-up](design/07-degrau-game.png) |

@@ -23,7 +23,9 @@ import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,14 +43,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +82,9 @@ private const val FIXO_VELHO_MS = 4_000L
 
 /** De quanto em quanto tempo os sentidos releem a permissão da localização (liberada ou tirada no meio). */
 private const val RELER_PERMISSAO_MS = 1_000L
+
+/** Quantos pontos da rota a tela guarda (um por segundo: uma hora de caminhada). */
+private const val PONTOS_DA_ROTA = 3_600
 
 /** A última avaliação do GPS ([avaliacao]), com a [precisao] do fixo (m) e [quando] chegou (SystemClock.elapsedRealtime). */
 data class LeituraGps(val avaliacao: Avaliacao, val precisao: Float?, val quando: Long)
@@ -102,12 +113,26 @@ class SentidosDaCaminhada {
     var distanciaM by mutableDoubleStateOf(0.0)
         private set
     private var pontoAntes: Pair<Double, Double>? = null
+    private var conferidoM = 0.0 // os metros do trecho em CONFERINDO: entram quando ele vira ANDANDO (como o tempo), somem se a conferência se perde
 
-    /** Uma caminhada nova começa do zero: sem os passos e os metros da anterior, nem o ponto de onde a conta seguiria. */
-    internal fun zerarContagem() {
-        passos = 0
-        distanciaM = 0.0
+    /** Os pontos (leste, norte; m) do caminho desta caminhada, pro desenho da rota na tela; no máximo [PONTOS_DA_ROTA]. */
+    val rota = mutableStateListOf<Pair<Double, Double>>()
+
+    /** Uma caminhada nova começa do zero; com [manter] (o alarme já tinha andado, a música voltou) fica a contagem e só o ponto de onde ela seguiria é descartado. */
+    internal fun zerarContagem(manter: Boolean) {
+        if (!manter) {
+            passos = 0
+            distanciaM = 0.0
+            rota.clear()
+        }
         pontoAntes = null
+        conferidoM = 0.0
+    }
+
+    /** Devolve a contagem que o serviço guardou quando a música desligou os sentidos. */
+    internal fun retomar(passos: Int, distanciaM: Double) {
+        this.passos = passos
+        this.distanciaM = distanciaM
     }
 
     /** A permissão da localização, relida a cada [RELER_PERMISSAO_MS]. */
@@ -137,8 +162,15 @@ class SentidosDaCaminhada {
         if (!contando) return
         avaliacao.ponto?.let { ponto ->
             val antes = pontoAntes
-            if (avaliacao.movimento == Movimento.ANDANDO && antes != null) distanciaM += hypot(ponto.first - antes.first, ponto.second - antes.second)
+            val trecho = if (antes != null) hypot(ponto.first - antes.first, ponto.second - antes.second) else 0.0
+            when (avaliacao.movimento) {
+                Movimento.ANDANDO -> { distanciaM += conferidoM + trecho; conferidoM = 0.0 }
+                Movimento.CONFERINDO -> conferidoM += trecho
+                else -> conferidoM = 0.0
+            }
             pontoAntes = ponto
+            if (rota.size >= PONTOS_DA_ROTA) rota.removeAt(0)
+            rota.add(ponto)
         }
         aoAvaliar?.invoke(avaliacao)
     }
@@ -257,7 +289,7 @@ class ContadorDaCaminhada(
 
     fun ligar() {
         Log.i(TAG, "Caminhada: começou, ${andadoMs / 1000} s já andados de ${metaMs() / 1000}")
-        sentidos.zerarContagem()
+        sentidos.zerarContagem(manter = andadoMs > 0)
         sentidos.aoAvaliar = { avaliacao ->
             andadoMs += avaliacao.soma
             conferindoMs = avaliacao.conferindo
@@ -367,12 +399,17 @@ fun EtapaCaminhada(
             // As ondas do mar tocam no prazo: quem não quer, emudece (e fica assim nas próximas manhãs)
             if (onOndas != null) BotaoDeTexto(if (ondasMudas) "Turn waves on" else "Mute waves", { onOndas(ondasMudas) }, Modifier.offset(x = -Espaco.conteudo), Cores.tinta2)
         } else {
+            Spacer(Modifier.height(Espaco.minimo)) // o status fica 4 dp mais longe do título, como na maquete
             // Problema: o mesmo texto em Medium e na tinta; o accent fica só na barra do rodapé
             Text(
                 status, style = MaterialTheme.typography.bodyLarge.let { if (vaiBem) it else it.copy(fontWeight = FontWeight.Medium) },
                 color = if (vaiBem) Cores.tinta2 else Cores.tinta,
             )
-            Spacer(Modifier.height(Espaco.bloco))
+            Spacer(Modifier.height(Espaco.medio))
+            if (!detalhar) {
+                Rota(sentidos.rota)
+                Spacer(Modifier.height(Espaco.medio))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.bloco)) {
                 Medida(String.format(Locale.US, "%,d", sentidos.passos), "steps", Modifier.weight(1f))
                 Medida(String.format(Locale.US, "%.1f", sentidos.distanciaM / 1_000), "kilometers", Modifier.weight(1f))
@@ -397,7 +434,33 @@ fun EtapaCaminhada(
             BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
         }
         // As ondas ficam com o que sobra do herói, coladas no pé: nunca empurram os controles
-        if (naPrazo) Ondas(Modifier.fillMaxWidth().weight(1f))
+        if (naPrazo) Box(Modifier.fillMaxWidth().weight(1f)) { Ondas(Modifier.fillMaxWidth().height(260.dp).align(Alignment.BottomCenter)) }
+    }
+}
+
+/**
+ * O cartão do percurso (a maquete: 312 × 248 dp, raio 12, fundo `superficie`): a [rota] desta caminhada, de ponta a ponta,
+ * cabendo no cartão com o norte em cima. Traço `tinta` de 4 dp, o ponto de saída em `tinta3` e o de agora branco com borda `tinta`. Sem mapa de ruas: é só o rastro do GPS.
+ */
+@Composable
+private fun Rota(rota: List<Pair<Double, Double>>) {
+    Canvas(Modifier.fillMaxWidth().height(248.dp).clip(RoundedCornerShape(12.dp)).background(Cores.superficie)) {
+        if (rota.isEmpty()) return@Canvas
+        val margem = 24.dp.toPx()
+        val minX = rota.minOf { it.first }
+        val minY = rota.minOf { it.second }
+        // Pelo menos 20 m de lado: o tremido do GPS parado não vira uma volta enorme
+        val lado = maxOf(rota.maxOf { it.first } - minX, rota.maxOf { it.second } - minY, 20.0)
+        val escala = ((minOf(size.width, size.height) - 2 * margem) / lado).toFloat()
+        val dx = (size.width - (rota.maxOf { it.first } - minX).toFloat() * escala) / 2
+        val dy = (size.height + (rota.maxOf { it.second } - minY).toFloat() * escala) / 2
+        fun ponto(p: Pair<Double, Double>) = Offset(dx + (p.first - minX).toFloat() * escala, dy - (p.second - minY).toFloat() * escala)
+        val caminho = Path()
+        rota.forEachIndexed { i, p -> ponto(p).let { if (i == 0) caminho.moveTo(it.x, it.y) else caminho.lineTo(it.x, it.y) } }
+        drawPath(caminho, Cores.tinta, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(Cores.tinta3, 5.dp.toPx(), ponto(rota.first()))
+        drawCircle(Color.White, 8.dp.toPx(), ponto(rota.last()))
+        drawCircle(Cores.tinta, 8.dp.toPx(), ponto(rota.last()), style = Stroke(3.dp.toPx()))
     }
 }
 
