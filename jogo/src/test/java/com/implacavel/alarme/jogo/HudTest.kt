@@ -1,6 +1,8 @@
 package com.implacavel.alarme.jogo
 
+import kotlin.math.atan2
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -99,27 +101,61 @@ class HudTest {
         assertEquals(arma2, p.jogador.arma)
     }
 
-    @Test fun magnetismoMiraNoBichoDentroDoConeEErraForaDele() {
+    @Test fun magnetismoApontaOProjetilParaOBichoDentroDoConeEDevolveAMira() {
         val p = partida()
-        val bicho = Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y + 0.55) // fora da linha (raio 0,4), dentro do cone da Pistola
+        val bola = Arma("bola", "Ball", dano = 1, intervalo = 0.2, velocidadeProjetil = 10.0, magnetismo = 0.1)
+        p.jogador.armas += bola
+        p.jogador.arma = bola
+        val bicho = Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y + 0.55) // fora da linha reta (raio 0,4), dentro do cone (0,4 + 3 * tan 0,1)
         p.bichos += bicho
         p.jogador.angulo = 0.0
         p.passo(dt, Entrada(atirar = true))
-        assertTrue("o tiro devia acertar", bicho.vida < RASTEJO.vida)
+        val tiro = p.projeteis.single()
+        assertTrue("o projétil devia ir para o bicho (vy ${tiro.vy})", tiro.vy > 0.5)
+        assertEquals(atan2(0.55, 3.0), atan2(tiro.vy, tiro.vx), 1e-6)
         assertEquals("a mira volta onde estava", 0.0, p.jogador.angulo, 1e-9)
 
         val longe = partida()
-        val b2 = Bicho(RASTEJO, longe.jogador.x + 3, longe.jogador.y + 2.0) // bem fora do cone
-        longe.bichos += b2
+        longe.jogador.armas += bola
+        longe.jogador.arma = bola
+        longe.bichos += Bicho(RASTEJO, longe.jogador.x + 3, longe.jogador.y + 2.0) // bem fora do cone
         longe.passo(dt, Entrada(atirar = true))
-        assertEquals(RASTEJO.vida, b2.vida)
+        assertEquals(0.0, longe.projeteis.single().vy, 1e-9)
     }
 
     @Test fun atritoSoComAlvoNaMira() {
         val p = partida()
+        p.passo(dt, Entrada())
         assertEquals(1.0, p.atrito, 1e-9)
         p.bichos += Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y)
+        p.passo(dt, Entrada())
         assertTrue(p.atrito < 1.0)
+    }
+
+    @Test fun barrilNaMiraNaoPrendeACameraNemLigaOAutoFire() {
+        for (d in listOf(Dificuldade.NORMAL, Dificuldade.EASY)) {
+            val p = partida(d)
+            p.objetos += ObjetoVivo(BARRIL, p.jogador.x + 3, p.jogador.y)
+            val atirou = p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO }
+            assertFalse("$d: barril não é bicho", atirou || p.bichoNaMira)
+            assertEquals(1.0, p.atrito, 1e-9)
+        }
+    }
+
+    @Test fun armaSemMunicaoNaoVoltaPeloToqueNoIcone() {
+        val p = partida()
+        val limitada = Arma("limitada", "Limited", dano = 1, intervalo = 0.2, municao = 5)
+        p.jogador.armas += limitada
+        p.jogador.arma = limitada
+        p.jogador.municao[limitada.id] = 0
+        p.passo(dt, Entrada(atirar = true)) // sem munição: o tiro troca sozinho para a primeira arma
+        assertEquals(PISTOLA, p.jogador.arma)
+        p.passo(dt, Entrada())
+        p.trocarArma() // a anterior está vazia: fica na Pistola em vez de voltar a ela
+        assertEquals(PISTOLA, p.jogador.arma)
+        p.jogador.municao[limitada.id] = 3
+        p.trocarArma()
+        assertEquals(limitada, p.jogador.arma)
     }
 
     @Test fun autoFireSoNoEasy() {

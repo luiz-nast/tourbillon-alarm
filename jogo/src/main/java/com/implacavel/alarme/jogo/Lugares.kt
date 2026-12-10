@@ -15,8 +15,14 @@ object Bussola {
     fun destino(p: Partida): Destino? {
         p.altar?.let { return Destino("Altar", it.x, it.y, true) }
         val n = p.mapa.trilha.size
-        val ativo = p.mapa.lugares.indices.filter { !p.mapa.lugares[it].contem(p.jogador.x, p.jogador.y) }
-        val i = ativo.minByOrNull { (p.mapa.posicaoDosLugares[it] - p.progresso).mod(n) } ?: return null
+        var i = -1
+        var menor = Int.MAX_VALUE
+        for (k in p.mapa.lugares.indices) {
+            if (p.mapa.lugares[k].contem(p.jogador.x, p.jogador.y)) continue
+            val d = (p.mapa.posicaoDosLugares[k] - p.progresso).mod(n)
+            if (d < menor) { i = k; menor = d }
+        }
+        if (i < 0) return null
         return p.mapa.lugares[i].let { Destino(it.nome, it.x, it.y, false) }
     }
 }

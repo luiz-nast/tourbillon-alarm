@@ -179,6 +179,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             combo.passo(t)
             if (jogador.vida <= 0) morrer()
         }
+        bichoNaMira = voltandoEm <= 0 && alvoNaMira(jogador.arma, soBichos = true) != null
         if (jogador.arma !== armaVista) { anterior = armaVista; armaVista = jogador.arma }
         val escala = if (veiculo != null) 1.0 / 3 else 1.0
         val andando = detector.passo(dt, jogador.x, jogador.y, escala)
@@ -188,19 +189,27 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         )
     }
 
-    /** Troca para a arma anterior (as duas últimas se alternam); sem anterior, para a próxima da lista. */
+    /** Troca para a arma anterior (as duas últimas se alternam); sem anterior, para a próxima da lista. Arma sem munição não entra. */
     fun trocarArma() {
         val armas = jogador.armas
-        (anterior?.takeIf { it in armas } ?: armas[(armas.indexOf(jogador.arma) + 1) % armas.size]).let { escolherArma(it.id) }
+        val i = armas.indexOf(jogador.arma)
+        val proxima = anterior?.takeIf { it in armas && comMunicao(it) } ?: List(armas.size - 1) { armas[(i + 1 + it) % armas.size] }.firstOrNull(::comMunicao) ?: return
+        escolherArma(proxima.id)
     }
+
+    private fun comMunicao(a: Arma) = a.municao < 0 || (jogador.municao[a.id] ?: 0) > 0
 
     /** Põe na mão a arma de [id], se o jogador a tem. */
     fun escolherArma(id: String) {
         jogador.armas.firstOrNull { it.id == id }?.let { jogador.arma = it }
     }
 
-    /** O quanto a câmera resiste ao arrastar quando há alvo na mira: 1 solto, menos que 1 mais preso ao bicho. */
-    val atrito get() = if (alvoNaMira(jogador.arma) != null) ATRITO_NO_ALVO else 1.0
+    /** Há bicho na linha do tiro (o barril não conta), medido no fim do último passo: a mira do HUD e o [atrito] leem isto. */
+    var bichoNaMira = false
+        private set
+
+    /** O quanto a câmera resiste ao arrastar quando há bicho na mira: 1 solto, menos que 1 mais preso ao bicho. */
+    val atrito get() = if (bichoNaMira) ATRITO_NO_ALVO else 1.0
 
     private val podeDirigir get() = veiculo == null && veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
 
@@ -255,7 +264,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         desdeOTiro += dt
         recarga -= dt
         if (recarga > 0) return
-        if (!e.atirar && !(dificuldade.autoFire && alvoNaMira(a) != null)) return
+        if (!e.atirar && !(dificuldade.autoFire && alvoNaMira(a, soBichos = true) != null)) return
         if (a.municao >= 0) {
             val resta = j.municao[a.id] ?: 0
             if (resta <= 0) { j.arma = j.armas.first(); return }
@@ -274,17 +283,24 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         autor = AMBIENTE
     }
 
-    /** O alvo mais perto na linha da mira, mais perto que a parede; o magnetismo da arma alarga a linha em cone. */
-    internal fun alvoNaMira(a: Arma): Alvo? {
+    /**
+     * O alvo mais perto na linha da mira, mais perto que a parede; o magnetismo da arma alarga a linha em cone. Com [soBichos], o
+     * barril não conta (o tiro o acerta, mas a mira, o atrito e o auto-fire só reagem a bicho). Sem alocar: roda a cada quadro.
+     */
+    internal fun alvoNaMira(a: Arma, soBichos: Boolean = false): Alvo? {
         val j = jogador
         val dx = cos(j.angulo)
         val dy = sin(j.angulo)
         val parede = distanciaParede(j.x, j.y, j.angulo)
         val cone = tan(a.magnetismo)
-        return alvos().filter {
+        var melhor: Alvo? = null
+        var menor = Double.MAX_VALUE
+        for (i in 0 until bichos.size + if (soBichos) 0 else objetos.size) {
+            val it: Alvo = if (i < bichos.size) bichos[i] else objetos[i - bichos.size]
             val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
-            frente in 0.0..parede && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone
-        }.minByOrNull { (it.x - j.x) * dx + (it.y - j.y) * dy }
+            if (frente in 0.0..parede && frente < menor && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone) { melhor = it; menor = frente }
+        }
+        return melhor
     }
 
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
