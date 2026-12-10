@@ -101,8 +101,15 @@ class ArmaNaTela {
         for (i in 0 until 6) {
             val a = (i - 2.5f) * 0.17f + sin(t * 4 + i) * 0.06f
             val d = comp * (1.02f + 0.1f * ((i * 7 + agora / 90) % 5) / 4f)
-            fogo.color = cor(0x4A4440, 0.2f)
-            c.drawCircle(cos(a) * d, sin(a) * d, tam * (0.06f + 0.016f * i), fogo)
+            // Cada baforada sobe e se desfaz: tamanho e opacidade variam, e um halo maior e mais fraco amolece a borda.
+            val vida = ((agora / 7 + i * 61) % 100) / 100f
+            val x = cos(a) * d
+            val y = sin(a) * d - vida * tam * 0.12f
+            val r = tam * (0.035f + 0.05f * acaso(i, 3)) * (1 + vida)
+            fogo.color = cor(0x4A4440, 0.07f * (1 - vida))
+            c.drawCircle(x, y, r * 1.6f, fogo)
+            fogo.color = cor(0x5A5450, 0.16f * (1 - vida))
+            c.drawCircle(x, y, r, fogo)
         }
         fogo.color = cor(0xFF8A1E, 0.55f)
         c.drawCircle(tam * 0.01f, 0f, tam * 0.11f, fogo)
