@@ -20,7 +20,11 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Piloto.kt` | o bot: `Piloto().entrada(partida): Entrada` |
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
-`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço, o toque, o HUD mínimo) e `Sons` (AudioTrack).
+`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço, o toque, o HUD mínimo) e os sons, em quatro peças:
+- `Sintese.kt`: `Banco`, todos os sons gerados por código **uma vez** (determinísticos, pico ≤ 1): `tiro[<arma>]`, `aviso|dor|morte[<bicho>]`, `ambiente[<Tema.som>]`, `motor[<veículo>]` e os avulsos (explosão, porta, vidro, pedra, atropelo, altar, combo...). Som novo: uma entrada no mapa certo (arma nova: id em `Banco.ARMAS` e ganho em `GANHO_TIRO`; bicho novo: uma `Voz` em `VOZES`; tema novo: um ambiente em `Banco.AMBIENTES`). O `SonsTest` falha se uma arma, bicho ou `Tema.som` ficar sem som.
+- `Misturador.kt`: a mesa (10 vozes, prioridade, o mesmo som até 3 vezes, 2 laços para ambiente e motor com tom e volume suaves, limitador) e `Espaco` (volume pela distância, lado pela posição). Sem Android.
+- `Sons.kt`: do `Evento` ao som certo. `Evento.x/y` dizem onde foi (NaN = junto do jogador); a tela chama `sons.passo(partida, dt)` por quadro (ambiente do tema, motor pelo tom da velocidade) e `sons.tocar(evento, jogador)` por evento.
+- `Saida.kt`: o `AudioTrack` em fluxo (USAGE_GAME, volume de mídia) que uma thread alimenta; `pausar/retomar/soltar`.
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)
@@ -33,7 +37,7 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 - **Tema:** uma linha em `TEMAS` (céu, névoa, luz, som, bichos, chefe, regras).
 - **Textura:** uma linha em `Paredes.todas` ou `Pisos.todas`; o nome vai na legenda do mapa.
 - **Mapa:** um arquivo em `resources/mapas/` e o id no `indice.txt`. **Sem código novo**; o `NucleoTest` já carrega todo mapa do índice e confere os pontos, e o `SimulacaoTest` joga cada um.
-- **Evento:** um valor em `TipoDeEvento` (e `partida.evento(...)` onde ele acontece); a `Sons` e a tela reagem.
+- **Evento:** um valor em `TipoDeEvento` (e `partida.evento(tipo, quem, x, y)` onde ele acontece, com a posição para o som ter volume e lado); a `Sons` e a tela reagem. `BICHO_FERIDO`, `QUEBROU` (`quem` = textura da parede: `vidro`/`janela` soa vidro, o resto pedra) e `ATROPELO` já saem da `Partida`.
 
 ## O arquivo de mapa
 ```

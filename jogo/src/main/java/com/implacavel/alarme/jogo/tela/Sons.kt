@@ -1,62 +1,84 @@
 package com.implacavel.alarme.jogo.tela
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import com.implacavel.alarme.jogo.Evento
+import com.implacavel.alarme.jogo.Jogador
+import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.TipoDeEvento
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.sin
-import kotlin.random.Random
+import kotlin.math.hypot
 
 /**
- * Os sons do jogo, sintetizados na hora (nenhum arquivo): cada um vira um AudioTrack estático de poucos milissegundos.
- * Só os quatro da base; a fatia dos sons dá um timbre por arma e por bicho.
+ * Do evento do jogo ao som certo, com volume pela distância e lado pela posição: a ponte entre a [Partida] e a [Misturador].
+ * Sem Android (testável); quem fala com o áudio é a [Saida]. [banco] pode devolver null enquanto os sons ainda geram.
  */
-class Sons {
-    private val tiro = faixa(0.14) { t, i -> (sin(2 * PI * (900 * t - 3000 * t * t)) * 0.6 + ruido(i) * 0.4) * exp(-t * 28) }
-    private val acerto = faixa(0.07) { t, _ -> sin(2 * PI * 1500 * t) * exp(-t * 45) }
-    private val morte = faixa(0.4) { t, i -> (sin(2 * PI * (420 * t - 700 * t * t)) * 0.7 + ruido(i) * 0.3) * exp(-t * 7) }
-    private val dano = faixa(0.22) { t, i -> (sin(2 * PI * 110 * t) * 0.7 + ruido(i) * 0.3) * exp(-t * 11) }
+class Sons(private val mesa: Misturador, private val banco: () -> Banco? = Banco::padrao, private val agora: () -> Long = System::nanoTime) {
+    private var temaVisto: String? = null
+    private var somAmbiente: Som? = null
+    private var veiculoVisto: Any? = null
+    private var somMotor: Som? = null
+    private var x = Double.NaN
+    private var y = Double.NaN
+    private var velocidade = 0.0
+    private var ultimaMorte = 0L
+    private var sequencia = 0
 
-    fun tocar(e: Evento) = tocar(
+    /** Chamado uma vez por quadro: liga o laço do tema e o motor do veículo (o tom segue a velocidade real). */
+    fun passo(p: Partida, dt: Double) {
+        val b = banco() ?: return
+        if (p.tema.som !== temaVisto) { temaVisto = p.tema.som; somAmbiente = b.ambiente[p.tema.som] }
+        mesa.laco(AMBIENTE, somAmbiente, 1.0)
+        val v = p.veiculo
+        if (v !== veiculoVisto) { veiculoVisto = v; somMotor = v?.let { b.motor[it.id] } }
+        val j = p.jogador
+        if (!x.isNaN() && dt > 0) velocidade += (hypot(j.x - x, j.y - y) / dt - velocidade) * 0.2
+        x = j.x; y = j.y
+        mesa.laco(MOTOR, somMotor, 1.0, 0.0, (0.7 + velocidade * 0.25).coerceIn(0.7, 2.4))
+    }
+
+    /** Toca o som de [e], visto do [jogador]. */
+    fun tocar(e: Evento, jogador: Jogador) {
+        val b = banco() ?: return
+        val dx = if (e.x.isNaN()) 0.0 else e.x - jogador.x
+        val dy = if (e.y.isNaN()) 0.0 else e.y - jogador.y
+        // O aviso de encontro e de altar é uma pista: não some com a distância.
+        val piso = if (e.tipo == TipoDeEvento.NASCEU_ENCONTRO || e.tipo == TipoDeEvento.ALTAR_A_VISTA) PISTA else 0.0
+        val ganho = if (e.x.isNaN()) 1.0 else maxOf(Espaco.ganho(hypot(dx, dy)), piso)
+        val lado = Espaco.lado(dx, dy, jogador.angulo)
+        fun soar(s: Som?) { if (s != null) mesa.tocar(s, ganho, lado) }
         when (e.tipo) {
-            TipoDeEvento.TIRO -> tiro
-            TipoDeEvento.ACERTO -> acerto
-            TipoDeEvento.BICHO_MORREU, TipoDeEvento.EXPLOSAO -> morte
-            TipoDeEvento.DANO, TipoDeEvento.MORREU -> dano
-            else -> null
-        },
-    )
-
-    fun soltar() = listOf(tiro, acerto, morte, dano).forEach { it?.release() }
-
-    private fun ruido(i: Int) = Random(i).nextDouble(-1.0, 1.0)
-
-    /** Uma faixa estática de [segundos], com [onda] (tempo em s, índice da amostra) valendo -1..1; null se o áudio falhar (o jogo fica mudo, não cai). */
-    private fun faixa(segundos: Double, onda: (Double, Int) -> Double): AudioTrack? = runCatching {
-        val amostras = ShortArray((TAXA * segundos).toInt()) { (onda(it.toDouble() / TAXA, it).coerceIn(-1.0, 1.0) * 0.8 * Short.MAX_VALUE).toInt().toShort() }
-        AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(TAXA).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(amostras.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-            .also { it.write(amostras, 0, amostras.size) }
-    }.getOrNull()
-
-    /** Toca [faixa] do começo, cortando a anterior. */
-    private fun tocar(faixa: AudioTrack?) {
-        if (faixa == null) return
-        runCatching { // o audioserver pode cair: sem som, e não sem processo
-            faixa.stop()
-            faixa.reloadStaticData()
-            faixa.play()
+            TipoDeEvento.TIRO -> soar(b.tiro[e.quem] ?: b.tiro.getValue("pistola"))
+            TipoDeEvento.ACERTO -> soar(b.acerto)
+            TipoDeEvento.AVISO_DE_BICHO -> soar(b.aviso[voz(b, e.quem)])
+            TipoDeEvento.BICHO_FERIDO -> soar(b.dor[voz(b, e.quem)])
+            TipoDeEvento.BICHO_MORREU -> { soar(b.morte[voz(b, e.quem)]); combo(b) }
+            TipoDeEvento.DANO -> soar(b.dano)
+            TipoDeEvento.MORREU -> soar(b.morreu)
+            TipoDeEvento.VOLTOU -> soar(b.voltou)
+            TipoDeEvento.NASCEU_ENCONTRO -> soar(if (e.quem.isEmpty()) b.nascer else b.nascerChefe)
+            TipoDeEvento.ALTAR_A_VISTA -> soar(b.altarVista)
+            TipoDeEvento.ALTAR_PEGO -> soar(b.altarPego)
+            TipoDeEvento.EXPLOSAO -> soar(b.explosao)
+            TipoDeEvento.PORTA -> soar(b.porta)
+            TipoDeEvento.QUEBROU -> soar(if (e.quem.contains("vidro") || e.quem.contains("janela")) b.vidro else b.pedra)
+            TipoDeEvento.ATROPELO -> soar(b.atropelo)
+            else -> Unit
         }
     }
 
+    /** Matar de novo em até 2 s soma ao combo: o "ping" sobe um tom a cada morte (×2 no tom original). */
+    private fun combo(b: Banco) {
+        val t = agora()
+        sequencia = if (t - ultimaMorte < JANELA_DO_COMBO) sequencia + 1 else 1
+        ultimaMorte = t
+        if (sequencia >= 2) mesa.tocar(b.combo, 1.0, 0.0, 1.0 + 0.12 * (sequencia - 2).coerceAtMost(5))
+    }
+
+    /** Os bichos "chefe-*" (uma pele por tema) falam com a voz do chefe; um id que não conhecemos usa a do Rastejo. */
+    private fun voz(b: Banco, id: String) = if (id.startsWith("chefe")) "chefe" else if (id in b.aviso) id else "rastejo"
+
     private companion object {
-        const val TAXA = 22_050
+        const val AMBIENTE = 0
+        const val MOTOR = 1
+        const val PISTA = 0.35
+        const val JANELA_DO_COMBO = 2_000_000_000L
     }
 }

@@ -49,7 +49,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private val bot = Piloto()
     private var executor = Executors.newSingleThreadExecutor() // trocado em surfaceChanged: sair() o encerra, e a view pode voltar à janela
     private var render = Render(executor, NUCLEOS)
-    private val sons = Sons()
+    private val mesa = Misturador()
+    private val sons = Sons(mesa)
+    private val saida = Saida(mesa)
     private val dp = resources.displayMetrics.density
     private var thread: Thread? = null
     @Volatile private var rodando = false
@@ -84,6 +86,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private val botaoDificuldade = RectF()
 
     init {
+        Banco.aquecer()
         holder.addCallback(this)
     }
 
@@ -97,16 +100,20 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         pixels = IntArray(largura * ALTURA)
         quadro = Bitmap.createBitmap(largura, ALTURA, Bitmap.Config.ARGB_8888)
         botaoDificuldade.set(w - 20 * dp - 112 * dp, 14 * dp, w - 20 * dp, 14 * dp + 48 * dp)
+        saida.retomar()
         rodando = true
         thread = Thread(this, "jogo").also { it.start() }
     }
 
-    override fun surfaceDestroyed(h: SurfaceHolder) = sair()
+    override fun surfaceDestroyed(h: SurfaceHolder) {
+        saida.pausar()
+        sair()
+    }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         sair()
-        sons.soltar()
+        saida.soltar()
     }
 
     private fun sair() {
@@ -171,8 +178,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
         flashDoTiro -= dt
         marcaDeAcerto -= dt
         flashDoDano -= dt
+        sons.passo(partida, dt)
         for (ev in e.eventos) {
-            sons.tocar(ev)
+            sons.tocar(ev, partida.jogador)
             when (ev.tipo) {
                 TipoDeEvento.TIRO -> flashDoTiro = 0.07
                 TipoDeEvento.ACERTO -> marcaDeAcerto = 0.18
