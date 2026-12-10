@@ -579,7 +579,7 @@ def monta():
     # o acampamento onde se nasce
     for ox, oy, o in [(33, 42, 'fogueira'), (36, 41, 'caixa'), (30, 44, 'barril'), (35, 46, 'treno')]:
         limpa(ox, oy); obj(ox, oy, o)
-    return (34, 44)
+    return (38, 55)
 
 
 def main(destino):
