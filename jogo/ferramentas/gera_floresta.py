@@ -1,5 +1,5 @@
 """Gera mapas/floresta.txt (128 x 128): a mata, sete lugares com nome ligados por um circuito e por trilhas que saem do marco.
-Uso: python3 jogo/ferramentas/gera_floresta.py jogo/src/main/resources/mapas/floresta.txt [previa.png]
+Uso: python3 jogo/ferramentas/gera_floresta.py jogo/src/main/resources/mapas/floresta.txt [previa.png] [--entradas]
 Tudo é determinístico (semente fixa): o mapa sai igual toda vez. Para mudar um lugar, mexa na função dele e rode de novo.
 Convenção: x para a direita, y para baixo; um lugar tem um centro, um raio de clareira e três entradas (o circuito entra e sai, e uma trilha vem do marco)."""
 import math
@@ -121,7 +121,7 @@ LUGARES = [
     ("Hawk Watch", 106, 23, 12),
     ("Lost Camp", 107, 62, 12),
     ("Pinewood Sawmill", 98, 100, 15),
-    ("Glowcap Glade", 62, 106, 11),
+    ("Lantern Glade", 62, 106, 11),
     ("Old Crimson", HUB[0], HUB[1], 10),
 ]
 
@@ -478,8 +478,8 @@ def acampamento():
         reservado[y][x] = True
         if math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 5:
             c(x, y).piso = "trilha"
-    obj(cx, cy, "fogueira")
-    for dx, dy in [(-2, 0), (2, 1), (0, -2), (-1, 2)]:
+    obj(cx, cy - 4, "fogueira")  # o miolo do lugar é a trilha, que fica livre: a fogueira fica ao lado dela
+    for dx, dy in [(-2, -4), (2, -3), (0, -6), (-1, -2)]:
         obj(cx + dx, cy + dy, "tronco" if dx else "toco")
     for x, y in [(101, 57), (111, 57), (102, 67), (111, 67)]:
         obj(x, y, "barraca")
@@ -602,6 +602,26 @@ def vizinho_obj(x, y):
     return any(dentro(x + dx, y + dy) and g[y + dy][x + dx].obj in ("pinheiro", "pinheiro-alto", "carvalho", "carvalho-velho", "betula", "betula-nova") for dx in (-1, 0, 1) for dy in (-1, 0, 1))
 
 
+def mancha_de_moita(cx, cy, r, dens):
+    for x, y in celulas_no_raio(cx, cy, r):
+        cel = c(x, y)
+        if cel.parede is None and cel.obj is None and cel.piso in ("folhagem", "musgo", "relva") and dtrilha[y][x] > 2.2 and not cel.flags and rnd.random() < dens:
+            cel.obj = "moita"
+            cel.flags = frozenset(["esconde"])
+            reservado[y][x] = True
+
+
+# moitas coladas ao circuito, uma a cada ~6 células, alternando o lado: a emboscada do Espreita (a regra o leva à moita mais perto, a até 4 células)
+_lado = 1
+_anel = [(float(a) + 0.5, float(b) + 0.5) for a, b in CIRCUITO + [CIRCUITO[0]]]
+for (ax, ay), (bx, by) in zip(_anel, _anel[1:]):
+    comp = math.hypot(bx - ax, by - ay)
+    n = max(1, int(comp / 6))
+    for i in range(n):
+        t = (i + 0.5) / n
+        _lado = -_lado
+        mancha_de_moita(ax + (bx - ax) * t - (by - ay) / comp * 3.0 * _lado, ay + (by - ay) * t + (bx - ax) / comp * 3.0 * _lado, 1.8, 0.95)
+
 for y in range(H):
     for x in range(W):
         if not livre_para_arvore(x, y) or dtrilha[y][x] < 3.0:
@@ -618,15 +638,6 @@ for y in range(1, H - 1):
         cel = c(x, y)
         if cel.parede is None and cel.obj is None and not reservado[y][x] and any(g[y + dy][x + dx].parede == "mata" for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) and rnd.random() < 0.3 and dtrilha[y][x] > 3.0 and not vizinho_obj(x, y):
             obj(x, y, arvore(x, y))
-
-
-def mancha_de_moita(cx, cy, r, dens):
-    for x, y in celulas_no_raio(cx, cy, r):
-        cel = c(x, y)
-        if cel.parede is None and cel.obj is None and cel.piso in ("folhagem", "musgo", "relva") and dtrilha[y][x] > 2.2 and not cel.flags and rnd.random() < dens:
-            cel.obj = "moita"
-            cel.flags = frozenset(["esconde"])
-            reservado[y][x] = True
 
 
 # moitas à beira das trilhas (emboscada) e campos de moita entre as rotas
@@ -702,7 +713,8 @@ for y in range(H):
             cel.obj = None
 
 # o circuito, o ponto de nascer e o marco (onde o chefe nasce)
-NASCER = (30, 103)
+NASCER = (34, 101)
+OLHAR = -41  # graus (0 = leste, y para baixo): de frente para a vila, com a árvore vermelha ao fundo
 for x, y in (NASCER, MARCO):
     assert passavel(x, y), (x, y, c(x, y).obj, c(x, y).parede)
 for pts in [CIRCUITO + [CIRCUITO[0]]]:
@@ -740,8 +752,9 @@ def texto_da_legenda(k):
     return " ".join(partes)
 
 
-saida = sys.argv[1] if len(sys.argv) > 1 else "floresta.txt"
-cab = ["id: floresta", "nome: Floresta", "tema: floresta", f"nascer: {NASCER[0]} {NASCER[1]}", f"marco: {MARCO[0]} {MARCO[1]}",
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+saida = args[0] if args else "floresta.txt"
+cab = ["id: floresta", "nome: Floresta", "tema: floresta", f"nascer: {NASCER[0]} {NASCER[1]}", f"olhar: {OLHAR}", f"marco: {MARCO[0]} {MARCO[1]}",
        "circuito: " + " ".join(f"{x},{y}" for x, y in CIRCUITO)]
 cab += [f"lugar: {x} {y} {r} {nome}" for nome, x, y, r in LUGARES]
 with open(saida, "w", encoding="utf-8") as f:
@@ -752,7 +765,7 @@ print(f"{saida}: {W}x{H}, {len(legenda)} tipos de célula", file=sys.stderr)
 
 # ---------- 14. prévia vista de cima (PNG), para o olho de quem desenha
 
-if len(sys.argv) > 2:
+if len(args) > 1:
     E = 6
     cores = {"relva": (96, 156, 70), "folhagem": (84, 100, 52), "musgo": (60, 120, 70), "trilha": (170, 130, 90), "agua": (40, 100, 150), "agua-rasa": (110, 180, 190),
              "areia-do-lago": (200, 184, 130), "deck": (150, 120, 90), "laje-da-ponte": (170, 170, 160), "serragem": (214, 186, 130), "micelio": (30, 150, 140),
@@ -777,7 +790,7 @@ if len(sys.argv) > 2:
     def pedaco(t, d):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     png += pedaco(b"IHDR", struct.pack(">IIBBBBB", W * E, H * E, 8, 2, 0, 0, 0)) + pedaco(b"IDAT", zlib.compress(bytes(px), 6)) + pedaco(b"IEND", b"")
-    open(sys.argv[2], "wb").write(png)
+    open(args[1], "wb").write(png)
 
 
 def arcos(lx, ly, r, ok):
