@@ -44,6 +44,8 @@ data class Alarme(
     val ativo: Boolean = true,
     val som: String? = null,
     val corrente: List<Etapa> = emptyList(),
+    /** Só o teste ([deTeste]) com o ajuste "Ring first" desligado: a atividade abre na hora, sem música, STOP nem saudação ([pulaToque]). */
+    val direto: Boolean = false,
 ) {
     val horario: String get() = hhmm(hora, minuto)
 
@@ -52,6 +54,9 @@ data class Alarme(
 
     /** O alarme do botão de teste ([ID_TESTE]; o -1 do teste "talk + walk" de antes também): cada etapa pede bem menos tempo (veja [meta]). */
     val deTeste: Boolean get() = id <= ID_TESTE
+
+    /** Pula a música e o STOP. Um alarme de verdade nunca: [direto] só vale no teste. */
+    val pulaToque: Boolean get() = deTeste && direto
 
     /** Próximo horário que bate com hora, minuto e dias, estritamente depois de [agora]. */
     fun proximoDisparo(agora: ZonedDateTime): ZonedDateTime {
@@ -72,13 +77,14 @@ data class Alarme(
         .put("ativo", ativo)
         .put("corrente", corrente.paraJson())
         .apply { if (som != null) put("som", som) }
+        .apply { if (direto) put("direto", true) }
 
     companion object {
         /** Id reservado pro botão de teste. Os alarmes salvos começam em 1. */
         const val ID_TESTE = 0
 
         /** O alarme do botão de teste, com a [corrente] que o dono montou nos ajustes. */
-        fun teste(corrente: List<Etapa>) = Alarme(id = ID_TESTE, hora = 0, minuto = 0, rotulo = "Test", corrente = corrente)
+        fun teste(corrente: List<Etapa>, direto: Boolean = false) = Alarme(id = ID_TESTE, hora = 0, minuto = 0, rotulo = "Test", corrente = corrente, direto = direto)
 
         /**
          * De um JSON gravado. Sem "corrente" é um alarme de antes dela: migra com [migrar], pros [temposAntigos] gravados
@@ -92,6 +98,7 @@ data class Alarme(
             dias = diasDeJson(o.optJSONArray("dias")),
             ativo = o.optBoolean("ativo", true),
             som = o.optString("som").ifEmpty { null },
+            direto = o.optBoolean("direto", false),
             corrente = if (o.has("corrente")) correnteDeJson(o.optJSONArray("corrente")) else migrar(o, temposAntigos).corrente,
         )
     }

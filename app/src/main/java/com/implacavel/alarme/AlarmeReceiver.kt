@@ -16,7 +16,7 @@ class AlarmeReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         when (intent.action) {
             // Sem id, nenhum alarme
-            Agendador.ACAO_DISPARAR -> disparar(ctx, intent.getIntExtra(Agendador.EXTRA_ID, Int.MIN_VALUE), intent.getStringExtra(Agendador.EXTRA_ATIVIDADE))
+            Agendador.ACAO_DISPARAR -> disparar(ctx, intent.getIntExtra(Agendador.EXTRA_ID, Int.MIN_VALUE), intent.getStringExtra(Agendador.EXTRA_ATIVIDADE), intent.getBooleanExtra(Agendador.EXTRA_DIRETO, false))
             Agendador.ACAO_RETOMAR -> {
                 val em = Ajustes.emAndamento ?: return // missão já cumprida: retomada velha
                 Log.i(TAG, "Retomada: alarme ${em.alarme.id} estava em andamento")
@@ -29,11 +29,12 @@ class AlarmeReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun disparar(ctx: Context, id: Int, atividade: String?) {
+    private fun disparar(ctx: Context, id: Int, atividade: String?, direto: Boolean) {
         Log.i(TAG, "Disparo recebido: alarme $id")
         val alarme = when (id) {
             Alarme.ID_TESTE -> Alarme.teste(
                 atividade?.let { a -> listOf(Atividade.valueOf(a).let { Etapa(it, it.padrao) }) } ?: Ajustes.correnteDoTeste.value,
+                direto,
             )
             else -> atualizarSalvo(ctx, id) ?: return
         }

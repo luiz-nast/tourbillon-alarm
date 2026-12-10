@@ -24,6 +24,7 @@ object Agendador {
     const val ACAO_RETOMAR = "com.implacavel.alarme.RETOMAR"
     const val EXTRA_ID = "id"
     const val EXTRA_ATIVIDADE = "atividade"
+    const val EXTRA_DIRETO = "direto"
 
     /** Enquanto o alarme toca, a retomada fica sempre este tanto à frente: se o app morrer, ele volta em até 10 s. */
     const val RETOMADA_MS = 10_000L
@@ -68,8 +69,14 @@ object Agendador {
         armadoPara > 0 && armadoPara <= agora && agora - armadoPara <= JANELA_PERDIDO_MS
 
     /** Botão de teste: toca o alarme de teste ([Alarme.teste]) daqui a [segundos], com a corrente do dono ou só a [atividade] (o botão de um toque). */
-    fun agendarTeste(ctx: Context, segundos: Int, atividade: Atividade? = null) {
-        agendarEm(ctx, System.currentTimeMillis() + segundos * 1_000L, disparo(ctx, Alarme.ID_TESTE, atividade))
+    fun agendarTeste(ctx: Context, segundos: Int, atividade: Atividade? = null, direto: Boolean = false) {
+        agendarEm(ctx, System.currentTimeMillis() + segundos * 1_000L, disparo(ctx, Alarme.ID_TESTE, atividade, direto))
+    }
+
+    /** O teste dos Ajustes: com "Ring first" ligado, toca em 10 s; desligado, a atividade abre em 1 s, [direto]. */
+    fun agendarTesteDoDono(ctx: Context, atividade: Atividade? = null) {
+        val toca = Ajustes.tocarAntes.value
+        agendarTeste(ctx, if (toca) 10 else 1, atividade, direto = !toca)
     }
 
     fun cancelar(ctx: Context, id: Int) {
@@ -141,8 +148,8 @@ object Agendador {
     /**
      * Código id * 2, o mesmo das versões anteriores: atualizar o app substitui os agendamentos antigos em vez de duplicar.
      */
-    private fun disparo(ctx: Context, id: Int, atividade: Atividade? = null): PendingIntent {
-        val intent = Intent(ctx, AlarmeReceiver::class.java).setAction(ACAO_DISPARAR).putExtra(EXTRA_ID, id).putExtra(EXTRA_ATIVIDADE, atividade?.name)
+    private fun disparo(ctx: Context, id: Int, atividade: Atividade? = null, direto: Boolean = false): PendingIntent {
+        val intent = Intent(ctx, AlarmeReceiver::class.java).setAction(ACAO_DISPARAR).putExtra(EXTRA_ID, id).putExtra(EXTRA_ATIVIDADE, atividade?.name).putExtra(EXTRA_DIRETO, direto)
         return PendingIntent.getBroadcast(ctx, id * 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 

@@ -256,7 +256,7 @@ private fun RodapeFixo(texto: String, onClick: () -> Unit) {
     }
 }
 
-/** O teste da corrente: monta uma corrente qualquer (o mesmo editor dos alarmes, gravada em [Ajustes]) e toca em 10 s, com cada etapa bem mais curta. Nada é salvo num alarme. */
+/** O teste da corrente: monta uma corrente qualquer (o mesmo editor dos alarmes, gravada em [Ajustes]) e toca em 10 s (ou abre na hora, sem o "Ring first" dos Ajustes), com cada etapa bem mais curta. Nada é salvo num alarme. */
 @Composable
 fun TelaDoTeste(onVoltar: () -> Unit) = ComLinhaInteira { CorpoDoTeste(onVoltar) }
 
@@ -293,9 +293,8 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
             val andando = corrente.any { it.atividade == Atividade.WALK || it.atividade == Atividade.TALK }
             val semLocalizacao = andando && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
             if (semLocalizacao) pedirLocalizacao.launch(Poder.LOCALIZACAO.pedido)
-            Agendador.agendarTeste(ctx, 10)
-            val aviso = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
-            Toast.makeText(ctx, "Rings in 10 seconds. $aviso", Toast.LENGTH_LONG).show()
+            Agendador.agendarTesteDoDono(ctx)
+            Toast.makeText(ctx, avisoDoTeste(semLocalizacao), Toast.LENGTH_LONG).show()
         }
     }
 }

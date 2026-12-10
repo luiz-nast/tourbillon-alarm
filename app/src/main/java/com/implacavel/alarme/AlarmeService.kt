@@ -695,7 +695,8 @@ class AlarmeService : Service() {
         // já saiu sozinho neste alarme (queda, travamento ou falta de memória), pode ter sido ele: a Talk vira caminhada
         iaBloqueada = saiuSozinhoDesde(em.desde) || Ajustes.iaTentadaEm == em.desde
         prepararIa(em)
-        sirene.tocar()
+        // Teste com "Ring first" desligado: o STOP já vem dito, sem música (só [Alarme.pulaToque]; alarme de verdade toca sempre)
+        if (alarme.pulaToque) silenciarMusica() else sirene.tocar()
         handler.post(renovar)
     }
 
@@ -783,6 +784,10 @@ class AlarmeService : Service() {
         _tocando.value?.let { mostrarNotificacao(it) }
         // Do bom dia ao fim da conversa, o alto-falante não dorme: a fala depois de um silêncio começaria baixinha
         if (atividade == Atividade.TALK) sirene.manterAcordado(true)
+        if (_tocando.value?.pulaToque == true) { // sem bom dia: a etapa começa já
+            handler.post(comecarAtividade)
+            return
+        }
         handler.postDelayed(comecarAtividade, SAUDACAO_MAX_MS)
         val falar: (File?) -> Unit = { arquivo ->
             if (_saudando.value) sirene.falar(arquivo) { handler.postDelayed(anunciarInicio, PAUSA_DEPOIS_DA_SAUDACAO_MS) }

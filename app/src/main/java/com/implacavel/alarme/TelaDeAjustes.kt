@@ -1,4 +1,4 @@
-// A tela de ajustes, numa rolagem só com quatro grupos: as permissões do alarme, os sons e os volumes, a IA e os testes.
+// A tela de ajustes, numa rolagem só com quatro grupos: as permissões do alarme, os sons e os volumes, a IA e os testes (com a chave "Ring first").
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.implacavel.alarme
@@ -56,6 +56,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     val sons by Sons.lista.collectAsStateWithLifecycle()
     val volumeDaVoz by Ajustes.volumeDaVoz.collectAsStateWithLifecycle()
     val tempos by Ajustes.tempos.collectAsStateWithLifecycle()
+    val tocarAntes by Ajustes.tocarAntes.collectAsStateWithLifecycle()
 
     // Permissões do alarme: relidas toda vez que a tela volta (do diálogo do sistema ou das Configurações)
     val poderes = lidoAoVoltar { Poder.entries.associateWith { it.liberado(ctx) } }
@@ -75,14 +76,13 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
         }
     }
 
-    // Os testes de um toque: o alarme de teste em 10 s com a corrente de só aquela atividade (o mesmo caminho do "Test a chain")
+    // Os testes de um toque: o alarme de teste (em 10 s, ou na hora sem o "Ring first") com a corrente de só aquela atividade (o mesmo caminho do "Test a chain")
     val testar: (Atividade) -> Unit = { atividade ->
         // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações)
         val semLocalizacao = (atividade == Atividade.WALK || atividade == Atividade.TALK) && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
         if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
-        Agendador.agendarTeste(ctx, 10, atividade)
-        val aviso = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
-        Toast.makeText(ctx, "Rings in 10 seconds. $aviso", Toast.LENGTH_LONG).show()
+        Agendador.agendarTesteDoDono(ctx, atividade)
+        Toast.makeText(ctx, avisoDoTeste(semLocalizacao), Toast.LENGTH_LONG).show()
     }
 
     val rolagem = rememberScrollState()
@@ -123,6 +123,10 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                 Grupo("AI", duasLinhas = true, recuoFim = (-3).dp) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
                 Grupo("Tests", duasLinhas = true) {
                     LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
+                    Linha(onClick = { Ajustes.escolherTocarAntes(!tocarAntes) }, fim = { Interruptor(tocarAntes, Ajustes::escolherTocarAntes, Modifier.padding(start = Espaco.conteudo)) }) {
+                        Text("Ring first", style = MaterialTheme.typography.bodyLarge)
+                        Text("Ring and say STOP before the activity", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                    }
                     val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
                     testes.forEach { atividade ->
                         // O destaque da tela é do "Needed"; sem permissão faltando, é do Test game
@@ -137,7 +141,8 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                         }
                     }
                     Text(
-                        "Ring in 10 s. Say STOP, then the activity. Test beeps are quiet. Back, Cancel test and Next move between the steps.",
+                        (if (tocarAntes) "Ring in 10 s. Say STOP, then the activity. " else "The activity starts right away. ") +
+                            "Test beeps are quiet. Back, Cancel test and Next move between the steps.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cores.tinta2,
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
@@ -146,6 +151,17 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
             }
         }
     }
+}
+
+/** O toast dos botões de teste: segue o "Ring first" ([Ajustes.tocarAntes]); sem a localização, a caminhada avisa que não conta. */
+fun avisoDoTeste(semLocalizacao: Boolean): String {
+    val toca = Ajustes.tocarAntes.value
+    val dica = when {
+        semLocalizacao -> "Allow location in the prompt: without it, the walk does not count."
+        toca -> "Lock the screen to see the full effect."
+        else -> ""
+    }
+    return ((if (toca) "Rings in 10 seconds. " else "Starting now. ") + dica).trim()
 }
 
 /**
