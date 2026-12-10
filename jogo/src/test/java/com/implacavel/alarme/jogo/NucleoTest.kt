@@ -75,7 +75,7 @@ class NucleoTest {
         assertNull(p.altar) // 14, 28 e 42 já passaram; o próximo é o de 56
         val chefe = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 63)
         chefe.passo(dt, Entrada())
-        assertTrue(chefe.bichos.any { it.tipo === CHEFE_DO_EXEMPLO })
+        assertTrue(chefe.bichos.any { it.tipo === CHEFE })
     }
 
     @Test fun bichoQueAtiraFereOJogadorEMaisNinguem() {
@@ -214,7 +214,7 @@ class NucleoTest {
     }
 
     @Test fun todoRegistroTemSprite() {
-        TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.isNotEmpty()) } }
+        TEMAS.forEach { t -> (t.bichos + t.chefe).forEach { assertTrue("${t.id}/${it.id}", it.quadros.andar.isNotEmpty()) } }
         ARMAS.forEach { assertTrue(it.id, it.sprite.isNotEmpty()) }
         OBJETOS.forEach { assertNotNull(it.id, it.sprite) }
         VEICULOS.forEach { assertNotNull(it.id, it.sprite) }

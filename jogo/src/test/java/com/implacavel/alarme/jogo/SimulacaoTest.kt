@@ -25,6 +25,7 @@ class SimulacaoTest {
 
     @Test fun medidorAcusaBichoEmBolsaoIsolado() {
         val p = Partida(Mapa.carregar("exemplo"), 10_000, Dificuldade.NORMAL, 1)
+        p.bichosDoTema = listOf(RASTEJO) // a explosão de uma Bolha perto do bolsão o mataria
         val parede = (0 until p.mapa.largura * p.mapa.altura).first { p.mapa.celula(it % p.mapa.largura, it / p.mapa.largura).parede != null && !p.mapa.celula(it % p.mapa.largura, it / p.mapa.largura).passa }
         p.bichos += Bicho(RASTEJO, parede % p.mapa.largura + 0.5, parede / p.mapa.largura + 0.5) // sem caminho até o jogador
         p.jogador.vida = 1e9 // parado, sem morrer: morrer limpa os bichos
