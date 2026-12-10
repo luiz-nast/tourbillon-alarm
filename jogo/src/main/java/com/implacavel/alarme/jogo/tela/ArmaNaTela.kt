@@ -103,14 +103,16 @@ class ArmaNaTela {
             val d = comp * (0.78f + 0.1f * ((i * 7 + agora / 90) % 5) / 4f) // nasce na ponta das línguas
             // Cada baforada nasce pequena, sobe (o "para cima" da tela, visto no eixo girado do cano) e se desfaz: um halo maior e mais fraco amolece a borda.
             val vida = ((agora / 7 + i * 61) % 100) / 100f
-            val sobe = vida * tam * 0.16f
+            val sobe = vida * tam * 0.07f
             val x = cos(a) * d + sobe * cos(SpritesDeArmas.GIRO).toFloat()
             val y = sin(a) * d - sobe * sin(SpritesDeArmas.GIRO).toFloat()
-            val r = tam * (0.02f + 0.03f * acaso(i, 3)) * (1 + 2.5f * vida)
-            fogo.color = cor(0x4A4440, 0.07f * (1 - vida))
-            c.drawCircle(x, y, r * 1.6f, fogo)
+            val r = tam * (0.02f + 0.03f * acaso(i, 3)) * (1 + 1.2f * vida)
+            fogo.color = cor(0x4A4440, 0.08f * (1 - vida)) // discos sobrepostos e deslocados, com o alfa subindo para o miolo: uma nuvem, não um alvo
+            c.drawCircle(x - r * 0.5f, y + r * 0.3f, r * 1.5f, fogo)
             fogo.color = cor(0x5A5450, 0.16f * (1 - vida))
             c.drawCircle(x, y, r, fogo)
+            fogo.color = cor(0x6A6460, 0.22f * (1 - vida))
+            c.drawCircle(x + r * 0.6f, y - r * 0.4f, r * 0.6f, fogo)
         }
         fogo.color = cor(0xFF8A1E, 0.55f)
         c.drawCircle(tam * 0.01f, 0f, tam * 0.11f, fogo)

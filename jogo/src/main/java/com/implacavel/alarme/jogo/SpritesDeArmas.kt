@@ -241,7 +241,7 @@ object SpritesDeArmas {
             p.placa(listOf(0.46, -0.12, 0.46, 0.16, 0.7, 0.17, 0.72, -0.12), ACO_CLARO)            // a caixa da culatra, de aço claro
             p.placa(listOf(0.52, 0.0, 0.52, 0.08, 0.64, 0.08, 0.64, 0.0), cor(14, 14, 18))         // a janela
             p.madeira(listOf(0.58, -0.12, 0.7, -0.12, 0.74, -0.4, 0.62, -0.42))                    // a empunhadura de madeira
-            p.madeira(listOf(0.7, 0.14, 0.7, -0.14, 1.0, -0.2, 1.04, -0.56, 0.84, -0.6, 0.74, -0.3)) // a coronha, grande, desce para fora do quadro
+            p.madeira(listOf(0.7, 0.17, 0.96, 0.14, 1.0, -0.3, 0.84, -0.34, 0.74, -0.2, 0.7, -0.1)) // a coronha, grossa, aparece abaixo da mão direita
             p.guardaMato(0.46, -0.12, 0.64, -0.23)
             p.maoApoio(0.3, -0.2)
             p.maoDireita(0.66, -0.26)
@@ -309,8 +309,12 @@ object SpritesDeArmas {
                 if (i < 4) {                                                                       // o arco entre uma bobina e a próxima
                     val a = s + 0.02
                     val b = s + 0.08
-                    p.linha(a, r, a + 0.03, r + 0.035, 0.016, cor(225, 250, 255))
-                    p.linha(a + 0.03, r + 0.035, b - 0.02, r - 0.015 + 0.012, 0.016, cor(225, 250, 255))
+                    repeat(2) { n ->                                                               // primeiro o halo ciano, depois o fio branco por cima
+                        val l = if (n == 0) 0.06 else 0.03
+                        val c = if (n == 0) cor(70, 200, 255) else cor(235, 252, 255)
+                        p.linha(a, r, a + 0.03, r + 0.035, l, c)
+                        p.linha(a + 0.03, r + 0.035, b - 0.02, r - 0.003, l, c)
+                    }
                 }
             }
             p.orbe(0.0, 0.0, 0.07)                                                                 // a esfera de carga na ponta
