@@ -47,18 +47,25 @@ class ObjetosTest {
         assertEquals(1, p.objetos.size)
     }
 
-    @Test fun caixaQuebraComDoisTirosESoltaUmItem() {
+    @Test fun caixaQuebraComDoisTirosEPoeiraPassa() {
         val p = partida("###########", "#.....C...#", "#.........#", "###########")
         p.jogador.x = 1.5; p.jogador.y = 1.5
         p.passo(dt, Entrada(atirar = true))
         assertEquals(1, p.objetos.size)
-        assertTrue(p.itens.isEmpty())
         repeat(15) { p.passo(dt, Entrada(atirar = true)) }
         assertTrue(p.objetos.isEmpty())
-        assertTrue(p.itens.size == 1 && p.itens[0].tipo == TipoDeItem.VIDA) // a pistola não gasta munição: cai vida
         assertTrue(p.efeitos.isNotEmpty())
         repeat(30) { p.passo(dt, Entrada()) }
         assertTrue("a poeira passa", p.efeitos.isEmpty())
+    }
+
+    @Test fun vidaDeCaixaSegueADificuldadeESemMunicaoDaPistolaNaoCaiMais() {
+        fun soltos(d: Dificuldade) = Partida(mapa("####", "#..#", "####"), 10, d, 1).let { p -> repeat(400) { p.soltar(1.5, 1.5) }; p.itens.toList() }
+        val hard = soltos(Dificuldade.HARD)
+        val easy = soltos(Dificuldade.EASY)
+        assertTrue("só vida (a pistola não gasta munição): ${hard.map { it.tipo }.toSet()}", hard.all { it.tipo == TipoDeItem.VIDA })
+        assertTrue("HARD: ${hard.size} de 400", hard.size in 20..60) // 10%
+        assertTrue("EASY: ${easy.size} de 400", easy.size in 110..170) // 35%
     }
 
     @Test fun mesaBarraOCorpoEOTiroLentoMasNaoAVistaNemOTiroInstantaneo() {
@@ -94,6 +101,20 @@ class ObjetosTest {
         assertEquals(p.jogador.vidaMax.toDouble(), p.jogador.vida, 1e-9)
         assertTrue(p.objetos.none { it.tipo.id == "altar-extra" } && eventos.any { it.tipo == TipoDeEvento.ALTAR_PEGO })
         assertNull(p.altar) // o altar do circuito é outro
+    }
+
+    @Test fun altarExtraEsperaAEscolhaAbertaDeOutroAltar() {
+        val p = partida("#######", "#..A..#", "#######")
+        p.jogador.x = 3.5; p.jogador.y = 1.5
+        p.oferecer()
+        val cartas = p.escolha
+        assertNotNull(cartas)
+        repeat(10) { p.passo(dt, Entrada()) }
+        assertEquals(cartas, p.escolha) // as cartas do primeiro altar continuam lá
+        assertTrue(p.objetos.any { it.tipo.id == "altar-extra" })
+        p.passo(dt, Entrada(escolher = 0))
+        p.passo(dt, Entrada())
+        assertTrue("depois de escolher, o altar-extra vale", p.objetos.none { it.tipo.id == "altar-extra" })
     }
 
     @Test fun bombaDeGasolinaFazExplodirOCarroAoLado() {

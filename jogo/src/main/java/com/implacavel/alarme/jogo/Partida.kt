@@ -199,10 +199,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     private fun perto(x: Double, y: Double, raio: Double) = hypot(jogador.x - x, jogador.y - y) < raio
 
-    private fun alvos(): List<Alvo> = bichos + quebraveis
+    /** Roda [f] em cada bicho e em cada móvel quebrável, sem montar uma lista nova. */
+    private inline fun paraCadaAlvo(f: (Alvo) -> Unit) { for (b in bichos) f(b); for (o in quebraveis) f(o) }
 
     /** Distâncias (BFS) até (cx, cy) pelo estado vivo: carro, bomba ou bloco quebrado deixam de barrar. */
-    fun distancias(cx: Int, cy: Int): IntArray = mapa.distancias(cx, cy) { x, y -> ocupada[y * mapa.largura + x] }
+    fun distancias(cx: Int, cy: Int): IntArray = mapa.distancias(cx, cy, ocupada)
 
     /** Sobe a cada móvel que deixa de barrar, para quem guarda um campo de [distancias] saber que ele envelheceu. */
     var geracaoDoMapa = 0
@@ -275,10 +276,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val dy = sin(j.angulo)
         val parede = distanciaParede(j.x, j.y, j.angulo)
         val cone = tan(a.magnetismo)
-        return alvos().filter {
+        var melhor: Alvo? = null
+        var menor = Double.MAX_VALUE
+        paraCadaAlvo {
             val frente = (it.x - j.x) * dx + (it.y - j.y) * dy
-            frente in 0.0..parede && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone
-        }.minByOrNull { (it.x - j.x) * dx + (it.y - j.y) * dy }
+            if (frente in 0.0..parede && frente < menor && abs((it.x - j.x) * dy - (it.y - j.y) * dx) < it.raio + frente * cone) { melhor = it; menor = frente }
+        }
+        return melhor
     }
 
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
@@ -388,22 +392,28 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         agendar(ATRASO_DA_EXPLOSAO) { explodir(x, y, raio, dano) }
     }
 
-    /** Um item cai em (x, y): munição da arma na mão, se ela gasta, senão vida. */
+    /** Pode cair um item em (x, y): vida com a chance da dificuldade (rara no HARD) ou, metade das vezes, munição da arma que gasta. */
     fun soltar(x: Double, y: Double) {
-        itens += Item(x, y, if (jogador.arma.municao >= 0 && sorteio.nextBoolean()) TipoDeItem.MUNICAO else TipoDeItem.VIDA)
+        val tipo = when {
+            sorteio.nextDouble() < dificuldade.chanceDeVida -> TipoDeItem.VIDA
+            jogador.arma.municao >= 0 && sorteio.nextBoolean() -> TipoDeItem.MUNICAO
+            else -> return
+        }
+        itens += Item(x, y, tipo)
     }
 
     private fun cenario(dt: Double) {
         for (a in agenda.toList()) { a.espera -= dt; if (a.espera <= 0) { agenda -= a; a.acao() } }
         efeitos.forEach { it.idade += dt }
         efeitos.removeAll { it.idade >= it.duracao }
-        tocaveis.firstOrNull { perto(it.x, it.y, ALCANCE_DO_TOQUE) }?.let { tocaveis -= it; objetos -= it; it.tipo.aoTocar(this, it) }
+        // com a escolha de um altar aberta, o toque espera: oferecer() trocaria as cartas
+        if (escolha == null) tocaveis.firstOrNull { perto(it.x, it.y, ALCANCE_DO_TOQUE) }?.let { tocaveis -= it; objetos -= it; it.tipo.aoTocar(this, it) }
     }
 
     /** Dano [dano] a todo alvo a [raio] de (x, y), e ao jogador. */
     fun explodir(x: Double, y: Double, raio: Double, dano: Int) {
         evento(TipoDeEvento.EXPLOSAO)
-        alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) }
+        (bichos + quebraveis).filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this) } // cópia: levar tira da lista
         if (perto(x, y, raio)) ferir(dano.toDouble())
     }
 
@@ -419,7 +429,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             return
         }
         // o móvel que barra enche a célula: o tiro lento que entra nela o acerta, mesmo fora do raio do sprite
-        val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio || (it is ObjetoVivo && it.tipo.barra && it.x.toInt() == p.x.toInt() && it.y.toInt() == p.y.toInt()) }
+        var alvo: Alvo? = null
+        paraCadaAlvo {
+            if (alvo == null && (hypot(it.x - p.x, it.y - p.y) < it.raio || (it is ObjetoVivo && it.tipo.barra && it.x.toInt() == p.x.toInt() && it.y.toInt() == p.y.toInt()))) alvo = it
+        }
         if (alvo == null && !parede) return
         projeteis -= p
         if (alvo == null) bater(floor(p.x).toInt(), floor(p.y).toInt())

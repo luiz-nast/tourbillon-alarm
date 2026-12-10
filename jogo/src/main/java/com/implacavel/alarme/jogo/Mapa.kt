@@ -63,11 +63,11 @@ class Mapa private constructor(
 
     /**
      * BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x.
-     * [barrada] diz se um móvel fecha a célula; o padrão é o da legenda, a [Partida] passa o estado vivo (móvel quebrado abre).
+     * [ocupada] (y * largura + x) diz onde um móvel fecha a célula; sem ela vale o da legenda, a [Partida] passa o estado vivo (móvel quebrado abre).
      */
-    fun distancias(cx: Int, cy: Int, barrada: (Int, Int) -> Boolean = { x, y -> celula(x, y).obstaculo }): IntArray {
+    fun distancias(cx: Int, cy: Int, ocupada: BooleanArray? = null): IntArray {
         val campo = IntArray(largura * altura) { -1 }
-        val livre = { x: Int, y: Int -> celula(x, y).andavel && !barrada(x, y) }
+        fun livre(x: Int, y: Int) = celula(x, y).let { it.andavel && !(ocupada?.get(y * largura + x) ?: it.obstaculo) }
         if (!livre(cx, cy)) return campo
         val fila = ArrayDeque<Int>()
         campo[cy * largura + cx] = 0
