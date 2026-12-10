@@ -173,10 +173,10 @@ object TexturasDeDeserto {
 
     /** Osso grande: marfim liso, redondo (o meio claro e as bordas escuras de cada face), fibras compridas, uma junta a cada 64 linhas e raros poros. */
     private fun osso(x: Int, y: Int): Int {
-        val redondo = (sin(PI * (x % 128 + 0.5) / 128) * 34).toInt() - 34
+        val redondo = (sin(PI * (x % 128 + 0.5) / 128) * 24).toInt() - 24
         val junta = if (y % 64 < 4) -24 else if (y % 64 > 58) 8 else 0
         val fibra = if (ruido(x / 3, 1, 100, 30) > 62) -9 else 0
-        val poro = if (mancha(x, y, 32, 31) > 235) -50 else 0
+        val poro = if (mancha(x, y, 32, 31) > 240) -28 else 0
         return tom(cor(244, 234, 208), redondo + junta + fibra + poro + suave(x, y, 32, 8, 33) + ruido(x, y, 3))
     }
 
@@ -273,7 +273,7 @@ object TexturasDeDeserto {
             corpo -> tom(if (dx < 0) cor(220, 168, 100) else cor(150, 96, 64), (if (altura % 7 == 0) -22 else 0) + ruido(x, y, 6, 39))
             else -> {
                 val r = hypot((dx - 7).toDouble(), (altura - 54).toDouble()) // o halo: um degradê translúcido em volta da lanterna
-                if (r < 18) cor(255, 236, 170, (1 - r / 18).let { it * it * 170 }.toInt().coerceAtLeast(1)) else 0
+                if (r < 24) cor(255, 236, 170, (1 - r / 24).let { it * it * 230 }.toInt().coerceAtLeast(1)) else 0
             }
         }
     }

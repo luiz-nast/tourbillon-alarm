@@ -257,6 +257,21 @@ class DesertoTest {
         assertTrue("afundado: a faixa de areia cobre a última linha", baseDoQuadro(RegraDoDeserto.AFUNDO).toSet().size <= 2)
     }
 
+    @Test fun naTempestadeOsRiscosDeAreiaCruzamATela() {
+        fun mudou(visibilidade: Double): Int {
+            val p = partida()
+            p.visibilidade = visibilidade
+            val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+            val render = Render(executor)
+            val antes = IntArray(320 * 180).also { render.renderizar(it, 320, 180, p) }
+            val depois = IntArray(320 * 180).also { render.renderizar(it, 320, 180, p) }
+            executor.shutdownNow()
+            return antes.indices.count { antes[it] != depois[it] }
+        }
+        assertEquals("céu limpo: o quadro parado não muda", 0, mudou(1.0))
+        assertTrue("no auge, os riscos andam entre um quadro e outro: ${mudou(RegraDoDeserto.MINIMA)}", mudou(RegraDoDeserto.MINIMA) > 300)
+    }
+
     @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {
         OBJETOS_DO_DESERTO.forEach { assertNotNull(it.id, it.sprite) }
         val usados = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).mapNotNull { x -> mapa.celula(x, y).objeto } }.toSet()

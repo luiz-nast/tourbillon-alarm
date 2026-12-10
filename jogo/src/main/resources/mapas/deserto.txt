@@ -85,7 +85,6 @@ $: piso=terra-de-ossos parede=osso altura=3
 %: piso=terra-de-ossos objeto=cranio
 &: piso=terra-de-ossos parede=osso altura=2
 *: piso=terra-de-ossos objeto=vertebra
-+: piso=terra-de-ossos parede=osso altura=1
 ~: piso=terra-de-ossos objeto=costela
 <: piso=cascalho parede=coluna altura=1.5
 >: piso=terra-de-ossos objeto=ossada
@@ -302,17 +301,17 @@ aaabb.....$......ccc!!$!!!!DDD!!!!!!!!%!!!!.&&.Fk.....abbbbb...................D
 aaabb.........!!!!!!!!!!!!!DDD!!!!!!!!!!!!.....................................DD....bbbaaaaaaaaaaaacccec....5566655..XWXXXXXWXXXXXDDDWXYWXXYWXWXWY..j......aaaa
 aaabb.........!!!!!!!!!!!!!DDD!!!!!!!!!!!!..&&.................................DD....bbaabaaaaaaaabcccccc....5566655...............DDD......................aaaa
 aaaaa........!!!!!!!!!!!!!!DDD!!!!!!!!!!!!..cc.................................DD.....aaaaaabbbbbcccccccc..k.5566655...............DDD......................aaaa
-aaaaa........!$!!!!!!!!!!!*DDD!!!!!!!!+!!!..&&.....................ggg.........DZ.......aaaabbccccccccccc.....55555................DDD......................aaaa
-aaaaa.......!!!!!!!!!!!!!!!DDD!!!!!~!!+!!~.cccc..................gggg<gg.......DD.............ccccccccccc..........................DDD......................aaaa
-aaaba.......!!!!!!!!!!!!>!!DDD!!!~!!!!+!!!$?&&cc................g<ggggg<g......DD.............ccccccccccc......ggg....d............DDD...................cccaaaa
+aaaaa........!$!!!!!!!!!!!*DDD!!!!!!!!*!!!..&&.....................ggg.........DZ.......aaaabbccccccccccc.....55555................DDD......................aaaa
+aaaaa.......!!!!!!!!!!!!!!!DDD!!!!!~!!*!!~.cccc..................gggg<gg.......DD.............ccccccccccc..........................DDD......................aaaa
+aaaba.......!!!!!!!!!!!!>!!DDD!!!~!!!!*!!!$?&&cc................g<ggggg<g......DD.............ccccccccccc......ggg....d............DDD...................cccaaaa
 aaaba.....ggg!!!!!!!!!!!!!!DDD!!!!!!!!!!!!cccccccc.............ggggggggggg.....DD.............cccccccccc.......ggg...........ggg...DDD.......d.........cccccaaaa
-aaaaaggg/gggg!!!!!$!!!!!!!!DDD!!!!!~!!+!!~cc&&cccccc...55555..g<ggggggggg<g....DD..555.......ccfcc;,,,,c.d....ggggg........555g....DDD...........j....cccccaaaaa
-aaaaagggggggg!!!!!!!!!!!!!!DDD!!!!!!!!+!!!cccc!!!cicccc566666.gggggggg-gggg....DD.56665ccccccccccc,,,,_.....aaaaabg........6665....DDD.............ccccccccaaaaa
-aaaaaaggggggg!!!!!!!!!!!!!!DDD!!!*!!!!+!!!cc&&!!!cccccc5666665<ggggg^gggggg....DD.566655cncccccc|.,,(,,....aaaaaaab.......56665....DZD.ccccccccccccccccccccaaaaa
+aaaaaggg/gggg!!!!!$!!!!!!!!DDD!!!!!~!!*!!~cc&&cccccc...55555..g<ggggggggg<g....DD..555.......ccfcc;,,,,c.d....ggggg........555g....DDD...........j....cccccaaaaa
+aaaaagggggggg!!!!!!!!!!!!!!DDD!!!!!!!!*!!!cccc!!!cicccc566666.gggggggg-gggg....DD.56665ccccccccccc,,,,_.....aaaaabg........6665....DDD.............ccccccccaaaaa
+aaaaaaggggggg!!!!!!!!!!!!!!DDD!!!*!!!!*!!!cc&&!!!cccccc5666665<ggggg^gggggg....DD.566655cncccccc|.,,(,,....aaaaaaab.......56665....DZD.ccccccccccccccccccccaaaaa
 aaaaaggggggg!!!!!!!!!!!!!!!DDD!!!!!~!!!!!~!c!!!!!cccccc5666665gggg)gggggggg....DD.56665ccccccccc{.,,,,,.}..abaaaaabb.......6665...cDDDcccccccccccccccccccccaaaaa
-aaaaaggggggg!!!!!!!!!!!!!!!DDD!!!~!!!!+!!*!~&&!!!cccccc555555.g<ggggggggg<g....DD..555ccccccccc..{,,[,,....bbbaaabbb.......555g...cDDDcccciccccccccccccccccaaaaa
-aaaaagggggg!!!!!!!!!!!!!!!!DDD!!!!!!!!+!!!!!!!!!!cccccccc55cc..ggggggggggg.....DD..cccccccccccc............bbaaaaabb........ggg..ccDDDccccccccccccccbbaabccaaaaa
-aaabaggg$g!!!!~!!!!!!!!!!!!DDD!!!!!~!!+!!~!!!!!!!!ccccccccccc..gggggggg<g......DD..cccccccccccc...d....j...bbaaaaabaa.....ggggg..ccDDDccccfccccccccbbaaabbcaaaaa
+aaaaaggggggg!!!!!!!!!!!!!!!DDD!!!~!!!!*!!*!~&&!!!cccccc555555.g<ggggggggg<g....DD..555ccccccccc..{,,[,,....bbbaaabbb.......555g...cDDDcccciccccccccccccccccaaaaa
+aaaaagggggg!!!!!!!!!!!!!!!!DDD!!!!!!!!*!!!!!!!!!!cccccccc55cc..ggggggggggg.....DD..cccccccccccc............bbaaaaabb........ggg..ccDDDccccccccccccccbbaabccaaaaa
+aaabaggg$g!!!!~!!!!!!!!!!!!DDD!!!!!~!!*!!~!!!!!!!!ccccccccccc..gggggggg<g......DD..cccccccccccc...d....j...bbaaaaabaa.....ggggg..ccDDDccccfccccccccbbaaabbcaaaaa
 aaab.ggggg!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!cccccccccc.....gg<g<ggg......DD..cccccccccccc.............baaaaaaaagggggggggg..ccDDDcccccccccccccaaaaabbcbbaaa
 aaab.ggggg!!!!!!!!!!>!!!!!!DDD!!!!!!!!!!!!!!!!!!!!c.....................g......DD...ccccccccccc.............bbaaaaaa.gggggggggg..ccDDDcccccccccccccaaaaaabbbbaaa
 aaab.ggggg!!!!!~!!!~!!!~!!!DDD!!!!!!!!!!!!!!DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD........baaaaaa.ggggggggg....,,,,,.cccccccccccaaaaaabbbbaaa
@@ -320,7 +319,7 @@ aaab.gggg!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!>!!!DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 aaabagggg!!!!~!!!~!!!~!!!~!DDD!!!!!!!!!!!!!!!!!!!!...............aabb..........DD..................DD...cccccccbbbb..."ÀÀÀÀÀÀÀ"Á..,,,,,.cc'ÀÀÀÀÀÀÀ'baaaaabbbaaaa
 aaabagg!!!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!..............aabbbb.........DD...............cccDDccccccccccccccc.."ÀÂÀÀÀÃÀ"...,,,,,}..ÄÀÅÀÀÀÀÃÄbaaaaabcaaaaa
 aaabbgm!!!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!..............aaaabbb........DD...............cccDDcccccccccccccccccÆÀÀÀÀÀÀÀÇ...,,,,,...ÇÀÀÀÀÀÀÀÄaaaaabbcaaaaa
-aaabba!!!%!!*+++*+++*+++*++DDD!!!!!!!!!!!!~!&&!!!!.............aaaaaabb........DD...............cccDDcccccccccccccccccÆÀÈÀÀÀÀÀÇ..É,,,,,...ÇÀÀÀÀÊÀÀÄ.aaaabbcaaaaa
+aaabba!!!%!!***************DDD!!!!!!!!!!!!~!&&!!!!.............aaaaaabb........DD...............cccDDcccccccccccccccccÆÀÈÀÀÀÀÀÇ..É,,,,,...ÇÀÀÀÀÊÀÀÄ.aaaabbcaaaaa
 aaabba.!!!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!j............aaaaaabba.......DD...............cccDDcccccciccccccccccÆÀÀÀËÀÀÀÆc..,,,,,..ÁÄÀÌÀÀÀÀÀÄ.aaaabccaaaaa
 aaaaaa..!!!!!!!!!!!!!!!!!!!DDD!!!!$!!!!!!!!!&&!!...............aaaaaaaba.......DD..gg...v.......ccbbbbccccccccccccccccÆÍÀÀÀÀÌÀÆc..,,,,,.Î.ÄÀÀËÀÀÀÈÄ.abbbaccaaaaa
 aaaaab...!!!!~!!!~!!!~!!!~!DDD!!!!!!!!!!!!!!!!........5565....aaaaaaabbb...d...DDDDDD...........ababbbacccccceccccccccÆÆÆÆÆÆÆÆÆÏ..,,,,,...ÄÄÄÄÄÄÄÄÐ..bbbcccaaaaa
