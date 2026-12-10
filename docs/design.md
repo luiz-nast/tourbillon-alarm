@@ -71,7 +71,7 @@ Shared ones live in `Componentes.kt`; the week ruler and the step pop-up belong 
 1. **Week ruler** (Main): seven columns of 44 dp, circle 40; under the date a 12 x 3 dash (Tourbillon alarm, ink-2) and a 6 dp dot
    (Chiron reminder, #245A87), one empty slot when a mark is missing. Today: filled accent. Selected: 2 dp ink ring.
 2. **Row** (`Linha`): 72 dp, divider 24..336, none after the last. Alarm: hour, label, chain, switch at x=336. Chiron: same
-   geometry, second line only the word "Chiron" in #245A87, no switch, no touch. Permission: name and "Needed" (accent) or "Allowed" (ink-2).
+   geometry, second line the word "Chiron" ("Chiron, done" when done) in #245A87, no switch; a tap opens the Chiron. Permission: name and "Needed" (accent) or "Allowed" (ink-2).
    Chain: handle at x=336; open row has the number field and three text buttons ("Move up", "Move down", "Remove").
 3. **Chip** (`Chip`): 96 x 48, radius 28, surface with a 1 dp outline. On: 2 dp ink border and a check.
 4. **Buttons** (`BotaoCheio`, `BotaoDeTexto`): full 312 x 48 (56 on "Done"), accent, the only full button of the screen; text buttons of
