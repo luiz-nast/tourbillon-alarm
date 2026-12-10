@@ -11,7 +11,7 @@ import kotlin.math.sin
 /**
  * O desenho de cada bicho, de frente, em 64 x 64: cada função recebe a [Paleta] e devolve o pincel de uma [Pose]. A silhueta
  * é o que se lê meio dormindo: Rastejo largo com garras, Ligeiro magro de crista, Cuspidor de pança e boca-canhão, Casco de
- * cúpula, Bolha redonda, Espreita de folhas, Chefe de chifres. Luz de cima à esquerda, contorno escuro.
+ * cúpula, Bolha redonda, Espreita de folhas, Chefe de casulo com bocas-canhão. Luz de cima à esquerda, contorno escuro.
  */
 object DesenhosDeBichos {
     private fun e(cx: Double, cy: Double, rx: Double, ry: Double, giro: Double = 0.0) = Forma.elipse(cx, cy, rx, ry, giro)
@@ -144,9 +144,9 @@ object DesenhosDeBichos {
         for (lado in listOf(-1.0, 1.0)) { // a gola de espinhos atrás da cabeça
             for (k in 0..2) p.pintar(pol(32 + lado * 8, 24.0 + k * 3, 32 + lado * (22.0 + k * 2), 8.0 + k * 7 - a * 2, 32 + lado * 11, 31.0 + k * 3), c.detalhe)
         }
+        if (a > 0) p.pintar(d(32.0, 27.0 + sub, 13.0 + 6 * a), 0xC8FF70, liso = true) // o anel de luz em volta da boca-canhão, atrás do corpo
         p.pintar(e(32.0, 42.0 + sub, 17.0 + inchaco * 0.5, 15.5 + inchaco * 0.3), c.pele)
-        val brilho = mistura(c.ventre, 0xFFFFFF, a * 0.6)
-        p.pintar(e(32.0, 46.0 + sub, 11.0 + inchaco, 10.0 + inchaco * 0.7), mistura(brilho, c.pele, g * 0.5), borda = false)
+        p.pintar(e(32.0, 46.0 + sub, 11.0 + inchaco, 10.0 + inchaco * 0.7), mistura(c.ventre, c.pele, g * 0.5), borda = false)
         for (k in -1..1) p.risco(32 + k * 5.0, 38.0 + sub, 32 + k * 7.0, 54.0 + sub, 1.0, escuro(c.ventre, 0.35))
         p.pintar(e(32.0, 25.0 + sub, 12.0, 10.0), c.pele)
         for (lado in listOf(-1.0, 1.0)) {
@@ -154,9 +154,9 @@ object DesenhosDeBichos {
             p.pintar(d(32 + lado * 10.5, 21.0 + sub, 1.2), 0x141018, liso = true)
         }
         // a boca-canhão: um anel de lábios, a garganta escura e, no aviso, a bola crescendo
-        p.pintar(e(32.0, 26.0 + sub, 7.5 + a, 6.5 + a * 0.7), c.detalhe)
-        p.pintar(e(32.0, 26.5 + sub, 5.0 + a, 4.2 + a * 0.6), 0x1A0820)
-        if (a > 0) p.pintar(d(32.0, 26.5 + sub, 1.5 + 3.2 * a), claro(0x9CE82C, a * 0.4), borda = false)
+        p.pintar(e(32.0, 26.0 + sub, 7.5 + a * 2.5, 6.5 + a * 2.2), c.detalhe)
+        p.pintar(e(32.0, 26.5 + sub, 5.0 + a * 2.5, 4.2 + a * 2.0), 0x1A0820)
+        if (a > 0) p.pintar(d(32.0, 26.5 + sub, 1.5 + 3.4 * a), claro(0x9CE82C, a * 0.4), liso = true)
     }
 
     // ---- Casco: cúpula de aço de placas; abre ao atacar, mostrando o miolo
@@ -308,58 +308,50 @@ object DesenhosDeBichos {
         }
     }
 
-    // ---- Chefe: brutamontes de chifres, ombreiras de espinho e o núcleo no peito que acende antes da rajada
+    // ---- Chefe: a colmeia, um casulo de olhos e bocas-canhão (a rajada sai delas), com Rastejos agarrados que ele solta de reforço
 
     fun chefe(c: Paleta): (Pincel, Pose) -> Unit = { p, pose ->
         val fase = pose.passo * 2 * PI
         val a = pose.aviso
         val g = pose.golpe
         val sub = -abs(sin(fase)) * 1.2
+        val inchaco = a * 2.5 - g * 2
         val escura = escuro(c.pele, 0.4)
-        val osso = c.detalhe
-        p.sombra(32.0, 60.5, 25.0, 4.0)
-        for (lado in listOf(-1.0, 1.0)) {
-            val lev = max(0.0, sin(fase) * lado) * 3
-            p.pintar(cap(32 + lado * 10, 48.0, 32 + lado * 11, 59.0 - lev, 7.0, 6.0), escura)
-            p.pintar(e(32 + lado * 11.5, 59.5 - lev, 7.0, 2.8), osso)
+        val brasa = 0xFF4F8A
+        p.sombra(32.0, 60.5, 26.0, 4.0)
+        for (lado in listOf(-1.0, 1.0)) for (k in 0..1) { // quatro patas curtas, em passo cruzado
+            val lev = max(0.0, sin(fase + (k + if (lado < 0) 0 else 1) * PI)) * 3
+            val x = 32 + lado * (10.0 + k * 11)
+            p.pintar(cap(x, 50.0, x + lado * 2, 59.0 - lev, 4.6, 3.6), escura)
+            p.pintar(e(x + lado * 2.5, 59.5 - lev, 4.8, 2.2), c.detalhe)
         }
-        for (lado in listOf(-1.0, 1.0)) { // braços: caídos, abertos para cima no aviso, fechados para a frente no golpe
-            val sx = 32 + lado * 19
-            val sy = 31 + sub
-            val hx = 32 + lado * lerp(lerp(25.0, 29.0, a), 14.0, g)
-            val hy = lerp(lerp(51.0, 17.0, a), 47.0, g)
-            p.pintar(cap(sx, sy, hx, hy, 7.5, 6.0), c.pele)
-            for (k in -1..1) p.pintar(pol(hx + k * 4.0 - 2, hy - 3, hx + k * 4.0, hy - 9, hx + k * 4.0 + 2, hy - 3), osso)
-            p.pintar(d(hx, hy, 6.4), mistura(c.pele, 0, 0.1))
+        for (lado in listOf(-1.0, 1.0)) { // antenas de bulbo
+            p.risco(32 + lado * 6.0, 18.0 + sub, 32 + lado * 11.0, 6.0 + sub - a * 2, 1.8, escura)
+            p.pintar(d(32 + lado * 11.0, 6.0 + sub - a * 2, 3.0 + a), mistura(c.olho, brasa, a), borda = true)
         }
-        p.pintar(e(32.0, 35.0 + sub, 19.0, 17.0), c.pele)
-        for (k in 0..2) p.risco(20.0 + k * 0.0, 29.0 + k * 5 + sub, 28.0, 31.0 + k * 5 + sub, 1.8, escura) // costelas
-        for (k in 0..2) p.risco(44.0, 29.0 + k * 5 + sub, 36.0, 31.0 + k * 5 + sub, 1.8, escura)
-        val nucleo = mistura(0xFF8A20, 0xFFF8C0, a)
-        p.pintar(d(32.0, 36.0 + sub, 7.5 + a * 2), mistura(escura, nucleo, 0.55), borda = true)
-        p.pintar(d(32.0, 36.0 + sub, 4.5 + a * 2.5), nucleo, liso = true)
-        if (a > 0) for (k in 0 until 8) {
-            val t = k * PI / 4
-            p.risco(32 + cos(t) * 10, 36.0 + sub + sin(t) * 10, 32 + cos(t) * (13 + 4 * a), 36.0 + sub + sin(t) * (13 + 4 * a), 1.6, 0xFFE070)
+        p.pintar(e(32.0, 36.0 + sub, 23.0 + inchaco, 21.0 + inchaco * 0.8), c.pele)
+        p.pintar(e(32.0, 43.0 + sub, 15.0 + inchaco, 12.0 + inchaco * 0.6), c.ventre, borda = false)
+        for (k in 0..2) p.risco(20.0 + k * 1.5, 40.0 + k * 5 + sub, 44.0 - k * 1.5, 40.0 + k * 5 + sub, 1.2, escuro(c.ventre, 0.3)) // os gomos do casulo
+        for ((x, y) in listOf(15.0 to 33.0, 49.0 to 33.0, 24.0 to 46.0, 40.0 to 46.0)) { // as bocas-canhão: a luz cresce no aviso e estoura no golpe
+            val r = 5.2 + inchaco * 0.3
+            val luz = max(a, g)
+            if (luz > 0) p.pintar(d(x, y + sub, r + 2 + 5 * luz), mistura(c.pele, brasa, 0.45 + 0.3 * luz), borda = false)
+            p.pintar(e(x, y + sub, r + 1.6, r + 1.2), c.detalhe)
+            p.pintar(e(x, y + sub, r, r * 0.85), 0x2A0610)
+            p.pintar(d(x, y + sub, 1.5 + (r - 1.5) * luz), mistura(0x8A2048, 0xFFE8F0, luz), liso = true)
         }
-        for (lado in listOf(-1.0, 1.0)) { // ombreiras com espinhos
-            p.pintar(e(32 + lado * 19.0, 24.0 + sub, 9.5, 7.5), mistura(c.pele, osso, 0.15))
-            for (k in 0..2) p.pintar(pol(32 + lado * (14.0 + k * 5), 20.0 + sub, 32 + lado * (16.0 + k * 5), 8.0 + sub + k * 2, 32 + lado * (18.0 + k * 5), 21.0 + sub), osso)
+        for ((x, y, r) in listOf(Triple(24.0, 23.0, 3.2), Triple(32.0, 20.0, 4.6), Triple(40.0, 23.0, 3.2))) { // os olhos
+            p.pintar(d(x, y + sub, r + a), 0xFFF8E8)
+            p.pintar(d(x, y + sub, r * 0.55 + a * 0.5), mistura(c.olho, 0xFFFFFF, a * 0.4), liso = true)
         }
-        val cab = 15.0 + sub + g * 2
-        for (lado in listOf(-1.0, 1.0)) { // chifres curvos
-            p.pintar(cap(32 + lado * 7.0, cab - 2, 32 + lado * 14.0, cab - 6, 3.8, 3.0), osso)
-            p.pintar(cap(32 + lado * 14.0, cab - 6, 32 + lado * 13.0, cab - 15, 3.0, 0.8), osso)
+        if (g == 0.0) for (lado in listOf(-1.0, 1.0)) { // os Rastejos agarrados: ele os solta no golpe
+            val x = 32 + lado * 21.0
+            val y = 22.0 + sub
+            garras(p, x, y, x - lado * 5, y + 7, 5.0, 0xEFE3C4)
+            p.pintar(d(x, y, 5.6), 0xDB7A24)
+            p.pintar(d(x - lado * 1.8, y - 1.2, 1.5), 0xFFC21E, liso = true)
+            p.pintar(d(x + lado * 1.8, y - 1.2, 1.5), 0xFFC21E, liso = true)
         }
-        p.pintar(e(32.0, cab, 10.5, 9.0), c.pele)
-        for (lado in listOf(-1.0, 1.0)) {
-            p.pintar(e(32 + lado * 5.0, cab - 1.5, 3.4 + a, 1.9 + a * 0.8, lado * 0.4), mistura(c.olho, 0xFFFFFF, a * 0.5), liso = true)
-            p.risco(32 + lado * 10.0, cab - 6.0, 32 + lado * 2.5, cab - 3.0, 2.2, escura)
-        }
-        val boca = 2.0 + 3.0 * max(a, g)
-        p.pintar(e(32.0, cab + 5.0, 6.5, boca), 0x2A0610)
-        dentes(p, 26.0, 38.0, cab + 5.0 - boca * 0.8, 2.6, 5)
-        for (lado in listOf(-1.0, 1.0)) p.pintar(pol(32 + lado * 6.0, cab + 5.0 + boca * 0.5, 32 + lado * 8.0, cab + 5.0 + boca * 0.5, 32 + lado * 7.0, cab - 3.0 + boca), osso)
     }
 
     /** A bola de luz de um projétil: borda escura, miolo da [cor], núcleo claro e faíscas pontilhadas. Altura de peito, num sprite alto. */

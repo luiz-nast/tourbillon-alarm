@@ -64,7 +64,7 @@ object SpritesDeBichos {
     /** Nada para desenhar: o Espreita escondido na moita. */
     val VAZIO = Sprite(IntArray(L * L), 0.1, 0.1)
 
-    private val PELE_DO_CHEFE = Paleta(0xA8203C, 0xD9C8A0, 0xE8DCC0, 0xFFD23C)
+    private val PELE_DO_CHEFE = Paleta(0x2C9C96, 0xBFE8D8, 0xF0E4B8, 0xFF5AA0)
 
     /** Uma linha por tipo; uma pele de tema é uma linha nova com o mesmo desenho e outra [Paleta] (`"chefe-lava" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(...))`). */
     val todas: Map<String, Quadros> = mapOf(
@@ -73,7 +73,7 @@ object SpritesDeBichos {
         "cuspidor" to Quadros(0.95, 1.0, DesenhosDeBichos.cuspidor(Paleta(0x7C3FB0, 0xB4DC3C, 0xD8A0E8, 0xF4F078))),
         "casco" to Quadros(1.3, 1.0, DesenhosDeBichos.casco(Paleta(0x6C86A8, 0xF0702A, 0x3C4458, 0xFF4030))),
         "bolha" to Quadros(0.85, 0.85, DesenhosDeBichos.bolha(Paleta(0xE8405A, 0xFFB0A0, 0x52202E, 0x201018)), DesenhosDeBichos.estouroDaBolha()),
-        "espreita" to Quadros(0.8, 1.05, DesenhosDeBichos.espreita(Paleta(0x3E7440, 0x8CBE58, 0xE8E4C0, 0xD8FF40))),
+        "espreita" to Quadros(0.8, 1.05, DesenhosDeBichos.espreita(Paleta(0x5E6E80, 0xA8B4C0, 0xE8E4C0, 0xD8FF40))),
         "chefe" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(PELE_DO_CHEFE)),
     )
 
