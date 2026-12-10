@@ -205,8 +205,8 @@ class Banco {
         @Volatile private var pronto = false
         private val unico = lazy { Banco().also { pronto = true } }
 
-        /** Gera o banco numa thread de fundo, para a primeira partida não engasgar. */
-        fun aquecer() { if (!pronto) Thread({ unico.value }, "sons-banco").start() }
+        /** Gera o banco numa thread de fundo, para a primeira partida não engasgar. Se falhar, o jogo fica mudo e o alarme segue. */
+        fun aquecer() { if (!pronto) Thread({ runCatching { unico.value } }, "sons-banco").start() }
 
         /** O banco compartilhado, ou null enquanto ainda gera (o jogo fica mudo esses instantes, não trava). */
         fun padrao(): Banco? = if (pronto) unico.value else null
