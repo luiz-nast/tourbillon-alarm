@@ -192,7 +192,7 @@ private fun TelaAlarme(alarme: Alarme) {
             verificacao != null -> verificacao?.let { passo -> pagina { EtapaVerificacao(passo) } }
             conversa != null -> conversa?.let { c -> pagina { EtapaConversa(c) } }
             caminhada != null -> caminhada?.let { c ->
-                (if (relogio >= c.prazoAte) paginaCheia else paginaNoTopo) {
+                (if (relogio < c.prazoAte) paginaCheia else paginaNoTopo) {
                     // Tudo vem do serviço, que soma e bipa com a tela fechada também
                     val s = sentidos
                     if (s == null) {
@@ -399,10 +399,6 @@ private fun BotoesDoTeste(indice: Int, cor: Color, onIr: (Int) -> Unit, onCancel
         BotaoDeTexto("Next", { onIr(indice + 1) }, Modifier.offset(x = Espaco.conteudo), cor = cor)
     }
 }
-
-/** O botão cheio das telas do alarme que a Walk ainda usa ([BotaoCheio]); sai quando ela trocar por ele. O fundo agora é sempre claro. */
-@Composable
-fun BotaoGrande(texto: String, onClick: () -> Unit, @Suppress("UNUSED_PARAMETER") fundoClaro: Boolean = false) = BotaoCheio(texto, onClick)
 
 /** Se o celular já foi desbloqueado desde que ligou. Enquanto não foi, confere de novo a cada segundo. */
 @Composable
