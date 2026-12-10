@@ -97,7 +97,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                 val ordem = poderes.entries.sortedBy { it.value } // a que falta vem primeiro (sortedBy é estável)
                 val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
                 // O vão até o grupo seguinte é o da maquete, medido do texto da última linha: 8 dp a menos depois de uma linha de texto só, 3 dp a mais depois do volume e da linha de duas linhas
-                Grupo("Permissions", duasLinhas = ordem.first().value.not(), recuoFim = if (samsung) 0.dp else 8.dp) {
+                Grupo("Permissions", duasLinhas = ordem.first().value.not(), recuoFim = if (samsung || !ordem.last().value) 0.dp else 8.dp) {
                     ordem.forEach { (poder, liberado) -> LinhaDoPoder(poder, liberado, divisor = samsung || poder != ordem.last().key, onLiberar = liberar) }
                     if (samsung) {
                         Text(

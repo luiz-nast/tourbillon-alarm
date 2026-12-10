@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -69,7 +68,7 @@ fun TelaDaIa(onVoltar: () -> Unit) {
 private fun CampoDaIa(rotulo: String, valor: String, onMudar: (String) -> Unit, altura: Dp, dica: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
         Text(rotulo, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-        Campo(valor, onMudar, Modifier.fillMaxWidth().heightIn(min = altura), umaLinha = false, dica = dica)
+        Campo(valor, onMudar, Modifier.fillMaxWidth(), umaLinha = false, dica = dica, altura = altura)
     }
 }
 
