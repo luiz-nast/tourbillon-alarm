@@ -2,7 +2,7 @@
 Uso: python3 jogo/ferramentas/gera_vitrine.py jogo/src/main/resources/mapas/vitrine.txt
 Para um mapa de prédios novo, copie e troque os retângulos e móveis."""
 import sys
-W, H = 48, 53
+W, H = 48, 61
 # célula: dict(piso, parede, altura, flags(set), objeto, teto)
 def novo(piso='grama'): return dict(piso=piso, parede=None, altura=1.5, flags=frozenset(), objeto=None, teto=None)
 g = [[novo() for _ in range(W)] for _ in range(H)]
@@ -110,25 +110,26 @@ for y in range(26, 39): g[y][1]['parede'] = 'cerca'; g[y][1]['altura'] = 0.5
 for x in range(1, 22): g[39][x]['parede'] = 'cerca'; g[39][x]['altura'] = 0.5
 g[39][12]['parede'] = None; g[39][11]['parede'] = None
 
-# AMOSTRAS de fachada: y 41..45
-def mini(x0, tex, p, teto, o_list, pt='porta-interna', y0=41, rachada=None):  # pt=None: abertura sem porta; rachada: textura de uma parede quebrável
+# AMOSTRAS de fachada: duas fileiras de prédios pequenos, uma de costas para a outra, com um pátio de 7 linhas no meio para ver as fachadas
+def mini(x0, y0, tex, p, teto, o_list, pt='porta-interna', sul=False, rachada=None):  # pt=None: abertura sem porta; rachada: parede quebrável do lado leste
     moldura(x0, y0, x0 + 4, y0 + 4, tex)
     piso(x0 + 1, y0 + 1, x0 + 3, y0 + 3, p, teto)
-    if pt: porta(x0 + 2, y0, pt, p)
-    else: g[y0][x0 + 2].update(parede=None, piso=p)
+    yp = y0 + 4 if sul else y0
+    if pt: porta(x0 + 2, yp, pt, p)
+    else: g[yp][x0 + 2].update(parede=None, piso=p)
     if rachada: parede(x0 + 4, y0 + 2, rachada, flags=['quebravel'])
-    for x, y, o in o_list: obj(x0 + x, y - 41 + y0, o)
-mini(2, 'escritorio', 'escritorio-piso', 'forro-luz', [(1, 43, 'escrivaninha'), (2, 44, 'cadeira'), (3, 42, 'planta'), (1, 42, 'lousa')], 'porta-vidro')
-mini(8, 'cabana', 'tabua', 'forro-madeira', [(1, 43, 'cama'), (3, 43, 'caixa'), (3, 42, 'lixeira')])
-mini(14, 'iglu', 'neve-batida', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'barril')], None)
-mini(20, 'templo', 'laje-templo', 'forro-gesso', [(1, 43, 'bloco'), (3, 43, 'bloco')])
-# segunda fileira: a casa de madeira e os segredos (parede rachada na lateral, com o altar extra de um deles)
-mini(2, 'casa-madeira', 'tabua', 'forro-madeira', [(1, 43, 'sofa'), (3, 43, 'planta'), (3, 42, 'cadeira')], y0=47)
-mini(8, 'casa-tijolo', 'taco', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'caixa')], y0=47, rachada='rachada-tijolo')
-mini(14, 'templo', 'laje-templo', 'forro-gesso', [(1, 43, 'bloco'), (3, 43, 'altar-extra')], y0=47, rachada='rachada-templo')
-mini(20, 'iglu', 'neve-batida', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'barril')], None, y0=47, rachada='rachada-gelo')
-piso(1, 46, 25, 46, 'caminho')
-piso(1, 40, 25, 40, 'caminho')
+    for x, y, o in o_list: obj(x0 + x, y0 + y, o)
+piso(1, 40, 25, 41, 'caminho'); piso(1, 47, 46, 53, 'caminho')
+# fileira do norte (portas para o sul): y 42..46
+mini(2, 42, 'escritorio', 'escritorio-piso', 'forro-luz', [(1, 2, 'escrivaninha'), (2, 3, 'cadeira'), (3, 1, 'planta'), (1, 1, 'lousa')], 'porta-vidro', sul=True)
+mini(8, 42, 'cabana', 'tabua', 'forro-madeira', [(1, 2, 'cama'), (3, 2, 'caixa'), (3, 1, 'lixeira')], sul=True)
+mini(14, 42, 'iglu', 'neve-batida', 'forro-gesso', [(1, 2, 'caixa'), (3, 2, 'barril')], None, sul=True)
+mini(20, 42, 'templo', 'laje-templo', 'forro-gesso', [(1, 2, 'bloco'), (3, 2, 'bloco')], sul=True)
+# fileira do sul (portas para o norte): y 54..58; a casa de madeira e os segredos (parede rachada na lateral, com o altar extra de um deles)
+mini(2, 54, 'casa-madeira', 'tabua', 'forro-madeira', [(1, 2, 'sofa'), (3, 2, 'planta'), (3, 1, 'cadeira')])
+mini(8, 54, 'casa-tijolo', 'taco', 'forro-gesso', [(1, 2, 'caixa'), (3, 2, 'caixa')], rachada='rachada-tijolo')
+mini(14, 54, 'templo', 'laje-templo', 'forro-gesso', [(1, 2, 'bloco'), (3, 2, 'altar-extra')], rachada='rachada-templo')
+mini(20, 54, 'iglu', 'neve-batida', 'forro-gesso', [(1, 2, 'caixa'), (3, 2, 'barril')], None, rachada='rachada-gelo')
 
 # PARQUE: x 26..45, y 25..45
 for x in range(26, 46): g[25][x]['parede'] = 'sebe'; g[25][x]['altura'] = 0.5; g[45][x]['parede'] = 'sebe'; g[45][x]['altura'] = 0.5

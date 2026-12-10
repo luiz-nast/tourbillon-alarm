@@ -112,30 +112,30 @@ _: piso=rua
 Î: piso=laje-posto objeto=barril
 Ï: piso=laje-posto objeto=lixeira
 Ð: piso=grama parede=escritorio altura=1.5
-Ñ: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
-Ò: piso=grama parede=cabana altura=1.5
-Ó: piso=tabua parede=porta-interna altura=1.5 porta
-Ô: piso=grama parede=iglu altura=1.5
-Õ: piso=neve-batida
-Ö: piso=grama parede=templo altura=1.5
-Ø: piso=laje-templo parede=porta-interna altura=1.5 porta
-Ù: piso=escritorio-piso objeto=lousa teto=forro-luz
-Ú: piso=escritorio-piso teto=forro-luz
-Û: piso=escritorio-piso objeto=planta teto=forro-luz
-Ü: piso=tabua teto=forro-madeira
-Ý: piso=tabua objeto=lixeira teto=forro-madeira
-Þ: piso=neve-batida teto=forro-gesso
-ß: piso=laje-templo teto=forro-gesso
-à: piso=grama parede=rachada-pedra altura=1.5 quebravel
-á: piso=laje-posto objeto=altar-extra teto=forro-gesso
-â: piso=escritorio-piso objeto=escrivaninha teto=forro-luz
-ã: piso=tabua objeto=cama teto=forro-madeira
-ä: piso=tabua objeto=caixa teto=forro-madeira
-å: piso=neve-batida objeto=caixa teto=forro-gesso
-æ: piso=neve-batida objeto=barril teto=forro-gesso
-ç: piso=laje-templo objeto=bloco teto=forro-gesso
-è: piso=laje-posto objeto=bloco teto=forro-gesso
-é: piso=escritorio-piso objeto=cadeira teto=forro-luz
+Ñ: piso=grama parede=cabana altura=1.5
+Ò: piso=grama parede=iglu altura=1.5
+Ó: piso=grama parede=templo altura=1.5
+Ô: piso=grama parede=rachada-pedra altura=1.5 quebravel
+Õ: piso=laje-posto objeto=altar-extra teto=forro-gesso
+Ö: piso=escritorio-piso objeto=lousa teto=forro-luz
+Ø: piso=escritorio-piso teto=forro-luz
+Ù: piso=escritorio-piso objeto=planta teto=forro-luz
+Ú: piso=tabua teto=forro-madeira
+Û: piso=tabua objeto=lixeira teto=forro-madeira
+Ü: piso=neve-batida teto=forro-gesso
+Ý: piso=laje-templo teto=forro-gesso
+Þ: piso=laje-posto objeto=bloco teto=forro-gesso
+ß: piso=escritorio-piso objeto=escrivaninha teto=forro-luz
+à: piso=tabua objeto=cama teto=forro-madeira
+á: piso=tabua objeto=caixa teto=forro-madeira
+â: piso=neve-batida objeto=caixa teto=forro-gesso
+ã: piso=neve-batida objeto=barril teto=forro-gesso
+ä: piso=laje-templo objeto=bloco teto=forro-gesso
+å: piso=escritorio-piso objeto=cadeira teto=forro-luz
+æ: piso=escritorio-piso parede=porta-vidro altura=1.5 porta
+ç: piso=tabua parede=porta-interna altura=1.5 porta
+è: piso=neve-batida
+é: piso=laje-templo parede=porta-interna altura=1.5 porta
 ê: piso=grama parede=casa-madeira altura=1.5
 ë: piso=taco parede=porta-interna altura=1.5 porta
 ì: piso=tabua objeto=cadeira teto=forro-madeira
@@ -188,15 +188,23 @@ grade:
 #[}}}}}}}}}}}}ÎÎÎÎÎÎ}.....>....Å..??..Å....Å.>.#
 #[[[[[[[[[[..[[[[[[[[[....>.......??.........>.#
 #?????????????????????????>......Ç??Ç...#####>.#
-#.ÐÐÑÐÐ.ÒÒÓÒÒ.ÔÔÕÔÔ.ÖÖØÖÖ.>.......??....#oop#>.#
-#.ÐÙÚÛÐ.ÒÜÜÝÒ.ÔÞÞÞÔ.ÖßßßÖ.>..Å....??....àáoo#>.#
-#.ÐâÚÚÐ.ÒãÜäÒ.ÔåÞæÔ.ÖçßçÖ.>.....Å.??Å...#ooè#>.#
-#.ÐÚéÚÐ.ÒÜÜÜÒ.ÔÞÞÞÔ.ÖßßßÖ.>.......??....#####>.#
-#.ÐÐÐÐÐ.ÒÒÒÒÒ.ÔÔÔÔÔ.ÖÖÖÖÖ.>>>>>>>>>>>>>>>>>>>>.#
-#?????????????????????????.....................#
-#.êêÓêê.aaëaa.ÖÖØÖÖ.ÔÔÕÔÔ......................#
-#.êÜÜìê.aTTTa.ÖßßßÖ.ÔÞÞÞÔ......................#
-#.êíÜîê.aïTïð.Öçßñò.ÔåÞæó......................#
-#.êÜÜÜê.aTTTa.ÖßßßÖ.ÔÞÞÞÔ......................#
-#.êêêêê.aaaaa.ÖÖÖÖÖ.ÔÔÔÔÔ......................#
+#?????????????????????????>.......??....#oop#>.#
+#.ÐÐÐÐÐ.ÑÑÑÑÑ.ÒÒÒÒÒ.ÓÓÓÓÓ.>..Å....??....ÔÕoo#>.#
+#.ÐÖØÙÐ.ÑÚÚÛÑ.ÒÜÜÜÒ.ÓÝÝÝÓ.>.....Å.??Å...#ooÞ#>.#
+#.ÐßØØÐ.ÑàÚáÑ.ÒâÜãÒ.ÓäÝäÓ.>.......??....#####>.#
+#.ÐØåØÐ.ÑÚÚÚÑ.ÒÜÜÜÒ.ÓÝÝÝÓ.>>>>>>>>>>>>>>>>>>>>.#
+#.ÐÐæÐÐ.ÑÑçÑÑ.ÒÒèÒÒ.ÓÓéÓÓ......................#
+#??????????????????????????????????????????????#
+#??????????????????????????????????????????????#
+#??????????????????????????????????????????????#
+#??????????????????????????????????????????????#
+#??????????????????????????????????????????????#
+#??????????????????????????????????????????????#
+#??????????????????????????????????????????????#
+#.êêçêê.aaëaa.ÓÓéÓÓ.ÒÒèÒÒ......................#
+#.êÚÚìê.aTTTa.ÓÝÝÝÓ.ÒÜÜÜÒ......................#
+#.êíÚîê.aïTïð.ÓäÝñò.ÒâÜãó......................#
+#.êÚÚÚê.aTTTa.ÓÝÝÝÓ.ÒÜÜÜÒ......................#
+#.êêêêê.aaaaa.ÓÓÓÓÓ.ÒÒÒÒÒ......................#
+#..............................................#
 ################################################
