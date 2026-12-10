@@ -273,6 +273,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (hypot(b.x - v.x, b.y - v.y) >= v.tipo.raio + b.raio) continue
             if (b.vida <= DANO_DO_ATROPELO) { evento(TipoDeEvento.ATROPELOU, b.tipo.id); b.levar(b.vida, this) }
             else if (golpeDoVeiculo <= 0) { evento(TipoDeEvento.ATROPELOU, b.tipo.id); b.levar(DANO_DO_ATROPELO, this); golpeDoVeiculo = 0.5; avariar(DANO_DO_ATROPELO.toDouble()) }
+            if (dirigindo == null) break // explodiu: o resto morre pela explosão, como ambiente
         }
         autor = AMBIENTE
     }
@@ -285,6 +286,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (v.vida > 0) return
         dirigindo = null
         frota.destruido(v.tipo)
+        autor = AMBIENTE
         explodir(v.x, v.y, 3.0, 30)
     }
 
@@ -369,6 +371,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         jogador.vida = jogador.vidaMax.toDouble()
         bichos.clear()
         projeteis.clear()
+        dirigindo?.let { frota.destruido(it.tipo) }
         dirigindo = null
         tempoEncontro = RESPIRO
         campoCelula = -1
