@@ -1,6 +1,7 @@
 package com.implacavel.alarme.jogo
 
 import java.util.concurrent.Executors
+import java.util.function.LongSupplier
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -227,10 +228,10 @@ class FornalhaTest {
 
     @Test fun aCraterDoVulcaoPulsaNaTelaMesmoComTetoNoMapa() {
         val p = Partida(Mapa.carregar("fornalha"), 10, Dificuldade.NORMAL, 1)
-        p.jogador.x = 77.5; p.jogador.y = 95.5; p.jogador.angulo = -Math.PI / 2 // campo aberto, de frente para o vulcão
+        p.jogador.x = 82.5; p.jogador.y = 100.5; p.jogador.angulo = -Math.PI / 2 // campo aberto, de frente para o vulcão
         val executor = Executors.newSingleThreadExecutor()
         var agora = 525_000_000L // um quarto do período (2,1 s): o auge do brilho
-        val render = Render(executor, relogio = { agora })
+        val render = Render(executor, relogio = LongSupplier { agora })
         val w = 390
         val h = 180
         fun cratera(): IntArray {

@@ -4,6 +4,7 @@ import com.implacavel.alarme.jogo.Pintura.T
 import com.implacavel.alarme.jogo.Tema.Companion.CEU_A
 import com.implacavel.alarme.jogo.Tema.Companion.CEU_L
 import java.util.IdentityHashMap
+import java.util.function.LongSupplier
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Semaphore
 import kotlin.math.PI
@@ -24,8 +25,8 @@ import kotlin.math.sqrt
  * (o executor da tela, ao receber as faixas, aloca um nó de fila por faixa e por fase: poucas centenas de bytes).
  * A arma na mão não é daqui: a tela a desenha em resolução cheia (`ArmaNaTela`), e os efeitos das armas (chama, raio, brasa) entram como sprites. Um quadro por vez: guarda o estado do quadro em campos.
  */
-/** [relogio] dá o tempo em ns (o pulso do céu anda por ele, não por quadro; o teste injeta o seu). */
-class Render(private val executor: ExecutorService, private val faixas: Int = 1, private val relogio: () -> Long = System::nanoTime) {
+/** [relogio] dá o tempo em ns (o pulso do céu anda por ele, não por quadro; o teste injeta o seu; LongSupplier para não encaixotar um Long por quadro). */
+class Render(private val executor: ExecutorService, private val faixas: Int = 1, private val relogio: LongSupplier = LongSupplier(System::nanoTime)) {
     private class Faixa {
         val dist = DoubleArray(MAX_BATIDAS)
         val celula = IntArray(MAX_BATIDAS)
@@ -144,7 +145,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val angulo = p.jogador.angulo + if (tremor > 0) sin(quadro * 2.7) * tremor * 0.03 else 0.0
         ceu = p.tema.ceu
         ceuBrilho = p.tema.ceuBrilho
-        pulsoDoCeu = ((sin(relogio() * 1e-9 * 2 * PI / PERIODO_DO_CEU) + 1) * 128).toInt()
+        pulsoDoCeu = ((sin(relogio.asLong * 1e-9 * 2 * PI / PERIODO_DO_CEU) + 1) * 128).toInt()
         pisoDe = p.pisos
         nevoaCor = p.tema.nevoa
         visibilidade = p.visibilidade.coerceIn(0.1, 1.0)

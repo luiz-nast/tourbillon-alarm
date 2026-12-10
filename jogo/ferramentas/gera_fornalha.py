@@ -395,26 +395,68 @@ TRILHA = trilha()
 perto_da_trilha = lambda x, y, d: any(math.hypot(x + 0.5 - a, y + 0.5 - b) < d for a, b in TRILHA)
 
 # ---------------------------------------------------------------- a margem da lava, a cobertura e o cenário
+# ---------------------------------------------------------------- o chão entre os lugares: derrame frio, escória, ruínas de forno, ramal de trilho
+livres = lambda x, y: ok(x, y) and g[y][x]['piso'] in ('basalto-chao', 'margem', 'cinza', 'enxofre') and g[y][x]['parede'] is None and g[y][x]['objeto'] is None and g[y][x]['teto'] is None
+
+
+def monte(cx, cy, rx, ry, ang, sal):
+    """Um monte de escória: elipse girada de borda irregular, 1,5 no miolo, 1 e 0,5 nas bordas. Nunca em cima da trilha."""
+    c, s = math.cos(ang), math.sin(ang)
+    m = int(max(rx, ry)) + 2
+    for y in range(cy - m, cy + m + 1):
+        for x in range(cx - m, cx + m + 1):
+            if not livres(x, y) or perto_da_trilha(x, y, 2.2): continue
+            d = math.hypot(((x - cx) * c + (y - cy) * s) / rx, (-(x - cx) * s + (y - cy) * c) / ry) + 0.3 * suave(x, y, 2.5, sal)
+            if d < 1: parede(x, y, 'basalto', 1.5 if d < 0.5 else 1.0 if d < 0.8 else 0.5)
+
+
+def ruina_de_forno(x0, y0, x1, y1, vaos, chamine, dentro):
+    """Um forno em ruínas: paredes de tijolo da forja, a chaminé (2 x 2 alta) num canto e o que sobrou lá dentro."""
+    ruina(x0, y0, x1, y1, vaos, 'tijolo-forja')
+    for dx in (0, 1):
+        for dy in (0, 1): parede(chamine[0] + dx, chamine[1] + dy, 'tijolo-forja')
+    for x, y, o in dentro: obj(x, y, o)
+
+
+# o derrame: sai da base da caldeira, esfria e vira um leito de cinza que cruza o caminho; uma crosta o atravessa
+rio([(57, 83), (53, 85), (48, 85)], [3, 4, 3], 60)
+rio([(48, 86), (47, 92), (48, 100)], [4, 5, 4], 61, lambda x, y: chao(x, y, 'cinza') if g[y][x]['piso'] != 'magma' else None)
+for y in range(82, 89):
+    for x in range(51, 55):
+        if g[y][x]['piso'] == 'magma': crosta(x, y)
+# o ramal de trilho da mina para o leste, com um vagonete tombado e a carga espalhada
+for x in range(47, 62): chao(x, 96, 'trilho-h')
+for y in (95, 97): parede(62, y, 'escora-mina', 1.0)
+parede(62, 96, 'escora-mina')
+for x, y, o in [(58, 95, 'vagonete'), (59, 97, 'caixa'), (55, 95, 'ossos'), (52, 97, 'rocha-pequena'), (60, 96, 'lingotes'), (54, 97, 'ossos')]: obj(x, y, o)
+# o forno em ruínas da planície
+ruina_de_forno(68, 91, 77, 96, [('o', 2), ('s', 5)], (75, 92), [(70, 93, 'forno'), (72, 94, 'bigorna'), (71, 92, 'braseiro'), (73, 93, 'bloco'), (69, 97, 'bloco'), (78, 93, 'ossos')])
+for cx, cy, rx, ry, a in [(58, 88, 2.4, 1.3, 0.4), (73, 87, 3.0, 1.5, 2.6), (53, 91, 1.6, 1.6, 0), (80, 90, 2.0, 1.2, 1.1), (66, 86, 1.5, 1.0, 0.9), (60, 92, 1.4, 2.2, 1.9)]: monte(cx, cy, rx, ry, a, int(cx))
+for x, y, o in [(56, 88, 'ossos'), (64, 90, 'rocha-pequena'), (78, 87, 'cristal-brasa'), (61, 89, 'ossos')]: obj(x, y, o)
+# o nordeste: um forno velho, escória e ossos à beira da lava
+ruina_de_forno(100, 6, 111, 11, [('s', 4), ('o', 2)], (109, 7), [(102, 8, 'forno'), (104, 9, 'bigorna'), (105, 7, 'braseiro'), (107, 9, 'caldeirao'), (103, 12, 'bloco'), (112, 9, 'ossos')])
+for cx, cy, rx, ry, a in [(78, 9, 3.2, 1.8, 0.3), (90, 7, 2.2, 1.4, 1.2), (118, 12, 3.4, 2.0, 2.2), (84, 13, 1.6, 1.6, 0), (95, 12, 2.6, 1.3, 0.1), (116, 8, 1.8, 2.8, 0.8), (72, 12, 1.5, 2.4, 1.6),
+                          (112, 40, 3.0, 1.7, 0.6), (116, 50, 2.6, 2.6, 0), (110, 55, 2.0, 1.2, 2.0), (118, 34, 1.7, 2.6, 1.0)]: monte(cx, cy, rx, ry, a, int(cx + cy))
+for x, y, o in [(80, 11, 'ossos'), (92, 10, 'cristal-brasa'), (97, 10, 'ossos'), (88, 12, 'rocha-pequena'), (114, 13, 'ossos'), (120, 38, 'cristal-brasa'), (114, 44, 'ossos')]: obj(x, y, o)
+
 sem_pocinha()
 for y in range(H):
     for x in range(W):
         c = g[y][x]
         if c['piso'] == 'basalto-chao' and c['parede'] is None and any(eh_lava(g[y + dy][x + dx]) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if ok(x + dx, y + dy)): c['piso'] = 'margem'
 # paredões de rocha em campo aberto: quebram a vista e fazem as rotas
-livres = lambda x, y: ok(x, y) and g[y][x]['piso'] in ('basalto-chao', 'margem', 'cinza', 'enxofre') and g[y][x]['parede'] is None and g[y][x]['objeto'] is None and g[y][x]['teto'] is None
 zonas = [(FX0 - 3, FY0 - 3, FX1 + 3, FY1 + 3), (45, 17, 82, 34), (TX0 - 3, TY0 - 3, TX1 + 9, TY1 + 3), (MX0, MY0, MX1 + 12, MY1 + 2), (CX - 19, CY - 19, CX + 19, CY + 19), (10, 52, 40, 70), (80, 4, 123, 56)]
 dentro_de_zona = lambda x, y: any(a <= x <= c and b <= y <= d for a, b, c, d in zonas)
 colocados = 0
 tent = 0
 while colocados < 46 and tent < 6000:
     tent += 1
-    x, y, r = R.randint(8, 118), R.randint(8, 118), R.uniform(1.4, 2.6)
+    x, y, rx, ry = R.randint(8, 118), R.randint(8, 118), R.uniform(1.2, 4.0), R.uniform(1.0, 2.6)
+    r = max(rx, ry)
     if dentro_de_zona(x, y) or perto_da_trilha(x, y, r + 4.5) or not livres(x, y): continue
-    if any(not livres(x + dx, y + dy) for dx in range(-3, 4) for dy in range(-3, 4) if math.hypot(dx, dy) < r + 1.5): continue
+    if any(not livres(x + dx, y + dy) for dx in range(-5, 6) for dy in range(-5, 6) if math.hypot(dx, dy) < r + 1.5): continue
     colocados += 1
-    for dy in range(-3, 4):
-        for dx in range(-3, 4):
-            if math.hypot(dx, dy) < r + 0.5 * suave(x + dx, y + dy, 2, 51): parede(x + dx, y + dy, 'basalto', 1.5 if math.hypot(dx, dy) < r * 0.6 else 1.0)
+    monte(x, y, rx, ry, R.uniform(0, math.pi), 51 + colocados % 9)
 # objetos de cobertura e de cenário em volta do circuito, nunca em cima dele
 cenario = ['rocha', 'rocha', 'rocha', 'pilar-obsidiana', 'barril-magma', 'ossos', 'cristal-brasa', 'braseiro', 'rocha-pequena']
 i = 0
@@ -427,6 +469,55 @@ for px, py in TRILHA[::4]:
         if livres(x, y) and not perto_da_trilha(x, y, 2.2) and not dentro_de_zona(x, y):
             obj(x, y, R.choice(cenario))
             break
+
+# cobertura garantida: fora dos lugares, nunca mais de 7 células de trilha sem rocha ou parede a 4 células
+COBRE = {'pilar-obsidiana', 'estatua-obsidiana', 'caldeirao', 'bigorna', 'forno', 'vagonete', 'geiser', 'rocha', 'lingotes', 'caixa', 'bloco'}
+dentro_de_lugar = lambda x, y: any(math.hypot(x - a, y - b) < r for a, b, r, _ in LUGARES)
+
+
+def com_cobertura(x, y):
+    return any(ok(x + dx, y + dy) and (g[y + dy][x + dx]['parede'] or g[y + dy][x + dx]['objeto'] in COBRE) for dx in range(-4, 5) for dy in range(-4, 5) if math.hypot(dx, dy) <= 4)
+
+
+def vao_maximo():
+    vao = pior = 0
+    for px, py in TRILHA:
+        x, y = int(px), int(py)
+        vao = 0 if dentro_de_lugar(x, y) or com_cobertura(x, y) else vao + 1
+        pior = max(pior, vao)
+    return pior
+
+
+for _ in range(300):
+    vao = 0
+    for px, py in TRILHA:
+        x, y = int(px), int(py)
+        vao = 0 if dentro_de_lugar(x, y) or com_cobertura(x, y) else vao + 1
+        if vao < 6: continue
+        for t in range(40):  # um monte (ou uma rocha) de lado, de forma e tamanho sorteados
+            a, d = R.uniform(0, 6.283), R.uniform(3.0, 4.5)
+            mx, my = int(x + math.cos(a) * d), int(y + math.sin(a) * d)
+            if not livres(mx, my) or dentro_de_zona(mx, my) or perto_da_trilha(mx, my, 2.6): continue
+            if R.random() < 0.35: obj(mx, my, 'rocha')
+            else: monte(mx, my, R.uniform(1.2, 3.0), R.uniform(1.0, 2.0), R.uniform(0, math.pi), 70 + t)
+            break
+        vao = 0
+    if vao_maximo() <= 7: break
+print('maior trecho de trilha sem cobertura:', vao_maximo(), file=sys.stderr)
+# cenário miúdo (rochas pequenas, ossos, brasas) e manchas de cinza espalhadas pelo chão aberto
+for _ in range(30):
+    cx, cy, r = R.randint(10, 118), R.randint(10, 118), R.uniform(1.8, 3.8)
+    for y in range(int(cy - r - 2), int(cy + r + 3)):
+        for x in range(int(cx - r - 2), int(cx + r + 3)):
+            if livres(x, y) and g[y][x]['piso'] == 'basalto-chao' and not dentro_de_zona(x, y) and math.hypot(x - cx, y - cy) < r + 0.9 * suave(x, y, 2.5, 80): g[y][x]['piso'] = 'cinza'
+miudos = 0
+for _ in range(6000):
+    if miudos >= 240: break
+    x, y = R.randint(8, 118), R.randint(8, 118)
+    if not livres(x, y) or dentro_de_zona(x, y) or perto_da_trilha(x, y, 1.6): continue
+    perto_da_lava = any(eh_lava(g[y + dy][x + dx]) for dx in range(-3, 4) for dy in range(-3, 4) if ok(x + dx, y + dy))
+    obj(x, y, R.choice(['ossos', 'ossos', 'cristal-brasa']) if perto_da_lava else R.choice(['rocha-pequena', 'rocha-pequena', 'ossos', 'cristal-brasa']))
+    miudos += 1
 
 # ---------------------------------------------------------------- tapar o que o circuito não alcança (nada de bolsão com bicho preso)
 inicio = NASCER
