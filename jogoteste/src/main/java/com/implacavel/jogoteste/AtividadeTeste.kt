@@ -60,7 +60,7 @@ class AtividadeTeste : Activity() {
             if (intent.hasExtra("vida")) avariarVeiculos(intent.getFloatExtra("vida", 1f).toDouble())
         }
         intent.getStringExtra("bicho")?.let { id ->
-            val tipo = TEMAS.flatMap { it.bichos + it.chefe }.first { it.id == id }
+            val tipo = TEMAS.flatMap { it.bichos + it.chefe }.first { it.pele == id }
             val n = intent.getIntExtra("n", 3)
             val dist = intent.getIntExtra("dist", 7)
             val lado = intent.getIntExtra("lado", 0)

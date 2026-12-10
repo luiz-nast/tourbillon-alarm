@@ -122,6 +122,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val veiculos = mutableListOf<VeiculoNoMapa>()
     /** 0 = fechada, 1 = aberta (porta aberta, parede quebrada); índice y * largura + x. */
     val abertura = FloatArray(mapa.largura * mapa.altura)
+    /** A textura do piso de cada célula (mesmo índice), que as regras de tema podem trocar na hora: a crosta que racha vira lava. O [Render] desenha desta lista. */
+    val pisos = Array(mapa.largura * mapa.altura) { Pisos.todas.getValue(mapa.celula(it % mapa.largura, it / mapa.largura).piso) }
     /** A janela que já perdeu o vidro (mesmo índice): a moldura fica, o corpo segue barrado, o projétil e a vista passam sem tinta. */
     val vidroQuebrado = BooleanArray(mapa.largura * mapa.altura)
     var altar: Altar? = null

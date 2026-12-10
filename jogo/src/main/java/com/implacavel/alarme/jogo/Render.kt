@@ -54,6 +54,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var alcance = ALCANCE
     private var nevoaCor = 0
     private var ceu = IntArray(0)
+    private var ceuBrilho: IntArray? = null
+    private var pulsoDoCeu = 0
     private var quadro = 0
 
     // O que o mapa diz de cada célula, resolvido uma vez por mapa. Paredes e telhados ficam de lado (coluna por coluna) para a leitura vertical ser contínua.
@@ -140,6 +142,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         meio = h / 2 + if (tremor > 0) (sin(quadro * 3.9 + 1) * tremor * h * 0.03).toInt() else 0
         val angulo = p.jogador.angulo + if (tremor > 0) sin(quadro * 2.7) * tremor * 0.03 else 0.0
         ceu = p.tema.ceu
+        ceuBrilho = p.tema.ceuBrilho
+        pulsoDoCeu = ((sin(quadro * PULSO_DO_CEU) + 1) * 128).toInt()
+        pisoDe = p.pisos
         nevoaCor = p.tema.nevoa
         visibilidade = p.visibilidade.coerceIn(0.1, 1.0)
         alcance = ALCANCE * visibilidade
@@ -188,7 +193,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val deLado = IdentityHashMap<IntArray, IntArray>()
         fun lado(t: IntArray) = deLado.getOrPut(t) { IntArray(T * T) { t[(it and (T - 1)) * T + (it shr TB)] } }
         val celulas = Array(n) { mapa.celula(it % mw, it / mw) }
-        pisoDe = Array(n) { Pisos.todas.getValue(celulas[it].piso) }
         tetoDe = Array(n) { celulas[it].teto?.let { t -> Pisos.todas.getValue(t) } }
         paredeDe = Array(n) { celulas[it].parede?.let { t -> lado(Paredes.todas.getValue(t)) } }
         telhadoDe = Array(n) { celulas[it].telhado?.let { t -> lado(Paredes.todas.getValue(t)) } }
@@ -251,7 +255,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     private fun ceuLinha(y: Int, linha: Int) {
         val v = minOf(CEU_A - 1, y * CEU_A / meio) * CEU_L
-        for (x in 0 until largura) buf[linha + x] = ceu[v + ceuU[x]]
+        val b = ceuBrilho
+        if (b == null) for (x in 0 until largura) buf[linha + x] = ceu[v + ceuU[x]]
+        else for (x in 0 until largura) { // o céu que pulsa: mistura o panorama apagado com o aceso
+            val a = ceu[v + ceuU[x]]
+            val c = b[v + ceuU[x]]
+            buf[linha + x] = ((((a and 0xFF00FF) * (256 - pulsoDoCeu) + (c and 0xFF00FF) * pulsoDoCeu) ushr 8 and 0xFF00FF) or (((a and 0xFF00) * (256 - pulsoDoCeu) + (c and 0xFF00) * pulsoDoCeu) ushr 8 and 0xFF00)) or OPACO
+        }
     }
 
     /** Uma linha acima do horizonte quando o mapa tem teto: a textura onde a célula tem teto, o céu onde não tem. */
@@ -557,7 +567,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun somaDaNevoa(nv: Int) = ((((nevoaCor shr 16) and 255) * nv shr 8) shl 16) or ((((nevoaCor shr 8) and 255) * nv shr 8) shl 8) or ((nevoaCor and 255) * nv shr 8)
 
     /** A cor [c] vezes [m]/256 mais [soma], dois canais por multiplicação (sem passar de 255 em canal nenhum). */
-    private fun sombra(c: Int, m: Int, soma: Int) = (((c and 0xFF00FF) * m ushr 8 and 0xFF00FF) or ((c and 0xFF00) * m ushr 8 and 0xFF00)) + soma or OPACO
+    private fun sombra(c: Int, m: Int, soma: Int) =
+        if (c ushr 24 == BRASA) c or OPACO else (((c and 0xFF00FF) * m ushr 8 and 0xFF00FF) or ((c and 0xFF00) * m ushr 8 and 0xFF00)) + soma or OPACO
 
     companion object {
         /** Meia largura do plano da câmera: campo de visão horizontal de uns 74 graus. */
@@ -587,6 +598,12 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         const val TB = 7
         const val INDICE = 1023L
         const val OPACO = 0xFF shl 24
+
+        /** O alfa dos pixels que brilham (lava, veio de obsidiana): ignoram a luz e a névoa. */
+        const val BRASA = 0xFE
+
+        /** Quanto o céu que pulsa avança de um quadro ao outro (rad). */
+        private const val PULSO_DO_CEU = 0.05
         /** O telhado e o beiral, em fração da altura da parede; o vidro, de onde a onde ela vai (do topo para baixo). */
         const val TELHADO = 0.25
         const val BEIRAL = 0.04

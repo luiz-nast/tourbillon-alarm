@@ -317,7 +317,7 @@ object DesenhosDeBichos {
         val sub = -abs(sin(fase)) * 1.2
         val inchaco = a * 2.5 - g * 2
         val escura = escuro(c.pele, 0.4)
-        val brasa = 0xFF4F8A
+        val brasa = c.brilho
         p.sombra(32.0, 60.5, 26.0, 4.0)
         for (lado in listOf(-1.0, 1.0)) for (k in 0..1) { // quatro patas curtas, em passo cruzado
             val lev = max(0.0, sin(fase + (k + if (lado < 0) 0 else 1) * PI)) * 3

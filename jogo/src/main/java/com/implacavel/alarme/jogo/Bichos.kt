@@ -57,7 +57,8 @@ class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Doubl
 /**
  * Um tipo de bicho: os números e o comportamento por fase. O padrão contorna o jogador ([Flanco]), avisa quando chega a [alcance]
  * com linha de visão, golpeia ([golpe]) e recua ([recuar]). Um tipo com outro jeito (tiro, salto, explosão) herda e troca [andar],
- * [golpe] ou [danoRecebido]. O [aviso] e a velocidade são multiplicados pela dificuldade. Os quadros vêm de [SpritesDeBichos] pelo [id].
+ * [golpe] ou [danoRecebido]. O [aviso] e a velocidade são multiplicados pela dificuldade. Os quadros vêm de [SpritesDeBichos] pela [pele]
+ * (por padrão o [id]); o som e as regras seguem o [id], então um bicho de tema é o mesmo tipo com outra pele.
  */
 open class TipoDeBicho(
     val id: String,
@@ -68,8 +69,9 @@ open class TipoDeBicho(
     val recuo: Double,
     val dano: Int,
     val raio: Double = 0.4,
+    val pele: String = id,
 ) {
-    val quadros: Quadros by lazy { SpritesDeBichos.todas.getValue(id) }
+    val quadros: Quadros by lazy { SpritesDeBichos.todas.getValue(pele) }
 
     /** O que o render desenha: a morte, o aviso, o golpe ou o andar, com o piscar de dor e a aura do elite. */
     open fun sprite(b: Bicho): Sprite = if (b.oculto && b.fase == Fase.ANDAR) SpritesDeBichos.VAZIO else quadro(b, when (b.fase) {
@@ -171,7 +173,8 @@ open class TipoDeBicho(
 fun chanceDeElite(d: Dificuldade) = if (d == Dificuldade.HARD) 1.0 / 6 else 1.0 / 12
 
 /** O bucha: anda até você, levanta as garras (0,6 s) e arranha. */
-val RASTEJO = TipoDeBicho("rastejo", vida = 2, velocidade = 1.8, alcance = 1.0, aviso = 0.6, recuo = 0.9, dano = 10)
+fun rastejo(pele: String = "rastejo") = TipoDeBicho("rastejo", vida = 2, velocidade = 1.8, alcance = 1.0, aviso = 0.6, recuo = 0.9, dano = 10, pele = pele)
+val RASTEJO = rastejo()
 
 /** O rápido: vem em zigue-zague, avisa com um guincho (0,5 s), morde e recua antes de voltar. */
 val LIGEIRO = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcance = 1.1, aviso = 0.5, recuo = 1.1, dano = 7, raio = 0.3) {
@@ -194,25 +197,28 @@ val LIGEIRO = object : TipoDeBicho("ligeiro", vida = 1, velocidade = 3.2, alcanc
 }
 
 /** O de longe: mantém distância, procura linha de tiro e cospe uma bola lenta e brilhante, que dá para desviar (aviso de 0,8 s). */
-val CUSPIDOR = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alcance = 8.5, aviso = 0.8, recuo = 1.8, dano = 12) {
+fun cuspidor(pele: String = "cuspidor") = object : TipoDeBicho("cuspidor", vida = 3, velocidade = 1.3, alcance = 8.5, aviso = 0.8, recuo = 1.8, dano = 12, pele = pele) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) = andarDeLonge(b, p, dt, distancia, perto = 4.5)
 
-    override fun golpe(b: Bicho, p: Partida, distancia: Double) = atirar(b, p, "cuspe", 4.5)
+    /** A bola leva a pele do bicho: "cuspe" ou "cuspe-<tema>". */
+    override fun golpe(b: Bicho, p: Partida, distancia: Double) = atirar(b, p, "cuspe" + pele.removePrefix("cuspidor"), 4.5)
 }
+val CUSPIDOR = cuspidor()
 
 /**
  * O tanque: lento, 8 de vida. Fechado (andando), o golpe vale um terço (no mínimo 1; explosão, o dano cheio); só aberto, ao avisar e ao recuar do
  * golpe, leva o dano cheio e mais: quatro vezes, a janela de quem desviou. Com a pistola, 8 tiros fechado e 2 aberto.
  */
-val CASCO = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 1.4, aviso = 0.7, recuo = 1.2, dano = 18, raio = 0.55) {
+fun casco(pele: String = "casco") = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 1.4, aviso = 0.7, recuo = 1.2, dano = 18, raio = 0.55, pele = pele) {
     override fun danoRecebido(b: Bicho, dano: Int, area: Boolean) = if (b.fase != Fase.ANDAR) dano * 4 else if (area) dano else (dano / 3).coerceAtLeast(1)
 
     /** O casco fica aberto o recuo todo, não só no instante do golpe. */
     override fun sprite(b: Bicho): Sprite = if (b.fase == Fase.RECUO && b.tempo >= TEMPO_DO_GOLPE) quadro(b, quadros.aviso[0]) else super.sprite(b)
 }
+val CASCO = casco()
 
 /** O que explode: corre, pisca e apita (0,7 s) e estoura em área (raio 2,2), ferindo o jogador e os outros bichos. Morto a tiro, estoura também. */
-val BOLHA = object : TipoDeBicho("bolha", vida = 1, velocidade = 2.5, alcance = 1.9, aviso = 0.7, recuo = 1.0, dano = 22, raio = 0.35) {
+fun bolha(pele: String = "bolha") = object : TipoDeBicho("bolha", vida = 1, velocidade = 2.5, alcance = 1.9, aviso = 0.7, recuo = 1.0, dano = 22, raio = 0.35, pele = pele) {
     /** Estoura sozinha sem contar como morte do jogador: nem meta, nem loot. */
     override fun golpe(b: Bicho, p: Partida, distancia: Double) {
         b.vida = 0
@@ -221,6 +227,7 @@ val BOLHA = object : TipoDeBicho("bolha", vida = 1, velocidade = 2.5, alcance = 
 
     override fun aoMorrer(b: Bicho, p: Partida) = p.explodir(b.x, b.y, 2.2, dano)
 }
+val BOLHA = bolha()
 
 /**
  * O que embosca: na moita ou na neve (`Celula.esconde`) some do desenho; com o jogador a 3,4 células e linha de visão, farfalha e
@@ -247,17 +254,18 @@ val ESPREITA = object : TipoDeBicho("espreita", vida = 2, velocidade = 1.7, alca
 
 /**
  * O chefe: lento, 40 de vida. Mantém distância com linha de tiro, acende o corpo (0,8 s) e solta uma rajada em leque de 7 bolas;
- * a cada três rajadas chama dois Rastejos. A [pele] é o id dos sprites: um chefe por tema é outra pele com a mesma regra.
+ * a cada três rajadas chama dois [reforco] (Rastejos). A [pele] é o id dos sprites e a rajada leva o mesmo sufixo ("rajada-<tema>"):
+ * um chefe por tema é outra pele com a mesma regra.
  */
-class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcance = 10.0, aviso = 0.8, recuo = 1.5, dano = 11, raio = 0.8) {
+class Chefe(pele: String, private val reforco: TipoDeBicho = RASTEJO) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcance = 10.0, aviso = 0.8, recuo = 1.5, dano = 11, raio = 0.8) {
     override fun andar(b: Bicho, p: Partida, dt: Double, distancia: Double) = andarDeLonge(b, p, dt, distancia, perto = 3.5)
 
     override fun golpe(b: Bicho, p: Partida, distancia: Double) {
         val rumo = atan2(p.jogador.y - b.y, p.jogador.x - b.x)
-        for (k in -3..3) atirar(b, p, "rajada", 5.0, rumo + k * LEQUE)
+        for (k in -3..3) atirar(b, p, "rajada" + id.removePrefix("chefe"), 5.0, rumo + k * LEQUE)
         if (++b.golpes % 3 == 0 && p.bichos.size < MAX_COM_REFORCO) for (lado in listOf(-1, 1)) {
             val x = b.x + lado * 1.4
-            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(RASTEJO, x, b.y)
+            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(reforco, x, b.y)
         }
     }
 
