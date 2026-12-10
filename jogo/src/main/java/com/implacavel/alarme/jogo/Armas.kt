@@ -29,7 +29,7 @@ open class Arma(
         if (velocidadeProjetil > 0) {
             p.projeteis += Projetil(j.x, j.y, cos(j.angulo) * velocidadeProjetil, sin(j.angulo) * velocidadeProjetil, dano, area, id)
         } else p.alvoNaMira(this)?.let {
-            p.acertar()
+            p.acertar(it)
             if (area > 0) p.explodir(it.x, it.y, area, dano) else it.levar(dano, p)
         } ?: p.baterNaMira()
     }

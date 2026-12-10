@@ -84,7 +84,17 @@ class Particulas {
         /** A cor das faíscas de um tiro que acertou [a]: a gosma do bicho, ou brasa num objeto. */
         fun corDoAlvo(a: Alvo) = if (a is Bicho) corDoBicho(a.tipo) else 0xFFFFB347.toInt()
 
-        /** A cor da gosma de um bicho: a média do corpo dele, um pouco mais viva. */
-        fun corDoBicho(t: TipoDeBicho) = coresDeBicho.getOrPut(t) { Pintura.media(t.quadros[0].pixels).let { Pintura.tom(it, 14) } }
+        /** A cor da gosma de um bicho: o corpo dele com o matiz girado um terço da roda (laranja vira verde-limão, verde vira roxo) e a saturação no máximo, para ler como gosma e não como lasca de pelo. */
+        fun corDoBicho(t: TipoDeBicho) = coresDeBicho.getOrPut(t) {
+            val c = Pintura.media(t.quadros[0].pixels)
+            val r = (c shr 16) and 255
+            val g = (c shr 8) and 255
+            val b = c and 255
+            val menor = minOf(r, g, b)
+            val maior = maxOf(r, g, b)
+            if (maior - menor < 20) return@getOrPut Pintura.cor(150, 255, 60) // corpo cinza: sem matiz para girar
+            fun viva(v: Int) = 24 + (v - menor) * 231 / (maior - menor)
+            Pintura.cor(viva(b), viva(r), viva(g)) // (r, g, b) vira (b, r, g)
+        }
     }
 }

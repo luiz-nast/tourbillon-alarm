@@ -20,7 +20,8 @@ import kotlin.math.sqrt
  * topo da fachada), porta que levanta, sprites com sombra no chão e profundidade, partículas, luz e névoa do tema, a arma na mão
  * e os efeitos de tela (tremor, flash do cano, vermelho do dano). Escreve ARGB direto num IntArray; as faixas rodam em paralelo
  * no [executor] que a tela entrega, em [faixas] partes: o chamador roda a primeira e espera as outras (no teste, uma só).
- * O alcance de desenho é a névoa: onde ela cobre tudo, nada mais se calcula. Depois de aquecido não aloca nada por quadro.
+ * O alcance de desenho é a névoa: onde ela cobre tudo, nada mais se calcula. Depois de aquecido o render não aloca nada por quadro
+ * (o executor da tela, ao receber as faixas, aloca um nó de fila por faixa e por fase: poucas centenas de bytes).
  * Um quadro por vez: guarda o estado do quadro em campos.
  */
 class Render(private val executor: ExecutorService, private val faixas: Int = 1) {
@@ -29,6 +30,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val celula = IntArray(MAX_BATIDAS)
         val lado = IntArray(MAX_BATIDAS)
         val u = IntArray(MAX_BATIDAS)
+        /** O raio chegou nesta batida vindo de uma célula sem teto (de fora): só então o telhado aparece. */
+        val fora = BooleanArray(MAX_BATIDAS)
     }
 
     private lateinit var buf: IntArray
@@ -62,7 +65,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var alturaDe = FloatArray(0)
     private var janelaDe = BooleanArray(0)
     private var temTeto = false
-    private var dentro = false
 
     // Tabelas por largura e altura do quadro
     private var camera = DoubleArray(0)
@@ -70,13 +72,17 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var ex = IntArray(0)
     private var ey = IntArray(0)
 
-    // Por coluna: o céu; a distância da primeira parede de pé e da última do raio; o topo da primeira (o sprite atrás de uma parede baixa aparece acima dela); e a faixa de vidro dela, se for janela (o sprite atrás dela aparece no vidro)
+    // Por coluna: o céu; a distância da primeira parede de pé e da última do raio; o topo da primeira (o sprite atrás de uma parede baixa aparece acima dela);
+    // e a primeira janela do raio, mesmo atrás de uma mureta: a distância, o topo, a faixa do vidro (o sprite atrás dela só aparece no vidro) e se o vidro já quebrou
     private var ceuU = IntArray(0)
     private var zPerto = DoubleArray(0)
     private var zLonge = DoubleArray(0)
     private var topoPerto = IntArray(0)
+    private var zJanela = DoubleArray(0)
+    private var topoJanela = IntArray(0)
     private var vidroDe = IntArray(0)
     private var vidroAte = IntArray(0)
+    private var vidroLimpo = BooleanArray(0)
 
     // Sprites visíveis do quadro, já projetados, do mais longe para o mais perto
     private val sProf = DoubleArray(MAX_SPRITES)
@@ -87,7 +93,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private val sLado = IntArray(MAX_SPRITES)
     private val sTex = arrayOfNulls<IntArray>(MAX_SPRITES)
     private val sSombra = BooleanArray(MAX_SPRITES)
-    private val sOrdem = IntArray(MAX_SPRITES)
+    /** A profundidade (os bits do double, que ordenam como número) com o índice do sprite nos 10 bits de baixo: um sort de longs ordena sem alocar. */
+    private val chaves = LongArray(MAX_SPRITES)
     private var nSprites = 0
 
     // Partículas do quadro: o quadrado na tela, a profundidade e a cor
@@ -140,7 +147,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         if (camera.size != w || ey.size != h) tabelas(w, h)
         foco = w / (2 * PLANO)
         px = p.jogador.x; py = p.jogador.y
-        dentro = px >= 0 && px < mw && py >= 0 && py < mh && tetoDe[py.toInt() * mw + px.toInt()] != null // por dentro, o telhado não se vê
         dirX = cos(angulo); dirY = sin(angulo)
         planoX = -dirY * PLANO; planoY = dirX * PLANO
         val volta = angulo / (2 * PI) * CEU_L
@@ -166,24 +172,20 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         ceuDaColuna = DoubleArray(w) { atan(camera[it] * PLANO) / (2 * PI) * CEU_L }
         ex = IntArray(w) { (it - w / 2).let { d -> d * d * 256 / ((w / 2) * (w / 2)) } }
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
-        ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w)
+        ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w)
+        zJanela = DoubleArray(w); topoJanela = IntArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
-    /** O que o mapa diz de cada célula, já em texturas de [T] x [T] (as menores sobem por vizinho mais perto). */
+    /** O que o mapa diz de cada célula, já em texturas de [T] x [T]; as de parede e telhado giradas, para ler a coluna em sequência. */
     private fun resolverMapa() {
         mapaDoCache = mapa
         mw = mapa.largura; mh = mapa.altura
         val n = mw * mh
-        val normais = IdentityHashMap<IntArray, IntArray>()
         val deLado = IdentityHashMap<IntArray, IntArray>()
-        fun normal(t: IntArray) = normais.getOrPut(t) {
-            val s = sqrt(t.size.toDouble()).toInt()
-            if (s == T) t else IntArray(T * T) { t[(it / T * s / T) * s + it % T * s / T] }
-        }
-        fun lado(t: IntArray) = deLado.getOrPut(t) { normal(t).let { m -> IntArray(T * T) { m[(it and (T - 1)) * T + (it shr TB)] } } }
+        fun lado(t: IntArray) = deLado.getOrPut(t) { IntArray(T * T) { t[(it and (T - 1)) * T + (it shr TB)] } }
         val celulas = Array(n) { mapa.celula(it % mw, it / mw) }
-        pisoDe = Array(n) { normal(Pisos.todas.getValue(celulas[it].piso)) }
-        tetoDe = Array(n) { celulas[it].teto?.let { t -> normal(Pisos.todas.getValue(t)) } }
+        pisoDe = Array(n) { Pisos.todas.getValue(celulas[it].piso) }
+        tetoDe = Array(n) { celulas[it].teto?.let { t -> Pisos.todas.getValue(t) } }
         paredeDe = Array(n) { celulas[it].parede?.let { t -> lado(Paredes.todas.getValue(t)) } }
         telhadoDe = Array(n) { celulas[it].telhado?.let { t -> lado(Paredes.todas.getValue(t)) } }
         alturaDe = FloatArray(n) { celulas[it].altura }
@@ -292,6 +294,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             while (achadas < MAX_BATIDAS) {
                 val l: Int
                 val d: Double
+                val anterior = my * mw + mx
                 if (latX < latY) { d = latX; latX += dx; mx += passoX; l = 0 } else { d = latY; latY += dy; my += passoY; l = 1 }
                 if (d > alcance || mx < 0 || mx >= mw || my < 0 || my >= mh) break
                 val i = my * mw + mx
@@ -299,6 +302,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 val acerto = (if (l == 0) py + d * rdy else px + d * rdx).let { it - floor(it) }
                 val coluna = (acerto * T).toInt()
                 dist[achadas] = d.coerceAtLeast(0.05); celula[achadas] = i; lado[achadas] = l
+                f.fora[achadas] = anterior !in 0 until mw * mh || tetoDe[anterior] == null
                 u[achadas] = if ((l == 0 && rdx > 0) || (l == 1 && rdy < 0)) T - 1 - coluna else coluna
                 achadas++
                 if (alturaDe[i] >= ALTA && abertura[i] == 0f && !janelaDe[i]) { fechou = true; break }
@@ -309,7 +313,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             zPerto[x] = if (primeira >= 0) dist[primeira] else alcance + 1
             zLonge[x] = if (fechou) dist[achadas - 1] else alcance + 1
             topoPerto[x] = altura
-            vidroDe[x] = 0; vidroAte[x] = 0
+            zJanela[x] = alcance + 1; vidroDe[x] = 0; vidroAte[x] = 0
             for (k in achadas - 1 downTo 0) {
                 val i = celula[k]
                 val linhaAlta = foco / dist[k]
@@ -323,7 +327,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 val tex = paredeDe[i]!!
                 val base = u[k] shl TB
                 val passo = T / linhaAlta
-                val telhado = if (dentro) null else telhadoDe[i]
+                val telhado = if (f.fora[k]) telhadoDe[i] else null
                 val moldura = janelaDe[i] && (u[k] < 6 || u[k] > T - 7 || abs(u[k] - T / 2) < 3) // as bordas e o montante do meio da janela
                 var y = ini
                 if (telhado != null) {
@@ -331,7 +335,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     faixaDeParede(x, telhado, base, y, fimDoTelhado, topo, T / (h * TELHADO), m, soma)
                     y = maxOf(y, fimDoTelhado)
                     val fimDoBeiral = minOf(fim, floor(topo + h * (TELHADO + BEIRAL)).toInt())
-                    faixaDeParede(x, tex, base, y, fimDoBeiral, topo, passo, m * 130 shr 8, soma) // a sombra do beiral
+                    faixaDeParede(x, tex, base, y, fimDoBeiral, topo, passo, m * SOMBRA_DO_BEIRAL shr 8, soma) // a sombra do beiral
                     y = maxOf(y, fimDoBeiral)
                 }
                 if (janelaDe[i] && !moldura) {
@@ -341,13 +345,17 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     val b = maxOf(g1 - 2, a)
                     faixaDeParede(x, tex, base, y, g0, topo, passo, m, soma)
                     faixaDeParede(x, tex, base, g0, a, topo, passo, m * 150 shr 8, soma) // o caixilho
-                    vidro(x, a, b, nv)
+                    if (!partida.vidroQuebrado[i]) vidro(x, a, b, nv)
                     faixaDeParede(x, tex, base, b, g1, topo, passo, m * 150 shr 8, soma)
                     faixaDeParede(x, tex, base, g1, fim, topo, passo, m, soma)
-                    if (k == primeira) { vidroDe[x] = a; vidroAte[x] = b }
-                } else faixaDeParede(x, tex, base, y, fim, topo, passo, m, soma)
+                    zJanela[x] = dist[k]; topoJanela[x] = ini; vidroDe[x] = a; vidroAte[x] = b; vidroLimpo[x] = partida.vidroQuebrado[i] // a mais perto fica, que é a última do laço
+                } else {
+                    faixaDeParede(x, tex, base, y, fim, topo, passo, m, soma)
+                    if (janelaDe[i]) { zJanela[x] = dist[k]; topoJanela[x] = ini; vidroDe[x] = 0; vidroAte[x] = 0 } // a moldura: nada se vê por ela
+                }
                 if (k == primeira) topoPerto[x] = ini
             }
+            if (zJanela[x] > zPerto[x]) vidroAte[x] = minOf(vidroAte[x], topoPerto[x]) // uma mureta na frente tapa o pé do vidro
         }
     }
 
@@ -391,6 +399,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val i = nSprites++
         sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra
         sTopo[i] = (meio + OLHO * linhaAlta - linhaAlta * s.alt).toInt(); sTex[i] = s.pixels
+        chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
 
     private fun projetarSprites() {
@@ -403,12 +412,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.sprite), false, inversa) }
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar"), true, inversa) }
         for (i in 0 until p.bichos.size) p.bichos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
-        // Inserção do mais longe para o mais perto (poucas centenas visíveis)
-        for (i in 0 until nSprites) {
-            var j = i
-            while (j > 0 && sProf[sOrdem[j - 1]] < sProf[i]) { sOrdem[j] = sOrdem[j - 1]; j-- }
-            sOrdem[j] = i
-        }
+        java.util.Arrays.sort(chaves, 0, nSprites) // do mais perto ao mais longe; o desenho vai do fim para o começo
     }
 
     private fun projetarParticulas() {
@@ -433,7 +437,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     private fun desenharSprites(x0: Int, x1: Int) {
         for (k in 0 until nSprites) {
-            val s = sOrdem[k]
+            val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
             val prof = sProf[s]
             val xs = sCentro[s] - sLarg[s] / 2
             val nv = nevoa(prof)
@@ -448,13 +452,14 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val inc = lado * 65536 / h
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
                 if (prof >= zLonge[x]) continue
-                val ate = if (prof < zPerto[x]) altura else topoPerto[x]
+                val atrasDaJanela = prof >= zJanela[x]
+                val ate = if (prof < zPerto[x]) altura else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
                 colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
-                if (ate < altura && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido
+                if (atrasDaJanela && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
                     val g0 = maxOf(y0, vidroDe[x])
-                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, true)
+                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x])
                 }
             }
         }
@@ -464,8 +469,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val m = maxOf(luz(prof), 190) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
             val c = sombra(pCor[n], m, soma)
+            val brilho = if (pTam[n] >= 3) ((c and 0xFEFEFE) ushr 1) + 0x7F7F7F or OPACO else c // um pixel de brilho no canto de cada gota
             for (x in maxOf(x0, pX[n]) until minOf(x1, pX[n] + pTam[n])) {
-                for (y in maxOf(0, pY[n]) until minOf(limite(x, prof), pY[n] + pTam[n])) buf[y * largura + x] = c
+                for (y in maxOf(0, pY[n]) until minOf(limite(x, prof), pY[n] + pTam[n])) buf[y * largura + x] = if (x == pX[n] + 1 && y == pY[n] + 1) brilho else c
             }
         }
     }
@@ -487,11 +493,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun sombraNoChao(x0: Int, x1: Int, centro: Int, pe: Int, rx: Int, prof: Double) {
         if (rx < 2) return
         val ry = (rx * OLHO / prof).coerceIn(1.0, rx * 0.5).toInt()
-        val denominador = rx * rx * ry * ry
+        val rx2 = rx.toLong() * rx // em Long: rx * ry passa de 46341 num sprite grande perto
+        val ry2 = ry.toLong() * ry
+        val denominador = rx2 * ry2
         for (y in maxOf(0, pe - ry) until minOf(altura, pe + ry + 1)) {
             for (x in maxOf(x0, centro - rx) until minOf(x1, centro + rx + 1)) {
                 if (y >= limite(x, prof)) continue
-                val q = ((x - centro) * (x - centro) * ry * ry + (y - pe) * (y - pe) * rx * rx) * 256L / denominador
+                val q = (((x - centro).toLong() * (x - centro)) * ry2 + ((y - pe).toLong() * (y - pe)) * rx2) * 256 / denominador
                 if (q >= 256) continue
                 val m = 256 - ((256 - q) * (256 - q) * FORCA_DA_SOMBRA shr 16).toInt()
                 val c = buf[y * largura + x]
@@ -576,10 +584,12 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         const val MAX_BATIDAS = 8
         const val MAX_SPRITES = 512
         const val TB = 7
+        const val INDICE = 1023L
         const val OPACO = 0xFF shl 24
         /** O telhado e o beiral, em fração da altura da parede; o vidro, de onde a onde ela vai (do topo para baixo). */
-        const val TELHADO = 0.18
-        const val BEIRAL = 0.03
+        const val TELHADO = 0.25
+        const val BEIRAL = 0.04
+        const val SOMBRA_DO_BEIRAL = 80
         const val JANELA_DE = 0.3
         const val JANELA_ATE = 0.72
         const val VIDRO_M = 180

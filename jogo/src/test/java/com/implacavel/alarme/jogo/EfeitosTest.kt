@@ -78,8 +78,11 @@ class EfeitosTest {
         p.bichos += b
         b.levar(b.vida, p)
         assertTrue(p.particulas.vivas >= 10)
-        val cor = Particulas.corDoBicho(RASTEJO)
-        assertTrue("laranja: r > b", ((cor shr 16) and 255) > (cor and 255) + 40)
+        val gosma = Particulas.corDoBicho(RASTEJO)
+        val corpo = Pintura.media(RASTEJO.quadros[0].pixels)
+        assertTrue("o corpo é laranja", ((corpo shr 16) and 255) > (corpo and 255) + 40)
+        assertTrue("a gosma tem tom próprio (verde), longe do corpo", ((gosma shr 8) and 255) > ((gosma shr 16) and 255) + 60)
+        assertTrue("e é viva: maior canal alto, menor baixo", maxOf((gosma shr 16) and 255, (gosma shr 8) and 255, gosma and 255) > 220 && minOf((gosma shr 16) and 255, (gosma shr 8) and 255, gosma and 255) < 60)
         repeat(60) { p.passo(dt, Entrada()) }
         assertEquals("as partículas somem", 0, p.particulas.vivas)
     }
@@ -117,9 +120,9 @@ class EfeitosTest {
         val bicho = Bicho(RASTEJO, 2.5, 1.3)
         p.bichos += bicho
         val e = p.passo(dt, Entrada(atirar = true))
-        assertEquals("o vidro quebrou", 1f, p.abertura[2 * 5 + 2], 0f)
+        assertTrue("o vidro quebrou", p.vidroQuebrado[2 * 5 + 2])
         assertTrue(e.eventos.any { it.tipo == TipoDeEvento.VIDRO })
-        assertFalse("a abertura deixa passar", p.bloqueia(1, 2))
+        assertTrue("a moldura segue barrando o corpo", p.bloqueia(2, 2))
         assertTrue("o bicho levou o tiro", bicho.vida < RASTEJO.vida)
         assertTrue("cacos voando", p.particulas.vivas > 0)
     }
@@ -129,6 +132,34 @@ class EfeitosTest {
         p.jogador.x = 2.5; p.jogador.y = 4.2; p.jogador.angulo = -Math.PI / 2
         p.projeteis += Projetil(2.5, 3.2, 0.0, -12.0, 1, 0.0, "teste")
         repeat(5) { p.passo(dt, Entrada()) }
-        assertEquals(1f, p.abertura[2 * 5 + 2], 0f)
+        assertTrue(p.vidroQuebrado[2 * 5 + 2])
+    }
+
+    @Test fun projetilAtravessaOVidroQuebrado() {
+        val p = campo(legendaDaJanela, *janela)
+        p.jogador.x = 2.5; p.jogador.y = 4.2; p.jogador.angulo = -Math.PI / 2
+        p.vidroQuebrado[2 * 5 + 2] = true
+        val bicho = Bicho(RASTEJO, 2.5, 1.3)
+        p.bichos += bicho
+        p.projeteis += Projetil(2.5, 3.2, 0.0, -12.0, 1, 0.0, "teste")
+        repeat(8) { p.passo(dt, Entrada()) }
+        assertTrue("o projétil passou pelo buraco e acertou o bicho", bicho.vida < RASTEJO.vida)
+    }
+
+    @Test fun bichoNaFrenteDaJanelaLevaOTiroEOVidroFica() {
+        val p = campo(legendaDaJanela, *janela)
+        p.jogador.x = 2.5; p.jogador.y = 4.7; p.jogador.angulo = -Math.PI / 2
+        val bicho = Bicho(RASTEJO, 2.5, 3.4) // entre o jogador e a janela
+        p.bichos += bicho
+        p.passo(dt, Entrada(atirar = true))
+        assertTrue("o bicho levou o tiro", bicho.vida < RASTEJO.vida)
+        assertFalse("o vidro atrás dele não quebra", p.vidroQuebrado[2 * 5 + 2])
+    }
+
+    @Test fun tiroPegaAJanelaSoPelaQuina() {
+        val p = campo(legendaDaJanela, *janela)
+        p.jogador.x = 3.6; p.jogador.y = 2.3; p.jogador.angulo = 3 * Math.PI / 4 // a linha x + y = 5,9 só raspa a quina da célula (2, 2): 0,14 de corda, menos que um passo de 0,2
+        p.passo(dt, Entrada(atirar = true))
+        assertTrue(p.vidroQuebrado[2 * 5 + 2])
     }
 }

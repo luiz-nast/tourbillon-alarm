@@ -5,11 +5,14 @@ import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** Um executor que roda no próprio chamador: a thread é uma só, então os bytes alocados dela são todos do render. */
@@ -141,6 +144,24 @@ class RenderTest {
         assertTrue("alocou $bytes bytes em 200 quadros", bytes <= 2048)
     }
 
+    @Test fun comPoolDeVerdadeAFilaDoExecutorEAUnicaAlocacaoPorQuadro() {
+        // O NoChamador não vê o que o executor da tela aloca ao receber as faixas (um nó de fila por faixa e por fase): aqui, com 4 faixas, a thread que chama paga
+        val pool = Executors.newFixedThreadPool(4)
+        try {
+            val (p, poses) = cenaPesada(interior = true)
+            val render = Render(pool, 4)
+            val pixels = IntArray(W * H)
+            val bean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+            fun quadros(n: Int) = repeat(n) { q -> p.jogador.x = poses[q % 2].first; p.jogador.y = poses[q % 2].second; p.jogador.angulo = q * 0.1; render.renderizar(pixels, W, H, p) }
+            quadros(300)
+            val antes = bean.getThreadAllocatedBytes(Thread.currentThread().id)
+            quadros(200)
+            val porQuadro = (bean.getThreadAllocatedBytes(Thread.currentThread().id) - antes) / 200
+            println("RENDER com pool de 4: $porQuadro bytes por quadro na thread que chama")
+            assertTrue("$porQuadro bytes por quadro", porQuadro <= 1024)
+        } finally { pool.shutdownNow() }
+    }
+
     @Test fun faixasEmParaleloDaoOMesmoQuadroQueUmaSo() {
         val pool = Executors.newFixedThreadPool(4)
         try {
@@ -249,5 +270,62 @@ class RenderTest {
         val denso = quadro(p, 0.5, 1.5, 0.0)[(H / 2) * W + W / 2]
         assertEquals(p.tema.nevoa, denso)
         assertFalse(denso == limpo)
+    }
+
+    @Test fun sombraDeSpriteGrandePertoNuncaClareiaOChao() {
+        // O chefe (1,8 de largura) a 0,64 de profundidade e 50 graus: rx * ry passa de 46341 e a conta da elipse estourava Int.
+        // O quadro é alto (600) para o pé do chefe ficar na tela: embaixo dele só há sombra.
+        val p = Partida(sala(".: piso=terra", "...........", "...........", "..........."), 10, Dificuldade.NORMAL, 1)
+        fun alto(): IntArray {
+            p.jogador.x = 1.5; p.jogador.y = 1.5; p.jogador.angulo = 0.0
+            return IntArray(W * 600).also { Render(NoChamador()).renderizar(it, W, 600, p) }
+        }
+        val sem = alto()
+        p.bichos += Bicho(p.tema.chefe, 1.5 + 0.64, 1.5 + 0.77)
+        val com = alto()
+        val pe = 300 + (0.5 * (W / 1.5) / 0.64).toInt()
+        var escurecidos = 0
+        for (y in pe + 2 until 600) for (x in 0 until W) {
+            assertTrue("pixel ($x, $y) clareou", brilho(com[y * W + x]) <= brilho(sem[y * W + x]))
+            if (brilho(com[y * W + x]) < brilho(sem[y * W + x])) escurecidos++
+        }
+        assertTrue("a sombra aparece embaixo do pé: $escurecidos", escurecidos > 500)
+    }
+
+    /** Todos os pixels das colunas [x0, x1) e linhas [y0, y1) são iguais nos dois quadros? */
+    private fun iguaisNaBanda(a: IntArray, c: IntArray, x0: Int, x1: Int, y0: Int, y1: Int) =
+        (y0 until y1).all { y -> (x0 until x1).all { x -> a[y * W + x] == c[y * W + x] } }
+
+    @Test fun janelaQuebradaMantemAVergaOPeitorilEPintaSemVidro() {
+        val legenda = ".: piso=grama\nW: piso=grama parede=tijolo janela"
+        val grade = arrayOf(".......", ".......", "...W...", ".......", ".......", ".......", ".......")
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        // A 3,2 células a parede de 1,5 tem 121 linhas, do 9 ao 130, e o vidro vai do 47 ao 94; a janela cai nas colunas 203 a 284 (o montante em 243), à direita da arma na mão (até 249 de 82 para baixo)
+        val inteira = quadro(p, 2.9, 6.2, -PI / 2)
+        p.vidroQuebrado[2 * 7 + 3] = true
+        val quebrada = quadro(p, 2.9, 6.2, -PI / 2)
+        assertTrue("a verga continua igual", iguaisNaBanda(inteira, quebrada, 255, 270, 12, 40))
+        assertTrue("o peitoril continua igual", iguaisNaBanda(inteira, quebrada, 255, 270, 108, 126))
+        assertFalse("o vidro some", iguaisNaBanda(inteira, quebrada, 255, 270, 60, 80))
+    }
+
+    @Test fun telhadoSomePorFaceEntaoSoAparecePorForaDaCasaVizinha() {
+        // A parede de baixo da casa, vista de dentro (célula com teto) não leva telha; a mesma parede vista de fora leva
+        val legenda = ".: piso=grama\n#: parede=tijolo telhado=telha\ni: piso=assoalho teto=forro"
+        val grade = arrayOf("#####", "#iii#", "#####", ".....", ".....", ".....")
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        val semTelhado = Partida(sala(legenda.replace(" telhado=telha", ""), *grade), 10, Dificuldade.NORMAL, 1)
+        assertArrayEquals("de dentro não há telha", quadro(semTelhado, 2.5, 1.5, PI / 2), quadro(p, 2.5, 1.5, PI / 2))
+        assertTrue("de fora há telha", diferentes(quadro(p, 2.5, 5.5, -PI / 2), quadro(semTelhado, 2.5, 5.5, -PI / 2)) > 200)
+    }
+
+    @Test fun bichoAtrasDeJanelaAtrasDeMuretaSoAparecePeloVidro() {
+        val legenda = ".: piso=grama\nW: piso=grama parede=tijolo janela\nm: piso=grama parede=madeira altura=1"
+        val grade = arrayOf(".......", ".......", "...W...", "...m...", ".......", ".......", ".......")
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        val vazio = quadro(p, 2.9, 6.2, -PI / 2)
+        p.bichos += Bicho(p.tema.chefe, 3.5, 0.7) // alto (2,0): sairia por cima da mureta, sobre o tijolo acima do vidro
+        val com = quadro(p, 2.9, 6.2, -PI / 2)
+        assertTrue("a verga não leva sprite", iguaisNaBanda(vazio, com, 205, 265, 12, 44))
     }
 }

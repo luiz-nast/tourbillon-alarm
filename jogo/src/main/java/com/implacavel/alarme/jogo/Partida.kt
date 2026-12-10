@@ -92,6 +92,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val veiculos = mutableListOf<VeiculoNoMapa>()
     /** 0 = fechada, 1 = aberta (porta aberta, parede quebrada); índice y * largura + x. */
     val abertura = FloatArray(mapa.largura * mapa.altura)
+    /** A janela que já perdeu o vidro (mesmo índice): a moldura fica, o corpo segue barrado, o projétil e a vista passam sem tinta. */
+    val vidroQuebrado = BooleanArray(mapa.largura * mapa.altura)
     var altar: Altar? = null
         private set
     var mortes = mortesIniciais
@@ -261,7 +263,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val dano = a.dano + j.danoExtra
         autor = a.id
         if (dano >= TIRO_FORTE) tremer(minOf(0.5, 0.25 + (dano - TIRO_FORTE) * 0.03))
-        if (a.velocidadeProjetil == 0.0) quebrarVidros()
+        if (a.velocidadeProjetil == 0.0) quebrarVidros(a)
         a.disparar(this, dano)
         autor = AMBIENTE
     }
@@ -282,8 +284,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** A célula barra a vista e o tiro? Só a parede que o render não deixa ver por cima (altura 1,5); muretas de 0,5 e 1 não. */
     fun barraVista(cx: Int, cy: Int) = bloqueia(cx, cy) && mapa.celula(cx, cy).let { it.altura >= ALTURA_QUE_FECHA_A_VISTA && !it.janela }
 
-    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang] (DDA). */
-    fun distanciaParede(x: Double, y: Double, ang: Double): Double {
+    /** Anda pelas células da linha de (x, y) no ângulo [ang] (DDA) até a distância [ate]: [f] recebe a célula e a distância em que a linha entra nela (só se for menor que [ate]) e devolve true para parar. */
+    private inline fun percorrer(x: Double, y: Double, ang: Double, ate: Double, f: (Int, Int, Double) -> Boolean) {
         val dx = cos(ang)
         val dy = sin(ang)
         var cx = floor(x).toInt()
@@ -295,11 +297,17 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         var ladoX = if (dx < 0) (x - cx) * saltoX else (cx + 1 - x) * saltoX
         var ladoY = if (dy < 0) (y - cy) * saltoY else (cy + 1 - y) * saltoY
         var d = 0.0
-        while (d < ALCANCE_DO_TIRO) {
+        while (d < ate) {
             if (ladoX < ladoY) { d = ladoX; ladoX += saltoX; cx += passoX } else { d = ladoY; ladoY += saltoY; cy += passoY }
-            if (barraVista(cx, cy)) return d
+            if (d >= ate || f(cx, cy, d)) return
         }
-        return ALCANCE_DO_TIRO
+    }
+
+    /** Distância até a primeira célula que barra a vista e o tiro ([barraVista]), a partir de (x, y) no ângulo [ang]. */
+    fun distanciaParede(x: Double, y: Double, ang: Double): Double {
+        var achou = ALCANCE_DO_TIRO
+        percorrer(x, y, ang, ALCANCE_DO_TIRO) { cx, cy, d -> barraVista(cx, cy).also { if (it) achou = d } }
+        return achou
     }
 
     /** Dá para ver (x1, y1) a partir de (x0, y0), sem parede no meio? */
@@ -385,7 +393,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun projetil(p: Projetil, dt: Double) {
         p.x += p.vx * dt
         p.y += p.vy * dt
-        val parede = bloqueia(floor(p.x).toInt(), floor(p.y).toInt())
+        val cx = floor(p.x).toInt()
+        val cy = floor(p.y).toInt()
+        val parede = bloqueia(cx, cy) && !(mapa.celula(cx, cy).janela && vidroQuebrado[cy * mapa.largura + cx]) // o vidro quebrado deixa o projétil passar
         if (p.doBicho) {
             val jogador = perto(p.x, p.y, RAIO_JOGADOR)
             if (!jogador && !parede) return
@@ -396,7 +406,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio }
         if (alvo == null && !parede) return
         projeteis -= p
-        if (alvo == null) bater(floor(p.x).toInt(), floor(p.y).toInt())
+        if (alvo == null) bater(cx, cy)
         autor = p.autor
         if (alvo != null) acertar(alvo)
         if (p.area > 0) explodir(p.x, p.y, p.area, p.dano) else alvo?.levar(p.dano, this)
@@ -414,23 +424,19 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (c.quebravel) { abertura[cy * mapa.largura + cx] = 1f; acertar(null) }
     }
 
-    /** O vidro da janela (cx, cy) quebra: a abertura fica livre e os cacos voam. */
+    /** O vidro da janela (cx, cy) quebra: a moldura fica e os cacos voam. */
     private fun quebrarVidro(cx: Int, cy: Int) {
-        abertura[cy * mapa.largura + cx] = 1f
+        vidroQuebrado[cy * mapa.largura + cx] = true
         particulas.faisca(cx + 0.5, cy + 0.5, 0.85, COR_DO_VIDRO, 16)
         evento(TipoDeEvento.VIDRO)
     }
 
-    /** O tiro instantâneo atravessa o vidro e o quebra: a primeira janela inteira na linha da mira, antes da parede que barra a vista. */
-    private fun quebrarVidros() {
+    /** O tiro instantâneo atravessa o vidro e o quebra: a primeira janela inteira na linha da mira, antes da parede que barra a vista e de qualquer alvo que o tiro acerte antes dela. */
+    private fun quebrarVidros(a: Arma) {
         val j = jogador
-        val fim = distanciaParede(j.x, j.y, j.angulo)
-        var d = 0.0
-        while (d < fim) {
-            d += 0.2
-            val cx = floor(j.x + cos(j.angulo) * d).toInt()
-            val cy = floor(j.y + sin(j.angulo) * d).toInt()
-            if (mapa.celula(cx, cy).janela && bloqueia(cx, cy)) { quebrarVidro(cx, cy); return }
+        val frente = alvoNaMira(a)?.let { (it.x - j.x) * cos(j.angulo) + (it.y - j.y) * sin(j.angulo) } ?: Double.MAX_VALUE
+        percorrer(j.x, j.y, j.angulo, minOf(frente, distanciaParede(j.x, j.y, j.angulo))) { cx, cy, _ ->
+            (mapa.celula(cx, cy).janela && !vidroQuebrado[cy * mapa.largura + cx]).also { if (it) quebrarVidro(cx, cy) }
         }
     }
 
@@ -441,8 +447,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         bater(floor(j.x + cos(j.angulo) * d).toInt(), floor(j.y + sin(j.angulo) * d).toInt())
     }
 
-    /** O tiro do jogador acertou algo: a mira e o som do acerto. */
-    internal fun acertar(alvo: Alvo? = alvoNaMira(jogador.arma)) {
+    /** O tiro do jogador acertou [alvo] (ou a parede, se nulo): a mira, o som do acerto e as faíscas no alvo. */
+    internal fun acertar(alvo: Alvo?) {
         evento(TipoDeEvento.ACERTO)
         if (alvo != null) particulas.faisca(alvo.x, alvo.y, 0.5, Particulas.corDoAlvo(alvo), 6)
     }
