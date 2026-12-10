@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -208,8 +210,11 @@ fun EtapaFalar(alarme: Alarme, agora: ZonedDateTime, metaMs: Long, onStop: () ->
         },
     ) {
         Text("Say STOP", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
-        Spacer(Modifier.height(Espaco.bloco))
-        Escutando("Listening", Cores.destaque, BARRAS_DO_STOP)
+        // Sem reconhecedor o aviso e o botão de baixo dizem a verdade: não promete escuta
+        if (!semVoz) {
+            Spacer(Modifier.height(Espaco.bloco))
+            Escutando("Listening", Cores.destaque, BARRAS_DO_STOP)
+        }
     }
 }
 
@@ -332,14 +337,18 @@ private val CORES_DO_CONFETE = listOf(Cores.certo, Cores.tinta, Cores.tinta3)
  */
 @Composable
 fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             CONFETE.forEach { (lugar, giro, cor) ->
                 val canto = Offset(lugar.first / 360f * size.width, lugar.second.dp.toPx())
                 rotate(giro, canto + Offset(6.dp.toPx(), 3.dp.toPx())) { drawRect(CORES_DO_CONFETE[cor], canto, Size(12.dp.toPx(), 6.dp.toPx())) }
             }
         }
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Espaco.margem), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Deitado (o Game força a paisagem) o conteúdo não cabe: a coluna cresce e rola, com o "Done" no fim dela
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).safeDrawingPadding().padding(horizontal = Espaco.margem),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Spacer(Modifier.height(120.dp))
             Box(Modifier.size(56.dp).border(2.dp, Cores.tinta, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(32.dp), tint = Cores.tinta)
@@ -347,19 +356,21 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
             Spacer(Modifier.height(Espaco.conteudo))
             Text("All done", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
             Text(alarme.nome, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // O bloco todo centrado, com a largura da linha mais longa: os vistos e os textos ficam na mesma coluna
-                Column(Modifier.verticalScroll(rememberScrollState()).width(IntrinsicSize.Max)) {
-                    alarme.corrente.forEach {
-                        Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(24.dp), tint = Cores.tinta)
-                            Text("${it.atividade.rotulo} ${it.valor} ${it.atividade.unidade}", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
-                        }
+            Spacer(Modifier.weight(1f))
+            // O bloco todo centrado, com a largura da linha mais longa: os vistos e os textos ficam na mesma coluna
+            Column(Modifier.width(IntrinsicSize.Max)) {
+                alarme.corrente.forEach {
+                    Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_visto), contentDescription = null, modifier = Modifier.size(24.dp), tint = Cores.tinta)
+                        Text("${it.atividade.rotulo} ${it.valor} ${it.atividade.unidade}", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
                     }
-                    Spacer(Modifier.height(Espaco.bloco))
-                    Text("Total time ${duracaoPorExtenso(duracaoMs)}", Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
                 }
+                Spacer(Modifier.height(Espaco.bloco))
+                Text("Total time ${duracaoPorExtenso(duracaoMs)}", Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
             }
+            // Os 16 dp compensam a tinta: o texto da 1ª linha tem 16 dp de linha acima dele, e o "Done" começa na borda do botão
+            Spacer(Modifier.height(Espaco.medio))
+            Spacer(Modifier.weight(1f))
             BotaoCheio("Done", onFeito, altura = 56.dp)
             Spacer(Modifier.height(Espaco.conteudo))
         }
