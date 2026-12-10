@@ -41,5 +41,5 @@ object SpritesDeObjetos {
         "vida" to Sprite(gerar(L, L) { x, y -> if ((x in 26..38 && y in 12..52) || (x in 12..52 && y in 26..38)) cor(230, 50, 60) else 0 }, 0.4, 0.4),
         "municao" to Sprite(gerar(L, L) { x, y -> if (x in 16..48 && y in 24..48) cor(230, 190, 60 + ruido(x, y, 10)) else 0 }, 0.4, 0.4),
         "projetil" to Sprite(gerar(L, L) { x, y -> if (disco(x, y, 32, 32, 14)) cor(255, 230, 120) else if (elipse(x, y, 32, 32, 24, 24)) cor(255, 140, 40, 160) else 0 }, 0.3, 0.3),
-    ) + SpritesDeBichos.projeteis + SpritesDeMoveis.todas
+    ) + SpritesDeBichos.projeteis + SpritesDeMoveis.todas + SpritesDeFornalha.todas
 }
