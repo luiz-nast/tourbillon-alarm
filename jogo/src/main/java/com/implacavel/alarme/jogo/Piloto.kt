@@ -31,6 +31,10 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
     private var desatolarAte = 0.0
     private var ladoDoDesatolar = 1.0
     private var semAmeacaDesde = 0.0
+    private var carroMarcaX = 0.0
+    private var carroMarcaY = 0.0
+    private var carroMarcaEm = 0.0
+    private var semCarroAte = 0.0
     private var osVivos = emptyList<Bicho>()
     private var decididoEm = -1.0
     private var alvoVisto: Bicho? = null
@@ -59,8 +63,8 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         escolherArma(p, alvo)
 
         val perto = osVivos.count { hypot(it.x - j.x, it.y - j.y) < PERTO_DO_BANDO }
-        val veiculo = if (dirige && perto >= BANDO_PARA_DIRIGIR) p.veiculos.filter { hypot(it.x - j.x, it.y - j.y) < LONGE_PARA_O_VEICULO }.minByOrNull { hypot(it.x - j.x, it.y - j.y) } else null
-        if (veiculo != null && p.podeDirigir) return Entrada(dirigir = true)
+        val veiculo = if (dirige && perto >= BANDO_PARA_DIRIGIR && p.tempo > semCarroAte) p.veiculos.filter { hypot(it.x - j.x, it.y - j.y) < LONGE_PARA_O_VEICULO }.minByOrNull { hypot(it.x - j.x, it.y - j.y) } else null
+        if (veiculo != null && p.podeDirigir) { carroMarcaEm = p.tempo; carroMarcaX = veiculo.x; carroMarcaY = veiculo.y; return Entrada(dirigir = true) }
         val destino = destino(p, veiculo)
         rota.ate(destino.x.toInt(), destino.y.toInt())
         val ponto = rota.rumo(j.x, j.y) ?: destino
@@ -200,7 +204,12 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         val j = p.jogador
         val v = p.dirigindo!!
         if (osVivos.isNotEmpty() && osVivos.any { hypot(it.x - j.x, it.y - j.y) < VISTA }) semAmeacaDesde = p.tempo
-        if (v.vida < v.tipo.vida * 0.25 || p.tempo - semAmeacaDesde > SAIR_SEM_AMEACA) return Entrada(dirigir = true)
+        if (hypot(v.x - carroMarcaX, v.y - carroMarcaY) > CARRO_ANDOU) { carroMarcaEm = p.tempo; carroMarcaX = v.x; carroMarcaY = v.y }
+        // Sai também do carro encalhado (na parede, atrás de bicho) em vez de forçá-lo até o fim da luta.
+        if (v.vida < v.tipo.vida * 0.25 || p.tempo - semAmeacaDesde > SAIR_SEM_AMEACA || p.tempo - carroMarcaEm > CARRO_ENCALHADO) {
+            semCarroAte = p.tempo + SEM_CARRO_DEPOIS_DE_SAIR
+            return Entrada(dirigir = true)
+        }
         val destino = alvo?.let { Ponto(it.x, it.y) } ?: p.mapa.trilha[(p.progresso + ADIANTE).mod(p.mapa.trilha.size)]
         rota.ate(destino.x.toInt(), destino.y.toInt())
         val ponto = if (alvo != null) destino else rota.rumo(j.x, j.y) ?: destino
@@ -224,6 +233,10 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         const val BANDO_PARA_DIRIGIR = 4
         const val PERTO_DO_BANDO = 12.0
         const val SAIR_SEM_AMEACA = 4.0
+        const val CARRO_ANDOU = 1.5
+        const val CARRO_ENCALHADO = 3.0
+        /** Depois de sair do carro, não volta a ele por este tempo (senão entra e encalha de novo). */
+        const val SEM_CARRO_DEPOIS_DE_SAIR = 10.0
         const val PERTO_DO_ITEM = 5.0
         const val LONGE_PARA_O_ITEM = 7.0
         const val TROCA_MINIMA = 1.0
