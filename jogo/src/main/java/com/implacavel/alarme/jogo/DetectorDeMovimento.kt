@@ -8,6 +8,9 @@ const val JANELA_S = 10.0
 /** Distância mínima andada na janela, em células, para valer como "fazendo" (vários passos, não uma tremida). */
 const val LIMIAR_CELULAS = 3.0
 
+/** Quanto vale a distância andada de veículo no detector: andar de carro não vale como caminhar. */
+const val ESCALA_DE_VEICULO = 1.0 / 3
+
 /** Só conta distância quando o jogador se afasta da âncora mais que isto, em células: filtra tremida e vaivém curto. */
 const val RAIO_ANCORA = 1.0
 
@@ -16,7 +19,7 @@ const val RAIO_ANCORA = 1.0
  * não conta. A cada vez que a posição sai do [raio] da âncora, soma-se o salto e a âncora vai para lá; só os saltos
  * dos últimos [janelaS] segundos valem. Andar em círculo grande conta; tremer ou ir e voltar um passinho, não.
  * Quem usa chama [reiniciar] quando o jogador volta do "morto" (o salto até o ponto seguro não é andar). A distância
- * de veículo entra com [escala] 1/3 em [passo]: andar de carro não vale como caminhar.
+ * de veículo entra com [escala] [ESCALA_DE_VEICULO] em [passo].
  */
 class DetectorDeMovimento(
     private val janelaS: Double = JANELA_S,

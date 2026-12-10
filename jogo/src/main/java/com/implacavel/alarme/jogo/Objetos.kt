@@ -25,17 +25,3 @@ val BARRIL = object : Objeto("barril") {
 
 /** Os objetos que a legenda do mapa pode pôr. Uma fatia nova acrescenta uma linha. */
 val OBJETOS = listOf(BARRIL)
-
-/** Um veículo: [velocidade] multiplica a do jogador, [duracao] em segundos, [atropela] mata o bicho que ele pega. Vira o [Mapa] `objeto=<id>`. */
-class Veiculo(val id: String, val velocidade: Double, val duracao: Double, val atropela: Boolean = true) {
-    val sprite: Sprite by lazy { SpritesDeObjetos.todas.getValue(id) }
-}
-
-/** Um veículo parado no mapa, esperando o jogador. */
-class VeiculoNoMapa(val tipo: Veiculo, val x: Double, val y: Double)
-
-/** O buggy anda sozinho para a frente (o arrasto escolhe o rumo) e dura 40 s. */
-val BUGGY = Veiculo("buggy", velocidade = 2.0, duracao = 40.0)
-
-/** Os veículos que a legenda do mapa pode pôr. Uma fatia nova acrescenta uma linha. */
-val VEICULOS = listOf(BUGGY)

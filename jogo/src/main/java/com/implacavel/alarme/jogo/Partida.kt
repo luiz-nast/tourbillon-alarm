@@ -89,7 +89,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val projeteis = mutableListOf<Projetil>()
     val itens = mutableListOf<Item>()
     val objetos = mutableListOf<ObjetoVivo>()
+    /** Os veículos parados; o que o jogador dirige não está aqui, está em [dirigindo]. */
     val veiculos = mutableListOf<VeiculoNoMapa>()
+    /** Os pontos de estacionamento do mapa, fixos: um veículo destruído volta a aparecer num deles. */
+    private val vagas = mutableListOf<Vaga>()
+    private class Pendente(val tipo: Veiculo, var falta: Double)
+    private val pendentes = mutableListOf<Pendente>()
     /** 0 = fechada, 1 = aberta (porta aberta, parede quebrada); índice y * largura + x. */
     val abertura = FloatArray(mapa.largura * mapa.altura)
     var altar: Altar? = null
@@ -107,7 +112,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Segundos desde o último tiro: o desenho da arma recua com isto. */
     var desdeOTiro = 99.0
         private set
-    var veiculo: Veiculo? = null
+    var dirigindo: VeiculoNoMapa? = null
         private set
     /**
      * O que as [RegraDoTema] ligam e o núcleo já lê. Voltam ao padrão antes de cada passo das regras: a regra liga de novo a cada passo.
@@ -130,7 +135,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var recarga = 0.0
     private var tempoEncontro = PRIMEIRO_ENCONTRO
     private var parado = 0.0
-    private var tempoVeiculo = 0.0
+    private var golpeDoVeiculo = 0.0
     private var proximoAltar = limiares.count { it <= mortesIniciais }
     private var chefeNasceu = false
     private var ultimoAltar = mapa.nascer
@@ -142,8 +147,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val nome = mapa.celula(cx, cy).objeto ?: continue
             val x = cx + 0.5
             val y = cy + 0.5
-            OBJETOS.firstOrNull { it.id == nome }?.let { objetos += ObjetoVivo(it, x, y) } ?: veiculos.add(VeiculoNoMapa(VEICULOS.first { it.id == nome }, x, y))
+            OBJETOS.firstOrNull { it.id == nome }?.let { objetos += ObjetoVivo(it, x, y) } ?: vagas.add(Vaga(VEICULOS.first { it.id == nome }, x, y, rumoDaVaga(cx, cy)))
         }
+        vagas.forEach { veiculos += VeiculoNoMapa(it.tipo, it.x, it.y, it.angulo) }
         achar(mapa.trilha.size)
     }
 
@@ -165,19 +171,20 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             bichos.toList().forEach { it.tipo.passo(it, this, t) }
             itens.toList().forEach { item(it, t) }
             portas(t)
+            reaparecer(t)
             encontros(t)
             altares()
             if (jogador.vida <= 0) morrer()
         }
-        val escala = if (veiculo != null) 1.0 / 3 else 1.0
-        val andando = detector.passo(dt, jogador.x, jogador.y, escala)
+        val andando = detector.passo(dt, jogador.x, jogador.y, if (dirigindo != null) ESCALA_DE_VEICULO else 1.0)
         parado = if (andando) 0.0 else parado + dt
         return Estado(
-            ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, andando, veiculo != null, podeDirigir, escolha, eventos,
+            ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, andando, dirigindo != null, podeDirigir, escolha, eventos,
         )
     }
 
-    private val podeDirigir get() = veiculo == null && veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
+    /** O botão DRIVE vale: dentro de um veículo (para sair) ou perto de um parado (para entrar). */
+    val podeDirigir get() = dirigindo != null || veiculos.any { perto(it.x, it.y, ALCANCE_DO_VEICULO) }
 
     fun evento(tipo: TipoDeEvento, quem: String = "") { eventos += Evento(tipo, quem) }
 
@@ -193,40 +200,108 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         return c.parede != null && !c.passa && abertura[cy * mapa.largura + cx] <= 0.6f
     }
 
-    private fun cabe(x: Double, y: Double) =
-        !bloqueia(floor(x - RAIO_JOGADOR).toInt(), floor(y - RAIO_JOGADOR).toInt()) && !bloqueia(floor(x + RAIO_JOGADOR).toInt(), floor(y - RAIO_JOGADOR).toInt()) &&
-            !bloqueia(floor(x - RAIO_JOGADOR).toInt(), floor(y + RAIO_JOGADOR).toInt()) && !bloqueia(floor(x + RAIO_JOGADOR).toInt(), floor(y + RAIO_JOGADOR).toInt())
+    /** Um corpo de [raio] (um quadrado) cabe em (x, y), sem tocar parede que barra? */
+    internal fun cabe(x: Double, y: Double, raio: Double = RAIO_JOGADOR) =
+        !bloqueia(floor(x - raio).toInt(), floor(y - raio).toInt()) && !bloqueia(floor(x + raio).toInt(), floor(y - raio).toInt()) &&
+            !bloqueia(floor(x - raio).toInt(), floor(y + raio).toInt()) && !bloqueia(floor(x + raio).toInt(), floor(y + raio).toInt())
 
     private fun andar(dt: Double, e: Entrada) {
         val j = jogador
-        if (veiculo == null && e.dirigir) veiculos.firstOrNull { perto(it.x, it.y, ALCANCE_DO_VEICULO) }?.let {
-            veiculo = it.tipo
-            tempoVeiculo = it.tipo.duracao
-            veiculos -= it
-        }
-        val v = veiculo
-        if (v != null) {
-            tempoVeiculo -= dt
-            if (tempoVeiculo <= 0) veiculo = null
-        }
+        if (e.dirigir) if (dirigindo == null) dirigir() else sair()
+        dirigindo?.let { return conduzir(it, dt, e) }
         j.angulo += e.virar.coerceIn(-1.0, 1.0) * GIRO * dt
-        val andarX = if (v != null) 0.0 else e.andarX
-        val andarY = if (v != null) 1.0 else e.andarY
-        val tamanho = hypot(andarX, andarY).coerceAtLeast(1.0)
-        val velocidade = VELOCIDADE * j.multVelocidade * (v?.velocidade ?: 1.0) * multChao * dt
-        val frente = andarY / tamanho * velocidade
-        val lado = andarX / tamanho * velocidade
+        val tamanho = hypot(e.andarX, e.andarY).coerceAtLeast(1.0)
+        val velocidade = VELOCIDADE * j.multVelocidade * multChao * dt
+        val frente = e.andarY / tamanho * velocidade
+        val lado = e.andarX / tamanho * velocidade
         val dx = cos(j.angulo) * frente - sin(j.angulo) * lado
         val dy = sin(j.angulo) * frente + cos(j.angulo) * lado
         // Um eixo de cada vez: bater de lado numa parede desliza em vez de parar.
         if (cabe(j.x + dx, j.y)) j.x += dx
         if (cabe(j.x, j.y + dy)) j.y += dy
-        if (v != null && v.atropela) bichos.filter { perto(it.x, it.y, ATROPELA) }.forEach { it.levar(it.vida, this) }
+    }
+
+    // ---- veículos
+
+    /** Entra no veículo parado mais perto (se há um ao alcance): a câmera passa a olhar pelo nariz dele. */
+    fun dirigir() {
+        val v = veiculos.filter { perto(it.x, it.y, ALCANCE_DO_VEICULO) }.minByOrNull { hypot(it.x - jogador.x, it.y - jogador.y) } ?: return
+        veiculos -= v
+        dirigindo = v
+        jogador.x = v.x
+        jogador.y = v.y
+        jogador.angulo = v.angulo
+    }
+
+    /** Sai: o veículo para onde está (com a vida que tem) e o jogador desce ao lado dele, onde couber. */
+    fun sair() {
+        val v = dirigindo ?: return
+        v.vx = 0.0
+        v.vy = 0.0
+        veiculos += v
+        dirigindo = null
+        listOf(1, -1).map { v.angulo + it * PI / 2 }.firstOrNull { cabe(v.x + cos(it) * LADO_DA_PORTA, v.y + sin(it) * LADO_DA_PORTA) }
+            ?.let { jogador.x = v.x + cos(it) * LADO_DA_PORTA; jogador.y = v.y + sin(it) * LADO_DA_PORTA }
+    }
+
+    private fun conduzir(v: VeiculoNoMapa, dt: Double, e: Entrada) {
+        val j = jogador
+        v.angulo = j.angulo // o arrastar da tela já girou o jogador
+        val impacto = v.conduzir(this, dt, e.andarY, (e.virar + e.andarX).coerceIn(-1.0, 1.0))
+        j.x = v.x
+        j.y = v.y
+        j.angulo = v.angulo
+        atropelar(v, dt)
+        if (impacto > IMPACTO_SEM_DANO) avariar((impacto - IMPACTO_SEM_DANO) * DANO_DO_IMPACTO)
+    }
+
+    /** Quem o veículo pega, rápido, morre como "atropelar"; o que aguenta mais que o golpe (elite, chefe) leva o golpe e custa vida ao veículo, a cada meio segundo. */
+    private fun atropelar(v: VeiculoNoMapa, dt: Double) {
+        golpeDoVeiculo -= dt
+        if (v.velocidade < VELOCIDADE_DO_ATROPELO) return
+        autor = ATROPELAR
+        for (b in bichos.filter { hypot(it.x - v.x, it.y - v.y) < v.tipo.raio + it.raio }) {
+            if (b.vida <= DANO_DO_ATROPELO) b.levar(b.vida, this)
+            else if (golpeDoVeiculo <= 0) { b.levar(DANO_DO_ATROPELO, this); golpeDoVeiculo = 0.5; avariar(DANO_DO_ATROPELO.toDouble()) }
+        }
+        autor = AMBIENTE
+    }
+
+    /** Tira [dano] da vida do veículo; ao zerar ele explode (o jogador sai antes e sente a explosão). */
+    private fun avariar(dano: Double) {
+        val v = dirigindo ?: return
+        v.vida -= dano
+        if (dano >= 1) evento(TipoDeEvento.DANO)
+        if (v.vida > 0) return
+        dirigindo = null
+        pendentes += Pendente(v.tipo, TEMPO_DE_REAPARECER)
+        explodir(v.x, v.y, 3.0, 30)
+    }
+
+    /** O veículo destruído volta numa vaga livre, longe do jogador, depois de [TEMPO_DE_REAPARECER] s (sem vaga longe, espera). */
+    private fun reaparecer(dt: Double) {
+        val j = jogador
+        pendentes.removeAll { pendente ->
+            pendente.falta -= dt
+            if (pendente.falta > 0) return@removeAll false
+            val vaga = vagas.filter { v ->
+                v.tipo === pendente.tipo && hypot(v.x - j.x, v.y - j.y) >= DISTANCIA_DE_REAPARECER && veiculos.none { hypot(it.x - v.x, it.y - v.y) < 1.0 }
+            }.randomOrNull(sorteio)
+            vaga?.let { veiculos += VeiculoNoMapa(it.tipo, it.x, it.y, it.angulo) } != null
+        }
+    }
+
+    /** O nariz do veículo da célula (cx, cy) aponta para onde há mais chão do mesmo piso (a rua), até 12 células; empate resolvido pela paridade da célula. */
+    private fun rumoDaVaga(cx: Int, cy: Int): Double {
+        val rua = mapa.celula(cx, cy).piso
+        val livres = listOf(1 to 0, 0 to 1, -1 to 0, 0 to -1).map { (dx, dy) -> (1..12).takeWhile { mapa.celula(cx + it * dx, cy + it * dy).let { c -> c.passavel && c.piso == rua } }.size }
+        val melhores = livres.indices.filter { livres[it] == livres.max() }
+        return melhores[(cx + cy) % melhores.size] * PI / 2
     }
 
     private fun atirar(dt: Double, e: Entrada) {
         val j = jogador
-        val a = j.arma
+        val a = if (dirigindo != null) PISTOLA else j.arma // pela janela do veículo, só a Pistola
         desdeOTiro += dt
         recarga -= dt
         if (recarga > 0) return
@@ -286,6 +361,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Dano a quem recebe: a vida é decimal para a lava gastar aos poucos; o evento só sai de golpes inteiros. */
     fun ferir(dano: Double) {
+        if (dirigindo != null) return avariar(dano * dificuldade.dano) // os bichos atacam o veículo, não o jogador dentro
         jogador.vida -= dano * dificuldade.dano
         if (dano >= 1) evento(TipoDeEvento.DANO)
     }
@@ -304,7 +380,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         jogador.vida = jogador.vidaMax.toDouble()
         bichos.clear()
         projeteis.clear()
-        veiculo = null
+        dirigindo = null
         tempoEncontro = RESPIRO
         campoCelula = -1
         detector.reiniciar()
@@ -507,7 +583,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val ALTURA_QUE_FECHA_A_VISTA = 1.5f
         private const val ALCANCE_DO_TIRO = 40.0
         private const val ALCANCE_DO_VEICULO = 1.5
-        private const val ATROPELA = 0.8
+        const val ATROPELAR = "atropelar"
+        private const val VELOCIDADE_DO_ATROPELO = 2.0
+        private const val DANO_DO_ATROPELO = 8
+        private const val IMPACTO_SEM_DANO = 3.0
+        private const val DANO_DO_IMPACTO = 6.0
+        private const val TEMPO_DE_REAPARECER = 30.0
+        private const val DISTANCIA_DE_REAPARECER = 24.0
+        private const val LADO_DA_PORTA = 1.1
         private const val ALCANCE_DA_PORTA = 2.2
         private const val VELOCIDADE_DA_PORTA = 2.5
         private const val ALCANCE_DO_ALTAR = 1.0
