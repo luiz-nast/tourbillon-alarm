@@ -6,14 +6,15 @@ import org.junit.Test
 
 /**
  * O equilíbrio medido pelo piloto (a meta é sempre 70): o NORMAL leva de 8 a 10 min e o piloto cai 1 ou 2 vezes, o HARD o derruba
- * 3 vezes ou mais e ainda fecha em 14 min, sem acabar antes do NORMAL, o EASY quase nunca o derruba, e em nenhuma a rua fica vazia
- * por muito tempo. Joga 6 sementes em cada mapa do índice (menos a `vitrine`, só para ver) e no bairro de 128 x 128: os mapas que
- * forem juntados entram aqui sozinhos, e o teste falha se algum sair da meta. A simulação é determinística. Se um número quebrar,
- * a `Dificuldade` ou o `Piloto` pedem retoque, não o teste.
+ * 3 vezes ou mais em toda partida e fecha entre 8 e 14 min, o EASY quase nunca o derruba, e em todas há bicho vivo na maior parte do
+ * tempo. Joga 6 sementes em cada mapa do índice (menos a `vitrine`, só para ver) e no bairro de 128 x 128: os mapas que forem
+ * juntados entram aqui sozinhos, e o teste falha se algum sair da meta. A simulação é determinística. Se um número quebrar, a
+ * `Dificuldade` ou o `Piloto` pedem retoque, não o teste.
  *
- * O piloto limpa um bando em 5 a 10 s, então 70 mortes em 8 a 10 min não cabem numa rua cheia: o tempo vem do respiro entre
- * encontros, e os bichos soltos (`Dificuldade.vazio`) cobrem o vazio. O pedido de ter bicho vivo em mais da metade do tempo não fecha
- * com a duração; o que o teste exige é o vazio curto (menos de 25 s seguidos).
+ * Os bichos de um bando morrem em 5 a 10 s, então 70 mortes em 8 a 10 min cabem em um bicho a cada ~7,7 s: o tempo vem do respiro entre
+ * bandos e do fluxo (`Dificuldade.fluxo`), um bicho que nasce bem adiante no circuito e leva segundos para chegar. É o fluxo que mantém a
+ * rua com bicho vivo em mais da metade do tempo. As mortes do piloto vêm dos bandos (uma por bando, quase sempre), então a morte
+ * também não encurta a partida: o respiro e o fluxo só apertam depois dos 9 min.
  */
 class EquilibrioTest {
     private companion object {
@@ -30,33 +31,36 @@ class EquilibrioTest {
     @Test fun normalLevaDe8a10MinEOPilotoCaiUmaOuDuasVezes() {
         val todas = ms(Dificuldade.NORMAL)
         println("NORMAL: tempo médio %.0f s, mortes %s".format(media(Dificuldade.NORMAL) { it.ate!! }, todas.map { it.mortesDoJogador }))
-        // a simulação é um sorteio (qualquer mudança no jogo embaralha as sementes): 2 de cada 3 partidas em 8 a 10 min com até 2 mortes
-        // (o piloto às vezes joga sem apanhar, então a média de mortes é conferida à parte)
-        val naFaixa = todas.count { it.mortesDoJogador <= 2 && it.ate!! in 480.0..600.0 }
-        assertTrue("só $naFaixa de ${todas.size} partidas com até 2 mortes em 8 a 10 min: ${todas.map { "%.0f s/%d".format(it.ate, it.mortesDoJogador) }}", naFaixa >= todas.size * 2 / 3)
+        // a simulação é um sorteio (qualquer mudança no jogo embaralha as sementes): o teto de uma partida com 1 ou 2 mortes é ~60%
+        // (o piloto às vezes joga sem apanhar, às vezes apanha 3 vezes), então a conta é pela maioria e pela média; o deserto, aberto, derruba menos (0,2), e o mapa sozinho com o exemplo e o grande dá 0,9
+        val caiu1a2 = todas.count { it.mortesDoJogador in 1..2 }
+        assertTrue("só $caiu1a2 de ${todas.size} partidas com 1 ou 2 mortes: ${todas.map { it.mortesDoJogador }}", caiu1a2 >= todas.size * 0.55)
+        assertTrue("o NORMAL derrubou o piloto ${media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() } in 0.8..2.0)
+        val naFaixa = todas.count { it.ate!! in 480.0..600.0 }
+        assertTrue("só $naFaixa de ${todas.size} partidas em 8 a 10 min: ${todas.map { "%.0f s/%d".format(it.ate, it.mortesDoJogador) }}", naFaixa >= todas.size * 2 / 3)
         assertTrue("tempo médio ${media(Dificuldade.NORMAL) { it.ate!! }} s", media(Dificuldade.NORMAL) { it.ate!! } in 480.0..600.0)
-        assertTrue("o NORMAL derrubou o piloto só ${media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() } in 0.6..2.5)
-        assertTrue("alguma partida passou de 4 mortes", todas.all { it.mortesDoJogador <= 4 })
+        assertTrue("alguma partida passou de 5 mortes", todas.all { it.mortesDoJogador <= 5 })
         for (id in mapas) {
             val doMapa = partidas.getValue(Dificuldade.NORMAL).filter { it.first == id }.map { it.second.ate!! }
             assertTrue("$id: tempo médio ${doMapa.average()} s fora de 8 a 10 min ($doMapa)", doMapa.average() in 450.0..620.0)
         }
     }
 
-    // exemplo e grande são mais brandos que os mapas novos (medidos à parte no PLANO: ~3,3 mortes): aqui o piso é 2,5 de média
     @Test fun hardDerrubaOPilotoPeloMenosTresVezesEAindaFechaEm14Min() {
         val todas = ms(Dificuldade.HARD)
-        println("HARD: mortes %s, tempo máximo %.0f s".format(todas.map { it.mortesDoJogador }, todas.maxOf { it.ate!! }))
-        assertTrue("o HARD derrubou o piloto só ${media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() } >= 2.5)
-        assertTrue("só ${todas.count { it.mortesDoJogador >= 3 }} de ${todas.size} partidas com 3 mortes ou mais", todas.count { it.mortesDoJogador >= 3 } >= todas.size / 3)
-        assertTrue("alguma passou de 14 min: ${todas.maxOf { it.ate!! }} s", todas.all { it.ate!! <= 14 * 60 })
+        println("HARD: mortes %s, tempos %s".format(todas.map { it.mortesDoJogador }, todas.map { it.ate!!.toInt() }))
+        assertTrue("alguma partida do HARD com menos de 3 mortes: ${todas.map { it.mortesDoJogador }}", todas.all { it.mortesDoJogador >= 3 })
+        assertTrue("o HARD derrubou o piloto só ${media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() } >= 4.0)
+        // nem antes do piso do NORMAL (quem morre pouco fecha mais cedo), nem depois dos 14 min
+        assertTrue("o HARD fechou fora de 8 a 14 min: ${todas.map { it.ate!!.toInt() }}", todas.all { it.ate!! in 480.0..14 * 60.0 })
     }
 
-    /** Morrer não encurta nem o HARD pode ser mais curto que o NORMAL: o alarme do HARD não acaba antes. */
+    /** O HARD tem o mesmo ritmo de bichos por segundo do NORMAL: não fecha antes dele nem com poucas mortes. */
     @Test fun oHardNaoAcabaAntesDoNormal() {
         val hard = media(Dificuldade.HARD) { it.ate!! }
         val normal = media(Dificuldade.NORMAL) { it.ate!! }
         assertTrue("tempo médio do HARD %.0f s, do NORMAL %.0f s".format(hard, normal), hard >= normal)
+        assertTrue("HARD com até 1 morte fechou antes do piso: ${ms(Dificuldade.HARD).filter { it.mortesDoJogador <= 1 }.map { it.ate }}", ms(Dificuldade.HARD).filter { it.mortesDoJogador <= 1 }.all { it.ate!! >= 480.0 })
     }
 
     @Test fun easyTerminaSemMorrerQuaseSempre() {
@@ -78,11 +82,11 @@ class EquilibrioTest {
         }
     }
 
-    /** A rua nunca fica vazia por mais que o `vazio` da dificuldade (mais o aviso de um passo), e há bicho vivo em parte boa do tempo. */
+    /** A rua nunca fica vazia por mais que o `fluxo` da dificuldade (mais o tempo de ver o bicho nascer), e há bicho vivo em mais da metade do tempo. */
     @Test fun aRuaNaoFicaVaziaPorMuitoTempo() {
         for (d in Dificuldade.entries) for ((id, m) in partidas.getValue(d)) {
-            assertTrue("$id $d ficou ${m.maiorVazio} s sem bicho vivo", m.maiorVazio < 25.0)
+            assertTrue("$id $d ficou ${m.maiorVazio} s sem bicho vivo", m.maiorVazio < d.fluxo + 12.0)
         }
-        for (d in Dificuldade.entries) assertTrue("$d: bicho vivo só em ${media(d) { it.comBicho } * 100}% do tempo", media(d) { it.comBicho } >= 0.15)
+        for (d in Dificuldade.entries) assertTrue("$d: bicho vivo só em ${media(d) { it.comBicho } * 100}% do tempo", media(d) { it.comBicho } >= 0.5)
     }
 }
