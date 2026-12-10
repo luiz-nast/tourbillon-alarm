@@ -95,6 +95,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private val sLado = IntArray(MAX_SPRITES)
     private val sTex = arrayOfNulls<IntArray>(MAX_SPRITES)
     private val sSombra = BooleanArray(MAX_SPRITES)
+    private val sMarco = BooleanArray(MAX_SPRITES)
     /** A profundidade (os bits do double, que ordenam como número) com o índice do sprite nos 10 bits de baixo: um sort de longs ordena sem alocar. */
     private val chaves = LongArray(MAX_SPRITES)
     private var nSprites = 0
@@ -394,14 +395,15 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val sx = x - px
         val sy = y - py
         val prof = inversa * (-planoY * sx + planoX * sy)
-        if (prof < 0.2 || prof > alcance) return
+        val marco = s.alt >= ALTURA_DE_MARCO
+        if (prof < 0.2 || prof > (if (marco) ALCANCE_DO_MARCO else alcance)) return
         val lateral = inversa * (dirY * sx - dirX * sy)
         val linhaAlta = foco / prof
         val larg = (linhaAlta * s.larg).toInt()
         val centro = (largura / 2.0 * (1 + lateral / prof)).toInt()
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
         val i = nSprites++
-        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra
+        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra && !marco; sMarco[i] = marco
         sTopo[i] = (meio + olho * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
@@ -446,8 +448,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
             val prof = sProf[s]
             val xs = sCentro[s] - sLarg[s] / 2
-            val nv = nevoa(prof)
-            val m = maxOf(luz(prof), 110) * (256 - nv) shr 8
+            val marco = sMarco[s]
+            val nv = if (marco) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
+            val m = (if (marco) 256 else maxOf(luz(prof), 110)) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
             val tex = sTex[s]!!
             val lado = sLado[s]
@@ -457,8 +460,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             if (sSombra[s]) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
             val inc = lado * 65536 / h
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
-                if (prof >= zLonge[x]) continue
-                val atrasDaJanela = prof >= zJanela[x]
+                if (prof >= zLonge[x] && !marco) continue
+                val atrasDaJanela = prof >= zJanela[x] && zJanela[x] <= alcance // sem janela no raio, zJanela passa do alcance: o marco longe não está atrás de vidro
                 val ate = if (prof < zPerto[x]) altura else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
@@ -584,6 +587,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         const val ABERTA = 0.6f
         const val MAX_BATIDAS = 8
         const val MAX_SPRITES = 512
+        /** Um sprite deste tamanho (células de altura) é um marco: a torre, o vulcão. Aparece por cima dos telhados, acesa e de longe, até [ALCANCE_DO_MARCO], com a névoa limitada a [NEVOA_DO_MARCO] (de 256). */
+        const val ALTURA_DE_MARCO = 8.0
+        const val ALCANCE_DO_MARCO = 260.0
+        const val NEVOA_DO_MARCO = 120
         const val TB = 7
         const val INDICE = 1023L
         const val OPACO = 0xFF shl 24
