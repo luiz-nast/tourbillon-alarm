@@ -35,6 +35,7 @@ class RegraDaCidade : RegraDoTema {
     private var relogio = 0.0
     private var proximaEmboscada = PRIMEIRA_EMBOSCADA
     private var janelas: List<Janela>? = null
+    private var luzes: DoubleArray? = null
 
     override fun passo(p: Partida, dt: Double) {
         iluminar(p, dt)
@@ -54,10 +55,9 @@ class RegraDaCidade : RegraDoTema {
     }
 
     private fun sobLuz(p: Partida, x: Double, y: Double): Boolean {
-        for (i in 0 until p.objetos.size) {
-            val o = p.objetos[i]
-            if ((o.tipo.id == "poste" || o.tipo.id == "semaforo") && hypot(o.x - x, o.y - y) < ALCANCE_DA_LUZ) return true
-        }
+        val l = luzes ?: p.objetos.filter { it.tipo.id == "poste" || it.tipo.id == "semaforo" }
+            .flatMap { listOf(it.x, it.y) }.toDoubleArray().also { luzes = it } // postes e semáforos não se mexem: achados uma vez
+        for (i in l.indices step 2) if (hypot(l[i] - x, l[i + 1] - y) < ALCANCE_DA_LUZ) return true
         return false
     }
 
@@ -74,6 +74,7 @@ class RegraDaCidade : RegraDoTema {
     private fun emboscar(p: Partida, dt: Double) {
         proximaEmboscada -= dt
         if (proximaEmboscada > 0) return
+        if (p.bichos.size >= Partida.MAX_VIVOS) return // o teto de bichos vale: tenta de novo no quadro seguinte
         proximaEmboscada = INTERVALO
         val j = p.jogador
         val w = p.mapa.largura

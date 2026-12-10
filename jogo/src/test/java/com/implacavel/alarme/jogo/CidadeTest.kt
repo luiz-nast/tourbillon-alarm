@@ -95,6 +95,22 @@ class CidadeTest {
         assertTrue("a torre some quando longe: ${com.indices.count { com[it] != sem[it] }} pixels de diferença", com.indices.count { com[it] != sem[it] } > 60)
     }
 
+    @Test fun deDentroDoPredioOMarcoNaoApareceNoForro() {
+        val executor = Executors.newSingleThreadExecutor()
+        fun quadro(p: Partida) = IntArray(320 * 180).also { Render(executor).renderizar(it, 320, 180, p) }
+        val p = partida()
+        listOf(109.5 to 101.5, 105.5 to 55.5, 10.5 to 55.5).forEach { (x, y) ->
+            p.em(x, y)
+            p.jogador.angulo = Math.atan2(mapa.marco.y - y, mapa.marco.x - x)
+            p.objetos.removeAll { it.tipo.id.startsWith("torre") }
+            val sem = quadro(p)
+            p.objetos += ObjetoVivo(objetoDe("torre-acesa")!!, mapa.marco.x, mapa.marco.y)
+            val com = quadro(p)
+            assertTrue("dentro do prédio em ($x, $y) a torre mexeu no quadro", com.contentEquals(sem))
+        }
+        executor.shutdownNow()
+    }
+
     // ---- a regra do tema
 
     @Test fun naRuaDeNoiteAVistaEncurtaESobOsPostesETetoVoltaAoNormal() {
@@ -134,21 +150,28 @@ class CidadeTest {
         assertNotEquals(SpritesDeCidade.todas.getValue("torre-acesa").pixels.toList(), SpritesDeCidade.todas.getValue("torre-apagada").pixels.toList())
     }
 
-    @Test fun umaJanelaSeQuebraEUmCuspidorAtiraPorElaDeDentroDoPredio() {
-        val p = partida()
-        p.bichosDoTema = listOf(RASTEJO)
-        // 6 células na frente de uma janela de prédio, na rua, olhando para ela
-        val (x, y) = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { it to y } }.filter { (jx, jy) -> mapa.celula(jx, jy).janela }.firstNotNullOf { (jx, jy) ->
+    /** Um ponto na rua a 6 células de uma janela de prédio com cômodo livre atrás. */
+    private fun seisCelulasDeUmaJanela(): Pair<Double, Double> {
+        return (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { it to y } }.filter { (jx, jy) -> mapa.celula(jx, jy).janela }.firstNotNullOf { (jx, jy) ->
             listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).firstNotNullOfOrNull { (dx, dy) ->
                 val dentro = mapa.celula(jx - dx, jy - dy)
                 val fora = mapa.celula(jx + 6 * dx, jy + 6 * dy)
-                if (dentro.teto != null && dentro.passavel && fora.teto == null && fora.passavel && mapa.celula(jx + dx, jy + dy).passavel) (jx + 6 * dx + 0.5) to (jy + 6 * dy + 0.5) else null
+                if (dentro.teto != null && dentro.passavel && dentro.objeto == null && fora.teto == null && (1..6).all { mapa.celula(jx + it * dx, jy + it * dy).let { c -> c.passavel && c.objeto == null } }) (jx + 6 * dx + 0.5) to (jy + 6 * dy + 0.5) else null
             }
         }
+    }
+
+    @Test fun umaJanelaSeQuebraEUmCuspidorAtiraPorElaDeDentroDoPredio() {
+        val p = partida()
+        p.bichosDoTema = listOf(RASTEJO)
+        val (x, y) = seisCelulasDeUmaJanela()
         p.em(x, y); p.jogador.vida = 1e9
         val eventos = mutableListOf<TipoDeEvento>()
         var quadros = 0
-        while (TipoDeEvento.VIDRO !in eventos && quadros++ < (40.0 / dt).toInt()) eventos += p.passo(dt, Entrada()).eventos.map { it.tipo }
+        while (TipoDeEvento.VIDRO !in eventos && quadros++ < (40.0 / dt).toInt()) {
+            p.bichos.clear() // os encontros do tema enchem o teto de bichos, e então não há emboscada
+            eventos += p.passo(dt, Entrada()).eventos.map { it.tipo }
+        }
         assertTrue("sem o estalo de vidro em 40 s", TipoDeEvento.VIDRO in eventos)
         val atirador = p.bichos.first { it.tipo.id == "cuspidor" && it.tipo.pele == "cuspidor-cidade" }
         assertTrue("o Cuspidor nasce dentro do prédio", mapa.celula(atirador.x.toInt(), atirador.y.toInt()).teto != null)
@@ -160,6 +183,17 @@ class CidadeTest {
         p.bichos.removeAll { it !== atirador }
         p.rodar(6.0)
         assertTrue("o Cuspidor não atirou pela janela: ${p.bichos.map { "${it.tipo.id} ${it.x} ${it.y} ${it.fase} vida ${it.vida}" }} atirador ${atirador.x},${atirador.y} jog ${p.jogador.x},${p.jogador.y} janela $quebradas ${p.projeteis.size}", p.jogador.vida < vida)
+    }
+
+    @Test fun comOTetoDeBichosCheioNaoHaEmboscada() {
+        val p = partida()
+        val (x, y) = seisCelulasDeUmaJanela()
+        p.em(x, y); p.jogador.vida = 1e9
+        repeat((60.0 / dt).toInt()) {
+            while (p.bichos.size < 16) p.bichos += Bicho(RASTEJO, 1.5, 1.5)
+            p.passo(dt, Entrada())
+        }
+        assertTrue(p.bichos.none { it.tipo.pele == "cuspidor-cidade" })
     }
 
     @Test fun semJanelaPertoNaoHaEmboscada() {

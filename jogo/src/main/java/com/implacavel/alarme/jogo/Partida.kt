@@ -928,7 +928,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
         private const val RESPIRO = 8.0
-        private const val MAX_VIVOS = 16
+        internal const val MAX_VIVOS = 16
         private val VIZINHA_X = intArrayOf(1, -1, 0, 0)
         private val VIZINHA_Y = intArrayOf(0, 0, 1, -1)
         private const val MAX_TIPOS_POR_ENCONTRO = 2
