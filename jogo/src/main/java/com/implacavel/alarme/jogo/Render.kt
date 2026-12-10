@@ -470,7 +470,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val ys = sTopo[s]
             val h = sAlt[s].coerceAtLeast(1)
             val w = sLarg[s].coerceAtLeast(1)
-            if (sSombra[s]) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
+            if (sSombra[s] && prof < ALCANCE_DA_SOMBRA) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
             val inc = lado * 65536 / h
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
                 val atras = pz >= zLonge[x]
@@ -611,11 +611,14 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         /** O sprite com esta altura (em células) ou mais, atrás de uma parede, aparece acima do topo dela (a parede fecha a vista só até 1,5). */
         const val ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE = 3.0
 
-        /** Até onde (em células) a copa atrás de uma parede se desenha acima dela: mais longe custa muito overdraw e ninguém repara (o marco não conta). */
+        /** Além disto (em células) a sombra no chão some: é cara (um elipse por sprite) e a névoa já a apaga. */
+    const val ALCANCE_DA_SOMBRA = 12.0
+
+    /** Até onde (em células) a copa atrás de uma parede se desenha acima dela: mais longe custa muito overdraw e ninguém repara (o marco não conta). */
     const val ALCANCE_DA_COPA = 14.0
 
     /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
-        const val PERTO_DEMAIS = 1.2
+        const val PERTO_DEMAIS = 2.2
 
         /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
         const val ALCANCE_DO_MARCO = 160.0
