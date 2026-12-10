@@ -356,8 +356,9 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
             Spacer(Modifier.height(Espaco.conteudo))
             Text("All done", style = MaterialTheme.typography.headlineLarge.entrelinhaCentrada(), color = Cores.tinta)
             Text(alarme.nome, style = MaterialTheme.typography.bodyLarge.entrelinhaCentrada(), color = Cores.tinta2)
+            // A sobra se divide 1:2: a lista fica perto do título que ela resume, e o "Done" no pé
             Spacer(Modifier.weight(1f))
-            // O bloco todo centrado, com a largura da linha mais longa: os vistos e os textos ficam na mesma coluna
+            // A lista centrada, com a largura da linha mais longa: os vistos e os textos ficam na mesma coluna, sem espaço sobrando à direita
             Column(Modifier.width(IntrinsicSize.Max)) {
                 alarme.corrente.forEach {
                     Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo), verticalAlignment = Alignment.CenterVertically) {
@@ -365,12 +366,12 @@ fun EtapaFim(alarme: Alarme, duracaoMs: Long, onFeito: () -> Unit) {
                         Text("${it.atividade.rotulo} ${it.valor} ${it.atividade.unidade}", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta)
                     }
                 }
-                Spacer(Modifier.height(Espaco.bloco))
-                Text("Total time ${duracaoPorExtenso(duracaoMs)}", Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
             }
+            Spacer(Modifier.height(Espaco.bloco))
+            Text("Total time ${duracaoPorExtenso(duracaoMs)}", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
             // Os 16 dp compensam a tinta: o texto da 1ª linha tem 16 dp de linha acima dele, e o "Done" começa na borda do botão
             Spacer(Modifier.height(Espaco.medio))
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(2f))
             BotaoCheio("Done", onFeito, altura = 56.dp)
             Spacer(Modifier.height(Espaco.conteudo))
         }
