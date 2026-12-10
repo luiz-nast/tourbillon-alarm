@@ -38,19 +38,6 @@ object SpritesDeFloresta {
             return this
         }
 
-        /** O brilho de algo que acende: pontos [c] esparsos em volta de (u, v), mais ralos com a distância. */
-        fun halo(u: Double, v: Double, r: Double, c: Int, sal: Int = 5): Mundo {
-            val cx = x(u)
-            val cy = y(v)
-            val rp = rx(r)
-            for (py in 0 until lado) for (px in 0 until lado) {
-                if (p.pixels[py * lado + px] != 0 || ((px * 73856093) xor (py * 19349663)) and 1 != 0) continue
-                val d = hypot(px + 0.5 - cx, (py + 0.5 - cy) * larg / alt) / rp
-                if (d < 1 && ruido(px, py, 100, sal) < (1 - d) * 230 - 90) p.pixels[py * lado + px] = c or (0xFF shl 24)
-            }
-            return this
-        }
-
         fun sombra(u: Double, v: Double, ru: Double, rv: Double): Mundo { p.sombra(x(u), y(v), rx(ru), ry(rv)); return this }
         fun sprite() = Sprite(p.pixels, larg, alt)
     }
@@ -207,6 +194,9 @@ object SpritesDeFloresta {
 
     private val cogumeloGigante = mundo(2.0, 2.5) {
         pintar(capsula(0.0, 1.0, 0.02, 2.45, 0.2, 0.3), 0xE8E4D0)
+        for (u in listOf(-0.1, 0.07, 0.15)) pintar(capsula(u, 1.15, u + 0.01, 2.4, 0.015), 0xC8C0A0, liso = true) // listras do pé
+        pintar(elipse(0.0, 1.4, 0.22, 0.05), 0xF6F2E0, liso = true) // o anel
+        for ((u, v) in listOf(-0.08 to 1.8, 0.1 to 2.05, -0.04 to 2.3)) pintar(disco(u, v, 0.035), 0xB8AE8C, liso = true)
         pintar(elipse(0.0, 0.95, 0.95, 0.38), 0x1C7E78)
         pintar(elipse(0.0, 0.7, 0.92, 0.55), 0x30CDB6)
         pintar(disco(-0.4, 0.5, 0.11), 0xF4FFF8, liso = true)
@@ -283,7 +273,6 @@ object SpritesDeFloresta {
         pintar(poligono(-0.22, 0.68, -0.1, 0.34, -0.02, 0.5, 0.06, 0.04, 0.16, 0.4, 0.26, 0.3, 0.24, 0.68), 0xF08A1E)
         pintar(poligono(-0.12, 0.66, -0.04, 0.42, 0.04, 0.2, 0.12, 0.46, 0.16, 0.66), 0xFFC83A, liso = true)
         pintar(poligono(-0.04, 0.64, 0.02, 0.44, 0.1, 0.64), 0xFFF0A0, liso = true)
-        halo(0.0, 0.5, 0.7, 0xB8581E)
     }
 
     private val carroca = mundo(2.9, 1.7) {
@@ -346,7 +335,6 @@ object SpritesDeFloresta {
         pintar(poligono(-0.14, 1.72, 0.0, 1.45, 0.12, 1.72), 0xFFD060, liso = true)
         pintar(capsula(-0.7, 0.4, 0.7, 0.4, 0.05), 0x6B4A2B)
         for (i in 0 until 3) pintar(capsula(-0.75, 0.7 + i * 0.3, 0.75, 0.7 + i * 0.3, 0.012), 0x5A5E60, liso = true)
-        halo(0.0, 1.4, 0.9, 0xA84A1E)
         salpicar(47)
     }
 
@@ -372,7 +360,6 @@ object SpritesDeFloresta {
         pintar(capsula(0.0, 0.5, 0.0, -0.0, 0.03), 0x3E2A1C, liso = true)
         pintar(poligono(0.03, 0.12, 0.7, 0.24, 0.03, 0.4), 0xC0302A, liso = true)
         for (u in listOf(-1.6, -0.8, 0.8, 1.6)) pintar(capsula(u, 3.2, u, 3.58, 0.03), 0x5A3C26, liso = true)
-        halo(0.0, 2.6, 1.6, 0xB8803A)
         salpicar(48, 16)
     }
 
