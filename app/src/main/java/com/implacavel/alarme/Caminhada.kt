@@ -25,11 +25,9 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -47,7 +45,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -387,7 +384,7 @@ fun EtapaCaminhada(
         else -> retorno(recente(sentidos.leitura, agora))
     }
     val naPrazo = !detalhar && agora < prazoAte
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxWidth()) {
         if (naPrazo) {
             Spacer(Modifier.height(Espaco.grupo))
             Text("Leave in", style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
@@ -406,10 +403,8 @@ fun EtapaCaminhada(
                 color = if (vaiBem) Cores.tinta2 else Cores.tinta,
             )
             Spacer(Modifier.height(Espaco.medio))
-            if (!detalhar) {
-                Rota(sentidos.rota)
-                Spacer(Modifier.height(Espaco.medio))
-            }
+            Rota(sentidos.rota)
+            Spacer(Modifier.height(Espaco.medio))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.bloco)) {
                 Medida(String.format(Locale.US, "%,d", sentidos.passos), "steps", Modifier.weight(1f))
                 Medida(String.format(Locale.US, "%.1f", sentidos.distanciaM / 1_000), "kilometers", Modifier.weight(1f))
@@ -433,8 +428,8 @@ fun EtapaCaminhada(
             Spacer(Modifier.height(Espaco.bloco))
             BotaoCheio("Turn on location", { desbloquear(activity) { abrirLocalizacao(ctx) } })
         }
-        // As ondas ficam com o que sobra do herói, coladas no pé: nunca empurram os controles
-        if (naPrazo) Box(Modifier.fillMaxWidth().weight(1f)) { Ondas(Modifier.fillMaxWidth().height(260.dp).align(Alignment.BottomCenter)) }
+        // A casca dá ao herói a altura natural (ela rola): as ondas têm altura própria, nunca a que sobra
+        if (naPrazo) Ondas(Modifier.fillMaxWidth().height(260.dp))
     }
 }
 
