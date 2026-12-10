@@ -58,6 +58,9 @@ O: piso=agua
 P: piso=laje-templo objeto=estatua
 Q: piso=agua-rasa objeto=pedra
 R: piso=laje-templo parede=coluna altura=1.5
+Б: piso=grama-rala
+Г: piso=grama-meia
+В: piso=agua-media
 S: piso=grama objeto=jarro
 T: piso=grama objeto=ossada
 U: piso=areia-clara objeto=tenda-ocre
@@ -255,27 +258,27 @@ aaaaabbccccaaaaaaabbacccc...............aaDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBB
 aaaaabbccbaaaaaaabbccccccc...............DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBBBBBwsqsqqcc...gDD...........bbbbb..........................cccbaaaaabbbb...aaaaa
 aaaaabbccbaaaaaaaccccccccccc.......cc...................................xxyzwxGBBBHysssqqccc..gDD..........................................cccbbaaaaaaaa..kaaaaa
 aaaaaabcaaaaaaaacccccccccccccccccccccc..................................xxyyyw.BBB.wuqqqqccc..gDD..........................................cccbbaaaaaaaa...aaaaa
-aaaaaabaaaaaaaacccccccccccIcccccIcccIcc.......abbbaaaa..................xxzxyw.BBB.wssrqqccc..gDD................v.............g............ccbaaaaaaaaa..aaaaaa
-aaaaaaaabbbbbaccccccccccJIIccclcIIIIKccc.......aaabbbbb.................xxyzxwwBBBwyusqqqcc....DD.............................gg....d.....d.ccabaaaaabbb..aabaaa
-aaaaaaaabbbbbcccccccccccIILMINNNIIJIIccc........aabbbbb..F............k.xxyywywBBBxwqqqqqcc....DD...............k.............gg.............cabaaaaabbb..abbaaa
-aaabaaaabbbbbcccccIJIccIIIMNNNNNNIIIIcccc.......aabbbbba................xxzxzxxBBByrrrsqqc.....DD......j...............................k......bbbaaabbbb...abaaa
-aaabbaaabbbaccccccIIIIIIIINNNNNNNNIIIclcIc.......bbbbaaa......d.........xxxqqqqBBBqqxxxxx..j...DD.........................................j...bbbbbbbba....aaaaa
-aaabbbaaabbaccccclccIIIINNNNNNNNNNNIIIIIcccc.....bbbaaaa.................BBBBBBBBBBBBBBB.......DD.............................................bbbbbbba.....aaaaa
-aaabaaaaabbcccccccccNNNNOOOOONNNNNNNNMIIlccccc....bbaaaaa................BBBBBPBBBPBBBBB......cDDccccc....g............g.................d.....bbbbb........aaaa
-aaaaaaaaabacccccccNNNNNOOOOOOOOONNNNNNNIcIIccc....bbbaaaa.......k........BBBBBBBBBBBBBBB......cDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD............b..........aaaa
-aaaaaaaaaaacccccccNNNNNOOOOOOOOOONNNNNNNIIIIcc....bbbaaaa................ccBBBBBBBBBBB..p....ccDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.......................baaa
-aaaaaaaaaaaccccclcNNNNOOOOOOOOOOONNNNNNNJIIccc....bbaaaaa................ccBBBBBBBBBBB.......ccccccccccc..gg...........g...........DD.......................baaa
-aaabaabbaaacccccccQNNNNOOOOOOOOOONNNNNNIIIIccc....abaaaaa..d..........d..occRBBBBBBBR........ccccccccccc..gg.......................DD.............d.........aaaa
-aaabbbbbaaacccccccNNNNNNOOOOOOOONNNNNNIIIIcccc....abaaaaa................ccccBBBBBBB.........ccccccccccc..ggg......................DD.......................aaaa
-aaababbbaaacccccIIINNNNNNNOOONNNNNNNNccIScccc.....aaaaaaa................ccccBBBBBBB...p.....ccccccccccc..ggg.........j............DD......................aaaaa
-aaaaaaabbbbcccccclcNNNNNNNNNNNNNNNNNcccccIccc.....aaaaaaa.....gggg.......cccRBBBBBBBR........ccccccccccc...ggg.....................DD......................aaaaa
-aaaaaaaabbbcccccccccINNNNNNNNIIIITIcccclcccc......aaaaaabd..ggggggggggg..ccccBBBBBBB..........cccccccccc...ggg...............ggg...DD............ggg....cccaaaaa
-aaaaaaabbbbacccccccccINNNNNNIIIIIIMLccUccVc......aaaaaaab...gggggggggg..pccccBBBBBBB..........ccccccccc....gggg.......WXXXYXXWXWYXWDDDXXWXXWXXXXWXXg....cccaaaaa
-aaaaabbbbbaaccccccccclIIeIIIcIIIcIMJcIIIIc..................ggggggggg....cccRBBBBBBBR.....d....ccccccc.....gggg.......XBBBBBBBBBBBXBB.......BBBBBBYg...clccaaaaa
-aaaaabbbbbaaaccccccccccccclccJIIccIIcccccDDDDDDDDDDDDDDDDDDDDDDDDDDDZDDDDDDDDBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDD.g........XBBB0BBBBBBBXBPB.......BBBBBXg...ccccaaaaa
-aaaaabbbbbaaaccccccccccccccccIIcccccIcc1DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDD..........YBBRBBBBBRBBBBBBBR..R..RBRBBYg..cccccaaaaa
+aaaaaabaaaaaaaacccccccccccБcccccБcccБcc.......abbbaaaa..................xxzxyw.BBB.wssrqqccc..gDD................v.............g............ccbaaaaaaaaa..aaaaaa
+aaaaaaaabbbbbaccccccccccJББccclcББББKccc.......aaabbbbb.................xxyzxwwBBBwyusqqqcc....DD.............................gg....d.....d.ccabaaaaabbb..aabaaa
+aaaaaaaabbbbbcccccccccccББLMБNNNБГJГБccc........aabbbbb..F............k.xxyywywBBBxwqqqqqcc....DD...............k.............gg.............cabaaaaabbb..abbaaa
+aaabaaaabbbbbcccccБJБccБББMNNNNNNГIГБcccc.......aabbbbba................xxzxzxxBBByrrrsqqc.....DD......j...............................k......bbbaaabbbb...abaaa
+aaabbaaabbbaccccccББББББГГNNNNNNNNIГБclcБc.......bbbbaaa......d.........xxxqqqqBBBqqxxxxx..j...DD.........................................j...bbbbbbbba....aaaaa
+aaabbbaaabbaccccclccБГГГNNNNNNNNNNNГББББcccc.....bbbaaaa.................BBBBBBBBBBBBBBB.......DD.............................................bbbbbbba.....aaaaa
+aaabaaaaabbcccccccccNNNNВВВВВNNNNNNNNMГБlccccc....bbaaaaa................BBBBBPBBBPBBBBB......cDDccccc....g............g.................d.....bbbbb........aaaa
+aaaaaaaaabacccccccNNNNNВВOOOВВВВNNNNNNNБcББccc....bbbaaaa.......k........BBBBBBBBBBBBBBB......cDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD............b..........aaaa
+aaaaaaaaaaacccccccNNNNNВOOOOOOOВВNNNNNNNББББcc....bbbaaaa................ccBBBBBBBBBBB..p....ccDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.......................baaa
+aaaaaaaaaaaccccclcNNNNВВOOOOOOOOВNNNNNNNJГБccc....bbaaaaa................ccBBBBBBBBBBB.......ccccccccccc..gg...........g...........DD.......................baaa
+aaabaabbaaacccccccQNNNNВВOOOOOOВВNNNNNNГГББccc....abaaaaa..d..........d..occRBBBBBBBR........ccccccccccc..gg.......................DD.............d.........aaaa
+aaabbbbbaaacccccccNNNNNNВВВOВВВВNNNNNNББББcccc....abaaaaa................ccccBBBBBBB.........ccccccccccc..ggg......................DD.......................aaaa
+aaababbbaaacccccБББNNNNNNNВВВNNNNNNNNccБScccc.....aaaaaaa................ccccBBBBBBB...p.....ccccccccccc..ggg.........j............DD......................aaaaa
+aaaaaaabbbbcccccclcNNNNNNNNNNNNNNNNNcccccБccc.....aaaaaaa.....gggg.......cccRBBBBBBBR........ccccccccccc...ggg.....................DD......................aaaaa
+aaaaaaaabbbcccccccccБNNNNNNNNГГГГTБcccclcccc......aaaaaabd..ggggggggggg..ccccBBBBBBB..........cccccccccc...ggg...............ggg...DD............ggg....cccaaaaa
+aaaaaaabbbbacccccccccБNNNNNNББГБББMLccUccVc......aaaaaaab...gggggggggg..pccccBBBBBBB..........ccccccccc....gggg.......WXXXYXXWXWYXWDDDXXWXXWXXXXWXXg....cccaaaaa
+aaaaabbbbbaaccccccccclББeБББcБГБcБMJcББББc..................ggggggggg....cccRBBBBBBBR.....d....ccccccc.....gggg.......XBBBBBBBBBBBXBB.......BBBBBBYg...clccaaaaa
+aaaaabbbbbaaaccccccccccccclccJББccББcccccDDDDDDDDDDDDDDDDDDDDDDDDDDDZDDDDDDDDBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDD.g........XBBB0BBBBBBBXBPB.......BBBBBXg...ccccaaaaa
+aaaaabbbbbaaaccccccccccccccccББcccccБcc1DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDD..........YBBRBBBBBRBBBBBBBR..R..RBRBBYg..cccccaaaaa
 aaaaabaaaaaaaacccccccccccccDDDccccccccccDDDDDDZDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDaaaDDDDDDDDDDDDDDDDD..........XBBBBBBBBBBBB...BBBB....BBBBWg..cccccbbaaa
-aaaaaaaaaaaaaaaccccccccccccDDDccIccccccc.......................................DD....caaaaaa.............DDD..........XBBBB.2BBBBB3...BBBBB4..BBBBWg..ccccccbaaa
+aaaaaaaaaaaaaaaccccccccccccDDDccБccccccc.......................................DD....caaaaaa.............DDD..........XBBBB.2BBBBB3...BBBBB4..BBBBWg..ccccccbaaa
 aaaaaa.aaaaaaaaacccccccccccDDDcccccccccc.....aaaaaaaaa....................j....DD....caaaaaab5...........DDD..........XBBRB..BBRBBX...BBBBBB..BBBBXg..ccccccaaaa
 aaaaaa.aaaaaaaaaaccccccccccDDDcccccccccc....bbbbbbbba..........................DD....baaaaabb65..d.......DDD.......d..XBBB.....BBBXBBBBRBBRB.R.RBBXg..ccccccaaaa
 aaaaaa.caaaaaaaaaaaccccccccDDDccccDDDDc...bbbbbbbbbba..........................DD....baaaaab65...........DDD..........X.B......BBBXBBBBBBBBB...BBBXg..ccccccaaaa

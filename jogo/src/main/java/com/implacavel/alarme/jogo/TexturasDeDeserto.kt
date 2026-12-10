@@ -67,13 +67,24 @@ object TexturasDeDeserto {
         return if (crosta) tom(cor(232, 190, 110), ruido(x, y, 14)) else c
     }
 
-    private fun agua(x: Int, y: Int, rasa: Boolean): Int {
+    /** [fundura]: 0 rasa, 1 média (o degrau do meio, para a água não acabar num corte reto), 2 funda. */
+    private fun agua(x: Int, y: Int, fundura: Int): Int {
+        val rasa = fundura == 0
         val onda = sin(VOLTA * (2 * x + 3 * y) + suave(x, y, 32, 60, 13) * 0.05)
         val brilho = onda > 0.86 || (mancha(x, y, 16, 14) > 235)
-        val fundo = if (rasa) cor(104, 204, 196) else cor(22, 138, 164)
+        val fundo = when (fundura) { 0 -> cor(104, 204, 196); 1 -> cor(62, 170, 182); else -> cor(22, 138, 164) }
         val areia = if (rasa && ruido(x / 4, y / 4, 100, 15) > 40) tom(cor(226, 196, 140), ruido(x, y, 6)) else 0
         return if (areia != 0) areia else if (brilho) tom(cor(206, 248, 244), ruido(x, y, 8)) else tom(fundo, (onda * 14).toInt() + suave(x, y, 16, 12, 14) + ruido(x, y, 5))
     }
+
+    private fun tufo(x: Int, y: Int): Int {
+        val n = suave(x, y, 32, 18, 1) + suave(x, y, 8, 10, 2) + ruido(x, y, 9)
+        return cor(70 + n / 2, 138 + n, 50 + n / 2)
+    }
+
+    /** A grama que se desfaz na areia: tufos do verde da grama do oásis sobre a [areiaClara], mais tufos quanto menor o [limiar]. */
+    private fun gramaRala(x: Int, y: Int, limiar: Int): Int =
+        if (suave(x, y, 16, 60, 61) + ruido(x, y, 40, 62) > limiar) tufo(x, y) else areiaClara(x, y)
 
     /** Pó de osso, pálido, com lascas claras e cinza escura. */
     private fun terraDeOssos(x: Int, y: Int): Int {
@@ -169,17 +180,17 @@ object TexturasDeDeserto {
         return tom(cor(244, 234, 208), redondo + junta + fibra + poro + suave(x, y, 32, 8, 33) + ruido(x, y, 3))
     }
 
-    /** Chapa ondulada de posto velho: nervuras verticais, ferrugem escorrida e restos de tinta azul. */
+    /** Chapa ondulada de posto velho: nervuras verticais, ferrugem escorrida e umas placas de tinta azul. */
     private fun chapa(x: Int, y: Int): Int {
         val nervura = sin(x * 2 * PI / 16)
         val ferrugem = suave(x, y, 32, 100, 34) + ruido(x / 4, y / 32, 40, 35)
-        val tinta = ruido(x / 8, y / 8, 100, 36) > 40 && ferrugem < 20
+        val placa = suave(x, y, 32, 100, 36) > 55 // a tinta azul fica em poucas placas grandes, não em manchas
         val c = when {
-            ferrugem > 24 -> cor(160, 78, 40)
-            tinta -> cor(58, 118, 140)
+            placa -> cor(58, 118, 140)
+            ferrugem > 38 -> cor(160, 78, 40)
             else -> cor(156, 150, 140)
         }
-        return tom(c, (nervura * 22).toInt() + ruido(x, y, 6) - (if (y > 116) 20 else 0))
+        return tom(c, (nervura * 34).toInt() + ruido(x, y, 6) - (if (y > 116) 20 else 0))
     }
 
     val paredes: Map<String, IntArray> = mapOf(
@@ -202,8 +213,11 @@ object TexturasDeDeserto {
         "estrada" to textura(::estrada),
         "areia-movedica" to textura { x, y -> movedica(x, y, borda = false) },
         "areia-movedica-borda" to textura { x, y -> movedica(x, y, borda = true) },
-        "agua" to textura { x, y -> agua(x, y, rasa = false) },
-        "agua-rasa" to textura { x, y -> agua(x, y, rasa = true) },
+        "agua" to textura { x, y -> agua(x, y, 2) },
+        "agua-media" to textura { x, y -> agua(x, y, 1) },
+        "agua-rasa" to textura { x, y -> agua(x, y, 0) },
+        "grama-rala" to textura { x, y -> gramaRala(x, y, 30) },
+        "grama-meia" to textura { x, y -> gramaRala(x, y, -45) },
         "terra-de-ossos" to textura(::terraDeOssos),
         "esteira" to textura(::esteira),
         "lona" to textura(::lona),
