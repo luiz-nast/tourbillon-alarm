@@ -29,9 +29,11 @@ class NucleoTest {
             assertTrue("$id: marco inalcançável", alcanca(m.marco))
             m.trilha.forEach { assertTrue("$id: a trilha passa por parede em $it", m.celula(it.x.toInt(), it.y.toInt()).passavel && alcanca(it)) }
             for (cy in 0 until m.altura) for (cx in 0 until m.largura) {
-                // móvel que barra ou segredo atrás de parede quebrável: vale um vizinho alcançável ou quebrável
-                if (m.celula(cx, cy).objeto != null) assertTrue("$id: objeto em ($cx, $cy) inalcançável", campo[cy * m.largura + cx] >= 0 ||
-                    listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).any { (dx, dy) -> m.celula(cx + dx, cy + dy).quebravel || campo.getOrElse((cy + dy) * m.largura + cx + dx) { -1 } >= 0 })
+                // móvel que barra ou segredo atrás de parede quebrável: vale um vizinho alcançável, ou um quebrável que tenha o seu
+                val alcancavel = { x: Int, y: Int -> campo.getOrElse(y * m.largura + x) { -1 } >= 0 }
+                val vizinhos = { x: Int, y: Int -> listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).map { (dx, dy) -> x + dx to y + dy } }
+                if (m.celula(cx, cy).objeto != null) assertTrue("$id: objeto em ($cx, $cy) inalcançável", alcancavel(cx, cy) || vizinhos(cx, cy).any { (x, y) ->
+                    alcancavel(x, y) || (m.celula(x, y).quebravel && vizinhos(x, y).any { (x2, y2) -> alcancavel(x2, y2) }) })
             }
         }
     }

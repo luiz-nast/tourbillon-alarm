@@ -27,8 +27,11 @@ data class Celula(
     /** Um móvel que barra o corpo mora aqui (ver [Objeto.barra]). */
     val obstaculo = objetoDe(objeto)?.barra == true
 
-    /** Dá para andar por aqui (a porta conta: ela abre; o móvel que barra não). */
-    val passavel get() = (parede == null || passa || porta) && !obstaculo
+    /** O terreno deixa andar (a porta conta: ela abre), com ou sem móvel. */
+    val andavel get() = parede == null || passa || porta
+
+    /** Dá para andar por aqui: terreno [andavel] e sem móvel que barra. */
+    val passavel get() = andavel && !obstaculo
 }
 
 /**
@@ -58,10 +61,14 @@ class Mapa private constructor(
 
     fun celula(cx: Int, cy: Int): Celula = if (cx in 0 until largura && cy in 0 until altura) grade[cy * largura + cx] else FORA
 
-    /** BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x. */
-    fun distancias(cx: Int, cy: Int): IntArray {
+    /**
+     * BFS a partir da célula (cx, cy): passos até cada célula passável (4 vizinhos), -1 onde não chega. Índice = y * largura + x.
+     * [barrada] diz se um móvel fecha a célula; o padrão é o da legenda, a [Partida] passa o estado vivo (móvel quebrado abre).
+     */
+    fun distancias(cx: Int, cy: Int, barrada: (Int, Int) -> Boolean = { x, y -> celula(x, y).obstaculo }): IntArray {
         val campo = IntArray(largura * altura) { -1 }
-        if (!celula(cx, cy).passavel) return campo
+        val livre = { x: Int, y: Int -> celula(x, y).andavel && !barrada(x, y) }
+        if (!livre(cx, cy)) return campo
         val fila = ArrayDeque<Int>()
         campo[cy * largura + cx] = 0
         fila.add(cy * largura + cx)
@@ -70,7 +77,7 @@ class Mapa private constructor(
             for ((dx, dy) in VIZINHOS) {
                 val nx = i % largura + dx
                 val ny = i / largura + dy
-                if (celula(nx, ny).passavel && campo[ny * largura + nx] < 0) {
+                if (livre(nx, ny) && campo[ny * largura + nx] < 0) {
                     campo[ny * largura + nx] = campo[i] + 1
                     fila.add(ny * largura + nx)
                 }

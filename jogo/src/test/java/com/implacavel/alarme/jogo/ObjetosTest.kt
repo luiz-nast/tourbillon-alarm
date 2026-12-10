@@ -36,7 +36,7 @@ class ObjetosTest {
         assertEquals(4, explosoes)
         assertEquals(1, p.mortes)
         assertEquals(1, p.abatidos["pistola"]) // a cadeia conta para a arma que a começou
-        assertTrue(p.efeitos.isEmpty() || p.efeitos.all { it.idade < it.duracao })
+        assertTrue(p.efeitos.isEmpty())
     }
 
     @Test fun barrilLongeDeMaisNaoEntraNaCadeia() {
@@ -103,6 +103,36 @@ class ObjetosTest {
         repeat(30) { p.passo(dt, Entrada(atirar = true)) } // 3 tiros quebram a bomba; o carro (10 de vida) leva 60 da explosão
         repeat(40) { p.passo(dt, Entrada()) }
         assertTrue(p.objetos.isEmpty() && !p.bloqueia(8, 2))
+    }
+
+    @Test fun autoFireDoFacilNaoAtiraEmCarroNemExplodeCenario() {
+        val p = Partida(mapa("##########", "#........#", "#...R....#", "##########"), 10, Dificuldade.EASY, 1).also { it.jogador.angulo = 0.0 }
+        p.jogador.x = 1.5; p.jogador.y = 2.5
+        repeat(60) { p.passo(dt, Entrada()) }
+        assertEquals(1, p.objetos.size) // o carro na linha da mira fica de pé
+        p.bichos += Bicho(RASTEJO, 2.5, 2.5)
+        assertTrue("o bicho na mira ainda dispara o autoFire", p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO })
+    }
+
+    @Test fun bichoSegueOJogadorQuandoOCarroQuebradoLiberaACelula() {
+        val p = partida("##############", "#............#", "#.....R......#", "#............#", "##############")
+        val carro = p.objetos.single()
+        p.passo(dt, Entrada())
+        assertEquals(-1, p.distancias(6, 2)[2 * p.mapa.largura + 6])
+        p.quebrar(carro)
+        p.jogador.x = 6.5; p.jogador.y = 2.5 // em cima do carro que já não existe
+        val rastejo = Bicho(RASTEJO, 11.5, 1.5).also { p.bichos += it }
+        val antes = rastejo.x
+        repeat(10) { p.passo(dt, Entrada()) }
+        assertTrue("o bicho não anda: $antes -> ${rastejo.x}", rastejo.x < antes - 0.1)
+    }
+
+    @Test fun tiroLentoDoJogadorQuebraOCarroNaEntradaDaCelula() {
+        val p = partida("##########", "#........#", "#...R....#", "##########")
+        p.jogador.x = 1.5; p.jogador.y = 2.5
+        p.projeteis += Projetil(3.4, 2.5, 6.0, 0.0, 99, 0.0, "t") // entra na célula do carro a 0,6 do centro
+        repeat(10) { p.passo(dt, Entrada()) }
+        assertTrue(p.objetos.isEmpty() && p.projeteis.isEmpty())
     }
 
     @Test fun portaInternaDaCasaAbreQuandoAlguemChega() {

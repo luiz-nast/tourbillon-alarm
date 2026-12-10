@@ -201,6 +201,13 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     private fun alvos(): List<Alvo> = bichos + quebraveis
 
+    /** Distâncias (BFS) até (cx, cy) pelo estado vivo: carro, bomba ou bloco quebrado deixam de barrar. */
+    fun distancias(cx: Int, cy: Int): IntArray = mapa.distancias(cx, cy) { x, y -> ocupada[y * mapa.largura + x] }
+
+    /** Sobe a cada móvel que deixa de barrar, para quem guarda um campo de [distancias] saber que ele envelheceu. */
+    var geracaoDoMapa = 0
+        private set
+
     // ---- jogador
 
     /** A célula barra o corpo? Parede que não passa e porta fechada barram, de qualquer altura; móvel que barra também. */
@@ -246,7 +253,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         desdeOTiro += dt
         recarga -= dt
         if (recarga > 0) return
-        if (!e.atirar && !(dificuldade.autoFire && alvoNaMira(a) != null)) return
+        if (!e.atirar && !(dificuldade.autoFire && alvoNaMira(a) is Bicho)) return
         if (a.municao >= 0) {
             val resta = j.municao[a.id] ?: 0
             if (resta <= 0) { j.arma = j.armas.first(); return }
@@ -334,7 +341,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     fun aproximar(b: Bicho, passo: Double) {
         val j = jogador
         val celula = j.x.toInt() + j.y.toInt() * mapa.largura
-        if (celula != campoCelula) { campo = mapa.distancias(j.x.toInt(), j.y.toInt()); campoCelula = celula }
+        if (celula != campoCelula) { campo = distancias(j.x.toInt(), j.y.toInt()); campoCelula = celula }
         val cx = b.x.toInt()
         val cy = b.y.toInt()
         val alvo = if (cx == j.x.toInt() && cy == j.y.toInt()) Ponto(j.x, j.y) else {
@@ -364,6 +371,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         objetos -= o
         quebraveis -= o
         ocupada[o.y.toInt() * mapa.largura + o.x.toInt()] = false
+        campoCelula = -1
+        geracaoDoMapa++
         o.tipo.aoQuebrar(this, o)
     }
 
@@ -409,7 +418,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (jogador) ferir(p.dano.toDouble())
             return
         }
-        val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio }
+        // o móvel que barra enche a célula: o tiro lento que entra nela o acerta, mesmo fora do raio do sprite
+        val alvo = alvos().firstOrNull { hypot(it.x - p.x, it.y - p.y) < it.raio || (it is ObjetoVivo && it.tipo.barra && it.x.toInt() == p.x.toInt() && it.y.toInt() == p.y.toInt()) }
         if (alvo == null && !parede) return
         projeteis -= p
         if (alvo == null) bater(floor(p.x).toInt(), floor(p.y).toInt())
