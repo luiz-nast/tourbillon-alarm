@@ -200,7 +200,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             val y = (k * 7919 + 13) % altura
             val comprimento = 12 + k % 36
             val x0 = (largura + 60) - ((k * 104729 + quadro * (14 + k % 9) * 3) % (largura + 60)) - 30 // da direita para a esquerda, cada risco na sua velocidade
-            for (x in maxOf(0, x0) until minOf(largura, x0 + comprimento)) buf[y * largura + x] = mistura(buf[y * largura + x], nevoaCor, 120)
+            for (x in maxOf(0, x0) until minOf(largura, x0 + comprimento)) buf[y * largura + x] = mistura(buf[y * largura + x], 0xFFFFF6DC.toInt(), 170)
         }
     }
 
