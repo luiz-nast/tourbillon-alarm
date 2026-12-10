@@ -100,7 +100,7 @@ class AtividadeTeste : Activity() {
             if (inicio == 0L) inicio = System.nanoTime()
             when {
                 cena == "emboscada" -> {
-                    p.jogador.vida = 1e9
+                    p.jogador.vida = p.jogador.vidaMax.toDouble()
                     p.bichos.removeAll { it.tipo.id != "cuspidor" } // só a emboscada da regra aparece no quadro
                     if (p.vidroQuebrado.any { it } && p.bichos.any { it.idade > 0.7 }) null else Entrada()
                 }
