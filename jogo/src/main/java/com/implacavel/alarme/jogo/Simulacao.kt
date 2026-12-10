@@ -1,0 +1,72 @@
+package com.implacavel.alarme.jogo
+
+import kotlin.math.hypot
+
+/**
+ * O que se mede de uma partida. [ate] é o tempo (s) em que as mortes chegaram à [meta] (null se não chegaram); [andando] vai de
+ * 0 a 1, pelo detector; [presos] conta os bichos que em 60 s não chegaram a 3 células do jogador nem saíram do lugar.
+ */
+data class Metricas(
+    val meta: Int,
+    val ate: Double?,
+    val mortesDoJogador: Int,
+    val andando: Double,
+    val maiorParado: Double,
+    val abatidosPorArma: Map<String, Int>,
+    val presos: Int,
+) {
+    override fun toString() = "tempo até $meta: ${ate?.let { "%.1f s".format(it) } ?: "não chegou"}, mortes do jogador $mortesDoJogador, " +
+        "andando ${"%.0f".format(andando * 100)}%, maior parado ${"%.1f".format(maiorParado)} s, abates por arma $abatidosPorArma, bichos presos $presos"
+}
+
+/** Acumula as [Metricas] de [p], passo a passo (a simulação e a tela usam o mesmo). */
+class Medidor(private val p: Partida) {
+    private class Vigia(val desde: Double, val x: Double, val y: Double, var maisPerto: Double)
+
+    private val vigias = HashMap<Bicho, Vigia>()
+    private val presos = HashSet<Bicho>()
+    private var tempo = 0.0
+    private var ate: Double? = null
+    private var andando = 0.0
+    private var parado = 0.0
+    private var maiorParado = 0.0
+
+    fun passo(dt: Double, e: Estado) {
+        tempo += dt
+        if (ate == null && p.mortes >= p.meta) ate = tempo
+        if (e.andando) { andando += dt; parado = 0.0 } else { parado += dt; maiorParado = maxOf(maiorParado, parado) }
+        vigias.keys.retainAll(p.bichos.toSet())
+        for (b in p.bichos) {
+            val v = vigias.getOrPut(b) { Vigia(tempo, b.x, b.y, Double.MAX_VALUE) }
+            v.maisPerto = minOf(v.maisPerto, hypot(b.x - p.jogador.x, b.y - p.jogador.y))
+            if (tempo - v.desde >= JANELA_PRESO) {
+                if (v.maisPerto > PERTO && hypot(b.x - v.x, b.y - v.y) < PERTO) presos += b
+                vigias[b] = Vigia(tempo, b.x, b.y, Double.MAX_VALUE)
+            }
+        }
+    }
+
+    fun resultado() = Metricas(p.meta, ate, p.mortesDoJogador, if (tempo > 0) andando / tempo else 0.0, maiorParado, p.abatidos.toMap(), presos.size)
+
+    private companion object {
+        const val JANELA_PRESO = 60.0
+        const val PERTO = 3.0
+    }
+}
+
+/** Joga uma [Partida] inteira com o [Piloto], a 30 passos por segundo e sem desenhar, até a meta ou o [limite] em segundos. */
+object Simulacao {
+    const val PASSO = 1.0 / 30
+
+    fun rodar(mapa: Mapa, meta: Int, dificuldade: Dificuldade, semente: Long = 1, limite: Double = 900.0): Metricas {
+        val partida = Partida(mapa, meta, dificuldade, semente)
+        val piloto = Piloto()
+        val medidor = Medidor(partida)
+        var tempo = 0.0
+        while (tempo < limite && partida.mortes < meta) {
+            medidor.passo(PASSO, partida.passo(PASSO, piloto.entrada(partida)))
+            tempo += PASSO
+        }
+        return medidor.resultado()
+    }
+}
