@@ -236,12 +236,12 @@ private fun TelaAlarme(alarme: Alarme) {
     }
 }
 
-/** O que o rodapé da casca mostra: o [principal] ("12:40", "4 of 10 phrases"; o número e a barra são o mesmo dado: a frase de agora sobre o total), a [unidade] ao lado dele ("left of 20 min"; sem ela, o principal vai em title) e a barra em [progresso] (0 a 1). */
-private class Rodape(val principal: String, val unidade: String?, val progresso: Float)
+/** O que o rodapé da casca mostra: o [principal] ("12:40", "4 of 10 phrases"; o número e a barra são o mesmo dado: a frase de agora sobre o total), a [unidade] ao lado dele ("left of 20 min"; sem ela, o principal vai em title) e a barra em [progresso] (0 a 1); o trecho em [conferindo] (fração da barra, em contorno depois do já feito: o TesteDoGps) fica sem preencher. */
+internal class Rodape(val principal: String, val unidade: String?, val progresso: Float, val conferindo: Float = 0f)
 
 /** O rodapé de uma atividade de tempo: o que falta dos [metaMs] depois de [feitoMs] e a barra do que já foi. */
-private fun rodapeDoTempo(feitoMs: Long, metaMs: Long) =
-    Rodape(tempoAndado(metaMs - feitoMs + 999), "left of ${rotuloDaMeta(metaMs)}", feitoMs.toFloat() / metaMs.coerceAtLeast(1))
+internal fun rodapeDoTempo(feitoMs: Long, metaMs: Long, conferindoMs: Long = 0) =
+    metaMs.coerceAtLeast(1).let { Rodape(tempoAndado(metaMs - feitoMs + 999), "left of ${rotuloDaMeta(metaMs)}", feitoMs.toFloat() / it, conferindoMs.toFloat() / it) }
 
 private val DATA_DO_ALARME = DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.US)
 
@@ -326,7 +326,7 @@ fun TextStyle.entrelinhaCentrada() = copy(lineHeightStyle = LineHeightStyle(Line
 
 /** O rodapé: o número com a unidade na mesma linha de base, 12 dp e a barra de 4 dp em destaque sobre o trilho. */
 @Composable
-private fun RodapeDaAtividade(rodape: Rodape) {
+internal fun RodapeDaAtividade(rodape: Rodape) {
     Column(Modifier.fillMaxWidth()) {
         if (rodape.unidade == null) {
             Text(rodape.principal, style = MaterialTheme.typography.titleLarge, color = Cores.tinta)
@@ -339,6 +339,7 @@ private fun RodapeDaAtividade(rodape: Rodape) {
         Spacer(Modifier.height(Espaco.conteudo))
         val forma = RoundedCornerShape(2.dp)
         Box(Modifier.fillMaxWidth().height(4.dp).clip(forma).background(Cores.linha)) {
+            if (rodape.conferindo > 0f) Box(Modifier.fillMaxWidth((rodape.progresso + rodape.conferindo).coerceIn(0f, 1f)).fillMaxHeight().background(Cores.contorno))
             Box(Modifier.fillMaxWidth(rodape.progresso.coerceIn(0f, 1f)).fillMaxHeight().background(Cores.destaque))
         }
     }

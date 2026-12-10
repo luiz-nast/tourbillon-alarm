@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -411,7 +409,7 @@ fun EtapaCaminhada(
             if (detalhar) {
                 Text("GPS test: no beeps", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta3)
                 Spacer(Modifier.height(Espaco.bloco))
-                Rodape(andadoMs, conferindoMs, metaMs)
+                RodapeDaAtividade(rodapeDoTempo(andadoMs, metaMs, conferindoMs))
             }
         }
         // Chuva forte lá fora: oferece ficar em casa e fazer a tarefa da câmera. Só com a câmera já liberada, pra a troca nunca prender (sem permissão, segue a rua)
@@ -472,22 +470,6 @@ private fun Medida(numero: String, unidade: String, modifier: Modifier) {
     Column(modifier) {
         Text(numero, style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
         Text(unidade, style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-    }
-}
-
-/** O rodapé do [detalhar] (o alarme tem o da casca): o que falta, "6:12 left of 8 min", e a barra de 4 dp (o já andado em destaque, o que está conferindo em contorno). */
-@Composable
-private fun Rodape(andadoMs: Long, conferindoMs: Long, metaMs: Long) {
-    val meta = metaMs.coerceAtLeast(1)
-    Row(horizontalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
-        Text(tempoAndado(metaMs - andadoMs + 999), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayMedium, color = Cores.tinta)
-        Text("left of ${rotuloDaMeta(metaMs)}", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = Cores.tinta2)
-    }
-    Spacer(Modifier.height(Espaco.conteudo))
-    Canvas(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)) {
-        drawRect(Cores.linha)
-        drawRect(Cores.contorno, size = Size(size.width * ((andadoMs + conferindoMs).toFloat() / meta).coerceIn(0f, 1f), size.height))
-        drawRect(Cores.destaque, size = Size(size.width * (andadoMs.toFloat() / meta).coerceIn(0f, 1f), size.height))
     }
 }
 
