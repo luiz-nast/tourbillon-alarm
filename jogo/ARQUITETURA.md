@@ -12,11 +12,12 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Tema.kt` | `Tema`, `RegraDoTema` (+ `RegraDaLava`), lista `TEMAS` |
 | `Bichos.kt` | `TipoDeBicho` (fases ANDAR, AVISO, RECUO), `Bicho`, `Alvo`; `RASTEJO` e o chefe do exemplo |
 | `Armas.kt`, `Melhorias.kt` | `Arma`, `PISTOLA`, lista `ARMAS`; `Melhoria`, lista `MELHORIAS_GERAIS` |
-| `Objetos.kt` | `Objeto` (`BARRIL`), lista `OBJETOS`; `Veiculo` (`BUGGY`), lista `VEICULOS` |
+| `Objetos.kt` | `Objeto` (`BARRIL`), lista `OBJETOS` |
+| `Veiculos.kt` | `Veiculo` (`CARRO`, `BUGGY`), lista `VEICULOS`; `VeiculoNoMapa` com a física (`conduzir`); `Vaga` (ponto de estacionamento). A `Partida` tem `dirigindo`, `veiculos` parados, `dirigir()`, `sair()`, atropelar, vida própria, explosão e o reaparecer em 30 s |
 | `Jogador.kt` | vida, posição, armas, melhorias |
 | `DetectorDeMovimento.kt` | o detector da escada de bipes (a `Partida` o alimenta; `Estado.andando`; veículo conta 1/3) |
 | `Render.kt` | o raycaster: escreve num `IntArray` a partir da `Partida` e do `Tema`, em faixas num `ExecutorService` que a tela entrega |
-| `Pintura.kt`, `Paredes.kt`, `Pisos.kt`, `SpritesDeBichos.kt`, `SpritesDeArmas.kt`, `SpritesDeObjetos.kt` | texturas e sprites gerados por código, uma classe por família |
+| `Pintura.kt`, `Paredes.kt`, `Pisos.kt`, `SpritesDeBichos.kt`, `SpritesDeArmas.kt`, `SpritesDeObjetos.kt`, `SpritesDeVeiculos.kt`, `Capo.kt` | texturas e sprites gerados por código, uma classe por família |
 | `Piloto.kt` | o bot: `Piloto().entrada(partida): Entrada` |
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
@@ -28,7 +29,7 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 - **Arma:** uma `Arma` em `Armas.kt` + o nome na lista `ARMAS` (o altar 1 ou 3 a sorteia); o sprite da mão em `SpritesDeArmas.todas`. `velocidadeProjetil > 0` voa, `area > 0` explode, `municao >= 0` gasta. Um jeito de atirar diferente (leque, perfurar, corrente): herde `Arma` e sobrescreva `disparar(partida, dano)`.
 - **Melhoria:** `Melhoria(id, nome, custo) { jogador -> ... }` em `Arma.melhorias` (a primeira carta do altar) ou em `MELHORIAS_GERAIS` (a segunda). O que ela muda mora no `Jogador`.
 - **Objeto:** `Objeto("id")` em `Objetos.kt` (sobrescreva `aoQuebrar`) + a linha em `OBJETOS` + o sprite em `SpritesDeObjetos.todas`. No mapa, `objeto=<id>` na legenda.
-- **Veículo:** `Veiculo` + a linha em `VEICULOS` + o sprite (mesmo id); o mapa o põe com `objeto=<id>`.
+- **Veículo:** `Veiculo(id, vida, velocidade, aceleracao, aderencia, giro, raio, olho, cor)` + a linha em `VEICULOS` + um modelo em `SpritesDeVeiculos` (sólidos fotografados em 8 ângulos pelo mesmo id); o mapa o põe com `objeto=<id>`, e cada `objeto=` é uma vaga: o nariz do parado aponta pela rua (mesmo piso). Dentro dele: o joystick acelera (frente/ré) e o arrasto vira; só a Pistola atira; o DRIVE vira EXIT; a distância vale 1/3 no detector (`ESCALA_DE_VEICULO`); atropelar conta como arma `atropelar`. `Capo` desenha o capô (ou o focinho, volante e gaiola do buggy), a fumaça e as barras de vida e velocidade.
 - **Regra de tema:** uma `class : RegraDoTema` em `Tema.kt` (o gancho `passo(partida, dt)` roda antes de andar; a `Partida` cria uma instância por partida, então o estado da regra vive nela; lê `Celula.esconde/danoPorSegundo/escorrega/prende`); ponha o construtor (`::MinhaRegra`) em `Tema.regras`. A `RegraDaLava` é o exemplo. A regra não mexe no núcleo: ela **liga campos da `Partida`** que o núcleo já lê, e que voltam ao padrão antes de cada passo das regras: `escondido` (bicho não persegue nem avisa: moita), `visibilidade` (1 = normal; menos que 1 aproxima névoa e escurece no `Render`: nevasca, tempestade) e `multChao` (multiplica a velocidade do jogador: moita lenta, areia, 0 prende). Gelo com inércia pede um estado de velocidade na própria regra, que empurra o jogador a cada passo (um `deslizar` na `Partida` que respeite `bloqueia`, se faltar, é da fatia da Geleira).
 - **Tema:** uma linha em `TEMAS` (céu, névoa, luz, som, bichos, chefe, regras).
 - **Textura:** uma linha em `Paredes.todas` ou `Pisos.todas`; o nome vai na legenda do mapa.
@@ -74,4 +75,4 @@ adb install -r jogoteste/build/outputs/apk/debug/jogoteste-debug.apk
 adb shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es mapa exemplo --ei meta 10 --es dificuldade NORMAL --ez piloto true --ei segundos 40
 adb logcat -d -s JogoTeste        # quadros por segundo a cada 5 s e, ao fechar, "Métricas: ..."
 ```
-Extras: `--es mapa <id>`, `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho).
+Extras: `--ez dirigir true` (com `piloto`: o bot entra num veículo e atropela), `--es mapa <id>` (`veiculos` é um bairro de teste fora do índice, com 4 carros e 1 buggy), `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho).
