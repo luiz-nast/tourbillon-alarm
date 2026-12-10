@@ -79,10 +79,4 @@ object Simulacao {
         }
         return medidor.resultado()
     }
-
-    /** A tabela de métricas: uma linha por mapa, dificuldade e semente (o que o `SimulacaoTest` imprime). */
-    fun tabela(mapas: List<String>, meta: Int, sementes: List<Long>, limite: Double = 1200.0): String =
-        mapas.flatMap { id ->
-            Dificuldade.entries.flatMap { d -> sementes.map { s -> "$id $d semente $s: ${rodar(Mapa.carregar(id), meta, d, s, limite)}" } }
-        }.joinToString("\n")
 }

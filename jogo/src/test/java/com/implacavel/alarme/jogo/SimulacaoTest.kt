@@ -17,18 +17,19 @@ class SimulacaoTest {
         }
     }
 
-    /** Imprime a tabela de métricas (mapa x dificuldade x semente) e confere o que vale para todo mapa: termina, anda e não prende bicho. */
+    /** Imprime a tabela de métricas (uma linha por mapa, dificuldade e semente) e confere o que vale para todo mapa: termina, anda e não prende bicho. */
     @Test fun todoMapaTerminaComSetentaMortesEmCadaDificuldadeEAndaMais() {
-        val tabela = Simulacao.tabela(mapas, 70, listOf(1L, 2L), limite = 1200.0)
-        println("Tabela de métricas (meta 70):\n$tabela")
-        for (id in mapas) for (d in Dificuldade.entries) {
-            val m = Simulacao.rodar(Mapa.carregar(id), 70, d, limite = 1200.0)
+        val linhas = mutableListOf<String>()
+        for (id in mapas) for (d in Dificuldade.entries) for (semente in 1L..2L) {
+            val m = Simulacao.rodar(Mapa.carregar(id), 70, d, semente, limite = 1200.0)
+            linhas += "$id $d semente $semente: $m"
             assertTrue("$id $d não chegou a 70 em 1200 s: $m", m.ate != null)
-            assertTrue("$id $d: o HARD passou de 14 min: $m", m.ate!! <= 14 * 60)
+            assertTrue("$id $d: passou de 14 min: $m", m.ate!! <= 14 * 60)
             assertTrue("$id $d andou ${m.andando}", m.andando >= 0.6)
             assertTrue("$id $d ficou parado ${m.maiorParado} s", m.maiorParado < 20.0)
             assertEquals("$id $d: $m", 0, m.presos)
         }
+        println("Tabela de métricas (meta 70):\n${linhas.joinToString("\n")}")
     }
 
     /** Segue além da meta por 150 s: a janela de bicho preso é de 60 s, mais que o tempo até 10 mortes. */
