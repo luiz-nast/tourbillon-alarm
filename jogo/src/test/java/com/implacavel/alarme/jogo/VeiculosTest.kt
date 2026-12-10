@@ -280,9 +280,9 @@ class VeiculosTest {
         val p = partida()
         val piloto = Piloto(dirige = true)
         val medidor = Medidor(p)
-        repeat(30 * 120) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) }
+        repeat(30 * 600) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) } // o respiro entre encontros é de 90 s
         val m = medidor.resultado()
-        println("veiculos 120 s: $m")
+        println("veiculos 600 s: $m")
         assertTrue("atropelou ${p.abatidos}", (p.abatidos[Partida.ATROPELAR] ?: 0) >= 3)
         assertEquals("bicho preso: $m", 0, m.presos)
         assertTrue("o carro deixou o piloto parado demais (a escada de bipes tocaria): $m", m.maiorParado < 5.0)

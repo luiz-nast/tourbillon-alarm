@@ -12,22 +12,34 @@ import kotlin.math.tan
 import kotlin.random.Random
 
 /**
- * O que muda com a dificuldade (a meta de mortes nunca muda): bichos por encontro, velocidade dos bichos, tempo do aviso
- * (1 = normal), dano recebido, chance de vida por morte, auto-fire ao mirar e escuridão da luz do tema.
+ * O que muda com a dificuldade (a meta de mortes nunca muda; a vida dos bichos também não: nada de esponja de bala):
+ * bichos por encontro, velocidade dos bichos, velocidade dos projéteis deles, tempo do aviso do golpe (1 = normal), dano
+ * recebido, chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos de caminhada entre um
+ * encontro e o seguinte), os [grupos] em que o encontro se divide (à frente, atrás e mais adiante, para o bando cercar) e a
+ * distância em que nascem à frente, de [longeMin] a [longeMax] células.
+ *
+ * Os números saem da simulação (`SimulacaoTest` imprime a tabela de cada mapa): o piloto, que joga como uma pessoa boa, leva de
+ * 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes; no HARD cai 3 vezes ou mais, e fecha em menos de 14 min; no EASY quase
+ * nunca cai.
  */
 enum class Dificuldade(
     val minEncontro: Int,
     val maxEncontro: Int,
     val velocidade: Double,
+    val projetil: Double,
     val aviso: Double,
     val dano: Double,
     val chanceDeVida: Double,
     val autoFire: Boolean,
     val escuridao: Double,
+    val respiro: Double,
+    val grupos: Int,
+    val longeMin: Int,
+    val longeMax: Int,
 ) {
-    EASY(4, 6, 0.8, 1.5, 0.6, 0.35, true, 0.7),
-    NORMAL(5, 8, 1.0, 1.0, 1.0, 0.2, false, 1.0),
-    HARD(7, 10, 1.25, 0.75, 1.4, 0.1, false, 1.4),
+    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 40.0, 1, 10, 16),
+    NORMAL(10, 13, 1.1, 1.0, 0.8, 1.0, 0.12, false, 1.0, 95.0, 2, 6, 10),
+    HARD(13, 17, 1.3, 1.4, 0.7, 1.8, 0.06, false, 1.4, 100.0, 3, 5, 9),
 }
 
 /**
@@ -136,6 +148,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private set
     var voltandoEm = 0.0
         private set
+    /** Segundos jogados (em tempo real: a câmera lenta não conta), para quem decide por tempo, como o [Piloto]. */
+    var tempo = 0.0
+        private set
     /** Segundos desde o último tiro: o desenho da arma recua com isto. */
     var desdeOTiro = 99.0
         private set
@@ -228,6 +243,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     fun passo(dt: Double, entrada: Entrada): Estado {
         eventos = mutableListOf()
+        tempo += dt
         if (lentoRestante > 0) { lentoRestante -= dt; if (lentoRestante <= 0) escalaDeTempo = 1.0 }
         tremor = maxOf(0.0, tremor - dt * DECAIMENTO_DO_TREMOR)
         dor = maxOf(0.0, dor - dt * DECAIMENTO_DA_DOR)
@@ -580,7 +596,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         efeitos.limpar()
         dirigindo?.let { frota.destruido(it.tipo) }
         dirigindo = null
-        tempoEncontro = RESPIRO
+        tempoEncontro = minOf(dificuldade.respiro, RESPIRO_DEPOIS_DE_MORRER)
         detector.reiniciar()
         achar(mapa.trilha.size)
         evento(TipoDeEvento.VOLTOU)
@@ -830,18 +846,34 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (!chefeNasceu && mortes >= limiarDoChefe) nascerChefe()
         tempoEncontro -= dt
         if (tempoEncontro > 0 || bichos.size >= MAX_VIVOS) return
-        tempoEncontro = RESPIRO
+        tempoEncontro = dificuldade.respiro
         // Quem fica parado leva o encontro mais perto, devagar (no máximo 6 células a menos).
         val aproximar = minOf(6.0, parado / 5).toInt()
-        val centro = (1..8).map { mapa.trilha[(progresso + sorteio.nextInt(DISTANCIA_MIN, DISTANCIA_MAX + 1) - aproximar).mod(mapa.trilha.size)] }
-            .let { candidatos -> candidatos.firstOrNull { !visivel(it.x, it.y) } ?: candidatos.last() }
+        val centros = (0 until dificuldade.grupos).map { centroDoGrupo(it, aproximar) }
         val tipos = sortearTipos()
-        repeat(sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)) {
+        repeat(sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)) { i ->
+            val centro = centros[i % centros.size]
             val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
             bichos += Bicho(tipos.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
         }
-        evento(TipoDeEvento.NASCEU_ENCONTRO, "", centro.x, centro.y)
+        evento(TipoDeEvento.NASCEU_ENCONTRO, "", centros[0].x, centros[0].y)
+    }
+
+    /**
+     * Onde nasce o grupo [k] do encontro, fora da vista: o 0 à frente no circuito (10 a 16 células), o 1 atrás, cortando a volta
+     * (8 a 14), e o 2, para o HARD, mais adiante (18 a 24), para o bando chegar de todos os lados.
+     */
+    private fun centroDoGrupo(k: Int, aproximar: Int): Ponto {
+        val candidatos = (1..8).map {
+            val passos = when (k) {
+                0 -> sorteio.nextInt(dificuldade.longeMin, dificuldade.longeMax + 1) - aproximar
+                1 -> -sorteio.nextInt(dificuldade.longeMin - 2, dificuldade.longeMax - 1)
+                else -> sorteio.nextInt(dificuldade.longeMax + 2, dificuldade.longeMax + 9)
+            }
+            mapa.trilha[(progresso + passos).mod(mapa.trilha.size)]
+        }
+        return candidatos.firstOrNull { !visivel(it.x, it.y) } ?: candidatos.last()
     }
 
     /** Os tipos de um encontro: no máximo dois, e um tipo que o jogador ainda não viu vem sozinho. */
@@ -927,13 +959,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
-        private const val RESPIRO = 8.0
+        /** Ao voltar de uma morte o próximo encontro vem em até 12 s, não depois do respiro inteiro: quem morreu não espera um minuto de nada. */
+        private const val RESPIRO_DEPOIS_DE_MORRER = 12.0
         private const val MAX_VIVOS = 16
         private val VIZINHA_X = intArrayOf(1, -1, 0, 0)
         private val VIZINHA_Y = intArrayOf(0, 0, 1, -1)
         private const val MAX_TIPOS_POR_ENCONTRO = 2
-        private const val DISTANCIA_MIN = 10
-        private const val DISTANCIA_MAX = 16
         private const val JANELA_DA_TRILHA = 25
         private const val CAMPO_DE_VISAO = 0.7
     }

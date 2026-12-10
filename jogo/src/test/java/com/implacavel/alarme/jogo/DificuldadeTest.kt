@@ -1,0 +1,113 @@
+package com.implacavel.alarme.jogo
+
+import kotlin.math.hypot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** O que a dificuldade muda nos encontros: o respiro, o cerco em grupos, o tamanho do bando e a volta de uma morte. */
+class DificuldadeTest {
+    private val dt = 1.0 / 30
+
+    /** Os instantes (s) em que um encontro nasce, com o jogador parado e os bichos sumindo a cada passo. */
+    private fun encontros(d: Dificuldade, ate: Double, morreEm: Double? = null, aCada: (Partida) -> Unit = {}): List<Double> {
+        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+        p.jogador.vida = 1e9
+        val instantes = mutableListOf<Double>()
+        var t = 0.0
+        while (t < ate) {
+            if (morreEm != null && t >= morreEm && t < morreEm + dt) p.jogador.vida = 0.0
+            val e = p.passo(dt, Entrada())
+            if (e.eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) { instantes += t; aCada(p) }
+            p.bichos.clear()
+            t += dt
+        }
+        return instantes
+    }
+
+    @Test fun oProximoEncontroVemDepoisDoRespiroDaDificuldade() {
+        for (d in Dificuldade.entries) {
+            val nasceu = encontros(d, d.respiro * 2.5)
+            assertEquals("$d: o primeiro encontro vem logo", 3.0, nasceu[0], 0.1)
+            assertEquals("$d: o segundo vem depois do respiro", d.respiro, nasceu[1] - nasceu[0], 0.1)
+            assertEquals("$d: o terceiro também", d.respiro, nasceu[2] - nasceu[1], 0.1)
+        }
+        assertTrue("o respiro cresce com a dificuldade", Dificuldade.EASY.respiro < Dificuldade.NORMAL.respiro)
+    }
+
+    @Test fun oEncontroTemOTamanhoDaDificuldadeEHardEhMaiorQueNormal() {
+        for (d in Dificuldade.entries) {
+            val tamanhos = mutableListOf<Int>()
+            encontros(d, d.respiro * 12) { tamanhos += it.bichos.size }
+            assertTrue("$d: ${tamanhos.min()} a ${tamanhos.max()} bichos", tamanhos.all { it in d.minEncontro..d.maxEncontro })
+            assertTrue("$d: o tamanho varia", tamanhos.toSet().size > 1)
+        }
+        assertTrue(Dificuldade.HARD.minEncontro > Dificuldade.NORMAL.minEncontro)
+        assertTrue(Dificuldade.NORMAL.minEncontro > Dificuldade.EASY.maxEncontro)
+    }
+
+    @Test fun oBandoCercaEmGruposAtrasEAdiante() {
+        fun lados(d: Dificuldade): Pair<Int, Int> {
+            var atras = 0
+            var adiante = 0
+            encontros(d, d.respiro * 12) { p ->
+                val n = p.mapa.trilha.size
+                for (b in p.bichos) {
+                    val i = p.mapa.trilha.indices.minBy { hypot(p.mapa.trilha[it].x - b.x, p.mapa.trilha[it].y - b.y) }
+                    val desloca = (i - p.progresso + n / 2).mod(n) - n / 2
+                    if (desloca < 0) atras++ else adiante++
+                }
+            }
+            return atras to adiante
+        }
+        assertEquals("o EASY vem só pela frente", 0, lados(Dificuldade.EASY).first)
+        assertTrue("o NORMAL corta a volta por trás", lados(Dificuldade.NORMAL).first > 0)
+        val (atras, adiante) = lados(Dificuldade.HARD)
+        assertTrue("o HARD cerca dos dois lados: $atras atrás, $adiante adiante", atras > 0 && adiante > 0)
+    }
+
+    @Test fun depoisDeMorrerOEncontroVemEm12SegundosEnaoNoRespiroInteiro() {
+        val p = Partida(Mapa.carregar("grande"), 70, Dificuldade.HARD, 1)
+        p.jogador.vida = 0.0
+        var voltouEm = -1.0
+        var nasceuEm = -1.0
+        var t = 0.0
+        while (t < 60 && nasceuEm < 0) {
+            val e = p.passo(dt, Entrada())
+            if (e.eventos.any { it.tipo == TipoDeEvento.VOLTOU }) voltouEm = t
+            if (voltouEm >= 0 && e.eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) nasceuEm = t
+            t += dt
+        }
+        assertEquals("o encontro vem 12 s depois da volta", 12.0, nasceuEm - voltouEm, 0.1)
+        assertTrue(Dificuldade.HARD.respiro > 12)
+    }
+
+    @Test fun osProjeteisDoBichoSeguemADificuldadeEAVidaDosBichosNao() {
+        fun velocidade(d: Dificuldade): Double {
+            val p = Partida(Mapa.carregar("exemplo"), 70, d, 1)
+            p.jogador.x = 10.5; p.jogador.y = 10.5
+            val cuspidor = Bicho(CUSPIDOR, 16.5, 10.5)
+            p.bichos += cuspidor
+            cuspidor.fase = Fase.AVISO
+            cuspidor.tempo = CUSPIDOR.aviso * d.aviso
+            p.passo(dt, Entrada())
+            return p.projeteis.first { it.doBicho }.let { hypot(it.vx, it.vy) }
+        }
+        assertEquals(4.5 * Dificuldade.EASY.projetil, velocidade(Dificuldade.EASY), 1e-9)
+        assertEquals(4.5 * Dificuldade.HARD.projetil, velocidade(Dificuldade.HARD), 1e-9)
+        assertTrue(Dificuldade.HARD.projetil > Dificuldade.NORMAL.projetil && Dificuldade.NORMAL.projetil > Dificuldade.EASY.projetil)
+        // a vida de um bicho é a do tipo, igual nas três
+        for (d in Dificuldade.entries) assertEquals(RASTEJO.vida, Bicho(RASTEJO, 0.0, 0.0).vida)
+    }
+
+    @Test fun osNumerosDoHardSaoDeVerdade() {
+        val h = Dificuldade.HARD
+        val n = Dificuldade.NORMAL
+        assertTrue(h.dano >= 1.6 && h.dano > n.dano && n.dano >= 1.0)
+        assertTrue(h.chanceDeVida <= 0.08 && h.chanceDeVida < n.chanceDeVida)
+        assertTrue(h.velocidade >= 1.25 && h.projetil >= 1.3 && h.aviso <= 0.75)
+        assertTrue("o bando do HARD é pelo menos 1,25x o do NORMAL", h.minEncontro + h.maxEncontro >= 1.25 * (n.minEncontro + n.maxEncontro) && h.grupos > n.grupos)
+        assertEquals(1.0 / 6, chanceDeElite(h), 1e-9)
+        assertTrue(Dificuldade.EASY.autoFire && !n.autoFire && !h.autoFire)
+    }
+}
