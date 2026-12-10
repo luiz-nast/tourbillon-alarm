@@ -65,7 +65,8 @@ Hoje a `Partida` e o `Render` usam piso, parede, altura, passa, porta, dano e ob
 - **Pisos** (`piso=`): `taco`, `tapete`, `ceramica`, `carpete`, `mercado-piso`, `escola-piso`, `escritorio-piso`, `laje-posto`, `rua`, `rua-faixa-h`, `faixa-pedestre`, `passeio`, `tabua`, `neve-batida`, `laje-templo`. **Forros** (para o `teto=` da fatia do motor; mesma tabela de `Pisos`): `forro-gesso`, `forro-madeira`, `forro-luz`.
 - **Móveis** (`objeto=`): `mesa`, `cadeira`, `sofa`, `cama`, `estante`, `geladeira`, `fogao`, `balcao`, `prateleira`, `carteira`, `lousa`, `planta`, `bomba`, `lixeira`, `caixa`, `bloco`, `hidrante`, `banco`, `poste`, `placa`, `carro`, `carro-azul`, `carro-amarelo`, `fonte`, `arvore-praca`, `altar-extra`, e o `barril`. Quebram: `caixa`, `lixeira`, `bloco` (soltam item), `bomba`, `carro*`, `barril` (explodem).
 - **Janela** é o atributo `janela` da fatia do motor (parede de 1,5 com faixa de vidro): a vitrine o usa em fachadas de `parede=<tipo> janela`; o `Mapa` atual o ignora, então a janela só aparece quando o motor entrar. As texturas se repetem a cada 32 pontos na vertical (a parede de 1,5 mostra a textura uma vez e meia): por isso não têm rodapé nem beiral.
-- Cada tipo de célula da grade é uma linha da legenda, então a legenda de um mapa de prédios é longa (a vitrine tem 123); gere-a com um script a partir de retângulos e móveis, em vez de escrever à mão.
+- Cada tipo de célula da grade é uma linha da legenda, então a legenda de um mapa de prédios é longa (a vitrine tem 123); gere-a com um script a partir de retângulos e móveis, em vez de escrever à mão: `jogo/ferramentas/gera_vitrine.py` gera a vitrine e serve de modelo (`python3 jogo/ferramentas/gera_vitrine.py <saída>.txt`).
+- Escolha consciente: todo móvel que barra deixa passar a vista e o tiro instantâneo, até geladeira, estante e carro; só a parede de 1,5 fecha a vista. Quem quiser um móvel alto que feche a vista acrescenta um `Objeto.alto` e o lê em `barraVista`.
 
 ## Rodar
 ```
@@ -84,3 +85,4 @@ adb shell am start -n com.implacavel.jogoteste/.AtividadeTeste --es mapa exemplo
 adb logcat -d -s JogoTeste        # quadros por segundo a cada 5 s e, ao fechar, "Métricas: ..."
 ```
 Extras: `--es mapa <id>`, `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true`, `--ei segundos N` (fecha sozinho).
+Para prints: `--ef px <x> --ef py <y> --ef ang <graus>` põem o jogador (o ângulo 0 olha para +x), `--ef lento <0..1>` multiplica o tempo e `--ef tiro <s>` atira uma vez aos s segundos de jogo (`TelaDoJogoNova.cenario`; ferramenta de desenvolvimento, sem efeito no jogo).

@@ -1,0 +1,170 @@
+"""Gera mapas/vitrine.txt: retângulos de piso e parede e móveis viram a grade e a legenda (uma linha por tipo de célula).
+Uso: python3 jogo/ferramentas/gera_vitrine.py jogo/src/main/resources/mapas/vitrine.txt
+Para um mapa de prédios novo, copie e troque os retângulos e móveis."""
+import sys
+W = H = 48
+# célula: dict(piso, parede, altura, flags(set), objeto, teto)
+def novo(piso='grama'): return dict(piso=piso, parede=None, altura=1.5, flags=frozenset(), objeto=None, teto=None)
+g = [[novo() for _ in range(W)] for _ in range(H)]
+def c(x, y): return g[y][x]
+def piso(x0, y0, x1, y1, p, teto=None):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            g[y][x]['piso'] = p
+            if teto: g[y][x]['teto'] = teto
+def parede(x, y, tex, altura=1.5, flags=()):
+    g[y][x].update(parede=tex, altura=altura, flags=frozenset(flags))
+def moldura(x0, y0, x1, y1, tex, altura=1.5):
+    for x in range(x0, x1 + 1): parede(x, y0, tex, altura); parede(x, y1, tex, altura)
+    for y in range(y0, y1 + 1): parede(x0, y, tex, altura); parede(x1, y, tex, altura)
+def porta(x, y, tex, p): g[y][x].update(parede=tex, altura=1.5, flags=frozenset(['porta']), piso=p)
+def janela(x, y): g[y][x]['flags'] = frozenset(['janela'])
+def obj(x, y, o): assert g[y][x]['parede'] is None and g[y][x]['objeto'] is None, (x, y, o); g[y][x]['objeto'] = o
+
+# borda
+moldura(0, 0, 47, 47, 'pedra')
+# ruas e calçadas
+piso(1, 18, 46, 19, 'passeio'); piso(1, 23, 46, 24, 'passeio')
+piso(1, 20, 46, 20, 'rua'); piso(1, 21, 46, 21, 'rua-faixa-h'); piso(1, 22, 46, 22, 'rua')
+piso(26, 20, 27, 22, 'faixa-pedestre')
+for x in (7, 15, 23, 31, 39): obj(x, 18, 'poste')
+for x in (11, 19, 35, 43): obj(x, 24, 'poste')
+obj(25, 18, 'placa'); obj(28, 24, 'placa'); obj(13, 18, 'hidrante'); obj(41, 24, 'hidrante')
+for x, y, o in [(10, 20, 'carro'), (14, 22, 'carro-azul'), (22, 20, 'carro-amarelo'), (31, 22, 'carro'), (38, 20, 'carro-azul'), (42, 22, 'carro-amarelo')]: obj(x, y, o)
+
+# CASA (4 cômodos): x 2..19, y 3..16
+moldura(2, 3, 19, 16, 'casa-tijolo')
+piso(3, 4, 9, 8, 'carpete', 'forro-gesso'); piso(11, 4, 18, 8, 'taco', 'forro-madeira')
+piso(3, 10, 9, 15, 'taco', 'forro-gesso'); piso(11, 10, 18, 15, 'ceramica', 'forro-gesso')
+piso(3, 9, 18, 9, 'taco', 'forro-gesso'); piso(10, 4, 10, 15, 'taco', 'forro-gesso')
+piso(4, 12, 8, 14, 'tapete', 'forro-gesso')
+for y in range(4, 16): parede(10, y, 'interna-azulejo' if y >= 10 else 'interna-bege')
+for x in range(3, 19): parede(x, 9, 'interna-azulejo' if x >= 11 else 'interna-bege')
+parede(10, 9, 'interna-bege')
+porta(10, 6, 'porta-interna', 'taco'); porta(6, 9, 'porta-interna', 'taco'); porta(17, 9, 'porta-interna', 'ceramica'); porta(10, 12, 'porta-interna', 'taco')
+porta(6, 16, 'porta-casa', 'taco')
+for x, y in [(4, 16), (8, 16), (13, 16), (16, 16), (19, 7), (19, 12), (5, 3), (8, 3), (14, 3), (16, 3), (2, 6), (2, 12)]: janela(x, y)
+for x in list(range(2, 6)) + list(range(7, 20)):
+    g[17][x]['parede'] = 'sebe'; g[17][x]['altura'] = 0.5
+piso(6, 17, 6, 17, 'caminho'); g[17][6]['parede'] = None
+# quarto
+piso(4, 7, 7, 8, 'tapete', 'forro-gesso')
+for x, y, o in [(4, 5, 'cama'), (5, 5, 'cama'), (3, 5, 'mesa'), (6, 5, 'mesa'), (7, 4, 'estante'), (8, 4, 'estante'), (9, 4, 'estante'), (9, 5, 'estante'),
+                (9, 7, 'mesa'), (8, 7, 'cadeira'), (3, 8, 'planta'), (3, 4, 'planta')]: obj(x, y, o)
+# estudo
+piso(15, 5, 17, 7, 'tapete', 'forro-madeira')
+for x, y, o in [(11, 4, 'estante'), (12, 4, 'estante'), (13, 4, 'estante'), (15, 4, 'estante'), (16, 4, 'estante'), (17, 4, 'estante'),
+                (16, 6, 'mesa'), (16, 7, 'cadeira'), (12, 8, 'sofa'), (13, 8, 'sofa'), (11, 8, 'planta'), (18, 4, 'planta'), (18, 8, 'lixeira')]: obj(x, y, o)
+# sala
+for x, y, o in [(4, 10, 'sofa'), (5, 10, 'sofa'), (6, 13, 'mesa'), (9, 10, 'estante'), (9, 11, 'estante'), (3, 10, 'planta'), (3, 15, 'lixeira'), (8, 14, 'cadeira')]: obj(x, y, o)
+# cozinha
+for x, y, o in [(11, 10, 'fogao'), (12, 10, 'balcao'), (13, 10, 'balcao'), (14, 10, 'balcao'), (15, 10, 'balcao'), (16, 10, 'geladeira'), (18, 10, 'lixeira'),
+                (14, 13, 'mesa'), (13, 13, 'cadeira'), (15, 13, 'cadeira'), (14, 14, 'cadeira'), (18, 15, 'caixa')]: obj(x, y, o)
+
+# MERCADO: x 21..32, y 3..16
+moldura(21, 3, 32, 16, 'mercado')
+piso(22, 4, 31, 15, 'mercado-piso', 'forro-luz'); piso(21, 17, 32, 17, 'passeio')
+porta(26, 16, 'porta-vidro', 'mercado-piso'); porta(27, 16, 'porta-vidro', 'mercado-piso')
+for x in (23, 24, 29, 30): janela(x, 16)
+# depósito
+piso(29, 4, 31, 6, 'laje-posto', 'forro-gesso')
+for y in range(4, 8): parede(28, y, 'interna-bege')
+for x in range(29, 32): parede(x, 7, 'interna-bege')
+porta(29, 7, 'porta-interna', 'laje-posto')
+for x, y in [(30, 4), (31, 4), (31, 5), (30, 5)]: obj(x, y, 'caixa')
+obj(31, 6, 'barril')
+for y in (9, 11, 13):
+    for x in (23, 24, 25, 28, 29, 30): obj(x, y, 'prateleira')
+for x in range(22, 28): obj(x, 4, 'geladeira')
+for x in (29, 30, 31): obj(x, 15, 'balcao')
+obj(22, 14, 'caixa'); obj(22, 15, 'caixa'); obj(31, 8, 'lixeira'); obj(22, 8, 'planta')
+
+# ESCOLA: x 34..45, y 3..16
+moldura(34, 3, 45, 16, 'escola')
+piso(35, 4, 44, 15, 'escola-piso', 'forro-gesso'); piso(35, 11, 44, 15, 'escola-piso', 'forro-luz'); piso(34, 17, 45, 17, 'passeio')
+for y in range(4, 11): parede(40, y, 'interna-verde')
+for x in range(35, 45): parede(x, 10, 'interna-verde')
+parede(40, 10, 'interna-verde')
+porta(37, 10, 'porta-interna', 'escola-piso'); porta(42, 10, 'porta-interna', 'escola-piso')
+porta(39, 16, 'porta-vidro', 'escola-piso'); porta(40, 16, 'porta-vidro', 'escola-piso')
+for x, y in [(35, 3), (36, 3), (41, 3), (44, 3), (36, 16), (37, 16), (42, 16), (43, 16), (45, 7), (45, 13)]: janela(x, y)
+for x in (37, 38, 39, 42, 43): obj(x, 4, 'lousa')
+obj(38, 6, 'mesa'); obj(38, 5, 'cadeira'); obj(43, 6, 'mesa'); obj(43, 5, 'cadeira')
+for y in (7, 8):
+    for x in (35, 36, 38, 39, 41, 43, 44): obj(x, y, 'carteira')
+for x, y, o in [(44, 11, 'lixeira'), (35, 11, 'planta'), (44, 15, 'hidrante'), (35, 15, 'banco'), (36, 15, 'banco'),
+                 (38, 11, 'estante'), (39, 11, 'estante'), (40, 11, 'estante'), (41, 11, 'estante'), (42, 15, 'estante'), (43, 15, 'estante')]: obj(x, y, o)
+
+# POSTO: forecourt x 2..20, y 25..38
+piso(2, 25, 20, 38, 'laje-posto')
+moldura(3, 26, 10, 31, 'posto')
+piso(4, 27, 9, 30, 'mercado-piso', 'forro-luz')
+porta(6, 31, 'porta-vidro', 'mercado-piso'); porta(7, 31, 'porta-vidro', 'mercado-piso'); janela(4, 31); janela(9, 31); janela(10, 28)
+for x, y, o in [(5, 28, 'balcao'), (6, 28, 'balcao'), (7, 28, 'balcao'), (4, 27, 'geladeira'), (9, 29, 'prateleira'), (9, 30, 'prateleira'), (4, 30, 'caixa')]: obj(x, y, o)
+for x, y in [(13, 30), (13, 33), (17, 30), (17, 33)]: obj(x, y, 'bomba')
+obj(9, 35, 'carro'); obj(15, 36, 'carro-azul'); obj(18, 28, 'carro-amarelo')
+for x, y in [(4, 36), (5, 36), (4, 37), (19, 37)]: obj(x, y, 'barril')
+for x, y in [(11, 26), (20, 26), (11, 37)]: obj(x, y, 'poste')
+obj(20, 33, 'placa'); obj(12, 37, 'lixeira'); obj(2, 26, 'hidrante')
+for y in range(26, 39): g[y][1]['parede'] = 'cerca'; g[y][1]['altura'] = 0.5
+for x in range(1, 22): g[39][x]['parede'] = 'cerca'; g[39][x]['altura'] = 0.5
+g[39][12]['parede'] = None; g[39][11]['parede'] = None
+
+# AMOSTRAS de fachada: y 41..45
+def mini(x0, tex, p, teto, o_list, pt='porta-interna'):  # pt=None: abertura sem porta
+    moldura(x0, 41, x0 + 4, 45, tex)
+    piso(x0 + 1, 42, x0 + 3, 44, p, teto)
+    if pt: porta(x0 + 2, 41, pt, p)
+    else: g[41][x0 + 2].update(parede=None, piso=p)
+    for x, y, o in o_list: obj(x0 + x, y, o)
+mini(2, 'escritorio', 'escritorio-piso', 'forro-luz', [(1, 43, 'mesa'), (2, 44, 'cadeira'), (3, 42, 'planta')], 'porta-vidro')
+mini(8, 'cabana', 'tabua', 'forro-madeira', [(1, 43, 'cama'), (3, 43, 'caixa'), (3, 42, 'lixeira')])
+mini(14, 'iglu', 'neve-batida', 'forro-gesso', [(1, 43, 'caixa'), (3, 43, 'barril')], None)
+mini(20, 'templo', 'laje-templo', 'forro-gesso', [(1, 43, 'bloco'), (3, 43, 'bloco')])
+piso(1, 40, 25, 40, 'caminho')
+
+# PARQUE: x 26..45, y 25..45
+for x in range(26, 46): g[25][x]['parede'] = 'sebe'; g[25][x]['altura'] = 0.5; g[45][x]['parede'] = 'sebe'; g[45][x]['altura'] = 0.5
+for y in range(25, 46): g[y][26]['parede'] = 'sebe'; g[y][26]['altura'] = 0.5; g[y][45]['parede'] = 'sebe'; g[y][45]['altura'] = 0.5
+piso(34, 25, 35, 44, 'caminho'); piso(26, 33, 44, 34, 'caminho')
+for x, y in [(34, 25), (35, 25), (26, 33), (26, 34)]: g[y][x]['parede'] = None
+obj(34, 33, 'fonte')
+for x, y in [(32, 32), (37, 32), (32, 35), (37, 35), (33, 28), (36, 28), (33, 40), (36, 40)]: obj(x, y, 'banco')
+for x, y in [(33, 31), (36, 31), (33, 36), (36, 36), (30, 26), (40, 26)]: obj(x, y, 'poste')
+for x, y in [(30, 32), (39, 35), (31, 28)]: obj(x, y, 'lixeira')
+obj(28, 26, 'hidrante'); obj(44, 26, 'placa')
+for x, y in [(28, 28), (29, 30), (28, 36), (31, 38), (29, 42), (32, 43), (38, 28), (41, 29), (43, 31), (38, 38), (36, 43), (43, 38), (41, 33)]: obj(x, y, 'arvore-praca')
+# galpão com o segredo
+moldura(40, 40, 44, 44, 'pedra')
+piso(41, 41, 43, 43, 'laje-posto', 'forro-gesso')
+parede(40, 42, 'rachada-pedra', flags=['quebravel'])
+obj(41, 42, 'altar-extra'); obj(43, 41, 'caixa'); obj(43, 43, 'bloco')
+
+# ---- legenda
+def chave(cel):
+    return (cel['piso'], cel['parede'], cel['altura'] if cel['parede'] else None, cel['flags'], cel['objeto'], cel['teto'])
+pool = list("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@$%&*+~<>?/;,-_^|(){}[]\"'") + list("ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ")
+fixos = {chave(novo()): '.', chave(dict(novo(), parede='pedra')): '#'}
+leg = {}
+usados = {}
+def letra(k):
+    if k not in usados:
+        usados[k] = fixos.get(k) or pool.pop(0)
+        leg[usados[k]] = k
+    return usados[k]
+linhas = [''.join(letra(chave(c)) for c in row) for row in g]
+def attrs(k):
+    piso, par, alt, flags, o, teto = k
+    a = [f'piso={piso}']
+    if par:
+        a.append(f'parede={par}'); a.append(f'altura={alt:g}')
+    a += sorted(flags)
+    if o: a.append(f'objeto={o}')
+    if teto: a.append(f'teto={teto}')
+    return ' '.join(a)
+sai = ['id: vitrine', 'nome: Vitrine', 'tema: exemplo', 'nascer: 24 19', 'marco: 36 34',
+       'circuito: 3,19 45,19 45,23 3,23', 'legenda:']
+sai += [f'{ch}: {attrs(k)}' for ch, k in sorted(leg.items(), key=lambda kv: (kv[0] not in '.#', list(usados.values()).index(kv[0])))]
+sai += ['grade:'] + linhas
+open(sys.argv[1], 'w').write('\n'.join(sai) + '\n')
+print(len(leg), 'peças na legenda', file=sys.stderr)
