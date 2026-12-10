@@ -71,5 +71,12 @@ data class AvisoDaEscada(val degrau: Int, val deOnde: Int? = null) {
     val texto = if (deOnde == null) "Beep level $degrau of $DEGRAUS_DA_ESCADA" else "Shake: level $degrau of $DEGRAUS_DA_ESCADA, down from $deOnde"
 }
 
+/** A descida que o pop-up mostra: o degrau de onde veio e até quando. Nova se este tique [depois] desceu sacudindo; senão fica a [descida] de antes. */
+fun descidaApos(antes: Escada, depois: Escada, descida: Pair<Int, Long>?, agora: Long): Pair<Int, Long>? =
+    if (depois.sacudia && depois.degrau < antes.degrau) antes.degrau to agora + AVISO_DA_DESCIDA_MS else descida
+
+/** O degrau de onde a [descida] veio, se ainda vale em [agora]. */
+fun deOndeDaDescida(descida: Pair<Int, Long>?, agora: Long): Int? = descida?.takeIf { agora < it.second }?.first
+
 /** O aviso do [degrau] de agora ([deOnde]: o degrau de que o sacudir acabou de descer, se for o caso); null no degrau 0. */
 fun avisoDoDegrau(degrau: Int, deOnde: Int?): AvisoDaEscada? = if (degrau <= 0) null else AvisoDaEscada(degrau.coerceAtMost(DEGRAUS_DA_ESCADA), deOnde)

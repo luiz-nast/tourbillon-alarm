@@ -1783,9 +1783,9 @@ class AlarmeService : Service() {
             if (passo.escada.degrau != escada.degrau || passo.escada.sacudia != escada.sacudia) {
                 Log.i(TAG, "Escada: degrau ${passo.escada.degrau}${if (passo.escada.sacudia) ", sacudindo" else ""}")
             }
-            if (passo.escada.sacudia && passo.escada.degrau < escada.degrau) descida = escada.degrau to agora + AVISO_DA_DESCIDA_MS
+            descida = descidaApos(escada, passo.escada, descida, agora)
             escada = passo.escada
-            _avisoDaEscada.value = avisoDoDegrau(escada.degrau, descida?.takeIf { agora < it.second }?.first)
+            _avisoDaEscada.value = avisoDoDegrau(escada.degrau, deOndeDaDescida(descida, agora))
             passo.bipe?.let {
                 Log.i(TAG, "Escada: bipe $it de $DEGRAUS_DA_ESCADA, ${atividade()}")
                 val duracao = sirene.bipe(it)

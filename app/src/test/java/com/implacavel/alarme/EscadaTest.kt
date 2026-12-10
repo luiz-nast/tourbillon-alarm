@@ -171,4 +171,19 @@ class EscadaTest {
         assertEquals("Beep level 7 of 7", avisoDoDegrau(9, null)?.texto)
         assertEquals("Shake: level 2 of 7, down from 3", avisoDoDegrau(2, 3)?.texto)
     }
+
+    @Test
+    fun descida_guardaOrigemPor2sEDescidasSeguidasTrocamAOrigem() {
+        val no5 = Escada(5, 0, 0, false)
+        val no4 = Escada(4, 0, 0, true)
+        val no3 = Escada(3, 0, 0, true)
+        var d = descidaApos(no5, no4, null, 1_000)
+        assertEquals(5 to 1_000L + AVISO_DA_DESCIDA_MS, d)
+        assertEquals(5, deOndeDaDescida(d, 2_999))
+        assertNull(deOndeDaDescida(d, 3_000))
+        d = descidaApos(no4, no3, d, 2_500) // outra descida dentro dos 2 s: a origem é o degrau 4
+        assertEquals(4 to 2_500L + AVISO_DA_DESCIDA_MS, d)
+        assertEquals(d, descidaApos(no3, no3, d, 3_000)) // parado sacudindo: guarda
+        assertEquals(d, descidaApos(no3, Escada(4, 0, 0, false), d, 3_100)) // subiu: não é descida
+    }
 }
