@@ -206,13 +206,14 @@ object SpritesDeFornalha {
         elipse(32, 56, 24, 8, cor(70, 56, 54), 40)
         elipse(32, 52, 16, 6, cor(40, 30, 32), 10)
         for (i in 0 until 6) elipse(14 + i * 7, 56 - (i % 2) * 3, 6, 4, if (i % 2 == 0) cor(206, 182, 60) else cor(162, 138, 52), 30) // o anel de enxofre
-        // A coluna de vapor: pontilhada (o render não mistura transparência), mais larga no alto
+        // A coluna de vapor: tons claros contínuos (o render não mistura transparência), mais larga no alto, com a borda roída
         for (y in 2..50) {
             val meio = 32 + sin(y * 0.22) * 4
             val meia = 4 + (50 - y) * 0.2
             for (x in (meio - meia).toInt()..(meio + meia).toInt()) {
-                val denso = (x + y) % 2 == 0 || (abs(x - meio) < meia * 0.5 && y % 3 != 0)
-                if (denso && ruido(x, y, 10, 5) > -5) px[y * L + x] = if (y > 36) cor(236, 224, 150) else if (abs(x - meio) < meia * 0.45) cor(252, 248, 236) else cor(214, 208, 204)
+                val borda = abs(x - meio) > meia - 1.5
+                if (borda && ruido(x, y, 10, 5) > 0) continue
+                px[y * L + x] = if (y > 36) cor(236, 224, 150) else if (abs(x - meio) < meia * 0.45) cor(252, 250, 244) else cor(224, 220, 216)
             }
         }
     }

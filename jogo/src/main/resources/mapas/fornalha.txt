@@ -7,7 +7,7 @@ circuito: 24,62 24,47 24,38 24,33 22,30 22,21 40,21 41,22 45,22 45,26 53,26 73,2
 lugar: 25 23 18 The Foundry
 lugar: 63 26 12 Chain Bridge
 lugar: 92 36 18 Magma Lake
-lugar: 64 68 17 The Caldera
+lugar: 64 68 17 Ember Heart
 lugar: 109 75 16 Obsidian Temple
 lugar: 70 108 20 Geyser Field
 lugar: 24 96 17 The Mines
@@ -157,13 +157,13 @@ grade:
 ######.d###dssMssssssTsssssJssssssssMss...............dddd.............dddd.........crrrrrrrcd###d.......d###d............######
 ######.d###.ssssssNNsssssssJssUUsssssss.dd...........ddd..q..............ddd........crrrrrrrc.d#d........d###d............######
 #####...dd..sssJJJJJsssssssssssJJJJJsss.d#d.........ddd.....F.......F.....ddd.......cbbbbbbbc.dd.........d###d.............#####
-#####.......sQssssssssssssssssssssssssV..d..........dd........ccccc........dd.......cbbbbbbbc.............ddd..............#####
-#####..ddd..sssssssssssssssssssssssTsss............ddd......cccrrrccc......ddd......cbbbbbbbc..............................#####
-#####..###d.ssssTssssssssssssssssssssVs............dd......ccbbrrrbbcc......dd......cbbbbbbcc.....WWWWWWWWWWXXWWWWWWWWWWW..#####
-#####.d###d.sQsssssssssssssssssssssssss...........###.....ccbbbrrrbbbcc.....###....cYbbbbbbc......WZZZZZZZZZZZZZZZZZZZZZW..#####
-#####.d###d.sssJJJJsssssssssssssJJJJsss...dd......##...F.ccbbbbrrrbbbbcc.F.q.##....cbbbbbbbc......WZ0ZZZ1ZZZZZZZZZ1ZZZZZW..#####
+#####.......sQssssssssssssssMsssssssKsV..d..........dd........ccccc........dd.......cbbbbbbbc.............ddd..............#####
+#####..ddd..ssssssssssssssssssKssssTsss............ddd......cccrrrccc......ddd......cbbbbbbbc..............................#####
+#####..###d.ssssTsssssssssssssssssKssVs............dd......ccbbrrrbbcc......dd......cbbbbbbcc.....WWWWWWWWWWXXWWWWWWWWWWW..#####
+#####.d###d.sQssssssssssssssssKssssssss...........###.....ccbbbrrrbbbcc.....###....cYbbbbbbc......WZZZZZZZZZZZZZZZZZZZZZW..#####
+#####.d###d.sssJJJJsssssssssMsssJJJJKss...dd......##...F.ccbbbbrrrbbbbcc.F.q.##....cbbbbbbbc......WZ0ZZZ1ZZZZZZZZZ1ZZZZZW..#####
 #####..ddd..sssssUsssssssssJsssssssssss..d#d......##.....cbbbbbrrrbbbbbc.....##....cbbbbbbbc......WZZZZZZZZZZZZZZZZZZZZZW..#####
-####........ssMsssssssTssssJssNsssssMss...d......###.....cbbbbMsssMbDDDD.....sss...cbbbbbbbc......WZZZZ2ZZZZZZZZZZZ2ZZZZW..#####
+####........ssMsssssssTssssJssNssKssMss...d......###.....cbbbbMsssMbDDDD.....sss...cbbbbbbbc......WZZZZ2ZZZZZZZZZZZ2ZZZZW..#####
 ####........sssssssssssssssJsssNsssssss..........###.....cbbbsssssssGGGG.....sss...cbbbbbbbcc.....WZZZZZZZZZZZZZZZZZZZZZW.######
 ####....ddd.sssssssssssssssssssssssssss..........###.....cbbbsssssssGGGG.....sss...ccbbbbbbbc.....WZZ3ZZZZZZZZZZZZZZZ3ZZW.######
 ####....d#d......................................###.....cbbbsssssssGGGG.....sss....cbbbbbbbc.....WZZZZZZZZZZZZZZZZZZZZZW.######

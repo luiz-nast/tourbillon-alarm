@@ -338,6 +338,8 @@ retangulo(12, 55, 38, 68, lambda x, y: chao(x, y, 'cinza'))
 for x, y in [(14, 57), (36, 57), (14, 66), (36, 66)]: obj(x, y, 'braseiro')
 for x, y in [(18, 58), (19, 58), (30, 66), (31, 67)]: obj(x, y, 'barril-magma')
 for x, y in [(30, 58), (31, 58), (17, 65)]: obj(x, y, 'caixa')
+for x, y in [(30, 61), (30, 63), (34, 62), (36, 60), (36, 64), (33, 66)]: obj(x, y, 'cristal-brasa')  # a primeira vista (a leste do nascer) já é a Fornalha
+for x, y in [(28, 60), (28, 64)]: obj(x, y, 'braseiro')
 for x0, y0, x1, y1 in [(15, 59, 19, 59), (31, 59, 35, 59), (15, 64, 18, 64), (32, 64, 35, 64), (27, 56, 27, 58), (27, 65, 27, 67)]:  # murinhos de cobertura
     retangulo(x0, y0, x1, y1, lambda x, y: parede(x, y, 'basalto', 1.0))
 for x, y in [(21, 57), (22, 66), (33, 56), (16, 62), (35, 61)]: obj(x, y, 'rocha-pequena')
@@ -376,7 +378,7 @@ obj(48, 73, 'braseiro'); obj(51, 75, 'barril-magma'); obj(50, 72, 'bloco')
 CIRCUITO = [(24, 62), (24, 47), (24, 38), (24, 33), (22, 30), (22, 21), (40, 21), (41, 22), (45, 22), (45, 26), (53, 26), (73, 26), (80, 26), (82, 32), (78, 44), (79, 58),
             (80, 68), (75, 68), (64, 68), (64, 80), (64, 96), (74, 101), (84, 103), (94, 103), (100, 95), (108, 92), (109, 86), (106, 80), (101, 75), (96, 75), (96, 84),
             (80, 85), (50, 91), (40, 96), (33, 96), (33, 91), (28, 88), (24, 87), (24, 73), (24, 62)]
-LUGARES = [(25, 23, 18, 'The Foundry'), (63, 26, 12, 'Chain Bridge'), (92, 36, 18, 'Magma Lake'), (64, 68, 17, 'The Caldera'),
+LUGARES = [(25, 23, 18, 'The Foundry'), (63, 26, 12, 'Chain Bridge'), (92, 36, 18, 'Magma Lake'), (64, 68, 17, 'Ember Heart'),
            (109, 75, 16, 'Obsidian Temple'), (70, 108, 20, 'Geyser Field'), (24, 96, 17, 'The Mines')]
 NASCER, MARCO = (24, 62), (64, 68)
 
