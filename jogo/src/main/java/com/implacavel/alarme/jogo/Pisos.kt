@@ -92,19 +92,19 @@ object Pisos {
         val par = (x / 16 + y / 16) % 2 == 0
         if (lx == 0 || ly == 0) return cor(150 + ruido(x, y, 5), 150 + ruido(x, y, 5), 142)
         val brilho = 12 - (lx + ly) / 3 + (if (lx < 3 || ly < 3) 6 else 0)
-        val motivo = abs(lx - 8) + abs(ly - 8) in 3..4
+        val motivo = abs(lx - 8) + abs(ly - 8) <= 3
         return when {
-            par && motivo -> cor(56, 112, 168)
+            par && motivo -> if (abs(lx - 8) + abs(ly - 8) <= 1) cor(226, 224, 212) else cor(56, 112, 168)
             par -> tom(cor(226, 224, 212), brilho + ruido(x, y, 3))
             else -> tom(cor(54, 132, 140), brilho + ruido(x, y, 4))
         }
     }
 
     private fun forro(x: Int, y: Int): Int {
-        val viga = x % 64 < 3 || y % 64 < 3
+        val viga = x % 64 < 4 || y % 64 < 4
         val n = suave(x, y, 32, 8, 1) + ruido(x, y, 6) + (if (mancha(x, y, 8, 12) > 190) -12 else 0) // furinhos da placa
         val mofo = mancha(x, y, 64, 9) / 30
-        return if (viga) tom(cor(132, 104, 76), ruido(x, y, 6) + (if (x % 64 < 1 || y % 64 < 1) -14 else 0)) else tom(cor(208, 202, 188), n - mofo)
+        return if (viga) tom(cor(176, 160, 138), ruido(x, y, 6) + (if (x % 64 < 1 || y % 64 < 1) -14 else 0)) else tom(cor(208, 202, 188), n - mofo)
     }
 
     val todas: Map<String, IntArray> = mapOf(

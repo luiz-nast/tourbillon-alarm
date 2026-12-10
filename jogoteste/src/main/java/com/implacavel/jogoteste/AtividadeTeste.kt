@@ -11,7 +11,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (padrão `exemplo`),
- * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--es em "x y angulo"`
+ * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--es em x,y,angulo`
  * (onde o jogador nasce, ângulo em radianos) e `--ei segundos N` (fecha sozinho). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
  * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra. Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
@@ -29,7 +29,7 @@ class AtividadeTeste : Activity() {
             tag = TAG
             piloto = intent.getBooleanExtra("piloto", false)
             dificuldade = Dificuldade.valueOf(intent.getStringExtra("dificuldade") ?: "NORMAL")
-            intent.getStringExtra("em")?.split(' ')?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
+            intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
         }
         setContentView(tela)
         intent.getIntExtra("segundos", 0).takeIf { it > 0 }?.let { tela.postDelayed({ finish() }, it * 1000L) }

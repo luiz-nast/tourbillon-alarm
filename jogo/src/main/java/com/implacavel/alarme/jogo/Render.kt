@@ -315,8 +315,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                 val linhaAlta = foco / dist[k]
                 val h = alturaDe[i] * linhaAlta
                 val topo = meio + OLHO * linhaAlta - h
-                val ini = maxOf(0, floor(topo).toInt())
-                val fim = minOf(altura, (topo + h * (1 - abertura[i])).toInt())
+                val ini = maxOf(0, (topo + 0.5).toInt()) // a linha entra se o centro dela (y + 0,5) cai dentro da parede: sem sobra de piso no pé
+                val fim = minOf(altura, (topo + h * (1 - abertura[i]) + 0.5).toInt())
                 val nv = nevoa(dist[k])
                 val m = (luz(dist[k]) * (if (lado[k] == 1) 190 else 256) shr 8) * (256 - nv) shr 8
                 val soma = somaDaNevoa(nv)
