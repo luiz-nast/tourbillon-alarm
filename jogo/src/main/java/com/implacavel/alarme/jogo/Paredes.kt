@@ -57,13 +57,18 @@ object Paredes {
         return if (nozinho > 90) tom(c, -(nozinho / 8)) else if (y % 64 in 2..3 && xd in 6..9) cor(70, 66, 62) else c
     }
 
+    /** Placas de 64 x 32 desencontradas (cada fileira desloca meia placa), cada uma com o seu tom; furinhos de forma e escorrimento vertical. */
     private fun concreto(x: Int, y: Int): Int {
-        val painel = x % 64 < 2 || y % 64 < 2
-        val furo = ((x + 32) % 64 - 32).let { it * it } + ((y + 32) % 64 - 32).let { it * it } < 6
-        if (painel) return cor(104 + ruido(x, y, 4), 104 + ruido(x, y, 4), 106)
-        val mancha1 = mancha(x, y, 64, 3) / 9
-        val base = 150 + suave(x, y, 32, 12, 1) + suave(x, y, 8, 7, 2) + ruido(x, y, 6) - mancha1 - (if (y % 64 > 50) abs(suave(x, y, 4, 30, 5)) / 2 else 0)
-        return if (furo) cor(70, 70, 74) else cor(base, base + 1, base + 3)
+        val fila = y / 32
+        val xo = (x + if (fila % 2 == 0) 0 else 32) % 128
+        val xd = xo % 64
+        val yd = y % 32
+        val placa = xo / 64 + fila * 2
+        if (xd < 2 || yd < 2) return cor(92 + ruido(x, y, 4), 92 + ruido(x, y, 4), 96)
+        val escorre = if (ruido(xo / 3, 5, 100) > 40) yd * (60 + ruido(xo / 3, 6, 40)) / 32 else 0 // faixas verticais, mais escuras embaixo da placa
+        val base = 154 + ruido(placa, 3, 16, 4) + suave(x, y, 32, 10, 1) + suave(x, y, 8, 6, 2) + ruido(x, y, 5) - escorre / 3
+        val furo = ruido(x, y, 100, 9) > 96 && yd > 3
+        return if (furo) cor(66, 66, 70) else cor(base, base + 1, base + 4)
     }
 
     private fun porta(x: Int, y: Int): Int {
@@ -82,22 +87,23 @@ object Paredes {
         }
     }
 
-    /** Telha de barro: fileiras com a borda de baixo em arco; o arco deixa ver, em sombra, a fileira de baixo. */
+    /** Telha de barro, mais escura e mais terracota que o tijolo: fileiras com a borda de baixo em arco (o arco deixa ver, em sombra, a fileira de baixo) e a cumeeira clara no alto. */
     private fun telha(x: Int, y: Int): Int {
+        if (y < 8) return if (y < 5) tom(cor(232, 204, 168), ruido(x, y, 6) - y * 4) else cor(54, 24, 20) // a cumeeira e a sombra dela
         val fila = y / 16
         val ty = y % 16
         fun peca(f: Int, px: Int) = ruido((px + if (f % 2 == 0) 0 else 16) / 32, f, 16, 6)
         val tx = (x + if (fila % 2 == 0) 0 else 16) % 32
         val fundo = 9 + 7 * (256 - (tx - 16) * (tx - 16)) / 256
-        val c = cor(184, 86, 54)
+        val c = cor(132, 52, 38)
         if (ty > fundo) {
             val abaixo = (x + if ((fila + 1) % 2 == 0) 0 else 16) % 32
-            return tom(c, peca(fila + 1, x) - 64 + ruido(x, y, 5) - (abaixo - 16).let { it * it } / 40)
+            return tom(c, peca(fila + 1, x) - 66 + ruido(x, y, 5) - (abaixo - 16).let { it * it } / 40)
         }
         return when {
-            ty > fundo - 2 -> tom(c, peca(fila, x) - 44)
-            ty < 2 -> tom(c, peca(fila, x) + 26)
-            else -> tom(c, peca(fila, x) + ruido(x, y, 6) - ty * 2 + (if (tx in 12..20) 14 - abs(tx - 16) * 2 else 0))
+            ty > fundo - 2 -> tom(c, peca(fila, x) - 48)
+            ty < 2 -> tom(c, peca(fila, x) + 34)
+            else -> tom(c, peca(fila, x) + ruido(x, y, 6) - ty * 2 + (if (tx in 12..20) 18 - abs(tx - 16) * 3 else 0))
         }
     }
 

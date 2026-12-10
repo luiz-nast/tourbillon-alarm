@@ -86,18 +86,16 @@ object Pisos {
         }
     }
 
+    /** Ladrilhos de 16 pixels em xadrez, cada um com o seu tom e um bisel claro em cima e à esquerda; sem motivo, só o rejunte. */
     private fun azulejo(x: Int, y: Int): Int {
         val lx = x % 16
         val ly = y % 16
         val par = (x / 16 + y / 16) % 2 == 0
-        if (lx == 0 || ly == 0) return cor(150 + ruido(x, y, 5), 150 + ruido(x, y, 5), 142)
-        val brilho = 12 - (lx + ly) / 3 + (if (lx < 3 || ly < 3) 6 else 0)
-        val motivo = abs(lx - 8) + abs(ly - 8) <= 3
-        return when {
-            par && motivo -> if (abs(lx - 8) + abs(ly - 8) <= 1) cor(226, 224, 212) else cor(56, 112, 168)
-            par -> tom(cor(226, 224, 212), brilho + ruido(x, y, 3))
-            else -> tom(cor(54, 132, 140), brilho + ruido(x, y, 4))
-        }
+        if (lx == 0 || ly == 0) return cor(150 + ruido(x, y, 4), 150 + ruido(x, y, 4), 142)
+        val peca = ruido(x / 16, y / 16, 5, 3)
+        val bisel = if (lx < 3 || ly < 3) 10 else if (lx > 13 || ly > 13) -12 else 0
+        val brilho = 8 - (lx + ly) / 4 + bisel + peca
+        return if (par) tom(cor(226, 224, 212), brilho) else tom(cor(54, 132, 140), brilho)
     }
 
     private fun forro(x: Int, y: Int): Int {
