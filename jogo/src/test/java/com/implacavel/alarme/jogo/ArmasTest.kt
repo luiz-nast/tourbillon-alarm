@@ -351,6 +351,7 @@ class ArmasTest {
             val vistos = mutableListOf<Int>()
             var armas = 1
             for (n in 1..meta) {
+                p.jogador.vida = 1e9 // morrer (e renascer com a vida normal) pausa os altares
                 p.matar(Bicho(RASTEJO, 0.0, 0.0))
                 p.passo(dt, Entrada())
                 val a = p.altar ?: continue
@@ -441,7 +442,7 @@ class ArmasTest {
             val p = Partida(Mapa.carregar("exemplo"), 1000, Dificuldade.NORMAL, 5)
             p.receber(arma)
             val piloto = Piloto()
-            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o respiro entre encontros é de 90 s
+            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o respiro entre encontros é de 50 s
             assertTrue("${arma.id}: o piloto devia matar com ela (${p.abatidos})", (p.abatidos[arma.id] ?: 0) >= 3)
         }
     }

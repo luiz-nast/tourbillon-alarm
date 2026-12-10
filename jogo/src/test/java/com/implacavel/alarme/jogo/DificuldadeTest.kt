@@ -66,20 +66,26 @@ class DificuldadeTest {
         assertTrue("o HARD cerca dos dois lados: $atras atrás, $adiante adiante", atras > 0 && adiante > 0)
     }
 
-    @Test fun depoisDeMorrerOEncontroVemEm12SegundosEnaoNoRespiroInteiro() {
-        val p = Partida(Mapa.carregar("grande"), 70, Dificuldade.HARD, 1)
-        p.jogador.vida = 0.0
-        var voltouEm = -1.0
-        var nasceuEm = -1.0
+    @Test fun morrerNaoEncurtaORespiro() {
+        for (d in listOf(Dificuldade.NORMAL, Dificuldade.HARD)) {
+            val nasceu = encontros(d, d.respiro * 2.5, morreEm = 10.0)
+            assertTrue("$d: o segundo encontro veio ${nasceu[1] - nasceu[0]} s depois do primeiro, antes do respiro de ${d.respiro} s", nasceu[1] - nasceu[0] >= d.respiro - 0.1)
+        }
+    }
+
+    @Test fun oProximoEncontroEsperaOBandoCairMasNaoParaSempre() {
+        val d = Dificuldade.NORMAL
+        val vivos = { p: Partida -> while (p.bichos.size < 4) p.bichos += Bicho(RASTEJO, p.jogador.x + 20, p.jogador.y) } // um bando que não cai e não chega
+        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+        p.jogador.vida = 1e9
+        val nasceu = mutableListOf<Double>()
         var t = 0.0
-        while (t < 60 && nasceuEm < 0) {
-            val e = p.passo(dt, Entrada())
-            if (e.eventos.any { it.tipo == TipoDeEvento.VOLTOU }) voltouEm = t
-            if (voltouEm >= 0 && e.eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) nasceuEm = t
+        while (t < d.respiro + 40) {
+            if (nasceu.isNotEmpty()) vivos(p)
+            if (p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) { nasceu += t; p.bichos.clear() }
             t += dt
         }
-        assertEquals("o encontro vem 12 s depois da volta", 12.0, nasceuEm - voltouEm, 0.1)
-        assertTrue(Dificuldade.HARD.respiro > 12)
+        assertTrue("o encontro seguinte nasceu em ${nasceu.getOrNull(1)} s com o bando de pé", nasceu.size == 2 && nasceu[1] - nasceu[0] > d.respiro + 20)
     }
 
     @Test fun osProjeteisDoBichoSeguemADificuldadeEAVidaDosBichosNao() {

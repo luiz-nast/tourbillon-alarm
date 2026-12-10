@@ -14,8 +14,8 @@ import kotlin.random.Random
 /**
  * O que muda com a dificuldade (a meta de mortes nunca muda; a vida dos bichos também não: nada de esponja de bala):
  * bichos por encontro, velocidade dos bichos, velocidade dos projéteis deles, tempo do aviso do golpe (1 = normal), dano
- * recebido, chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos de caminhada entre um
- * encontro e o seguinte), os [grupos] em que o encontro se divide (à frente, atrás e mais adiante, para o bando cercar) e a
+ * recebido, chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos mínimos entre o nascer de um
+ * encontro e o seguinte; ele só vem depois que o bando caiu para poucos, e a morte do jogador não o encurta), os [grupos] em que o encontro se divide (à frente, atrás e mais adiante, para o bando cercar) e a
  * distância em que nascem à frente, de [longeMin] a [longeMax] células.
  *
  * Os números saem da simulação (`SimulacaoTest` imprime a tabela de cada mapa): o piloto, que joga como uma pessoa boa, leva de
@@ -37,9 +37,9 @@ enum class Dificuldade(
     val longeMin: Int,
     val longeMax: Int,
 ) {
-    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 40.0, 1, 10, 16),
-    NORMAL(10, 13, 1.1, 1.0, 0.8, 1.0, 0.12, false, 1.0, 95.0, 2, 6, 10),
-    HARD(13, 17, 1.3, 1.4, 0.7, 1.8, 0.06, false, 1.4, 100.0, 3, 5, 9),
+    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 38.0, 1, 10, 16),
+    NORMAL(7, 10, 1.25, 1.15, 0.7, 1.0, 0.07, false, 1.0, 60.0, 2, 6, 10),
+    HARD(12, 16, 1.3, 1.4, 0.65, 2.0, 0.06, false, 1.4, 75.0, 3, 5, 9),
 }
 
 /**
@@ -596,7 +596,6 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         efeitos.limpar()
         dirigindo?.let { frota.destruido(it.tipo) }
         dirigindo = null
-        tempoEncontro = minOf(dificuldade.respiro, RESPIRO_DEPOIS_DE_MORRER)
         detector.reiniciar()
         achar(mapa.trilha.size)
         evento(TipoDeEvento.VOLTOU)
@@ -845,7 +844,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         achar(JANELA_DA_TRILHA)
         if (!chefeNasceu && mortes >= limiarDoChefe) nascerChefe()
         tempoEncontro -= dt
-        if (tempoEncontro > 0 || bichos.size >= MAX_VIVOS) return
+        // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), ou à força se o respiro passou do teto.
+        if (tempoEncontro > 0 || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) return
         tempoEncontro = dificuldade.respiro
         // Quem fica parado leva o encontro mais perto, devagar (no máximo 6 células a menos).
         val aproximar = minOf(6.0, parado / 5).toInt()
@@ -959,8 +959,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
-        /** Ao voltar de uma morte o próximo encontro vem em até 12 s, não depois do respiro inteiro: quem morreu não espera um minuto de nada. */
-        private const val RESPIRO_DEPOIS_DE_MORRER = 12.0
+        /** Com tantos bichos vivos ou menos, o bando conta como caído e o próximo encontro pode nascer. */
+        private const val POUCOS_BICHOS = 2
+        /** Segundos além do respiro que o jogo espera o bando cair antes de mandar o encontro seguinte mesmo assim. */
+        private const val ESPERA_MAXIMA = 25.0
         private const val MAX_VIVOS = 16
         private val VIZINHA_X = intArrayOf(1, -1, 0, 0)
         private val VIZINHA_Y = intArrayOf(0, 0, 1, -1)
