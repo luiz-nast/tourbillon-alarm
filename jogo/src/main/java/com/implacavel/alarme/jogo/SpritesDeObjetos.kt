@@ -7,6 +7,8 @@ import com.implacavel.alarme.jogo.Pintura.elipse
 import com.implacavel.alarme.jogo.Pintura.gerar
 import com.implacavel.alarme.jogo.Pintura.ruido
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.pow
 
 /** Sprites de objetos do mapa, itens, projétil e altar, por nome. Uma fatia nova acrescenta uma linha. */
 object SpritesDeObjetos {
@@ -14,10 +16,16 @@ object SpritesDeObjetos {
         "barril" to Sprite(
             gerar(L, L) { x, y ->
                 val n = ruido(x, y, 8)
+                val u = (x - 32) / 18.0
+                val k = 1.0 - 0.45 * u * u + 0.4 * exp(-((u + 0.4) / 0.18).pow(2)) // borda escura, faixa de brilho perto do meio
+                val tampa = ((x - 32) / 18.0).pow(2) + ((y - 14) / 5.0).pow(2)
+                val perigo = y in 30..46 && abs(x - 32) <= (y - 30) * 0.55 + 1 // o triângulo amarelo
                 when {
-                    x !in 14..50 || y !in 10..62 -> 0
-                    y % 16 in 0..2 -> cor(60, 60, 66)
-                    else -> cor(190 + n - (x - 14) / 2, 50 + n, 40 + n)
+                    x !in 14..50 || y !in 9..62 -> 0
+                    tampa <= 1 -> if (tampa > 0.7) cor(120, 120, 128) else cor(196 + n, 198 + n, 206 + n)
+                    perigo -> if (abs(x - 32) <= 1 && y in 36..42 || abs(x - 32) <= 1 && y in 44..45) cor(40, 30, 20) else cor(250, 200, 30)
+                    y % 16 in 0..2 -> cor((70 * k).toInt(), (70 * k).toInt(), (78 * k).toInt())
+                    else -> cor((190 * k).toInt() + n, (46 * k).toInt() + n, (36 * k).toInt() + n)
                 }
             },
             0.7, 0.8,
@@ -46,9 +54,9 @@ object SpritesDeObjetos {
                 when {
                     !caixa -> 0
                     !miolo -> cor(40, 20, 28) // contorno escuro
-                    cruz -> if (x in 28..30 || y in 30..31) cor(255, 110, 116) else cor(214, 36, 52)
-                    x + y < 44 -> cor(255, 255, 255) // brilho no canto de cima
-                    else -> cor(236 - y / 2, 238 - y / 2, 244 - y / 2) // a caixinha clara
+                    cruz -> if (x in 28..30 || y in 30..31) cor(255, 255, 255) else cor(228, 240, 232) // a cruz branca
+                    x + y < 44 -> cor(96, 214, 120) // brilho no canto de cima
+                    else -> cor(34, 158 - y / 2, 74 - y / 4) // a caixa verde
                 }
             },
             0.4, 0.4,
