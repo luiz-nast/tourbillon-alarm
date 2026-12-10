@@ -72,7 +72,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -95,13 +94,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 import kotlin.math.abs
-import kotlin.math.ceil
 
 /** Na etapa de falar a música alterna: alta pra acordar, baixa pra voz se destacar no microfone. */
 private const val MUSICA_ALTA_MS = 5_000L
@@ -121,7 +120,7 @@ private const val PAGINA_YOUTUBE = 0
 private const val PAGINA_CAMERA = 1
 
 /** As bolhas do Camera: a do YouTube no canto da câmera e a da câmera sobre o YouTube, as duas de 96 dp com o anel do progresso. */
-private val VISOR = 400.dp // a câmera grande da etapa (312 de largura): cabe com o rodapé e os botões do teste num celular de 780 dp
+private val VISOR = 392.dp // a câmera grande da etapa (312 de largura): cabe com o rodapé e os botões do teste num celular de 780 dp, com 24 dp até o pop-up
 private val BOLHA = 96.dp
 private val MARGEM_BOLHA = 16.dp
 
@@ -223,7 +222,8 @@ fun EtapaFalar(alarme: Alarme, agora: ZonedDateTime, metaMs: Long, onStop: () ->
 fun EtapaVerificacao(passo: Verificacao) {
     val agora = relogioACada(250)
     var pequena by remember(passo.frase) { mutableStateOf(false) }
-    Column {
+    // 48 dp a mais em cima descem o bloco 24 dp no meio do herói: o centro óptico, não a faixa morta embaixo
+    Column(Modifier.padding(top = Espaco.bloco * 2)) {
         if (passo.frase.isEmpty()) {
             Text("Let's verify that you are awake", style = MaterialTheme.typography.headlineLarge, color = Cores.tinta)
         } else {
@@ -233,11 +233,11 @@ fun EtapaVerificacao(passo: Verificacao) {
             val depoisDe = if (passo.suaVez && !ditas.all { it.second }) ditas.indexOfLast { it.second } else null
             val piscando = agora / 500 % 2 == 0L
             val frase = buildAnnotatedString {
-                if (depoisDe == -1) appendInlineContent("cursor")
+                if (depoisDe == -1) { appendInlineContent("cursor"); append(" ") }
                 ditas.forEachIndexed { i, (palavra, dita) ->
                     if (i > 0) append(" ")
                     if (dita) withStyle(SpanStyle(color = Cores.certo, fontWeight = FontWeight.Medium)) { append(palavra) } else append(palavra)
-                    if (i == depoisDe) appendInlineContent("cursor")
+                    if (i == depoisDe) { append(" "); appendInlineContent("cursor") }
                 }
             }
             val cursor = with(LocalDensity.current) {
@@ -281,7 +281,7 @@ fun EtapaSaudacao(hora: Int, proxima: Atividade?) {
  * Conversa da manhã com a IA ([AlarmeService.conversa]), só o herói: "You" com o que a pessoa disse nesta vez, a fala da IA
  * (title-l, 28 se passar de 4 linhas) e embaixo o que o celular espera ("Listening", "Thinking…"). Quem ouve é o serviço
  * ([Escuta]): a vez de cada um, o relógio da conversa e a escada de bipes são de lá. Na pergunta "quer continuar?", a
- * contagem pro silêncio valer como não (a partir de [AlarmeService.ultimaFala]) aparece como "Waiting for your answer".
+ * contagem pro silêncio valer como não (a partir de [AlarmeService.ultimaFala]) aparece como "Waiting for your answer" (sem os segundos, como na maquete).
  */
 @Composable
 fun EtapaConversa(conversa: Conversa) {
@@ -302,11 +302,9 @@ fun EtapaConversa(conversa: Conversa) {
             onTextLayout = { if (it.lineCount > 4) pequena = true },
         )
         Spacer(Modifier.height(Espaco.bloco))
-        // Calado na pergunta "quer continuar?": quanto falta pra valer como não
-        val faltam = ceil((SILENCIO_CONVERSA_MS - calado) / 1000.0).toInt().coerceAtLeast(0)
         Box(Modifier.height(24.dp)) {
             when {
-                conversa.suaVez && conversa.perguntandoSeContinua && calado >= REACAO_CONVERSA_MS -> Escutando("Waiting for your answer, $faltam s", Cores.tinta3, vao = Espaco.conteudo)
+                conversa.suaVez && conversa.perguntandoSeContinua && calado >= REACAO_CONVERSA_MS -> Escutando("Waiting for your answer", Cores.tinta3, vao = Espaco.conteudo)
                 conversa.suaVez -> Escutando("Listening", Cores.tinta3, vao = Espaco.conteudo)
                 conversa.pensando -> Text(
                     if (conversa.procurando.isNotEmpty()) "Looking up: ${conversa.procurando}" else "Thinking…",
@@ -439,7 +437,7 @@ fun EtapaOlhar(
                         }
                         Spacer(Modifier.height(Espaco.medio))
                         // O lugar da câmera: ela é desenhada por cima (CameraMovel), pra poder virar a bolinha
-                        Spacer(Modifier.fillMaxWidth().height(VISOR).onGloballyPositioned { lugarDaCamera = it.boundsInRoot() })
+                        Spacer(Modifier.fillMaxWidth().height(VISOR).onGloballyPositioned { lugarDaCamera = Rect(it.positionInRoot(), it.size.toSize()) })
                     }
                 }
             }
@@ -569,6 +567,7 @@ private fun CameraMovel(
             AnelProgresso(progresso, Modifier.fillMaxSize().graphicsLayer { alpha = naBolha() * naBolha() * naBolha() })
         }
         // A bolha do YouTube, no canto da câmera: some enquanto a câmera vira a bolinha
+        // Diverge da maquete (miniatura, véu de 40 % e pausa): o vídeo só existe depois de a WebView carregar, na outra página, então aqui fica o disco liso com o play
         Box(
             Modifier
                 .offset {
