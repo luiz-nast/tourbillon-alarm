@@ -20,7 +20,8 @@ Biblioteca Android (`com.android.library`) com duas camadas. O `:app` ainda **n�
 | `Piloto.kt` | o bot: `Piloto().entrada(partida): Entrada` |
 | `Simulacao.kt` | `Simulacao.rodar(...)`: joga sem render e devolve `Metricas`; `Medidor` é o mesmo da tela |
 
-`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço, o toque, o HUD mínimo) e `Sons` (AudioTrack).
+`.../jogo/tela/` é a **tela** (usa Android): `TelaDoJogoNova` (a `SurfaceView`, o laço e o toque), `Hud` (tudo que se desenha por cima do quadro: faixa, bússola, arma na mão, DRIVE, altar, nome do lugar, combo, mira), `Layout` (a geometria do HUD e dos controles, em Kotlin puro, testada: alvos de 48 dp ou mais, área segura do recorte), `GestoDaArma` (toque curto alterna, segurar abre a fileira; puro), `CoresDoHud` (os tokens `game-*` do design do alarme) e `Sons` (AudioTrack).
+O HUD lê da `Partida`: `lugar` (o lugar com nome onde o jogador está), `destino` (o que a bússola aponta: o altar ou o próximo lugar do circuito), `combo`, `atrito` (a câmera resiste ao arrastar com bicho na mira), `trocarArma()` / `escolherArma(id)` e `Arma.magnetismo` (o cone que o tiro segue).
 `jogo/src/main/resources/mapas/` tem os mapas (`<id>.txt`) e o `indice.txt`.
 
 ## Como acrescentar (uma linha numa lista, sem mexer na `Partida`)
@@ -43,6 +44,7 @@ tema: exemplo          (um id de TEMAS)
 nascer: 4 4            (célula x y; o jogador nasce e, antes do 1º altar, volta aqui)
 marco: 20 19           (onde o chefe nasce; célula livre)
 circuito: 4,4 35,4 35,23 4,23   (anel fechado; as retas entre os pontos têm de ser passáveis)
+lugar: 20 4 6 Old Square        (opcional, uma linha por lugar: célula x y, raio, nome em inglês; a bússola e o nome ao entrar)
 legenda:
 .: piso=grama
 #: parede=pedra altura=1.5

@@ -99,7 +99,7 @@ class Hud(ctx: Context) {
             combo(c, l, p)
         }
         faixa(c, l, p, e)
-        nomeDoLugar(c, l)
+        if (e.escolha == null) nomeDoLugar(c, l)
         controles(c, l, p, e, toque)
         if (toque.fileiraAberta) fileira(c, l, p, armas)
         e.escolha?.let { altar(c, l, it.map { m -> m.nome to m.custo }) }
@@ -415,7 +415,7 @@ class Hud(ctx: Context) {
             val r = l.carta(i)
             retf.set(r.e, r.t, r.d, r.b)
             tinta.style = Paint.Style.FILL
-            tinta.color = CoresDoHud.com(CoresDoHud.HUD, 0.9f)
+            tinta.color = CoresDoHud.com(CoresDoHud.HUD, 0.97f)
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
             tinta.style = Paint.Style.STROKE
             tinta.strokeWidth = 2 * dp

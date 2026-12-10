@@ -49,7 +49,7 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     val virar = Circulo(tiroD.x - 84 * dp, tiroD.y, 28 * dp)
 
     /** O botão DRIVE, em diagonal acima do "virar", longe do tiro. */
-    val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 84 * dp, 32 * dp)
+    val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 96 * dp, 32 * dp)
 
     /** O ícone da arma na mão, acima do tiro da direita. */
     val icone = Ret(tiroD.x - 28 * dp, tiroD.y - 132 * dp, tiroD.x + 28 * dp, tiroD.y - 76 * dp)
