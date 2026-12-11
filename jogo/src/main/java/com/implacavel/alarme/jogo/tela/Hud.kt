@@ -212,7 +212,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         if (destino != null) pastilha(c, dp, l.bussola.e - 4 * dp, l.topo + 8 * dp, l.bussola.d + 4 * dp, l.topo + 64 * dp)
         bussola(c, l, p)
         val v = l.vida
-        pastilha(c, dp, v.e - 8 * dp, l.topo + 8 * dp, v.d + 12 * dp, l.topo + 64 * dp)
+        pastilha(c, dp, v.e - 16 * dp, l.topo + 8 * dp, v.d + 16 * dp, l.topo + 64 * dp)
         escrever(c, "Health", v.e, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, dp = dp)
         escrever(c, if (cabeNoTexto(e.vida)) numero(e.vida) else "∞", v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
         retf.set(v.e, l.topo + 44 * dp, v.d, l.topo + 52 * dp)
@@ -300,26 +300,24 @@ class Hud(ctx: Context, private val etapa: String? = null) {
 
     /**
      * Ao abrir a partida, o nome do [mapa] é o título: uma pastilha game-hud no eixo da mira, [TEMPO_DO_NOME] s cheia e depois em fade.
-     * O nome do lugar ("Now entering") só começa quando ele acaba, e aparece de uma vez e some em fade até completar [TEMPO_DO_NOME] s.
+     * O nome do lugar ("Now entering", em duas linhas) vem na mesma pastilha quando ele acaba, de uma vez, e some em fade até completar [TEMPO_DO_NOME] s.
      */
     private fun nomeDoLugar(c: Canvas, l: Layout, mapa: String) {
         val dp = l.dp
+        val noMapa = tempoDoMapa > 0
+        val tempo = if (noMapa) tempoDoMapa else tempoDoNome
+        if (tempo <= 0) return
+        val alfa = (tempo / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
+        val titulo = if (noMapa) mapa else nomeDoLugar
         val y = l.faixa.b + 44 * dp
-        if (tempoDoMapa > 0) {
-            val alfa = (tempoDoMapa / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
-            t500.textSize = 28 * dp
-            val meia = t500.measureText(mapa) / 2 + 16 * dp
-            tinta.style = Paint.Style.FILL
-            tinta.color = CoresDoHud.com(FUNDO_DA_PASTILHA, alfa * (FUNDO_DA_PASTILHA ushr 24) / 255f)
-            retf.set(l.w / 2 - meia, y - 28 * dp, l.w / 2 + meia, y + 20 * dp)
-            c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
-            escrever(c, mapa, l.w / 2, y + 10 * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp, alfa = alfa)
-            return
-        }
-        if (tempoDoNome <= 0) return
-        val alfa = (tempoDoNome / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
-        escrever(c, "Now entering", l.w / 2, y - 30 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp, sombra = true, alfa = alfa)
-        escrever(c, nomeDoLugar, l.w / 2, y, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp, sombra = true, alfa = alfa)
+        t500.textSize = 28 * dp
+        val meia = t500.measureText(titulo) / 2 + 16 * dp
+        tinta.style = Paint.Style.FILL
+        tinta.color = CoresDoHud.com(FUNDO_DA_PASTILHA, alfa * (FUNDO_DA_PASTILHA ushr 24) / 255f)
+        retf.set(l.w / 2 - meia, y - (if (noMapa) 28 else 50) * dp, l.w / 2 + meia, y + 20 * dp)
+        c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
+        if (!noMapa) escrever(c, "Now entering", l.w / 2, y - 28 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp)
+        escrever(c, titulo, l.w / 2, y + 10 * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp)
     }
 
     // ---- os controles
@@ -549,12 +547,19 @@ class Hud(ctx: Context, private val etapa: String? = null) {
 
     private fun numero(n: Int) = if (n in numeros.indices) numeros[n] else n.toString()
 
-    /** Um texto de [tamanho] dp; [sombra] para ler por cima do jogo, com a opacidade [alfa] (o texto que some em fade leva a sombra junto). */
-    private fun escrever(c: Canvas, s: String, x: Float, y: Float, tamanho: Float, t: TextPaint, cor: Int, alinhar: Paint.Align = Paint.Align.LEFT, sombra: Boolean = false, dp: Float, alfa: Float = 1f) {
+    /** Um texto de [tamanho] dp; [sombra]: um contorno preto por baixo (o da mira), para ler por cima de qualquer chão do jogo. */
+    private fun escrever(c: Canvas, s: String, x: Float, y: Float, tamanho: Float, t: TextPaint, cor: Int, alinhar: Paint.Align = Paint.Align.LEFT, sombra: Boolean = false, dp: Float) {
         t.textSize = tamanho * dp
-        t.color = cor
         t.textAlign = alinhar
-        if (sombra) t.setShadowLayer(3 * dp, 0f, dp, CoresDoHud.com(PRETO, alfa)) else t.clearShadowLayer()
+        if (sombra) {
+            t.style = Paint.Style.FILL_AND_STROKE
+            t.strokeWidth = 3 * dp
+            t.strokeJoin = Paint.Join.ROUND
+            t.color = PRETO
+            c.drawText(s, x, y, t)
+            t.style = Paint.Style.FILL
+        }
+        t.color = cor
         c.drawText(s, x, y, t)
     }
 

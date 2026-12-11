@@ -37,7 +37,7 @@ The look of Tourbillon Alarm, in one page. The code that carries it: `Tema.kt` (
 | `chiron` | #245A87 | the other app, inside Tourbillon (the word "Chiron") |
 
 Text contrast is at least 4.5:1 and shapes that carry state at least 3:1 (measured by script). The Game is the only dark shell
-(hud #17110F, text #FFF8F7, muted #CDBDB9, track #514B49, outline #8C7B77: `CoresDoHud` in `:jogo`, the app's `CoresDoGame` has hud, text and outline for the buttons over the game) and has no accent.
+(hud #17110F, text #FFF8F7, muted #CDBDB9, track #514B49, outline #8C7B77: `CoresDoHud` in `:jogo`, the app's `CoresDoGame` has hud, text and outline for the buttons over the game) and has no accent but one state color: alert #E0B04A (the crosshair when a monster is in the line of fire and the margin is smaller, so the state also shows by shape).
 
 ## Type (Roboto, embedded, `res/font/roboto.ttf`; Apache 2.0)
 
@@ -114,7 +114,7 @@ then the activities, then the celebration; none of them has a way out by touch.
 | Talk | ![Talk](design/06-talk.png) |
 | Walk, before the deadline (not in the mockup: the ink-2 text button "Mute waves" / "Turn waves on" under "Sound of waves is playing" keeps the old waves switch) | ![Walk deadline](design/06-walk-prazo.png) |
 | Walk (the route card draws the GPS trail, no street map) | ![Walk](design/06-walk.png) |
-| Game (landscape, not portrait like the mockup; drawn by the `:jogo` module over the scene, no strip: separate game-hud pills at 85%, radius 12, 16 dp inside, at the top, the kills ("Kills / 31 of 70", or "Step 2 of 3 / 31 of 70 kills" when the chain has more than one step), the compass (a ribbon with the next place or altar), "Health" with its bar, and the difficulty pill (Easy, Normal, Hard); at the foot the weapon box (drawing, name, ammo), two "Fire" buttons, "Drive" near a vehicle, and the "Walk" and "Turn" hints, which stay in full-opacity text with a shadow, only the rings at 40%, until the first touch; on opening, the map name is the title on a pill at the axis of the aim for 2 s, then "Now entering <place>" for each new place; in a test, the dark pill "Back / Cancel test / Next" rests 32 dp above the foot and the cards of the altar stop above it) | ![Game](design/06-game.png) |
+| Game (landscape, not portrait like the mockup; drawn by the `:jogo` module over the scene, no strip: separate game-hud pills at 85%, radius 12, 16 dp inside, at the top, the kills ("Kills / 31 of 70", or "Step 2 of 3 / 31 of 70 kills" when the chain has more than one step), the compass (a ribbon with the next place or altar), "Health" with its bar, and the difficulty pill (Easy, Normal, Hard); at the foot the weapon box (drawing, name, ammo), two "Fire" buttons, "Drive" near a vehicle, and the "Walk" and "Turn" hints, which stay in full-opacity text with a black outline, only the rings at 40%, until the first touch; on opening, the map name is the title on a pill at the axis of the aim for 2 s, then "Now entering <place>" for each new place, in two lines on the same pill; in a test, the dark pill "Back / Cancel test / Next" rests 32 dp above the foot and the cards of the altar stop above it) | ![Game](design/06-game.png) |
 | Step pop-up, Camera | ![Camera pop-up](design/07-degrau-camera.png) |
 | Step pop-up, beep | ![Beep pop-up](design/07-degrau-bipe.png) |
 | Step pop-up, Game | ![Game pop-up](design/07-degrau-game.png) |

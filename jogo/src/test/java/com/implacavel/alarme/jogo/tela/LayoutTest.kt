@@ -35,6 +35,8 @@ class LayoutTest {
             }
             assertTrue(l.margemE >= l.seguraE + 24 * l.dp - 0.01f && l.margemD >= l.seguraD + 24 * l.dp - 0.01f)
             assertTrue("a bússola cabe entre as mortes e a vida", l.bussola.e >= l.margemE + 150 * l.dp && l.bussola.d <= l.vida.e)
+            assertEquals("a bússola está no eixo da mira", l.w / 2, l.bussola.cx, 0.01f)
+            assertTrue("12 dp entre a pastilha da bússola e a da vida", l.bussola.d + 4 * l.dp + 12 * l.dp <= l.vida.e - 16 * l.dp + 0.01f)
         }
     }
 

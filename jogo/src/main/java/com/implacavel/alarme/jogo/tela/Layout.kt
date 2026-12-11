@@ -31,15 +31,14 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
 
     /** A dificuldade, sempre à mão: pílula de 112 x 48 dp, raio 28. */
     val dificuldade = Ret(w - margemD - 112 * dp, topo + 12 * dp, w - margemD, topo + 60 * dp)
-    val vida = Ret(dificuldade.e - 24 * dp - 128 * dp, topo + 10 * dp, dificuldade.e - 24 * dp, topo + 62 * dp)
+    val vida = Ret(dificuldade.e - 28 * dp - 120 * dp, topo + 10 * dp, dificuldade.e - 28 * dp, topo + 62 * dp)
 
-    /** A fita da bússola, no meio da faixa, entre as mortes e a vida. */
+    /** A fita da bússola: sempre no eixo da mira (w/2, o rumo dela), mais estreita quando as pastilhas das mortes e da vida (16 dp de borda, 12 dp de vão) apertam. */
     val bussola: Ret = run {
-        val livreE = margemE + 150 * dp + 16 * dp
-        val livreD = vida.e - 16 * dp
-        val larg = minOf(220 * dp, livreD - livreE)
-        val e = (w / 2 - larg / 2).coerceIn(livreE, maxOf(livreE, livreD - larg))
-        Ret(e, topo + 10 * dp, e + larg, topo + 62 * dp)
+        val livreE = margemE + (150 + 16 + 12 + 4) * dp
+        val livreD = vida.e - (16 + 12 + 4) * dp
+        val larg = minOf(220 * dp, 2 * minOf(w / 2 - livreE, livreD - w / 2)).coerceAtLeast(0f)
+        Ret(w / 2 - larg / 2, topo + 10 * dp, w / 2 + larg / 2, topo + 62 * dp)
     }
 
     /** O tiro da direita (o polegar), o da esquerda (a mão que anda) e a área de toque dos dois. */
