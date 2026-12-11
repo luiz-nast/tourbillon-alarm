@@ -41,7 +41,6 @@ object SpritesDeDeserto {
 
     /** Uma tenda de feira: gomos de lona de duas cores em volta do mastro, com a porta escura e uma flâmula. */
     private fun tenda(a: Int, b: Int) = desenhar(2.0, 2.0) {
-        sombra(32.0, 59.0, 28.0, 3.5)
         for (i in 0 until 6) {
             val x0 = 3.0 + i * 9.5
             pintar(poligono(32.0, 10.0, x0, 58.0, x0 + 9.5, 58.0), if (i % 2 == 0) a else b)
@@ -75,7 +74,6 @@ object SpritesDeDeserto {
             pintar(disco(38.0, 27.0, 2.2), 0x6A4426, liso = true)
         },
         "coluna-quebrada" to desenhar(1.1, 0.8) {
-            sombra(32.0, 60.0, 24.0, 3.0)
             pintar(poligono(16.0, 54.0, 18.0, 30.0, 23.0, 34.0, 28.0, 24.0, 34.0, 33.0, 38.0, 28.0, 41.0, 56.0), ARENITO)
             for (x in listOf(22.0, 28.0, 34.0)) risco(x, 38.0, x, 54.0, 1.0, 0xA88A58)
             pintar(elipse(50.0, 54.0, 11.0, 6.0), 0xC8A468)
@@ -96,7 +94,6 @@ object SpritesDeDeserto {
         "tenda-azul" to tenda(0x1E78B4, LONA),
         "tenda-ocre" to tenda(0xD89A2A, 0x2AA39C),
         "banca" to desenhar(1.2, 1.0) {
-            sombra(32.0, 60.0, 28.0, 3.0)
             pintar(poligono(7.0, 24.0, 10.0, 24.0, 10.0, 40.0, 7.0, 40.0), MADEIRA, liso = true)
             pintar(poligono(54.0, 24.0, 57.0, 24.0, 57.0, 40.0, 54.0, 40.0), MADEIRA, liso = true)
             pintar(poligono(6.0, 36.0, 58.0, 36.0, 58.0, 58.0, 6.0, 58.0), MADEIRA)
@@ -111,20 +108,17 @@ object SpritesDeDeserto {
             risco(19.0, 38.0, 45.0, 38.0, 3.0, 0x2AB5AB)
         },
         "pedra" to desenhar(1.0, 0.8) {
-            sombra(32.0, 60.0, 26.0, 3.0)
             pintar(elipse(34.0, 40.0, 25.0, 19.0), 0xB48E5C)
             pintar(elipse(20.0, 46.0, 14.0, 12.0), 0xC8A468)
             risco(30.0, 30.0, 40.0, 44.0, 1.2, 0x7A5A38)
         },
         "costela" to desenhar(3.0, 3.4) {
-            sombra(32.0, 60.0, 30.0, 3.0)
             arco(32.0, 60.0, 28.0, 58.0, 180.0, 360.0, 5.0, 5.0, 0xC8BC9C)
             arco(32.0, 60.0, 21.0, 47.0, 180.0, 360.0, 4.6, 4.6, 0xDCD2B6)
             arco(32.0, 60.0, 14.0, 35.0, 180.0, 360.0, 4.2, 4.2, OSSO)
             for (x in listOf(4.0, 60.0, 11.0, 53.0, 18.0, 46.0)) pintar(elipse(x, 59.0, 4.5, 3.0), OSSO)
         },
         "cranio" to desenhar(3.4, 2.8) {
-            sombra(32.0, 60.0, 30.0, 3.0)
             arco(32.0, 30.0, 27.0, 20.0, 195.0, 255.0, 4.5, 2.0, OSSO)
             arco(32.0, 30.0, 27.0, 20.0, 285.0, 345.0, 2.0, 4.5, OSSO)
             pintar(elipse(32.0, 36.0, 22.0, 19.0), OSSO)
@@ -135,7 +129,6 @@ object SpritesDeDeserto {
             pintar(poligono(29.0, 42.0, 35.0, 42.0, 32.0, 48.0), 0x1C1410, liso = true)
         },
         "vertebra" to desenhar(0.9, 0.6) {
-            sombra(32.0, 60.0, 26.0, 3.0)
             pintar(elipse(20.0, 44.0, 14.0, 12.0), OSSO)
             pintar(elipse(46.0, 46.0, 14.0, 10.0), 0xDCD2B6)
             pintar(disco(20.0, 44.0, 4.0), 0x6A5A44, liso = true)
@@ -149,7 +142,6 @@ object SpritesDeDeserto {
             pintar(disco(52.0, 52.0, 4.5), OSSO)
         },
         "arbusto" to desenhar(1.0, 0.8) {
-            sombra(32.0, 60.0, 26.0, 3.0)
             pintar(elipse(32.0, 42.0, 26.0, 18.0), 0x2F7A3A)
             pintar(elipse(21.0, 44.0, 16.0, 13.0), 0x3E8A4C)
             pintar(elipse(43.0, 40.0, 15.0, 13.0), 0x4C9A56)
@@ -157,7 +149,6 @@ object SpritesDeDeserto {
             for ((x, y) in listOf(18.0 to 36.0, 44.0 to 34.0, 30.0 to 24.0, 36.0 to 46.0, 24.0 to 48.0)) pintar(disco(x, y, 2.4), 0xF05A9C, liso = true)
         },
         "poco" to desenhar(1.2, 1.1) {
-            sombra(32.0, 60.0, 26.0, 3.0)
             pintar(poligono(9.0, 36.0, 55.0, 36.0, 55.0, 58.0, 9.0, 58.0), 0xB8946A)
             for (y in listOf(44.0, 51.0)) risco(10.0, y, 54.0, y, 1.0, 0x7A5A38)
             pintar(elipse(32.0, 36.0, 23.0, 7.0), 0xC8A468)
