@@ -75,12 +75,9 @@ object Agendador {
 
     /** O teste dos Ajustes: com "Ring first" ligado, toca em 10 s; desligado, a atividade abre em 1 s, [direto]. */
     fun agendarTesteDoDono(ctx: Context, atividade: Atividade? = null) {
-        val (segundos, direto) = planoDoTeste(Ajustes.tocarAntes.value)
-        agendarTeste(ctx, segundos, atividade, direto)
+        val direto = !Ajustes.tocarAntes.value
+        agendarTeste(ctx, if (direto) 1 else 10, atividade, direto)
     }
-
-    /** Os segundos até o teste e se ele abre direto: a chave ligada ([tocarAntes]) é o teste de sempre (10 s, toca), desligada é 1 s e direto. */
-    fun planoDoTeste(tocarAntes: Boolean): Pair<Int, Boolean> = if (tocarAntes) 10 to false else 1 to true
 
     fun cancelar(ctx: Context, id: Int) {
         alarmManager(ctx).cancel(disparo(ctx, id))

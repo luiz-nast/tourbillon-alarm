@@ -44,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -267,7 +266,7 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
     val corrente by Ajustes.correnteDoTeste.collectAsStateWithLifecycle()
     // A IA do celular está pronta: o modelo copiado pro celular e memória livre
     val iaPronta = lidoAoVoltar { ModeloLocal.disponivel(ctx) }
-    var testeAoVoltar by rememberSaveable { mutableStateOf(false) }
+    var testeAoVoltar by remember { mutableStateOf(false) }
     val pedirLocalizacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (testeAoVoltar) Agendador.agendarTesteDoDono(ctx)
         testeAoVoltar = false
@@ -302,7 +301,7 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
             testeAoVoltar = semLocalizacao && !toca
             if (semLocalizacao) pedirLocalizacao.launch(Poder.LOCALIZACAO.pedido)
             if (!testeAoVoltar) Agendador.agendarTesteDoDono(ctx)
-            Toast.makeText(ctx, avisoDoTeste(toca, semLocalizacao), Toast.LENGTH_LONG).show()
+            avisoDoTeste(toca, semLocalizacao)?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
         }
     }
 }

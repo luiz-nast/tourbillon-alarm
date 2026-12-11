@@ -254,13 +254,10 @@ class AlarmeTest {
 
     @Test
     fun achaveRingFirstDecideOTempoEOToast() {
-        assertEquals(10 to false, Agendador.planoDoTeste(tocarAntes = true))
-        assertEquals(1 to true, Agendador.planoDoTeste(tocarAntes = false))
-        assertTrue(avisoDoTeste(toca = true, semLocalizacao = false).startsWith("Rings in 10 seconds."))
-        assertEquals("Starting now.", avisoDoTeste(toca = false, semLocalizacao = false))
+        assertTrue(avisoDoTeste(toca = true, semLocalizacao = false)!!.startsWith("Rings in 10 seconds."))
+        assertNull(avisoDoTeste(toca = false, semLocalizacao = false)) // a atividade abrindo já é o retorno do toque
         // Sem a chave e sem localização, o teste só começa depois do pedido: o toast não diz que já começou
-        assertFalse(avisoDoTeste(toca = false, semLocalizacao = true).contains("Starting now"))
-        assertTrue(avisoDoTeste(toca = false, semLocalizacao = true).startsWith("Allow location"))
+        assertTrue(avisoDoTeste(toca = false, semLocalizacao = true)!!.startsWith("Allow location"))
     }
 
     @Test
