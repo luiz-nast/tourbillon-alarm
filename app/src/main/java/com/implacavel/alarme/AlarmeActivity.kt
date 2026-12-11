@@ -231,7 +231,12 @@ private fun TelaAlarme(alarme: Alarme) {
         if (partida != null) {
             Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 312.dp).padding(bottom = Espaco.margem), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
                 aviso?.let { PopupDoDegrau(it, escuro = true) }
-                noTeste?.let { e -> BotoesDoTeste(e.indice, CoresDoGame.texto, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) }) }
+                noTeste?.let { e ->
+                    // a pílula escura do HUD: o texto claro some na areia do Desert
+                    Box(Modifier.background(CoresDoGame.hud.copy(alpha = 0.85f), MaterialTheme.shapes.small).padding(horizontal = Espaco.conteudo)) {
+                        BotoesDoTeste(e.indice, CoresDoGame.texto, onIr = { AlarmeService.irPraEtapa(ctx, it) }, onCancelar = { AlarmeService.cancelarTeste(ctx) })
+                    }
+                }
             }
         }
     }
