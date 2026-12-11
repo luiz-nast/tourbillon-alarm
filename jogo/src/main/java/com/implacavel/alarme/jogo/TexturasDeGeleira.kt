@@ -260,7 +260,7 @@ object TexturasDeGeleira {
     internal fun serra(x: Int): Double {
         val d = volta(x, PICO)
         val baixa = 8 + 6 * sin(x * 2 * Math.PI * 5 / Tema.CEU_L) + 5 * sin(x * 2 * Math.PI * 13 / Tema.CEU_L + 1)
-        val pico = if (abs(d) < 64) 58 * Math.pow(1 - abs(d) / 64.0, 1.15) else 0.0
+        val pico = if (abs(d) < 64) 66 * Math.pow(1 - abs(d) / 64.0, 1.7) else 0.0
         val ombro = (volta(x, PICO + 46)).let { if (abs(it) < 26) 34 * (1 - abs(it) / 26.0) else 0.0 }
         val irmao = (volta(x, PICO - 92)).let { if (abs(it) < 30) 28 * (1 - abs(it) / 30.0) else 0.0 }
         // o contorno é liso: só as cristas laterais dão o recorte
