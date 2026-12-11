@@ -168,9 +168,19 @@ object TexturasDeCidade {
         }
     }
 
-    /** A porta de vidro do mercado (64 x 64): caixilho vermelho e vidro; o toldo é um sprite na calçada, para não repetir a cada volta da textura. */
+    /** A porta de vidro do mercado (64 x 64): caixilho vermelho e vidro. */
     private fun portaDeVidro(x: Int, y: Int): Int =
         if (x < 4 || x > 59 || x in 30..33 || y in 30..33) cor(206, 48, 44) else cor(110 + abs(y - 32) / 3, 170 + abs(y - 32) / 3, 214 + suave(x * 2, y * 2, 16, 14, 8)) // abs e suave: o vidro fecha na emenda
+
+    /** O toldo do mercado (o `telhado=` da porta, visto de fora): listras verdes e brancas e o bico recortado, com o vidro escuro por baixo. */
+    private fun toldo(x: Int, y: Int): Int {
+        val bico = 120 - abs(x % 16 - 8) * 3
+        return when {
+            y < bico - 4 -> if (x / 16 % 2 == 0) cor(28 + ruido(x, y, 4), 128, 70) else cor(244, 240, 230)
+            y < bico -> cor(20, 70, 42) // a sombra do bico
+            else -> tom(portaDeVidro(x / 2, y / 2), -70)
+        }
+    }
 
     val paredes: Map<String, IntArray> = mapOf(
         "casa-azul" to textura(reboco(96, 138, 178)),
@@ -180,6 +190,7 @@ object TexturasDeCidade {
         "portao-escola" to textura { x, y -> portaoDaEscola(x / 2, y / 2) },
         "porta-giratoria" to textura { x, y -> portaGiratoria(x / 2, y / 2) },
         "porta-toldo" to textura { x, y -> portaDeVidro(x / 2, y / 2) },
+        "toldo" to textura(::toldo),
         "predio-vidro" to textura(::vidro),
         "predio-apto" to textura(::apartamento),
         "beco-tijolo" to textura(::tijoloDoBeco),

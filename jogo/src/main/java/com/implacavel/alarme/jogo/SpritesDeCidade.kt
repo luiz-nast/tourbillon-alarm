@@ -7,9 +7,9 @@ import com.implacavel.alarme.jogo.Pintura.ruido
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/** Os objetos da Cidade: o semáforo, o cone, a caçamba, o toldo do mercado, o totem do posto e a torre do marco (acesa e apagada, que a [RegraDaCidade] alterna). */
+/** Os objetos da Cidade: o semáforo, o cone, a caçamba, o totem do posto e a torre do marco (acesa e apagada, que a [RegraDaCidade] alterna). */
 val OBJETOS_DA_CIDADE = listOf(
-    Objeto("semaforo"), Objeto("cone"), Objeto("toldo"), Objeto("cacamba", barra = true), Objeto("totem-posto", barra = true),
+    Objeto("semaforo"), Objeto("cone"), Objeto("cacamba", barra = true), Objeto("totem-posto", barra = true),
     Objeto("torre-acesa", barra = true, marco = true), Objeto("torre-apagada", barra = true, marco = true),
 )
 
@@ -62,15 +62,6 @@ object SpritesDeCidade {
         }
     }, 1.4, 0.9)
 
-    /** O toldo do mercado, verde e branco (a fachada é vermelha e branca), na altura da porta: uma faixa listrada de bico recortado, que as duas folhas somam. */
-    private val toldo = Sprite(contornado(L) { x, y ->
-        when {
-            y in 5..16 -> if (x / 8 % 2 == 0) cor(28 + ruido(x, y, 4), 128, 70) else cor(244, 240, 230)
-            y in 17..20 && x % 8 in 1..6 -> cor(20, 70 - (y - 17) * 6, 42) // o bico e a sombra dele
-            else -> 0
-        }
-    }, 1.0, 1.6)
-
     private val totem = Sprite(contornado(L) { x, y ->
         when {
             x in 29..34 && y in 30..63 -> aco(x, y, 10)
@@ -112,7 +103,7 @@ object SpritesDeCidade {
     }
 
     val todas: Map<String, Sprite> = mapOf(
-        "semaforo" to semaforo, "cone" to cone, "toldo" to toldo, "cacamba" to cacamba, "totem-posto" to totem,
+        "semaforo" to semaforo, "cone" to cone, "cacamba" to cacamba, "totem-posto" to totem,
         "torre-acesa" to torre(true), "torre-apagada" to torre(false),
     )
 }
