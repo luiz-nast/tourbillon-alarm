@@ -212,14 +212,14 @@ def novo_lugar(nome, x, y, raio):
     lugares.append((x, y, raio, nome))
 
 
-def muralha(cx, cy, r0, var, sal, tex_alta, tex_baixa, espessura=2, vao=None):
-    """Um anel de gelo e rocha em volta de um lugar; as estradas abrem os vãos depois. `vao` = (a0, a1) em graus: o arco sem parede."""
+def muralha(cx, cy, r0, var, sal, tex_alta, tex_baixa, espessura=2, vao=None, alturas=(1.0, 1.5)):
+    """Um anel de gelo e rocha em volta de um lugar; as estradas abrem os vãos depois. `vao` = (a0, a1) em graus: o arco sem parede; `alturas` = (baixa, alta)."""
     for a in range(0, 360):
         if vao and vao[0] <= a <= vao[1]:
             continue
         r = r0 + var * suave(a, 0, sal, 6)
         for e in range(espessura):
-            parede(round(cx + (r + e) * math.cos(math.radians(a))), round(cy + (r + e) * math.sin(math.radians(a))), tex_alta if e else tex_baixa, 1.5 if e else 1.0)
+            parede(round(cx + (r + e) * math.cos(math.radians(a))), round(cy + (r + e) * math.sin(math.radians(a))), tex_alta if e else tex_baixa, alturas[e])
 
 
 def pico():
@@ -239,13 +239,13 @@ def pico():
 
 
 def farol():
-    """North Beacon: a torre do farol (sprite de 8 de altura) numa ponta de rocha, cercada por um parapeito baixo para a torre aparecer acima dele, e a casa do faroleiro ao lado.
+    """North Beacon: a torre do farol (sprite de 2 x 6 células, o marco do lugar) numa ponta de rocha, com um anel de meio-muro em volta, e a casa do faroleiro ao lado.
     Entradas: oeste e leste (a estrada), sul (do lago) e norte (a trilha de fora)."""
     cx, cy = 66, 17
     disco(cx, cy, 9.5, lambda x, y: (limpa(x, y), poe(x, y, piso='neve-pisada'), reservado[y].__setitem__(x, True)))
     muralha(cx, cy, 10.5, 1.5, 22, 'gelo-glacial', 'rocha-nevada', vao=(55, 125))  # o arco sul aberto: a torre se vê de quem chega do lago
     obj(cx, cy, 'farol-gelo')
-    disco(cx, cy, 3.4, lambda x, y: math.hypot(x - cx, y - cy) >= 2.5 and parede(x, y, 'rocha-nevada', 1.0))
+    disco(cx, cy, 3.4, lambda x, y: math.hypot(x - cx, y - cy) >= 2.5 and parede(x, y, 'rocha-nevada', 0.5))  # um meio-muro: impede de encostar e deixa a torre aparecer inteira, o marco do lugar
     # a casa do faroleiro: sala de estar, cama, fogão e o gerador do farol
     moldura(70, 9, 77, 14, 'cabana'); protege(70, 9, 77, 14)
     piso(71, 10, 76, 13, 'tabua', 'forro-madeira')
@@ -328,10 +328,10 @@ def estacao():
 
 
 def vila():
-    """Hearth Village: quatro iglus redondos com túnel de entrada e a casa do chefe, em volta da fogueira, atrás de um quebra-vento de blocos com três vãos."""
+    """Hearth Village: três cúpulas de iglu (sprite gigante sobre uma base baixa, que se leem de fora), um iglu de parede com a fogueira dentro e a casa do chefe, em volta da fogueira, atrás de um quebra-vento baixo de blocos."""
     cx, cy = 108, 88
     disco(cx, cy, 13, lambda x, y: (limpa(x, y), poe(x, y, piso='neve-pisada'), reservado[y].__setitem__(x, True)))
-    muralha(cx, cy, 14.5, 1.2, 23, 'gelo-glacial', 'iglu')
+    muralha(cx, cy, 14.5, 1.2, 23, 'gelo-glacial', 'iglu', alturas=(0.5, 0.5))  # baixo: as cúpulas aparecem por cima dele
 
     def iglu(ix, iy, r, portal, interior):
         """Um iglu redondo de raio r centrado em (ix, iy), com um túnel de entrada de 2 células para `portal` ('n', 's', 'l', 'o')."""
@@ -352,11 +352,16 @@ def vila():
         obj(ix, iy, 'fogueira-gelo')
         for ox, oy, o in interior:
             obj(ix + ox, iy + oy, o)
+    def cupula(ix, iy, r):
+        """Uma cúpula de raio r: um sprite gigante no centro (a vista de qualquer lado é a mesma) sobre uma base de 1,5 que impede de entrar nela e barra a vista e o tiro."""
+        protege(ix - r - 1, iy - r - 1, ix + r + 1, iy + r + 1)
+        piso(ix - r - 1, iy - r - 1, ix + r + 1, iy + r + 1, 'neve-pisada')
+        disco(ix + 0.5, iy + 0.5, r, lambda x, y: (x, y) != (ix, iy) and parede(x, y, 'iglu', 1.5))
+        obj(ix, iy, 'iglu-cupula')
     # a mobília cabe no miolo livre: hypot(ox, oy) < r - 1,5
-    iglu(102, 82, 4, 's', [(-1, -2, 'cama'), (1, -2, 'cama'), (-2, 0, 'caixa'), (2, 0, 'barril'), (-2, 1, 'prateleira')])
-    iglu(116, 95, 4, 's', [(-1, -2, 'cama'), (0, -2, 'cama'), (2, 0, 'prateleira'), (-2, 1, 'caixa')])
-    iglu(102, 94, 4, 'o', [(-1, -2, 'cama'), (-2, 1, 'caixa'), (0, 2, 'barril'), (-2, -1, 'prateleira')])
     iglu(119, 88, 3, 'o', [(0, -1, 'cama'), (1, -1, 'prateleira'), (1, 1, 'caixa')])
+    for ix, iy in [(102, 82), (116, 95), (102, 94)]:
+        cupula(ix, iy, 4)
     # a casa do chefe da vila: dois cômodos, com a estrada passando pelo meio (portas ao norte e ao sul)
     moldura(103, 96, 113, 104, 'iglu'); protege(103, 96, 113, 104)
     piso(104, 97, 112, 103, 'neve-pisada', 'teto-gelo')
@@ -367,10 +372,13 @@ def vila():
     objs([(104, 97), (105, 97), (111, 97), (112, 97)], 'caixa'); obj(112, 99, 'cama'); obj(111, 99, 'cama'); obj(105, 99, 'mesa'); obj(106, 98, 'cadeira'); obj(104, 99, 'cadeira')
     objs([(105, 103), (106, 103), (111, 103), (112, 103)], 'barril'); obj(110, 102, 'cama'); obj(104, 101, 'prateleira')
     obj(cx + 2, cy, 'fogueira-gelo')
-    objs([(cx - 8, cy - 1), (cx + 5, cy + 3), (cx - 4, cy + 1)], 'treno')
+    for dx_, dy_ in [(-3, 1), (5, -4), (4, 5)]:  # as despensas: uma cúpula pequena num anel baixo, que o jogador não atravessa nem encosta
+        disco(cx + dx_, cy + dy_, 1.5, lambda x, y: (x, y) != (cx + dx_, cy + dy_) and parede(x, y, 'iglu', 0.5))
+        obj(cx + dx_, cy + dy_, 'iglu-pequeno')
+    objs([(cx - 8, cy - 1), (cx + 5, cy + 3), (cx - 5, cy + 2)], 'treno')
     objs([(cx + 2, cy - 2), (cx + 8, cy - 5), (cx + 1, cy + 4), (cx + 3, cy - 3), (cx + 6, cy - 2)], 'bloco-de-gelo')
     objs([(cx + 5, cy - 1), (cx + 4, cy - 8), (cx + 6, cy + 4)], 'barril')
-    objs([(cx + 2, cy - 4), (cx - 2, cy + 2), (cx + 5, cy - 6), (cx + 4, cy + 1)], 'poste')
+    objs([(cx + 2, cy - 4), (cx - 1, cy + 4), (cx + 5, cy - 6), (cx + 4, cy + 1)], 'poste')
     for mx, my, rx, ry in [(112, 83, 1.8, 1.2), (104, 85, 1.5, 1), (114, 93, 1.5, 1.1)]:
         monte(mx, my, rx, ry)
     novo_lugar('Hearth Village', cx, cy, 16)
@@ -584,7 +592,7 @@ def terreno_solto():
 # ------------------------------------------------------------------------------------------------ alcance
 def limpar_inalcancavel(nascer):
     """Tira objeto (e deixa só parede) onde ninguém chega; devolve o campo de alcance."""
-    barra = {'pinheiro-neve', 'pinheiro-jovem', 'bloco-de-gelo', 'cristal-ciano', 'cristal-violeta', 'estalagmite', 'caixa', 'barril', 'pico-de-gelo', 'farol-gelo', 'mastro', 'antena',
+    barra = {'pinheiro-neve', 'pinheiro-jovem', 'bloco-de-gelo', 'iglu-pequeno', 'iglu-cupula', 'cristal-ciano', 'cristal-violeta', 'estalagmite', 'caixa', 'barril', 'pico-de-gelo', 'farol-gelo', 'mastro', 'antena',
              'maquina-lab', 'fogueira-gelo', 'treno', 'cama', 'mesa', 'balcao-cozinha', 'balcao-caixa', 'prateleira', 'estante', 'geladeira', 'fogao', 'sofa', 'escrivaninha', 'poste'}
 
     def andavel(x, y):
@@ -626,7 +634,7 @@ def main(destino):
     for y in range(H):
         for x in range(W):
             cel = c(x, y)
-            if cel['objeto'] and not any((x + dx, y + dy) in campo for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) and cel['objeto'] not in ('altar-extra', 'farol-gelo', 'pico-de-gelo'):
+            if cel['objeto'] and not any((x + dx, y + dy) in campo for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) and cel['objeto'] not in ('altar-extra', 'farol-gelo', 'pico-de-gelo', 'iglu-cupula'):
                 cel['objeto'] = None
     faltam = [p for p in CIRCUITO if p not in campo]
     assert not faltam, f'o circuito passa por lugar fechado: {faltam}'

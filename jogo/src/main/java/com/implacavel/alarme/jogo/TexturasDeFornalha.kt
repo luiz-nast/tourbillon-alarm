@@ -153,11 +153,9 @@ object TexturasDeFornalha {
         }
     }
 
-    /** O chão do templo: lajes de obsidiana polida, com um losango de brasa no centro de cada uma e um brilho em diagonal. */
+    /** O chão do templo: lajes de obsidiana polida, com um pequeno losango de brasa no centro de cada célula e um brilho em diagonal. */
     private fun lajeDoTemplo(x: Int, y: Int): Int {
-        val lx = x % 64 - 32
-        val ly = y % 64 - 32
-        val losango = abs(abs(lx) + abs(ly) - 14) < 1.2 || abs(lx) + abs(ly) < 3
+        val losango = abs(x % 128 - 64) + abs(y % 128 - 64) < 5
         val junta = x % 64 < 2 || y % 64 < 2
         return when {
             losango -> fogo(0.4 + sin((x + y) * 0.12) * 0.25)
@@ -217,7 +215,7 @@ object TexturasDeFornalha {
         val p = placas(x, y, 2, 15)
         val brilho = if ((x + y * 2) % 128 < 7) 22 else if ((x * 2 - y) % 96 in 0..3) 14 else 0
         return when {
-            p.borda < 1.0 -> fogo(0.5 + suave(x, y, 16, 50, 4) / 160.0)
+            p.borda < 1.0 && suave(x, y, 16, 50, 4) > 28 -> fogo(0.5 + suave(x, y, 16, 50, 4) / 160.0) // o veio só acende em trechos: a parede toda acesa vira ruído
             p.borda < 2.5 -> tom(cor(90, 30, 24), ruido(x, y, 8))
             else -> tom(cor(26, 21, 36), brilho + p.id % 4 * 3 + suave(x, y, 32, 8, 1) + ruido(x, y, 4))
         }

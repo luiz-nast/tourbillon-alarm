@@ -44,11 +44,11 @@ class GeleiraTest {
         assertEquals(listOf("Aurora Peak", "North Beacon", "Polar Station", "Hearth Village", "Crystal Hollow", "Icebound Ship", "Mirror Lake").sorted(), nomes.sorted())
     }
 
-    /** Os raios para fora de cada lugar de ar livre que não batem em parede entre 6 e 17 células: cada abertura contínua é uma entrada. */
+    /** Os raios para fora de cada lugar de ar livre que não batem em parede entre 9 e 17 células (a decoração baixa de dentro não conta): cada abertura contínua é uma entrada. */
     private fun vaos(l: Lugar): Int {
         val livre = (0 until 180).map { k ->
             val a = k * PI / 90
-            (6..17).none { r -> mapa.celula((l.x + r * cos(a)).toInt(), (l.y + r * sin(a)).toInt()).let { c -> c.parede != null && !c.porta && !c.passa } }
+            (9..17).none { r -> mapa.celula((l.x + r * cos(a)).toInt(), (l.y + r * sin(a)).toInt()).let { c -> c.parede != null && !c.porta && !c.passa } }
         }
         return livre.indices.count { livre[it] && !livre[(it + 179) % 180] }
     }

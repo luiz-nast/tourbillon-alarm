@@ -3,6 +3,8 @@ package com.implacavel.alarme.jogo
 import com.implacavel.alarme.jogo.Pintura.cor
 import com.implacavel.alarme.jogo.Pintura.ruido
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Os sprites da Geleira: as peles de gelo dos bichos (a mesma [DesenhosDeBichos] com outra [Paleta]) e os objetos do tema
@@ -16,7 +18,7 @@ object SpritesDeGeleira {
         "casco-gelo" to Quadros(1.3, 1.0, DesenhosDeBichos.casco(Paleta(0xA6D2EE, 0x25B7D2, 0x1F3E62, 0xFF7A3C))),
         "espreita-gelo" to Quadros(0.8, 1.05, DesenhosDeBichos.espreita(Paleta(0xE2ECF6, 0x9DB4CE, 0xFFFFFF, 0xFF3355))),
         "cuspidor-gelo" to Quadros(0.95, 1.0, DesenhosDeBichos.cuspidor(Paleta(0x3A4CB4, 0x7CFFF0, 0xC8E8FF, 0xFFF58A))),
-        "chefe-gelo" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(Paleta(0x4A86D0, 0xE8F8FF, 0x7DFFB6, 0xFF4A6A))),
+        "chefe-gelo" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(Paleta(0x4A86D0, 0xE8F8FF, 0x7DFFB6, 0xFF4A6A, brilho = 0x8CF0FF))),
     )
 
     private fun pino(neve: Int) = Pincel().apply {
@@ -148,7 +150,7 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(80.0, 82.0, 96.0, 104.0, 100.0, 127.0, 70.0, 127.0), 82.0, 0xA6D4F2, 0x5A96CC, 0xFFFFFF)
     }.sprite(3.0, 4.2)
 
-    /** O farol: torre afunilada de faixas vermelhas e brancas, galeria, e a lanterna acesa sob o telhado vermelho. */
+    /** O farol (2 x 6 células, mais alto que o pinheiro: é o marco do lugar): torre afunilada de faixas vermelhas e brancas, galeria, e a lanterna acesa sob o telhado vermelho. */
     private fun farol() = Gigante().apply {
         for (y in 38 until 128) for (x in 0 until 128) {
             val t = (y - 38) / 89.0
@@ -165,7 +167,16 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(64.0, 0.0, 90.0, 10.0, 38.0, 10.0), 64.0, 0xC84438, 0x8A2A24)                       // o telhado
         for (x in 44..84 step 10) for (y in 10 until 30) if (px[y * 128 + x] != 0) px[y * 128 + x] = cor(120, 90, 40)
         for (y in 106 until 128) for (x in 58..70) px[y * 128 + x] = cor(70, 44, 30) // a porta
-    }.sprite(1.0, 2.4)
+    }.sprite(2.0, 6.0)
+
+    /** Uma cúpula de blocos de gelo (carreiras de tijolos, neve no topo) com a porta em arco: a despensa da praça ou o iglu da vila. */
+    private fun cupula(larg: Double, alt: Double) = Gigante().apply {
+        forma(DoubleArray(50) { i -> val a = Math.PI * (1 + i / 2 / 24.0); if (i % 2 == 0) 64 + 62 * cos(a) else 127 + 100 * sin(a) }, 64.0, 0xCFE8F8, 0x8CB8DC, 0xFFFFFF)
+        for (y in 20 until 127) for (x in 0 until 128) {
+            if (px[y * 128 + x] != 0 && (y % 14 == 0 || (x + (y / 14 % 2) * 14) % 28 == 0)) px[y * 128 + x] = Pintura.tom(px[y * 128 + x], -34)
+        }
+        for (y in 96 until 127) for (x in 50..78) if (y > 96 + (x - 64) * (x - 64) / 14) px[y * 128 + x] = cor(28, 38, 60) // a porta em arco
+    }.sprite(larg, alt)
 
     private val CUSPE_GELO = DesenhosDeBichos.bolaDeLuz(0x38C8FF, 0xE8FAFF)
 
@@ -178,6 +189,8 @@ object SpritesDeGeleira {
         "estalagmite" to estalagmite(),
         "fogueira-gelo" to fogueira(),
         "treno" to treno(),
+        "iglu-pequeno" to cupula(2.0, 1.2),
+        "iglu-cupula" to cupula(8.0, 4.1),
         "mastro" to mastro(),
         "antena" to antena(),
         "maquina-lab" to maquina(),
