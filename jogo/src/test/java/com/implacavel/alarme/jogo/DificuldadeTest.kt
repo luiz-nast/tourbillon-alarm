@@ -32,13 +32,13 @@ class DificuldadeTest {
             assertEquals("$d: o segundo vem depois do respiro", d.respiro, nasceu[1] - nasceu[0], 0.1)
             assertEquals("$d: o terceiro também", d.respiro, nasceu[2] - nasceu[1], 0.1)
         }
-        assertTrue("o respiro cresce com a dificuldade", Dificuldade.EASY.respiro < Dificuldade.NORMAL.respiro)
     }
 
     @Test fun oEncontroTemOTamanhoDaDificuldadeEHardEhMaiorQueNormal() {
         for (d in Dificuldade.entries) {
             val tamanhos = mutableListOf<Int>()
             encontros(d, d.respiro * 12) { tamanhos += it.bichos.size }
+            tamanhos.removeAt(0) // o primeiro encontro é o aquecimento de 5 bichos
             assertTrue("$d: ${tamanhos.min()} a ${tamanhos.max()} bichos", tamanhos.all { it in d.minEncontro..d.maxEncontro })
             assertTrue("$d: o tamanho varia", tamanhos.toSet().size > 1)
         }
@@ -149,11 +149,57 @@ class DificuldadeTest {
     @Test fun osNumerosDoHardSaoDeVerdade() {
         val h = Dificuldade.HARD
         val n = Dificuldade.NORMAL
-        assertTrue(h.dano >= 1.6 && h.dano > n.dano && n.dano >= 1.0)
+        assertTrue("o dano do HARD é no máximo 2x o do NORMAL", h.dano >= 1.6 && h.dano > n.dano && n.dano >= 1.0 && h.dano <= 2 * n.dano)
+        assertTrue("nenhum bicho comum derruba de vida cheia com um golpe", TEMAS.flatMap { it.bichos + it.chefe }.all { it.dano * h.dano < 100 })
         assertTrue(h.chanceDeVida <= 0.08 && h.chanceDeVida < n.chanceDeVida)
         assertTrue(h.velocidade >= 1.25 && h.projetil >= 1.3 && h.aviso <= 0.75)
         assertTrue("o bando do HARD é pelo menos 1,25x o do NORMAL", h.minEncontro + h.maxEncontro >= 1.25 * (n.minEncontro + n.maxEncontro) && h.grupos > n.grupos)
         assertEquals(1.0 / 6, chanceDeElite(h), 1e-9)
         assertTrue(Dificuldade.EASY.autoFire && !n.autoFire && !h.autoFire)
+    }
+
+    /** Nenhum golpe (nem a explosão do barril) tira mais que o teto de vida cheia, e um golpe não destrói o buggy nem o carro. */
+    @Test fun umGolpeNaoDerrubaDeVidaCheiaNemDestroiUmVeiculo() {
+        for (d in Dificuldade.entries) {
+            val p = Partida(Mapa.carregar("deserto"), 70, d, 1)
+            p.ferir(1000.0)
+            assertTrue("$d: um golpe deixou o piloto com ${p.jogador.vida}", p.jogador.vida >= 40)
+            val v = p.veiculos.first()
+            p.jogador.x = v.x; p.jogador.y = v.y
+            p.passo(dt, Entrada(dirigir = true))
+            val antes = p.dirigindo!!.vida
+            p.ferir(1000.0)
+            assertTrue("$d: um golpe destruiu o veículo (${p.dirigindo?.vida})", p.dirigindo != null && p.dirigindo!!.vida >= antes - 60)
+        }
+    }
+
+    /** O encontro forçado com o bando ainda de pé nunca passa do teto de bichos vivos. */
+    @Test fun oEncontroNuncaPassaDoTetoDeBichosVivos() {
+        val p = Partida(Mapa.carregar("grande"), 70, Dificuldade.HARD, 1)
+        p.jogador.vida = 1e9
+        var maior = 0
+        var t = 0.0
+        while (t < Dificuldade.HARD.respiro + 60) {
+            while (p.bichos.size < Partida.MAX_VIVOS - 1) p.bichos += Bicho(RASTEJO, p.jogador.x + 20, p.jogador.y)
+            p.passo(dt, Entrada())
+            maior = maxOf(maior, p.bichos.size)
+            t += dt
+        }
+        assertTrue("chegou a $maior bichos vivos", maior <= Partida.MAX_VIVOS)
+    }
+
+    /** Quem já matou mais que o relógio da dificuldade pede espera o encontro: a partida dura o mesmo para quem mata depressa. */
+    @Test fun quemMataAdiantadoEsperaOProximoEncontro() {
+        val d = Dificuldade.NORMAL
+        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+        p.jogador.vida = 1e9
+        val nasceu = mutableListOf<Double>()
+        var t = 0.0
+        while (t < 150) {
+            if (p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) nasceu += t
+            p.bichos.toList().forEach { it.levar(1000, p) } // mata tudo na hora
+            t += dt
+        }
+        assertTrue("o segundo encontro veio ${nasceu[1] - nasceu[0]} s depois do primeiro: devia esperar além do respiro de ${d.respiro} s", nasceu[1] - nasceu[0] > d.respiro + 10)
     }
 }

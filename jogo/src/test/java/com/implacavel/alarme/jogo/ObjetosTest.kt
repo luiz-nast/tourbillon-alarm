@@ -64,7 +64,7 @@ class ObjetosTest {
         val hard = soltos(Dificuldade.HARD)
         val easy = soltos(Dificuldade.EASY)
         assertTrue("só vida (a pistola não gasta munição): ${hard.map { it.tipo }.toSet()}", hard.all { it.tipo == TipoDeItem.VIDA })
-        assertTrue("HARD: ${hard.size} de 400", hard.size in 1..25) // 2%
+        assertTrue("HARD: ${hard.size} de 400", hard.size in 10..55) // 8%
         assertTrue("EASY: ${easy.size} de 400", easy.size in 110..170) // 35%
     }
 

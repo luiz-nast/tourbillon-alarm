@@ -14,17 +14,18 @@ import kotlin.random.Random
 /**
  * O que muda com a dificuldade (a meta de mortes nunca muda; a vida dos bichos também não: nada de esponja de bala):
  * bichos por encontro, velocidade dos bichos, velocidade dos projéteis deles, tempo do aviso do golpe (1 = normal), dano
- * recebido, chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos mínimos entre o nascer de um
+ * recebido (o HARD é no máximo o dobro do NORMAL; as mortes do HARD vêm dos bichos, do elite, dos projéteis, do flanco e do ritmo, não do dano),
+ * chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos mínimos entre o nascer de um
  * encontro e o seguinte; ele só vem depois que o bando caiu para poucos, e a morte do jogador não o encurta), os [grupos] em que o
  * encontro se divide (à frente, atrás e mais adiante, para o bando cercar), a distância em que nascem à frente, de [longeMin] a
- * [longeMax] células, e o [fluxo]: com poucos bichos vivos, a cada tantos segundos um bicho nasce bem adiante no circuito e vem até o
- * jogador (a rua nunca fica vazia). Passados 9 min o respiro e o fluxo caem pela metade e, passados 12, pela metade de novo.
+ * [longeMax] células, o [fluxo]: com poucos bichos vivos, a cada tantos segundos um bicho nasce bem adiante no circuito e vem até o
+ * jogador (a rua nunca fica vazia), e a [duracao] (s): o relógio do ritmo, em que um jogador que matasse sempre no passo certo chegaria
+ * à meta; quem mata mais depressa espera o encontro seguinte, e quem apanha o recebe a cada [respiro]. Passados 9 min o respiro e o fluxo
+ * caem pela metade e, passados 12, pela metade de novo.
  *
- * Os números saem da simulação (`EquilibrioTest` confere, `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela de cada mapa): o piloto, que joga como uma
- * pessoa boa, leva de 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes (em média ~1,3, de 0,5 a 2,3 por mapa); no HARD cai 3 vezes ou mais em 90% das partidas (folga não aprovada: o GDD pede toda partida)
- * (em média ~5, uma por bando) e fecha entre 8 e 14 min; no EASY quase nunca cai. Em todas há bicho vivo em média acima de 50% do tempo.
- * 70 mortes em 8 a 10 min são um bicho a cada ~7,7 s, e o piloto limpa um bando em 5 a 10 s: o tempo vem do respiro dos bandos e do
- * fluxo, não da luta.
+ * Os números saem da simulação (`EquilibrioTest` confere por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela): o piloto, que joga
+ * como uma pessoa boa, leva de 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes; no HARD cai 3 vezes ou mais e fecha em até 14 min;
+ * no EASY não cai e fecha um pouco antes do NORMAL. O que o teste não fecha está dito nele e em `METRICAS.md`.
  */
 enum class Dificuldade(
     val minEncontro: Int,
@@ -41,10 +42,11 @@ enum class Dificuldade(
     val longeMin: Int,
     val longeMax: Int,
     val fluxo: Double,
+    val duracao: Double,
 ) {
-    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 105.0, 1, 10, 16, 11.0),
-    NORMAL(8, 11, 1.3, 1.2, 0.65, 2.1, 0.07, false, 1.0, 190.0, 2, 6, 10, 12.0),
-    HARD(14, 18, 1.75, 1.5, 0.4, 12.0, 0.02, false, 1.4, 165.0, 3, 5, 9, 14.0),
+    EASY(3, 5, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 50.0, 1, 10, 16, 13.0, 520.0),
+    NORMAL(7, 10, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 45.0, 2, 6, 10, 12.0, 575.0),
+    HARD(11, 16, 1.8, 1.5, 0.45, 4.2, 0.08, false, 1.4, 45.0, 3, 5, 9, 14.0, 640.0),
 }
 
 /**
@@ -115,7 +117,7 @@ class Item(var x: Double, var y: Double, val tipo: TipoDeItem, val arma: String 
  * Os encontros nascem à frente no circuito; nos marcos de 20/40/60/80% da [meta] aparece um altar; em 90%, o chefe do tema.
  * [mortesIniciais] são as mortes que a corrente já tinha: [mortes] e os marcos contam o total, e os altares já passados não nascem.
  */
-class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long, mortesIniciais: Int = 0) {
+class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long, private val mortesIniciais: Int = 0) {
     val tema = TEMAS.first { it.id == mapa.tema }
     /** As regras do tema desta partida: estado delas mora aqui, não no tema. */
     private val regras = tema.regras.map { it() }
@@ -590,8 +592,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Dano a quem recebe: a vida é decimal para a lava gastar aos poucos; o evento só sai de golpes inteiros. */
     fun ferir(dano: Double) {
-        if (dirigindo != null) return avariar(dano * dificuldade.dano) // os bichos atacam o veículo, não o jogador dentro
-        jogador.vida -= dano * dificuldade.dano * (1 + jogador.extra(VULNERAVEL))
+        val levado = minOf(dano * dificuldade.dano, GOLPE_MAXIMO) // nenhum golpe (nem o barril) derruba de vida cheia nem destrói um veículo inteiro
+        if (dirigindo != null) return avariar(levado) // os bichos atacam o veículo, não o jogador dentro
+        jogador.vida -= levado * (1 + jogador.extra(VULNERAVEL))
         dor = maxOf(dor, if (dano >= 1) minOf(1.0, 0.45 + dano / 40) else DOR_DA_LAVA)
         if (dano >= 1) evento(TipoDeEvento.DANO)
     }
@@ -862,6 +865,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Há quantos segundos há poucos bichos vivos (o fluxo conta só este tempo). */
     private var rarefeito = 0.0
+    private var primeiroEncontro = true
 
     private fun encontros(dt: Double) {
         achar(JANELA_DA_TRILHA)
@@ -870,8 +874,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         rarefeito = if (bichos.size <= POUCOS_BICHOS) rarefeito + dt else 0.0
         // Passados 9 min a partida aperta (respiro e fluxo pela metade) e, passados 12, de novo: quem morre muito não leva o alarme além do teto.
         val aperto = if (tempo > APERTAR_DEPOIS) (if (tempo > APERTAR_DE_NOVO) 0.25 else 0.5) else 1.0
+        // O ritmo: quem já matou mais que o relógio da [Dificuldade.duracao] pede espera o encontro seguinte (a partida dura o mesmo para quem mata depressa e para quem apanha).
+        val adiantado = mortes - mortesIniciais > (meta - mortesIniciais) * tempo / dificuldade.duracao
         // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), depois do respiro, ou à força se o bando não cai.
-        if (tempoEncontro > 0 || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
+        if (tempoEncontro > 0 || adiantado || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
             // O fluxo: com poucos bichos vivos, a cada [Dificuldade.fluxo] s sai um, bem adiante no circuito, e vem até o jogador (a rua nunca fica vazia).
             if (rarefeito >= dificuldade.fluxo * aperto) {
                 rarefeito = 0.0
@@ -886,10 +892,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val aproximar = minOf(6.0, parado / 5).toInt()
         val centros = (0 until dificuldade.grupos).map { centroDoGrupo(it, aproximar) }
         val tipos = sortearTipos()
-        repeat(sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)) { i ->
+        // O primeiro encontro é um aquecimento (a partida não acaba numa cadeia de barris nem num atropelo); nenhum passa do teto de bichos vivos.
+        val tamanho = if (primeiroEncontro) PRIMEIRO_BANDO else sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
+        primeiroEncontro = false
+        repeat(tamanho.coerceAtMost(MAX_VIVOS - bichos.size).coerceAtLeast(1)) { i ->
             val centro = centros[i % centros.size]
+            // longe de barril: um bando colado nele cai todo numa explosão em cadeia
             val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
-                .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
+                .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) && quebraveis.none { o -> o.tipo is Explosivo && hypot(o.x - it.x, o.y - it.y) < LONGE_DO_BARRIL } } ?: centro
             val tipo = tipos.random(sorteio)
             bichos += Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
         }
@@ -931,7 +941,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val a = altar
         if (a == null) {
             if (proximoAltar < limiares.size && mortes >= limiares[proximoAltar]) {
-                val p = mapa.trilha[(progresso + DISTANCIA_DO_ALTAR).mod(mapa.trilha.size)]
+                val p = lugarDoAltar(progresso)
                 altar = Altar(p.x, p.y, proximoAltar++)
                 evento(TipoDeEvento.ALTAR_A_VISTA, "", p.x, p.y)
             }
@@ -944,6 +954,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         // Ver Progressao: arma nova nos altares de índice par, escolha entre duas melhorias (uma com custo) nos outros.
         val nova = Progressao.arma(jogador, a.indice, sorteio)
         if (nova != null) receber(nova) else escolha = Progressao.cartas(jogador, sorteio).ifEmpty { null }
+    }
+
+    /** Onde nasce o altar com o jogador em [daTrilha]: o primeiro ponto da trilha, a partir de [DISTANCIA_DO_ALTAR] adiante, onde o corpo cabe (o renascer põe o jogador nele). */
+    internal fun lugarDoAltar(daTrilha: Int): Ponto {
+        val n = mapa.trilha.size
+        return (0 until n).map { mapa.trilha[(daTrilha + DISTANCIA_DO_ALTAR + it).mod(n)] }.first { cabe(it.x, it.y) }
     }
 
     /** Abre a escolha entre duas melhorias do altar (a da arma na mão e uma geral). */
@@ -992,15 +1008,19 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val ALCANCE_DO_TOQUE = 0.9
         private const val ATRASO_DA_EXPLOSAO = 0.12
         private const val DISTANCIA_DO_ALTAR = 12
+        /** O mais que um golpe tira, já com a dificuldade (a vida cheia é 100 e o buggy tem 100). */
+        private const val GOLPE_MAXIMO = 60.0
         private const val COLETA = 0.4
         private const val VOO_DO_ITEM = 8.0
         private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
+        private const val PRIMEIRO_BANDO = 5
+        private const val LONGE_DO_BARRIL = 4.5
         private const val APERTAR_DEPOIS = 540.0
         private const val APERTAR_DE_NOVO = 720.0
         /** Passos da trilha entre o jogador e o bando que nasce (a punição por ficar parado não passa daqui). */
-        internal const val DISTANCIA_SEGURA = 6
+        private const val DISTANCIA_SEGURA = 6
         /** O grupo do fluxo, e a distância no circuito, em passos, a que ele nasce. */
         private const val FLUXO = 3
         private const val FLUXO_MIN = 40
@@ -1009,6 +1029,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val POUCOS_BICHOS = 2
         /** Segundos além do respiro que o jogo espera o bando cair antes de mandar o encontro seguinte mesmo assim. */
         private const val ESPERA_MAXIMA = 25.0
+        /** O teto de bichos vivos: nenhum encontro o passa (a `RegraDaCidade` também conta com ele). */
         internal const val MAX_VIVOS = 16
         private val VIZINHA_X = intArrayOf(1, -1, 0, 0)
         private val VIZINHA_Y = intArrayOf(0, 0, 1, -1)
