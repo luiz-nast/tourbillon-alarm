@@ -88,7 +88,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     private var lugarVisto: String? = null
     private var nomeDoLugar = ""
     private var tempoDoNome = 0.0
-    private var tempoDoMapa = TEMPO_DO_NOME // o nome do mapa ao abrir a partida
+    private var tempoDoMapa = TEMPO_DO_NOME + FADE_DO_NOME // o nome do mapa ao abrir a partida: TEMPO_DO_NOME s cheio, depois o fade
     private var sequenciaVista = 0
     private var popDoCombo = 0.0
 
@@ -101,8 +101,8 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     /** Avança os tempos de um quadro e lê os eventos (o acerto); e, na [partida], o lugar, o combo e o alvo na mira. */
     fun passo(p: Partida, e: Estado, dt: Double) {
         marcaDeAcerto -= dt
-        tempoDoNome -= dt
         tempoDoMapa -= dt
+        if (tempoDoMapa <= 0) tempoDoNome -= dt // o nome do lugar espera o do mapa
         popDoCombo -= dt
         for (ev in e.eventos) when (ev.tipo) {
             TipoDeEvento.ACERTO -> marcaDeAcerto = 0.2
@@ -201,9 +201,14 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     private fun faixa(c: Canvas, l: Layout, p: Partida, e: Estado) {
         val dp = l.dp
         // Sem barra de lado a lado: cada bloco tem a sua pastilha game-hud a 85%, e a cena aparece inteira entre elas
-        pastilha(c, dp, l.margemE - 14 * dp, l.topo + 8 * dp, l.margemE + 140 * dp, l.topo + 64 * dp)
-        escrever(c, etapa ?: "Kills", l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
-        escrever(c, textoDasMortes.obter(e.mortes.toLong() shl 32 or p.meta.toLong()) { "${e.mortes} of ${p.meta}" }, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
+        val rotuloDasMortes = etapa ?: "Kills"
+        val mortes = textoDasMortes.obter(e.mortes.toLong() shl 32 or p.meta.toLong()) { "${e.mortes} of ${p.meta}${if (etapa != null) " kills" else ""}" } // com a etapa na linha de cima, o número diz o que conta
+        t400.textSize = 14 * dp
+        t500.textSize = 22 * dp
+        val larguraDoTexto = maxOf(t400.measureText(rotuloDasMortes), t500.measureText(mortes))
+        pastilha(c, dp, l.margemE - 16 * dp, l.topo + 8 * dp, l.margemE + larguraDoTexto + 16 * dp, l.topo + 64 * dp)
+        escrever(c, rotuloDasMortes, l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
+        escrever(c, mortes, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
         if (destino != null) pastilha(c, dp, l.bussola.e - 4 * dp, l.topo + 8 * dp, l.bussola.d + 4 * dp, l.topo + 64 * dp)
         bussola(c, l, p)
         val v = l.vida
@@ -228,7 +233,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     }
 
     /** O fundo translúcido (game-hud a 85%) só atrás de um bloco de texto do topo. */
-    private fun pastilha(c: Canvas, dp: Float, e: Float, t: Float, d: Float, b: Float, raio: Float = 16 * dp) {
+    private fun pastilha(c: Canvas, dp: Float, e: Float, t: Float, d: Float, b: Float, raio: Float = 12 * dp) {
         retf.set(e, t, d, b)
         tinta.style = Paint.Style.FILL
         tinta.color = FUNDO_DA_PASTILHA
@@ -293,16 +298,26 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         tinta.strokeJoin = Paint.Join.MITER
     }
 
-    /** O nome do lugar ao entrar (e, nos primeiros [TEMPO_DO_NOME] s da partida, o do [mapa] logo abaixo): aparece de uma vez e some em fade até completar [TEMPO_DO_NOME] s. */
+    /**
+     * Ao abrir a partida, o nome do [mapa] é o título: uma pastilha game-hud no eixo da mira, [TEMPO_DO_NOME] s cheia e depois em fade.
+     * O nome do lugar ("Now entering") só começa quando ele acaba, e aparece de uma vez e some em fade até completar [TEMPO_DO_NOME] s.
+     */
     private fun nomeDoLugar(c: Canvas, l: Layout, mapa: String) {
+        val dp = l.dp
+        val y = l.faixa.b + 44 * dp
         if (tempoDoMapa > 0) {
             val alfa = (tempoDoMapa / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
-            escrever(c, mapa, l.w / 2, l.faixa.b + 80 * l.dp, 20f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = l.dp, sombra = true, alfa = alfa)
+            t500.textSize = 28 * dp
+            val meia = t500.measureText(mapa) / 2 + 16 * dp
+            tinta.style = Paint.Style.FILL
+            tinta.color = CoresDoHud.com(FUNDO_DA_PASTILHA, alfa * (FUNDO_DA_PASTILHA ushr 24) / 255f)
+            retf.set(l.w / 2 - meia, y - 28 * dp, l.w / 2 + meia, y + 20 * dp)
+            c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
+            escrever(c, mapa, l.w / 2, y + 10 * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp, alfa = alfa)
+            return
         }
         if (tempoDoNome <= 0) return
         val alfa = (tempoDoNome / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
-        val dp = l.dp
-        val y = l.faixa.b + 44 * dp
         escrever(c, "Now entering", l.w / 2, y - 30 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp, sombra = true, alfa = alfa)
         escrever(c, nomeDoLugar, l.w / 2, y, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp, sombra = true, alfa = alfa)
     }
@@ -317,6 +332,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         circulo(c, dp, v.x, v.y, v.r, false, FUNDO_DO_BOTAO, DICA)
         seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f, DICA)
         seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f, DICA)
+        rotulo(c, l, "Turn", v.x, v.y + v.r)
     }
 
     private fun controles(c: Canvas, l: Layout, p: Partida, e: Estado, t: Toque) {
@@ -334,7 +350,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             circulo(c, dp, px, py, 28 * dp, ativo, FUNDO_DO_BOTAO, alfa)
             seta(c, px, py - 6 * dp, dp, 0f, -1f, alfa)
             seta(c, px, py + 6 * dp, dp, 0f, 1f, alfa)
-            if (!ativo) rotulo(c, l, "Walk", cx, cy + dir.r, DICA)
+            if (!ativo) rotulo(c, l, "Walk", cx, cy + dir.r)
         }
         botaoDeTiro(c, l, l.tiroD, t)
         botaoDeTiro(c, l, l.tiroE, t)
@@ -408,8 +424,8 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     }
 
     /** O nome do controle, 8 dp abaixo da borda de [baixo]. */
-    private fun rotulo(c: Canvas, l: Layout, nome: String, x: Float, baixo: Float, alfa: Float = 1f) =
-        escrever(c, nome, x, baixo + 19 * l.dp, 14f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, sombra = true, dp = l.dp, alfa = alfa)
+    private fun rotulo(c: Canvas, l: Layout, nome: String, x: Float, baixo: Float) =
+        escrever(c, nome, x, baixo + 19 * l.dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = l.dp)
 
     // ---- a arma na mão
 
@@ -504,8 +520,8 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             val largura = (l.cartas[0].larg - 48 * dp).toInt()
             cartasProntas = escolha.map { m ->
                 CartaPronta(
-                    bloco(m.nome.substringBefore(": "), t500, 24f * dp, CoresDoHud.TEXTO, largura),
-                    bloco(m.nome.substringAfter(": ", ""), t400, 18f * dp, CoresDoHud.APAGADO, largura),
+                    bloco(m.nome.substringBefore(": "), t500, 20f * dp, CoresDoHud.TEXTO, largura),
+                    bloco(m.nome.substringAfter(": ", ""), t400, 16f * dp, CoresDoHud.APAGADO, largura),
                     m.custo?.let { bloco("Trade-off: $it", t400, 14f * dp, CoresDoHud.APAGADO, largura) },
                 )
             }

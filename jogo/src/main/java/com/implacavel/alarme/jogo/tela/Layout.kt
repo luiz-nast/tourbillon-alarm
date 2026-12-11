@@ -21,8 +21,9 @@ class Circulo(val x: Float, val y: Float, val r: Float) {
 /**
  * Onde cada peça do HUD e dos controles fica numa tela de [w] x [h] px, com [dp] px por dp. [seguraE], [seguraD] e [seguraT] são os
  * recuos da área segura (o recorte da câmera): nada que se toca ou se lê entra neles. Os alvos de toque têm 48 dp ou mais.
+ * [pe] é a altura (px) que o app reserva no pé, por cima do jogo (o popup do degrau e os botões do teste): as cartas do altar não descem até ela.
  */
-class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f, val seguraD: Float = 0f, val seguraT: Float = 0f) {
+class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f, val seguraD: Float = 0f, val seguraT: Float = 0f, val pe: Float = 0f) {
     val margemE = seguraE + 24 * dp
     val margemD = seguraD + 24 * dp
     val faixa = Ret(0f, 0f, w, seguraT + 72 * dp)
@@ -49,8 +50,8 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     /** A marca do arrastar que vira: só uma dica até o primeiro toque, acima da arma na mão (que ocupa o canto de baixo) e abaixo da faixa. */
     val virar = Circulo(tiroD.x - 84 * dp, tiroD.y - 160 * dp, 28 * dp)
 
-    /** O botão DRIVE, logo abaixo da dica de virar, longe do tiro. */
-    val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 96 * dp, 32 * dp)
+    /** O botão DRIVE, abaixo da dica de virar (e do rótulo dela), longe do tiro. */
+    val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 80 * dp, 32 * dp)
 
     /** O ícone da arma na mão (sprite, nome e munição), acima do tiro da direita. */
     val icone = Ret(tiroD.x - 28 * dp, tiroD.y - 144 * dp, tiroD.x + 28 * dp, tiroD.y - 76 * dp)
@@ -74,7 +75,7 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
         val e = maxOf(w * 0.1f, margemE)
         val d = minOf(w * 0.9f, w - margemD)
         val larg = (d - e - 24 * dp) / 2
-        Ret(e + i * (larg + 24 * dp), faixa.b + 64 * dp, e + i * (larg + 24 * dp) + larg, h - 40 * dp)
+        Ret(e + i * (larg + 24 * dp), faixa.b + 48 * dp, e + i * (larg + 24 * dp) + larg, h - pe - 8 * dp)
     }
 
     companion object {
