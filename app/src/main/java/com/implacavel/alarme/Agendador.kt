@@ -73,10 +73,10 @@ object Agendador {
         agendarEm(ctx, System.currentTimeMillis() + segundos * 1_000L, disparo(ctx, Alarme.ID_TESTE, atividade, direto))
     }
 
-    /** O teste dos Ajustes: com "Ring first" ligado, toca em 10 s; desligado, a atividade abre em 1 s, [direto]. */
+    /** O teste dos Ajustes: com "Ring first" ligado, toca em 10 s; desligado, a atividade abre em uns 5 s (o mínimo do AlarmManager), [direto]. */
     fun agendarTesteDoDono(ctx: Context, atividade: Atividade? = null) {
         val direto = !Ajustes.tocarAntes.value
-        agendarTeste(ctx, if (direto) 1 else 10, atividade, direto)
+        agendarTeste(ctx, if (direto) 5 else 10, atividade, direto)
     }
 
     fun cancelar(ctx: Context, id: Int) {

@@ -254,10 +254,10 @@ class AlarmeTest {
 
     @Test
     fun oToastDoTesteSegueARingFirst() {
-        assertTrue(avisoDoTeste(toca = true, semLocalizacao = false)!!.startsWith("Rings in 10 seconds."))
-        assertNull(avisoDoTeste(toca = false, semLocalizacao = false)) // a atividade abrindo já é o retorno do toque
+        assertTrue(avisoDoTeste(toca = true, semLocalizacao = false).startsWith("Rings in 10 seconds."))
+        assertTrue(avisoDoTeste(toca = false, semLocalizacao = false).startsWith("Opening in about 5")) // o AlarmManager leva uns 5 s: o toast é o retorno do toque
         // Sem a chave e sem localização, o teste só começa depois do pedido: o toast não diz que já começou
-        assertTrue(avisoDoTeste(toca = false, semLocalizacao = true)!!.startsWith("Allow location"))
+        assertTrue(avisoDoTeste(toca = false, semLocalizacao = true).startsWith("Allow location"))
     }
 
     @Test

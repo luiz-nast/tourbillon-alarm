@@ -297,11 +297,11 @@ private fun CorpoDoTeste(onVoltar: () -> Unit) {
             val andando = corrente.any { it.atividade == Atividade.WALK || it.atividade == Atividade.TALK }
             val semLocalizacao = andando && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
             val toca = Ajustes.tocarAntes.value
-            // Sem o "Ring first" o teste abre em 1 s e taparia o pedido: só é agendado quando o pedido volta
+            // Sem o "Ring first" o teste abre em uns 5 s e taparia o pedido: só é agendado quando o pedido volta
             testeAoVoltar = semLocalizacao && !toca
             if (semLocalizacao) pedirLocalizacao.launch(Poder.LOCALIZACAO.pedido)
             if (!testeAoVoltar) Agendador.agendarTesteDoDono(ctx)
-            avisoDoTeste(toca, semLocalizacao)?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+            Toast.makeText(ctx, avisoDoTeste(toca, semLocalizacao), Toast.LENGTH_LONG).show()
         }
     }
 }
