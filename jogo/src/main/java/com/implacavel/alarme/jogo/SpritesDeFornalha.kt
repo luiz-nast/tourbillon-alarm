@@ -206,7 +206,7 @@ object SpritesDeFornalha {
     private fun geiser() = desenhar(1.0, 2.4) {
         elipse(32, 57, 25, 6, cor(40, 32, 36), 10)
         poligono(6, 58, 20, 42, 44, 42, 58, 58, c = cor(74, 64, 70), relevo = 44)
-        for ((x, y, r) in listOf(Triple(18, 52, 4), Triple(27, 47, 3), Triple(46, 52, 4), Triple(40, 46, 3), Triple(33, 55, 3))) elipse(x, y, r, 2, cor(206, 182, 60), 30)
+        for (y in 43..57) for (x in 8..56) if (px[y * L + x] != 0 && ruido(x / 3, y / 2, 10, 9) > 5 && ruido(x, y, 10, 4) > -6) px[y * L + x] = tom(cor(206, 182, 60), ruido(x, y, 14, 6)) // o enxofre: manchas pequenas e tortas, não bolinhas
         fogoElipse(32, 41, 11, 3)
         // A coluna de vapor: tons claros contínuos (o render não mistura transparência), mais larga no alto, com a borda roída
         for (y in 2..38) {
@@ -239,7 +239,7 @@ object SpritesDeFornalha {
         val pedra = cor(88, 76, 104) // mais clara que a obsidiana: preto sobre preto some contra o templo
         ret(14, 54, 50, 62, tom(pedra, 6), 30) // o pedestal
         poligono(18, 56, 20, 22, 26, 10, 38, 10, 44, 22, 46, 56, c = pedra, relevo = 44) // o manto com capuz
-        fogo(18, 56, 20, 22, BRASA, 1); fogo(20, 22, 26, 10, BRASA, 1); fogo(26, 10, 38, 10, tom(BRASA, -30), 1) // a borda de brasa que desenha a silhueta
+        fogo(18, 56, 20, 22, BRASA, 3); fogo(20, 22, 26, 10, BRASA, 3); fogo(26, 10, 38, 10, tom(BRASA, -30), 3) // a borda de brasa que desenha a silhueta
         elipse(32, 20, 8, 9, cor(14, 10, 20), 0) // o rosto na sombra
         fogo(27, 20, 29, 20, BRASA, 2); fogo(35, 20, 37, 20, BRASA, 2) // os olhos
         for (x in listOf(24, 32, 40)) linha(x, 30, x - 1, 54, tom(pedra, -22), 1)
