@@ -65,7 +65,7 @@ V: piso=folhagem objeto=lampiao
 W: piso=folhagem parede=pedra-musgo altura=1.5
 X: piso=relva parede=pedra-musgo altura=0.5
 Y: piso=areia-do-lago parede=pedra-musgo altura=0.5
-Z: piso=agua parede=pedra-musgo altura=0.5
+Z: piso=agua parede=ponte-arco altura=1
 0: piso=trilha parede=pedra-musgo altura=0.5
 1: piso=trilha parede=pedra-musgo altura=1.5
 2: piso=deck parede=porta altura=1.5 porta teto=forro-madeira telhado=telha-madeira

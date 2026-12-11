@@ -312,8 +312,9 @@ for x in range(41, 52):
         c(x, y).piso = "laje-da-ponte"
         reservado[y][x] = True
 for x in range(42, 51):
-    parede(x, 23, "pedra-musgo", 0.5)
-    parede(x, 29, "pedra-musgo", 0.5)
+    for y in (23, 29):  # sobre a água o parapeito sobe a 1,0 e vira o arco: acima da água de 0,5 a face dele aparece de fora
+        sobre_a_agua = c(x, y).piso == "agua"
+        parede(x, y, "ponte-arco" if sobre_a_agua else "pedra-musgo", 1.0 if sobre_a_agua else 0.5)
 for x, y in [(41, 23), (51, 23), (41, 29), (51, 29)]:
     parede(x, y, "pedra-musgo", 1.5)
 for x in (40, 52):
