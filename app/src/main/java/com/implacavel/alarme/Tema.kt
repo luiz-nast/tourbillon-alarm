@@ -48,8 +48,6 @@ object Cores {
 object CoresDoGame {
     val hud = Color(0xFF17110F)
     val texto = Color(0xFFFFF8F7)
-    val apagado = Color(0xFFCDBDB9)
-    val trilho = Color(0xFF514B49)
     val contorno = Color(0xFF8C7B77)
 }
 
@@ -64,9 +62,9 @@ object Espaco {
     val medio = 16.dp
 }
 
-/** A Roboto embutida (variável): um arquivo, os quatro pesos do tipo. */
+/** A Roboto embutida (variável): um arquivo, o do :jogo (o HUD usa o mesmo), os quatro pesos do tipo. */
 private val Roboto = FontFamily(
-    listOf(300, 400, 500, 700).map { Font(R.font.roboto, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },
+    listOf(300, 400, 500, 700).map { Font(com.implacavel.alarme.jogo.R.font.roboto, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },
 )
 
 /** Algarismos tabulares em todo o tipo (só mudam os dígitos: hora e contagem não pulam). */

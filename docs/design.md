@@ -37,7 +37,7 @@ The look of Tourbillon Alarm, in one page. The code that carries it: `Tema.kt` (
 | `chiron` | #245A87 | the other app, inside Tourbillon (the word "Chiron") |
 
 Text contrast is at least 4.5:1 and shapes that carry state at least 3:1 (measured by script). The Game is the only dark shell
-(`CoresDoGame`: hud #17110F, text #FFF8F7, muted #CDBDB9, track #514B49, outline #8C7B77) and has no accent.
+(hud #17110F, text #FFF8F7, muted #CDBDB9, track #514B49, outline #8C7B77: `CoresDoHud` in `:jogo`, the app's `CoresDoGame` has hud, text and outline for the buttons over the game) and has no accent.
 
 ## Type (Roboto, embedded, `res/font/roboto.ttf`; Apache 2.0)
 
@@ -73,7 +73,7 @@ Shared ones live in `Componentes.kt`; the week ruler and the step pop-up belong 
 2. **Row** (`Linha`): 72 dp, divider 24..336, none after the last. Alarm: hour, label, chain, switch at x=336. Chiron: same
    geometry, second line the word "Chiron" ("Chiron, done" when done) in #245A87, no switch; a tap opens the Chiron. Permission: name and "Needed" (accent) or "Allowed" (ink-2).
    Chain: handle at x=336; open row has the number field and three text buttons ("Move up", "Move down", "Remove").
-3. **Chip** (`Chip`): 96 x 48, radius 28, surface with a 1 dp outline. On: 2 dp ink border and a check.
+3. **Chip** (`Chip`): 96 x 48, radius 28, surface with a 1 dp outline. On: 2 dp ink border and a check (and `selected` for the screen reader). Settings > Tests > "Game map" (`LinhaQueAbre`, below "Test game", value in ink-2) opens a `Dialogo` with Random and the five maps as chips, two per row, the current one on; "Cancel" in ink.
 4. **Buttons** (`BotaoCheio`, `BotaoDeTexto`): full 312 x 48 (56 on "Done"), accent, the only full button of the screen; text buttons of
    48 dp ("Cancel", "Got it", "Discard"). The editor's "Delete alarm" (with the trash can) is its own button in `TelaDoEditor`.
 5. **Switch** (`Interruptor`, Main and Settings › Ring first): on = ink track and a white thumb with a check; off = bg track with a 2 dp outline.
@@ -114,7 +114,7 @@ then the activities, then the celebration; none of them has a way out by touch.
 | Talk | ![Talk](design/06-talk.png) |
 | Walk, before the deadline (not in the mockup: the ink-2 text button "Mute waves" / "Turn waves on" under "Sound of waves is playing" keeps the old waves switch) | ![Walk deadline](design/06-walk-prazo.png) |
 | Walk (the route card draws the GPS trail, no street map) | ![Walk](design/06-walk.png) |
-| Game (landscape, not portrait like the mockup: the HUD is one 72 dp strip, step and kills on the left, health and the difficulty pill on the right; controls rest on the 24 dp margins) | ![Game](design/06-game.png) |
+| Game (landscape, not portrait like the mockup; drawn by the `:jogo` module over the scene, no strip: separate game-hud pills at 85%, radius 12, 16 dp inside, at the top, the kills ("Kills / 31 of 70", or "Step 2 of 3 / 31 of 70 kills" when the chain has more than one step), the compass (a ribbon with the next place or altar), "Health" with its bar, and the difficulty pill (Easy, Normal, Hard); at the foot the weapon box (drawing, name, ammo), two "Fire" buttons, "Drive" near a vehicle, and the "Walk" and "Turn" hints, which stay in full-opacity text with a shadow, only the rings at 40%, until the first touch; on opening, the map name is the title on a pill at the axis of the aim for 2 s, then "Now entering <place>" for each new place; in a test, the dark pill "Back / Cancel test / Next" rests 32 dp above the foot and the cards of the altar stop above it) | ![Game](design/06-game.png) |
 | Step pop-up, Camera | ![Camera pop-up](design/07-degrau-camera.png) |
 | Step pop-up, beep | ![Beep pop-up](design/07-degrau-bipe.png) |
 | Step pop-up, Game | ![Game pop-up](design/07-degrau-game.png) |

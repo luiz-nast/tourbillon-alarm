@@ -56,6 +56,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -123,6 +125,7 @@ fun Chip(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, liga
             .clip(forma)
             .background(Cores.superficie)
             .border(if (ligado) 2.dp else 1.dp, if (ligado) Cores.tinta else Cores.contorno, forma)
+            .semantics { if (ligado) selected = true } // o leitor de tela diz qual está escolhido
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Espaco.medio),
         horizontalArrangement = Arrangement.Center,
