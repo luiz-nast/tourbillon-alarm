@@ -16,7 +16,7 @@ val CHEFE_DA_FLORESTA = Chefe("chefe-floresta")
 
 /**
  * A Floresta: hora dourada na mata (céu de [TexturasDeFloresta.ceu], névoa verde-musgo), a moita que esconde e os quatro bichos que
- * moram nela, de pele própria. O ambiente sonoro segue o `vento` do exemplo: o som próprio da mata (folhas, pássaros, riacho) fica para a fatia de som.
+ * moram nela, de pele própria. O ambiente sonoro é o `vento`: o som próprio da mata (folhas, pássaros, riacho) fica para a fatia de som.
  */
 val TEMA_DA_FLORESTA = Tema(
     "floresta", ceuTopo = 0x3E6C80, ceuHorizonte = 0xE0D49C, nevoa = 0xFF9BB596.toInt(), luz = 0.0048, som = "vento",

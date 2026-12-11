@@ -65,8 +65,6 @@ object SpritesDeBichos {
     /** Nada para desenhar: o Espreita escondido na moita. */
     val VAZIO = Sprite(IntArray(L * L), 0.1, 0.1)
 
-    private val PELE_DO_CHEFE = Paleta(0x2C9C96, 0xBFE8D8, 0xF0E4B8, 0xFF5AA0)
-
     /** Uma linha por tipo; uma pele de tema é uma linha nova com o mesmo desenho e outra [Paleta] (`"chefe-lava" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(...))`). */
     val todas: Map<String, Quadros> = mapOf(
         "rastejo" to Quadros(0.9, 0.85, DesenhosDeBichos.rastejo(Paleta(0xDB7A24, 0xF2D49A, 0xEFE3C4, 0xFFC21E))),
@@ -75,7 +73,6 @@ object SpritesDeBichos {
         "casco" to Quadros(1.3, 1.0, DesenhosDeBichos.casco(Paleta(0x6C86A8, 0xF0702A, 0x3C4458, 0xFF4030))),
         "bolha" to Quadros(0.85, 0.85, DesenhosDeBichos.bolha(Paleta(0xE8405A, 0xFFB0A0, 0x52202E, 0x201018)), DesenhosDeBichos.estouroDaBolha()),
         "espreita" to Quadros(0.8, 1.05, DesenhosDeBichos.espreita(Paleta(0x5E6E80, 0xA8B4C0, 0xE8E4C0, 0xD8FF40))),
-        "chefe" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(PELE_DO_CHEFE)),
     ) + PelesDaFloresta.quadros + PelesDeFornalha.todas + PelesDaCidade.todas + SpritesDeGeleira.peles + SpritesDeDeserto.peles
 
     /** Os projéteis dos bichos (o `sprite` do `Projetil`): a bola do Cuspidor e a rajada do Chefe. Entram em `SpritesDeObjetos.todas`. */
