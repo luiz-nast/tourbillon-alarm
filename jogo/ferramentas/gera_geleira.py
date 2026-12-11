@@ -239,13 +239,13 @@ def pico():
 
 
 def farol():
-    """North Beacon: a torre do farol (sprite de 8 de altura) numa ponta de rocha, cercada por um parapeito baixo para a torre aparecer acima dele, e a casa do faroleiro ao lado.
+    """North Beacon: a torre do farol (sprite de 2 x 6 células, o marco do lugar) numa ponta de rocha, com um anel de meio-muro em volta, e a casa do faroleiro ao lado.
     Entradas: oeste e leste (a estrada), sul (do lago) e norte (a trilha de fora)."""
     cx, cy = 66, 17
     disco(cx, cy, 9.5, lambda x, y: (limpa(x, y), poe(x, y, piso='neve-pisada'), reservado[y].__setitem__(x, True)))
     muralha(cx, cy, 10.5, 1.5, 22, 'gelo-glacial', 'rocha-nevada', vao=(55, 125))  # o arco sul aberto: a torre se vê de quem chega do lago
     obj(cx, cy, 'farol-gelo')
-    disco(cx, cy, 3.4, lambda x, y: math.hypot(x - cx, y - cy) >= 2.5 and parede(x, y, 'rocha-nevada', 1.0))
+    disco(cx, cy, 3.4, lambda x, y: math.hypot(x - cx, y - cy) >= 2.5 and parede(x, y, 'rocha-nevada', 0.5))  # um meio-muro: impede de encostar e deixa a torre aparecer inteira, o marco do lugar
     # a casa do faroleiro: sala de estar, cama, fogão e o gerador do farol
     moldura(70, 9, 77, 14, 'cabana'); protege(70, 9, 77, 14)
     piso(71, 10, 76, 13, 'tabua', 'forro-madeira')
@@ -328,7 +328,7 @@ def estacao():
 
 
 def vila():
-    """Hearth Village: quatro iglus redondos com túnel de entrada e a casa do chefe, em volta da fogueira, atrás de um quebra-vento de blocos com três vãos."""
+    """Hearth Village: quatro iglus redondos com túnel de entrada e a casa do chefe, em volta da fogueira, atrás de um quebra-vento de blocos. Cada iglu é uma cúpula em degraus: a beira a 1,5, o miolo a 2, a parede é de bloco de gelo com neve no alto."""
     cx, cy = 108, 88
     disco(cx, cy, 13, lambda x, y: (limpa(x, y), poe(x, y, piso='neve-pisada'), reservado[y].__setitem__(x, True)))
     muralha(cx, cy, 14.5, 1.2, 23, 'gelo-glacial', 'iglu')
@@ -341,7 +341,13 @@ def vila():
         fx, fy = ix + ux * (int(r) + 3), iy + uy * (int(r) + 3)  # o fim do túnel
         protege(min(ix, fx) - 1, min(iy, fy) - 1, max(ix, fx) + 1, max(iy, fy) + 1)
         piso(ix - int(r) - 1, iy - int(r) - 1, ix + int(r) + 1, iy + int(r) + 1, 'neve-pisada')
-        disco(ix + 0.5, iy + 0.5, r, lambda x, y: parede(x, y, 'iglu', 1.5) if math.hypot(x - ix, y - iy) > r - 1.5 else (limpa(x, y), poe(x, y, piso='neve-pisada', teto='teto-gelo')))
+        def casca(x, y):
+            d = math.hypot(x - ix, y - iy)
+            if d > r - 1.5:
+                parede(x, y, 'iglu-neve', 1.5 if d > r - 0.5 else 2.0)
+            else:
+                limpa(x, y); poe(x, y, piso='neve-pisada', teto='teto-gelo')
+        disco(ix + 0.5, iy + 0.5, r, casca)
         for s_ in range(int(r - 1), int(r) + 3):  # o túnel: chão e teto entre duas paredes
             tx, ty = ix + ux * s_, iy + uy * s_
             limpa(tx, ty); poe(tx, ty, piso='neve-pisada', teto='teto-gelo'); reservado[ty][tx] = True
@@ -368,6 +374,7 @@ def vila():
     objs([(105, 103), (106, 103), (111, 103), (112, 103)], 'barril'); obj(110, 102, 'cama'); obj(104, 101, 'prateleira')
     obj(cx + 2, cy, 'fogueira-gelo')
     objs([(cx - 8, cy - 1), (cx + 5, cy + 3), (cx - 4, cy + 1)], 'treno')
+    objs([(cx - 3, cy + 1), (cx + 5, cy - 4), (cx + 4, cy + 5)], 'iglu-pequeno')  # as despensas: cúpulas de verdade, que se leem de longe
     objs([(cx + 2, cy - 2), (cx + 8, cy - 5), (cx + 1, cy + 4), (cx + 3, cy - 3), (cx + 6, cy - 2)], 'bloco-de-gelo')
     objs([(cx + 5, cy - 1), (cx + 4, cy - 8), (cx + 6, cy + 4)], 'barril')
     objs([(cx + 2, cy - 4), (cx - 2, cy + 2), (cx + 5, cy - 6), (cx + 4, cy + 1)], 'poste')
@@ -584,7 +591,7 @@ def terreno_solto():
 # ------------------------------------------------------------------------------------------------ alcance
 def limpar_inalcancavel(nascer):
     """Tira objeto (e deixa só parede) onde ninguém chega; devolve o campo de alcance."""
-    barra = {'pinheiro-neve', 'pinheiro-jovem', 'bloco-de-gelo', 'cristal-ciano', 'cristal-violeta', 'estalagmite', 'caixa', 'barril', 'pico-de-gelo', 'farol-gelo', 'mastro', 'antena',
+    barra = {'pinheiro-neve', 'pinheiro-jovem', 'bloco-de-gelo', 'iglu-pequeno', 'cristal-ciano', 'cristal-violeta', 'estalagmite', 'caixa', 'barril', 'pico-de-gelo', 'farol-gelo', 'mastro', 'antena',
              'maquina-lab', 'fogueira-gelo', 'treno', 'cama', 'mesa', 'balcao-cozinha', 'balcao-caixa', 'prateleira', 'estante', 'geladeira', 'fogao', 'sofa', 'escrivaninha', 'poste'}
 
     def andavel(x, y):

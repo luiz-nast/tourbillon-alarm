@@ -42,13 +42,14 @@ class RegraDaGeleira : RegraDoTema {
         if (p.dirigindo != null || !p.mapa.celula(j.x.toInt(), j.y.toInt()).escorrega) return
         val k = exp(-dt / INERCIA)
         p.multChao = 1 - k // o que o jogador manda vale só a fração que o gelo deixa; o resto é o embalo
+        if (embalo == 0.0) return // no primeiro passo dx é NaN: NaN * 0 também é NaN
         val ex = dx * embalo * k * dt
         val ey = dy * embalo * k * dt
         if (p.cabe(j.x + ex, j.y)) j.x += ex
         if (p.cabe(j.x, j.y + ey)) j.y += ey
     }
 
-    /** A neve que o vento leva: lascas brancas que cruzam a tela; só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
+    /** A neve que cai em volta do jogador: lascas brancas que saltam e somem logo, nunca coladas na câmera (viram blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
     private fun soprar(p: Partida, dt: Double) {
         val j = p.jogador
         if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
@@ -57,7 +58,7 @@ class RegraDaGeleira : RegraDoTema {
         while (emitir >= 1) {
             emitir--
             val a = flocos.nextDouble(0.0, 6.2832)
-            val r = flocos.nextDouble(1.5, 7.0)
+            val r = flocos.nextDouble(3.0, 8.0)
             val x = j.x + r * cos(a)
             val y = j.y + r * sin(a)
             val c = p.mapa.celula(x.toInt(), y.toInt())
@@ -88,11 +89,11 @@ class RegraDaGeleira : RegraDoTema {
     }
 }
 
-/** Os objetos da Geleira: o que dá cobertura (pinheiro, cristal, bloco) e o que quebra e solta item (o bloco de gelo). */
+/** Os objetos da Geleira: o que dá cobertura (pinheiro, cristal, bloco, a despensa de gelo) e o que quebra e solta item (o bloco de gelo). */
 val OBJETOS_DE_GELEIRA = listOf(
     Objeto("pinheiro-neve", barra = true), Objeto("pinheiro-jovem", barra = true), Caixote("bloco-de-gelo", vida = 3, barra = true),
     Objeto("cristal-ciano", barra = true), Objeto("cristal-violeta", barra = true), Objeto("estalagmite", barra = true),
-    Objeto("fogueira-gelo", barra = true), Objeto("treno", barra = true), Objeto("mastro", barra = true), Objeto("antena", barra = true),
+    Objeto("fogueira-gelo", barra = true), Objeto("treno", barra = true), Objeto("iglu-pequeno", barra = true), Objeto("mastro", barra = true), Objeto("antena", barra = true),
     Objeto("maquina-lab", barra = true), Objeto("pico-de-gelo", barra = true), Objeto("farol-gelo", barra = true),
 )
 

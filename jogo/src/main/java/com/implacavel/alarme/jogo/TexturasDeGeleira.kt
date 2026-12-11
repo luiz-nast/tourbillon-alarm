@@ -194,6 +194,12 @@ object TexturasDeGeleira {
         return if (rebite) cor(190, 170, 130) else if (geada == 1) mistura(base, cor(230, 240, 250), 0.6) else base
     }
 
+    /** A parede do iglu: os blocos de gelo de [Predios] com neve lisa acumulada no alto (e no pé, para ladrilhar), a cúpula vista de fora. */
+    private fun igluNeve(x: Int, y: Int): Int {
+        val neve = 30 + 8 * sin(x * 2 * Math.PI * 2 / 128) + suave(x, y, 16, 6, 48)
+        return if (y < neve || y > 118 + suave(x, 0, 16, 5, 49)) tom(cor(236, 244, 252), suave(x, y, 32, 14, 48) + ruido(x, y, 8)) else Predios.paredes.getValue("iglu")[y * 128 + x]
+    }
+
     private fun navioCabine(x: Int, y: Int): Int {
         val tabua = x / 16
         val xd = x % 16
@@ -232,6 +238,7 @@ object TexturasDeGeleira {
         "estacao" to textura(::estacao),
         "farol-pedra" to textura(::farolPedra),
         "monte-de-neve" to textura(::monteDeNeve),
+        "iglu-neve" to textura(::igluNeve),
     )
 
     val pisos: Map<String, IntArray> = mapOf(
