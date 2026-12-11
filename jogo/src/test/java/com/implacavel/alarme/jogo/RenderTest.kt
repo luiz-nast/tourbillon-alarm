@@ -436,7 +436,7 @@ class RenderTest {
         val sem = quadro(p, 5.5, 10.5, -PI / 2)
         p.objetos += ObjetoVivo(PINHEIRO_ALTO, 5.5, 1.5)
         val com = quadro(p, 5.5, 10.5, -PI / 2)
-        assertTrue("acima do topo da porta só há forro", iguaisNaBanda(sem, com, 0, W, 0, 41))
+        assertTrue("acima do vão da porta (a face de lá, linha 50) só há forro", iguaisNaBanda(sem, com, 0, W, 0, 50))
         assertTrue("pelo vão a árvore se vê", diferentes(sem, com) > 0)
     }
 
@@ -453,6 +453,16 @@ class RenderTest {
             assertTrue("$id pinta o forro", iguaisNaBanda(sem, com, 0, W, 0, 40)) // a borda de lá do forro cai na linha 45
             assertTrue("$id some de vez", diferentes(sem, com) > 0)
         }
+    }
+
+    /** Dois forros na mesma linha, com o ar livre no meio: o vão da cobertura de perto não se junta ao do forro de longe, e o poste no ar livre não pinta a cobertura. */
+    @Test fun spriteNoArLivreEntreDoisForrosNaoApareceNaCobertura() {
+        val legenda = ".: piso=grama\nc: piso=assoalho teto=forro"
+        val grade = arrayOf("ccc", "ccc") + Array(8) { "..." } + Array(7) { "ccc" }
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        val sem = quadro(p, 1.5, 16.5, -PI / 2)
+        p.objetos += ObjetoVivo(objetoDe("poste")!!, 1.5, 9.5)
+        assertTrue("o poste pinta o forro", iguaisNaBanda(sem, quadro(p, 1.5, 16.5, -PI / 2), 0, W, 0, 50))
     }
 
     /** O marco visto de dentro de um prédio da Cidade: nenhum pixel que não é céu muda acima do horizonte (o forro, o topo da parede). É céu o pixel que acompanha a cor do céu (também através do vidro): o quadro sem a torre sai duas vezes, com duas cores de céu. */

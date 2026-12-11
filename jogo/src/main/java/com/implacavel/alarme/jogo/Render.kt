@@ -221,7 +221,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val piso = pisoDe[py.toInt() * mw + px.toInt()] // a própria poça sobe pela tela, rolando devagar
         for (x in 0 until largura) {
             val r = (x * 0x9E3779B1.toInt()) ushr 28 // 0 a 15, um ruído fixo por coluna: a crista varia de espessura (2 a 4 linhas) e de tom
-            val topo = altura - faixa + (sin(x * 0.21 + quadro * 0.15) * faixa * 0.18 + sin(x * 0.07) * faixa * 0.12 + sin(x * 0.53 - quadro * 0.3) * faixa * 0.04).toInt()
+            val topo = altura - faixa + (sin(x * 0.21 + quadro * 0.15) * faixa * 0.06 + sin(x * 0.07) * faixa * 0.12 + sin(x * 0.53 - quadro * 0.3) * faixa * 0.04).toInt()
             val crosta = sombra(CROSTA_DE_AREIA, 190 + r * 4, 0)
             for (y in maxOf(0, topo) until altura) buf[y * largura + x] = if (y < topo + 2 + r % 3) crosta else sombra(piso[(((y - topo) shr 1) + (quadro shr 2) and (T - 1) shl TB) or ((x shr 1) and (T - 1))], 210, 0)
         }
@@ -246,9 +246,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         fun lado(t: IntArray) = deLado.getOrPut(t) { IntArray(T * T) { t[(it and (T - 1)) * T + (it shr TB)] } }
         val celulas = Array(n) { mapa.celula(it % mw, it / mw) }
         tetoDe = Array(n) { celulas[it].teto?.let { t -> Pisos.todas.getValue(t) } }
-        // A parede maciça da altura do teto encostada num teto leva o dele (o forro vai até o topo dela): sem isso a emenda, vista de dentro, vaza pontos de céu (a janela e a porta ficam de fora: pelo vão se veria o forro)
+        // A parede maciça da altura do teto encostada num teto leva o dele (o forro vai até o topo dela): sem isso a emenda, vista de dentro, vaza pontos de céu (a porta fica de fora: pelo vão se veria o forro)
         val comTeto = tetoDe.copyOf()
-        for (i in 0 until n) if (comTeto[i] == null && celulas[i].let { it.parede != null && it.altura == ALTURA_DO_TETO.toFloat() && !it.janela && !it.porta && !it.quebravel }) {
+        for (i in 0 until n) if (comTeto[i] == null && celulas[i].let { it.parede != null && it.altura == ALTURA_DO_TETO.toFloat() && !it.porta && !it.quebravel }) {
             val x = i % mw
             tetoDe[i] = (if (x > 0) comTeto[i - 1] else null) ?: (if (x < mw - 1) comTeto[i + 1] else null) ?: comTeto.getOrNull(i - mw) ?: comTeto.getOrNull(i + mw)
         }
@@ -331,8 +331,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val m = luz(d) * (256 - nv) shr 8
         val soma = somaDaNevoa(nv)
         val v = minOf(CEU_A - 1, y * CEU_A / meio) * CEU_L
-        var fx = ((px + d * (dirX - planoX)) * 65536).toInt()
-        var fy = ((py + d * (dirY - planoY)) * 65536).toInt()
+        var fx = ((px + d * (dirX + planoX * camera[0])) * 65536).toInt() // do centro do pixel, como o raio
+        var fy = ((py + d * (dirY + planoY * camera[0])) * 65536).toInt()
         val sx = (2 * d * planoX / largura * 65536).toInt()
         val sy = (2 * d * planoY / largura * 65536).toInt()
         for (x in 0 until largura) {
@@ -382,7 +382,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 if (latX < latY) { d = latX; latX += dx; mx += passoX; l = 0 } else { d = latY; latY += dy; my += passoY; l = 1 }
                 if (d > alcance || mx < 0 || mx >= mw || my < 0 || my >= mh) break
                 val i = my * mw + mx
-                if (paredeDe[i] == null) { if (tetoDe[i] != null && !altaVista) { if (tetoAte[x] == 0.0) tetoDesde[x] = d; tetoAte[x] = minOf(latX, latY) }; continue }
+                if (paredeDe[i] == null) { if (tetoDe[i] != null && !altaVista && (tetoAte[x] == 0.0 || d <= tetoAte[x] + 1e-9)) { if (tetoAte[x] == 0.0) tetoDesde[x] = d; tetoAte[x] = minOf(latX, latY) }; continue }
                 val dd = d.coerceAtLeast(0.05)
                 val linhaAlta = foco / dd
                 val topo = meio + (olho - alturaDe[i]) * linhaAlta
@@ -394,7 +394,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 f.fora[achadas] = anterior !in 0 until mw * mh || tetoDe[anterior] == null
                 u[achadas] = if ((l == 0 && rdx > 0) || (l == 1 && rdy < 0)) T - 1 - coluna else coluna
                 // O que esconde sprite é a parede que ainda está de pé: porta aberta e parede quebrada (abertura > 0,6) não contam
-                if (alturaDe[i] >= ALTA && !f.fora[achadas] && !deFora && zForro[x] > alcance) { zForro[x] = dd; topoForro[x] = ini }
+                if (alturaDe[i] >= ALTA && !f.fora[achadas] && !deFora && zForro[x] > alcance) { zForro[x] = dd; topoForro[x] = if (tetoDe[i] != null && abertura[i] > 0f) maxOf(0, linhaDoForro(minOf(latX, latY))) else ini } // a porta tem teto: o vão só começa na face de lá
                 if (abertura[i] <= ABERTA) {
                     topoSprite = minOf(topoSprite, ini); if (primeira < 0) primeira = achadas
                     if (f.fora[achadas]) deFora = true
@@ -491,7 +491,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val prof = inversa * (-planoY * sx + planoX * sy)
         if (prof < 0.2 || prof > (if (marco) ALCANCE_DO_MARCO else alcance)) return
         val lateral = inversa * (dirY * sx - dirX * sy)
-        val linhaAlta = foco / prof
+        val linhaAlta = foco / if (marco && prof > ALCANCE) ALCANCE + (prof - ALCANCE) * ENCOLHE_DO_MARCO else prof // o marco de longe encolhe devagar: quem sai da abertura o acha olhando
         val larg = (linhaAlta * s.larg).toInt()
         val centro = (largura / 2.0 * (1 + lateral / prof)).toInt()
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
@@ -734,6 +734,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
         const val ALCANCE_DO_MARCO = 260.0
         const val NEVOA_DO_MARCO = 40
+        /** Além do [ALCANCE] o tamanho do marco na tela segue a distância só por esta fração dela: a 90 células ele tem o tamanho de um a 45. */
+        const val ENCOLHE_DO_MARCO = 0.3
         const val LUZ_MINIMA_DO_MARCO = 215
         const val OLHO = 0.5
         /** Quanto o plano da câmera abre na velocidade máxima do veículo. */
