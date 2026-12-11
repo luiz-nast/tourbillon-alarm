@@ -132,7 +132,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             mira(c, l.w / 2, l.h / 2, l.dp)
             destino?.let { setaNaBorda(c, l, p, it.x, it.y) }
             combo(c, l, p)
-            if (p.escondido) escrever(c, "Hidden", l.w / 2, l.faixa.b + 84 * l.dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = l.dp, sombra = true)
+            if (p.escondido) escrever(c, "Hidden", l.w / 2, l.h / 2 + 44 * l.dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = l.dp, sombra = true)
         }
         faixa(c, l, p, e)
         if (escolha != null) altar(c, l, escolha)
@@ -265,13 +265,16 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         val x = b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * (metade - r) // o losango trava dentro da fita, sem vazar da pastilha
         losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
-        val texto = textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { "${d.nome}  $metros m" }
         val cabe = b.larg + 8 * dp - 32 * dp // a pastilha, com 16 dp de borda
+        t500.textSize = 12 * dp
+        val texto = textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { // um nome comprido se corta; a distância fica inteira
+            val fim = "  $metros m"
+            TextUtils.ellipsize(d.nome, t500, cabe - t500.measureText(fim), TextUtils.TruncateAt.END).toString() + fim
+        }
         t500.textSize = 14 * dp
-        val tam = maxOf(12f, 14f * minOf(1f, cabe / t500.measureText(texto))) // um nome comprido encolhe até 12 sp (o menor do design) e o resto se corta
+        val tam = maxOf(12f, 14f * minOf(1f, cabe / t500.measureText(texto))) // e encolhe até 12 sp (o menor do design)
         t500.textSize = tam * dp
-        val visto = if (t500.measureText(texto) <= cabe) texto else TextUtils.ellipsize(texto, t500, cabe, TextUtils.TruncateAt.END).toString()
-        escrever(c, visto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        escrever(c, texto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
     /** Losango cheio (o lugar) ou vazado (o altar), de meia diagonal [r]. */

@@ -81,7 +81,15 @@ class ArmaNaTela {
             c.save()
             c.translate(esquerda + arte.bocaX * tam, topo + arte.bocaY * tam)
             c.rotate(Math.toDegrees(SpritesDeArmas.GIRO - PI / 2).toFloat())
-            halo(c, tam * 0.1f, 0f, tam * 0.13f * (1 + 0.08f * sin(System.nanoTime() / 1e8f)), 0xFF8A1E, 0.08f)
+            val pulso = 1 + 0.1f * sin((System.nanoTime() / 1_000_000 % 100_000) / 100f)
+            halo(c, tam * 0.06f, 0f, tam * 0.1f * pulso, 0xFF8A1E, 0.08f)
+            for (k in intArrayOf(1, 3)) { // uma gota de fogo para fora do bico: laranja por fora, miolo claro
+                fogo.color = CAMADAS[k]
+                c.save()
+                c.scale(tam * (0.13f - k * 0.025f) * pulso, tam * (0.05f - k * 0.01f) * pulso)
+                c.drawPath(lingua, fogo)
+                c.restore()
+            }
             c.restore()
         }
         c.restore()
@@ -123,19 +131,19 @@ class ArmaNaTela {
             c.restore()
         }
         for (i in 0 until 6) {
-            val a = (i - 2.5f) * 0.17f + sin(t * 4 + i) * 0.06f
-            val d = comp * (1f + 0.12f * ((i * 7 + agora / 90) % 5) / 4f) // nasce além da ponta das línguas
+            val a = (i - 2.5f) * 0.08f + sin(t * 4 + i) * 0.04f
+            val d = comp * (0.95f + 0.1f * ((i * 7 + agora / 90) % 5) / 4f) // nasce na ponta das línguas, num feixe estreito
             // Cada baforada nasce pequena, sobe (o "para cima" da tela, visto no eixo girado do cano) e se desfaz: um halo maior e mais fraco amolece a borda.
             val vida = ((agora / 7 + i * 61) % 100) / 100f
             val sobe = vida * tam * 0.07f
             val x = cos(a) * d + sobe * cos(SpritesDeArmas.GIRO).toFloat()
             val y = sin(a) * d - sobe * sin(SpritesDeArmas.GIRO).toFloat()
             val r = tam * (0.02f + 0.03f * acaso(i, 3)) * (1 + 1.2f * vida)
-            fogo.color = cor(0x4A4440, 0.16f * (1 - vida)) // discos sobrepostos e deslocados, com o alfa subindo para o miolo: uma nuvem, não um alvo
+            fogo.color = cor(0x4A4440, 0.35f * (1 - vida)) // discos sobrepostos e deslocados, com o alfa subindo para o miolo: uma nuvem, não um alvo
             c.drawCircle(x - r * 0.5f, y + r * 0.3f, r * 1.5f, fogo)
-            fogo.color = cor(0x5A5450, 0.28f * (1 - vida))
+            fogo.color = cor(0x5A5450, 0.5f * (1 - vida))
             c.drawCircle(x, y, r, fogo)
-            fogo.color = cor(0x6A6460, 0.4f * (1 - vida))
+            fogo.color = cor(0x6A6460, 0.6f * (1 - vida))
             c.drawCircle(x + r * 0.6f, y - r * 0.4f, r * 0.6f, fogo)
         }
     }

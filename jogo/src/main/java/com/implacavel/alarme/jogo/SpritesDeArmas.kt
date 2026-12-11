@@ -329,7 +329,6 @@ object SpritesDeArmas {
             p.escala = 0.84
             p.ancora(0.84, -0.22)
             p.placa(listOf(0.0, 0.0, -0.03, 0.09, 0.12, 0.05, 0.14, 0.0, 0.12, -0.05, -0.03, -0.09), ACO_ESCURO) // o bico aberto em funil
-            p.piloto()
             p.cano(0.1, 0.8, 0.0, 0.05, 0.06, ACO)                                                 // o cano de vazão
             p.placa(listOf(0.3, -0.07, 0.3, 0.08, 0.36, 0.08, 0.36, -0.07), BRONZE)
             p.disco(0.5, -0.3, 0.22, cor(190, 60, 40))                                             // o tanque redondo, que se vê à frente
@@ -611,13 +610,6 @@ object SpritesDeArmas {
             disco(s - 0.02, h, r * 1.7, cor(70, 200, 240))
             desenhar(elipseF(0.5 + h, s - 0.02, r * 1.4, r * 1.4), Tinta { _, _, t, q, _ -> mix(cor(220, 255, 255), cor(60, 170, 235), hypot(t - 0.5, q - 0.5) * 2) })
             desenhar(elipseF(0.5 + h, s - 0.02, r, r), Tinta { _, _, t, q, _ -> mix(cor(255, 255, 255), cor(150, 240, 255), hypot(t - 0.55, q - 0.45) * 1.8) })
-        }
-
-        /** A chama piloto: uma gota de fogo alongada para fora do bico, curvada na ponta, vermelha na ponta e quase branca na raiz, com um núcleo amarelo dentro. */
-        fun piloto() {
-            val fogo = Tinta { _, _, _, q, _ -> mix(cor(255, 235, 150), cor(255, 96, 24), q) }
-            desenhar(poligono(sh(listOf(-0.03, -0.07, -0.1, -0.085, -0.17, -0.055, -0.205, 0.02, -0.15, 0.01, -0.1, 0.055, -0.03, 0.07))), fogo)
-            desenhar(poligono(sh(listOf(-0.035, -0.035, -0.09, -0.05, -0.145, -0.02, -0.1, 0.02, -0.035, 0.04))), Tinta { _, _, _, q, _ -> mix(cor(255, 252, 230), cor(255, 200, 70), q) })
         }
 
         // acabamento
