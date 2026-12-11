@@ -754,7 +754,7 @@ def texto_da_legenda(k):
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 saida = args[0] if args else "floresta.txt"
-cab = ["id: floresta", "nome: Floresta", "tema: floresta", f"nascer: {NASCER[0]} {NASCER[1]}", f"olhar: {OLHAR}", f"marco: {MARCO[0]} {MARCO[1]}",
+cab = ["id: floresta", "nome: Forest", "tema: floresta", f"nascer: {NASCER[0]} {NASCER[1]}", f"olhar: {OLHAR}", f"marco: {MARCO[0]} {MARCO[1]}",
        "circuito: " + " ".join(f"{x},{y}" for x, y in CIRCUITO)]
 cab += [f"lugar: {x} {y} {r} {nome}" for nome, x, y, r in LUGARES]
 with open(saida, "w", encoding="utf-8") as f:

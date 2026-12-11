@@ -589,7 +589,7 @@ def attrs(k):
     return ' '.join(a)
 
 
-sai = ['id: fornalha', 'nome: Fornalha', 'tema: fornalha', f'nascer: {NASCER[0]} {NASCER[1]}', f'marco: {MARCO[0]} {MARCO[1]}',
+sai = ['id: fornalha', 'nome: Furnace', 'tema: fornalha', f'nascer: {NASCER[0]} {NASCER[1]}', f'marco: {MARCO[0]} {MARCO[1]}',
        'circuito: ' + ' '.join(f'{x},{y}' for x, y in CIRCUITO[:-1])]
 sai += [f'lugar: {x} {y} {r} {nome}' for x, y, r, nome in LUGARES]
 sai += ['legenda:'] + [f'{ch}: {attrs(k)}' for ch, k in sorted(leg.items(), key=lambda kv: (kv[0] not in '.#', list(usados.values()).index(kv[0])))]

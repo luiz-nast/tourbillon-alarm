@@ -831,7 +831,7 @@ def escrever(destino, previa=None):
         if teto_: a.append(f'teto={teto_}')
         if telh: a.append(f'telhado={telh}')
         return ' '.join(a)
-    cab = ['id: cidade', 'nome: Bairro Central', 'tema: cidade', f'nascer: {NASCER[0]} {NASCER[1]}', f'marco: {MARCO[0]} {MARCO[1]}']
+    cab = ['id: cidade', 'nome: City', 'tema: cidade', f'nascer: {NASCER[0]} {NASCER[1]}', f'marco: {MARCO[0]} {MARCO[1]}']
     cab.append('circuito: ' + ' '.join(f'{x},{y}' for x, y in CIRCUITO))
     cab += [f'lugar: {x} {y} {r} {n}' for x, y, r, n in LUGARES]
     sai = cab + ['legenda:'] + [f'{ch}: {attrs(k)}' for ch, k in leg.items()] + ['grade:'] + linhas
