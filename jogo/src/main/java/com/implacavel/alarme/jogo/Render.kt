@@ -82,6 +82,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private var topoPerto = IntArray(0)
     private var zJanela = DoubleArray(0)
     private var topoJanela = IntArray(0)
+    private var topoFecha = IntArray(0)
+    /** A parede que fecha o raio foi alcançada de fora (sem teto): só então o que é alto atrás dela aparece acima do topo. */
+    private var fechaFora = BooleanArray(0)
     private var vidroDe = IntArray(0)
     private var vidroAte = IntArray(0)
     private var vidroLimpo = BooleanArray(0)
@@ -95,6 +98,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private val sLado = IntArray(MAX_SPRITES)
     private val sTex = arrayOfNulls<IntArray>(MAX_SPRITES)
     private val sSombra = BooleanArray(MAX_SPRITES)
+    private val sMarco = BooleanArray(MAX_SPRITES)
+    private val sAlto = BooleanArray(MAX_SPRITES)
     /** A profundidade (os bits do double, que ordenam como número) com o índice do sprite nos 10 bits de baixo: um sort de longs ordena sem alocar. */
     private val chaves = LongArray(MAX_SPRITES)
     private var nSprites = 0
@@ -111,6 +116,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private val bocaY get() = altura * 17 / 32
     private var flash = 0
     private var dor = 0
+    private var folhas = 0
 
     // O trabalho em faixas: o chamador roda a faixa 0 e espera as outras no semáforo
     private val cenas = Array(faixas) { Faixa() }
@@ -157,6 +163,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         for (x in 0 until w) ceuU[x] = floor(volta + if (plano == PLANO) ceuDaColuna[x] else atan(camera[x] * plano) / (2 * PI) * CEU_L).toInt() and (CEU_L - 1)
         flash = if (p.desdeOTiro < FLASH_S) ((1 - p.desdeOTiro / FLASH_S) * FLASH_FORCA).toInt() else 0
         dor = (p.dor * 256).toInt()
+        folhas = (p.cobertura * 256).toInt()
         paralelo(CHAO, h)
         paralelo(PAREDES, w)
         val t0 = System.nanoTime()
@@ -167,7 +174,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         val t1 = System.nanoTime()
         if (v != null) Capo.desenhar(buf, largura, altura, p)
         nsDaFase[EFEITOS] += System.nanoTime() - t1
-        if (flash > 0 || dor > 0) paralelo(EFEITOS, h)
+        if (flash > 0 || dor > 0 || folhas > 0) paralelo(EFEITOS, h)
         quadrosMedidos++
     }
 
@@ -177,7 +184,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         ex = IntArray(w) { (it - w / 2).let { d -> d * d * 256 / ((w / 2) * (w / 2)) } }
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
         ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w)
-        zJanela = DoubleArray(w); topoJanela = IntArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
+        zJanela = DoubleArray(w); topoJanela = IntArray(w); topoFecha = IntArray(w); fechaFora = BooleanArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
     /** O que o mapa diz de cada célula, já em texturas de [T] x [T]; as de parede e telhado giradas, para ler a coluna em sequência. */
@@ -317,6 +324,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             zPerto[x] = if (primeira >= 0) dist[primeira] else alcance + 1
             zLonge[x] = if (fechou) dist[achadas - 1] else alcance + 1
             topoPerto[x] = altura
+            topoFecha[x] = altura
+            fechaFora[x] = fechou && f.fora[achadas - 1]
             zJanela[x] = alcance + 1; vidroDe[x] = 0; vidroAte[x] = 0
             for (k in achadas - 1 downTo 0) {
                 val i = celula[k]
@@ -358,6 +367,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     if (janelaDe[i]) { zJanela[x] = dist[k]; topoJanela[x] = ini; vidroDe[x] = 0; vidroAte[x] = 0 } // a moldura: nada se vê por ela
                 }
                 if (k == primeira) topoPerto[x] = ini
+                if (fechou && k == achadas - 1) topoFecha[x] = ini
             }
             if (zJanela[x] > zPerto[x]) vidroAte[x] = minOf(vidroAte[x], topoPerto[x]) // uma mureta na frente tapa o pé do vidro
         }
@@ -389,19 +399,19 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
 
     // ---- sprites e partículas
 
-    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0) {
+    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0, marco: Boolean = false) {
         if (nSprites == MAX_SPRITES) return
         val sx = x - px
         val sy = y - py
         val prof = inversa * (-planoY * sx + planoX * sy)
-        if (prof < 0.2 || prof > alcance) return
+        if (prof < 0.2 || prof > (if (marco) ALCANCE_DO_MARCO else alcance)) return
         val lateral = inversa * (dirY * sx - dirX * sy)
         val linhaAlta = foco / prof
         val larg = (linhaAlta * s.larg).toInt()
         val centro = (largura / 2.0 * (1 + lateral / prof)).toInt()
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
         val i = nSprites++
-        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra
+        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra; sMarco[i] = marco; sAlto[i] = marco || s.alt >= ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE
         sTopo[i] = (meio + olho * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
@@ -410,7 +420,17 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
         nSprites = 0
         val p = partida
         val inversa = 1.0 / (planoX * dirY - dirX * planoY)
+<<<<<<< HEAD
         for (i in 0 until p.bichos.size) p.bichos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
+=======
+        // Com o jogador dentro da moita, a da própria célula e as vizinhas não se desenham: de perto viram um paredão de pixels (a moldura de folhas as substitui)
+        val dentro = p.cobertura > 0
+        for (i in 0 until p.objetos.size) p.objetos[i].let {
+            if (!dentro || (it.x - px) * (it.x - px) + (it.y - py) * (it.y - py) >= PERTO_DEMAIS * PERTO_DEMAIS || !p.mapa.celula(it.x.toInt(), it.y.toInt()).esconde) projetar(it.x, it.y, it.tipo.sprite, !it.tipo.marco, inversa, marco = it.tipo.marco)
+        }
+        for (i in 0 until p.veiculos.size) p.veiculos[i].let { projetar(it.x, it.y, it.sprite(px, py), true, inversa) }
+        for (i in 0 until p.itens.size) p.itens[i].let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue(it.tipo.sprite), true, inversa) }
+>>>>>>> m-floresta
         for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, it.figura ?: SpritesDeObjetos.todas.getValue(it.sprite), false, inversa, it.elevacao) }
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar"), true, inversa) }
         for (i in 0 until p.mortos.size) p.mortos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
@@ -442,28 +462,36 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
     private fun limite(x: Int, prof: Double) = if (prof < zPerto[x]) altura else if (prof < zLonge[x]) topoPerto[x] else 0
 
     private fun desenharSprites(x0: Int, x1: Int) {
+        var marcoDe = 0 // as colunas do marco já visto (mais longe, desenhado antes): o sprite na frente dele ganha a mesma névoa limitada,
+        var marcoAte = 0 // senão a árvore da frente vira um buraco pálido na copa viva do marco. A decisão é do sprite inteiro, nunca da coluna
         for (k in 0 until nSprites) {
             val s = (chaves[nSprites - 1 - k] and INDICE).toInt()
             val prof = sProf[s]
             val xs = sCentro[s] - sLarg[s] / 2
-            val nv = nevoa(prof)
-            val m = maxOf(luz(prof), 110) * (256 - nv) shr 8
+            if (sMarco[s]) { marcoDe = xs; marcoAte = xs + sLarg[s] }
+            val naFrenteDoMarco = !sMarco[s] && xs < marcoAte && xs + sLarg[s] > marcoDe
+            // O marco além do alcance só encontra as paredes que o raio viu (e só até o topo delas), e a névoa nunca o apaga de todo
+            val pz = if (sMarco[s]) minOf(prof, alcance + 0.5) else prof
+            val nv = if (sMarco[s] || naFrenteDoMarco) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
+            val m = maxOf(luz(prof), if (sMarco[s] || naFrenteDoMarco) LUZ_MINIMA_DO_MARCO else 110) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
             val tex = sTex[s]!!
             val lado = sLado[s]
             val ys = sTopo[s]
             val h = sAlt[s].coerceAtLeast(1)
             val w = sLarg[s].coerceAtLeast(1)
-            if (sSombra[s]) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
+            if (sSombra[s] && prof < ALCANCE_DA_SOMBRA) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
             val inc = lado * 65536 / h
+            val colunasQueSomem = if (sMarco[s]) 0 else ((prof - (ALCANCE_DA_COPA - FAIXA_DA_COPA)) / FAIXA_DA_COPA * 4).toInt().coerceIn(0, 4) // de 0 a 4 colunas em cada 4
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
-                if (prof >= zLonge[x]) continue
-                val atrasDaJanela = prof >= zJanela[x]
-                val ate = if (prof < zPerto[x]) altura else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
+                val atras = pz >= zLonge[x]
+                if (atras && (!sAlto[s] || !fechaFora[x] || (x and 3) < colunasQueSomem)) continue // o que é alto (árvore, torre, marco) atrás da parede, vista de fora, aparece acima do topo dela; o baixo, o de longe e tudo visto de dentro de um teto, some
+                val atrasDaJanela = pz >= zJanela[x]
+                val ate = if (pz < zPerto[x]) altura else if (atras) minOf(topoPerto[x], topoFecha[x]) else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
                 colunaDeSprite(x, y0, minOf(ate, ys + h), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
-                if (atrasDaJanela && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
+                if (atrasDaJanela && !atras && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
                     val g0 = maxOf(y0, vidroDe[x])
                     colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x])
                 }
@@ -528,6 +556,19 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
                     val a = minOf(235, dor * ((ex[x] + ey[y] shr 1) + 48) shr 8)
                     c = (((c and 0xFF00FF) * (256 - a) ushr 8 and 0xFF00FF) or ((c and 0xFF00) * (256 - a) ushr 8 and 0xFF00)) + ((a * 170 shr 8) shl 16) or OPACO
                 }
+                if (folhas > 0) {
+                    // A moldura de folhas: lóbulos de folha com a ponta para o centro em volta da borda, com contorno escuro e nervura
+                    val d = maxOf(ex[x], ey[y]) * folhas shr 8
+                    val ao = if (ex[x] >= ey[y]) y else x
+                    val onda = abs(ao % FOLHA - FOLHA / 2) // 0 no meio da folha, FOLHA / 2 na junção com a vizinha
+                    val limite = 116 + onda * onda / 4
+                    if (d >= limite - 6) {
+                        val fundo = d - limite
+                        val folha = TONS_DA_FOLHA[ao / FOLHA % TONS_DA_FOLHA.size]
+                        val verde = if (fundo < 0) 0x0F2A16 else if (onda < 2) 0x3C8A3E else if (fundo > 36) (folha shr 1) and 0x7F7F7F else folha // escurece para a borda da tela: folha em camadas
+                        c = verde or OPACO
+                    }
+                }
                 if (flash > 0) {
                     val dx = x - largura / 2
                     val d2 = dx * dx + dy * dy
@@ -575,6 +616,27 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1)
             return true
         }
         const val ALCANCE = 26.0
+        /** A largura, em pixels, de cada folha da moldura de folhas. */
+        private const val FOLHA = 40
+        private val TONS_DA_FOLHA = intArrayOf(0x1F5A2A, 0x2A6E30, 0x1A4C26)
+
+        /** O sprite com esta altura (em células) ou mais, atrás de uma parede, aparece acima do topo dela (a parede fecha a vista só até 1,5). */
+        const val ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE = 3.0
+
+        /** Além disto (em células) a sombra no chão some: é cara (um elipse por sprite) e a névoa já a apaga. */
+        const val ALCANCE_DA_SOMBRA = 12.0
+
+        /** Até onde (em células) a copa atrás de uma parede se desenha acima dela: mais longe custa muito overdraw e ninguém repara (o marco não conta). Nas [FAIXA_DA_COPA] células antes ela some aos poucos, em colunas salteadas. */
+        const val ALCANCE_DA_COPA = 14.0
+        const val FAIXA_DA_COPA = 3.0
+
+        /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
+        const val PERTO_DEMAIS = 2.2
+
+        /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
+        const val ALCANCE_DO_MARCO = 160.0
+        const val NEVOA_DO_MARCO = 40
+        const val LUZ_MINIMA_DO_MARCO = 215
         const val OLHO = 0.5
         /** Quanto o plano da câmera abre na velocidade máxima do veículo. */
         const val FOV_DO_VEICULO = 0.3

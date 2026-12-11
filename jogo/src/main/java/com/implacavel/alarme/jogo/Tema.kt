@@ -23,7 +23,8 @@ class RegraDaLava : RegraDoTema {
  * Tudo que muda de um mapa para outro além da grade: o céu (do [ceuTopo] ao [ceuHorizonte]), a [nevoa] (cor do fundo), a [luz]
  * (quanto escurece com a distância), o [som] de ambiente, os [bichos] que moram, o [chefe] e as [regras]. O [ceuProprio] troca o
  * degradê com nuvens por um céu do tema (aurora, vulcão, deserto): recebe (x, y) do panorama de [CEU_L] x [CEU_A] (y = 0 é o
- * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB.
+ * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB. As [peles] trocam os sprites de um bicho neste tema: id do tipo -> id em
+ * [SpritesDeBichos.todas] (o mesmo desenho com outra [Paleta]); o som e o resto seguem o tipo.
  */
 class Tema(
     val id: String,
@@ -36,7 +37,11 @@ class Tema(
     val chefe: TipoDeBicho,
     val regras: List<() -> RegraDoTema>,
     val ceuProprio: ((Int, Int) -> Int)? = null,
+    val peles: Map<String, String> = emptyMap(),
 ) {
+    /** Os quadros com que [t] aparece neste tema: a pele dele, se tem, senão a de sempre. */
+    fun quadrosDe(t: TipoDeBicho): Quadros = peles[t.id]?.let { SpritesDeBichos.todas.getValue(it) } ?: t.quadros
+
     /** Panorama [CEU_L] x [CEU_A] em volta da câmera: o [ceuProprio] ou o degradê com nuvens. */
     val ceu: IntArray by lazy {
         gerar(CEU_L, CEU_A, ceuProprio ?: { x, y ->
@@ -57,5 +62,6 @@ class Tema(
 
 /** Os temas. O tema de um mapa vem da linha `tema:` do arquivo dele. Uma fatia nova acrescenta uma linha. */
 val TEMAS = listOf(
+    TEMA_DA_FLORESTA,
     Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA), chefe = CHEFE_DO_EXEMPLO, regras = listOf(::RegraDaLava)),
 )

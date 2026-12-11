@@ -74,7 +74,7 @@ class AtividadeTeste : Activity() {
             with(tela.partida) {
                 bichosDoTema = listOf(tipo)
                 repeat(n) {
-                    val b = Bicho(tipo, jogador.x + dist + it * 2.5, jogador.y + lado + (it - (n - 1) / 2.0) * 1.6, elite = it == n - 1 && intent.getBooleanExtra("elite", false))
+                    val b = Bicho(tipo, jogador.x + dist + it * 2.5, jogador.y + lado + (it - (n - 1) / 2.0) * 1.6, elite = it == n - 1 && intent.getBooleanExtra("elite", false), quadros = tema.quadrosDe(tipo))
                     if (intent.getBooleanExtra("aviso", false)) b.fase = Fase.AVISO
                     bichos += b
                 }

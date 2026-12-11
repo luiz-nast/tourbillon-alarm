@@ -49,6 +49,8 @@ class Mapa private constructor(
     val nome: String,
     val tema: String,
     val nascer: Ponto,
+    /** Para onde o jogador olha ao nascer, em radianos (0 = leste); no arquivo, `olhar: <graus>` (opcional). */
+    val olhar: Double,
     val marco: Ponto,
     val circuito: List<Ponto>,
     val lugares: List<Lugar>,
@@ -178,7 +180,7 @@ class Mapa private constructor(
             }
             fun campo(k: String) = requireNotNull(cabecalho[k]) { "falta '$k:' no cabeçalho" }
             val mapa = Mapa(
-                campo("id"), campo("nome"), campo("tema"), ponto(campo("nascer")), ponto(campo("marco")),
+                campo("id"), campo("nome"), campo("tema"), ponto(campo("nascer")), Math.toRadians(cabecalho["olhar"]?.toDouble() ?: 0.0), ponto(campo("marco")),
                 campo("circuito").split(' ').filter { it.isNotEmpty() }.map(::ponto), lugares, largura, linhasDaGrade.size, grade,
             )
             require(mapa.tema in TEMAS.map { it.id }) { "tema '${mapa.tema}' não existe" }

@@ -119,7 +119,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val tema = TEMAS.first { it.id == mapa.tema }
     /** As regras do tema desta partida: estado delas mora aqui, não no tema. */
     private val regras = tema.regras.map { it() }
-    val jogador = Jogador(mapa.nascer.x, mapa.nascer.y)
+    val jogador = Jogador(mapa.nascer.x, mapa.nascer.y).also { it.angulo = mapa.olhar }
     val bichos = mutableListOf<Bicho>()
     /** Bichos caindo (a animação de morte): já não contam, só o [Render] os desenha, por [TipoDeBicho.DURACAO_DA_MORTE]. */
     val mortos = mutableListOf<Bicho>()
@@ -164,9 +164,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /**
      * O que as [RegraDoTema] ligam e o núcleo já lê. Voltam ao padrão antes de cada passo das regras: a regra liga de novo a cada passo.
      * [escondido]: os bichos não perseguem nem avisam (moita). [visibilidade]: 1 = normal, menos que 1 aproxima a névoa e escurece (nevasca, tempestade).
-     * [multChao]: multiplica a velocidade do jogador (areia que prende, moita lenta); 0 prende.
+     * [multChao]: multiplica a velocidade do jogador (areia que prende, moita lenta); 0 prende. [cobertura] (0..1): a moldura de folhas
+     * nas bordas da tela de quem está na moita (1 = escondido).
      */
     var escondido = false
+    var cobertura = 0.0
     var visibilidade = 1.0
     var multChao = 1.0
     /** Pedidos ao render: [tremor] (0..1) e [dor] (0..1, o vermelho de quem levou dano) decaem sozinhos; [particulas] voam e caem. */
@@ -248,7 +250,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         }
         achar(mapa.trilha.size)
         // O Chefe chama Rastejos, mesmo num tema que não os tem.
-        (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { it.quadros.preparar() }
+        (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { tema.quadrosDe(it).preparar() }
     }
 
     fun passo(dt: Double, entrada: Entrada): Estado {
@@ -267,6 +269,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             escondido = false
             visibilidade = 1.0
             multChao = 1.0
+            cobertura = 0.0
             regras.forEach { it.passo(this, t) }
             estados.passo(t)
             efeitos.passo(t)
@@ -661,7 +664,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         mortos += b
         estados.esquecer(b)
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id, b.x, b.y)
-        particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.tipo), 18)
+        particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.quadros), 18)
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
         if (contar) {
             mortes++
@@ -879,7 +882,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val centro = centros[i % centros.size]
             val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
                 .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) } ?: centro
-            bichos += Bicho(tipos.random(sorteio), ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
+            val tipo = tipos.random(sorteio)
+            bichos += Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
         }
         evento(TipoDeEvento.NASCEU_ENCONTRO, "", centros[0].x, centros[0].y)
     }
@@ -911,7 +915,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     private fun nascerChefe() {
         chefeNasceu = true
-        bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y)
+        bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y, quadros = tema.quadrosDe(tema.chefe))
         evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id, mapa.marco.x, mapa.marco.y)
     }
 

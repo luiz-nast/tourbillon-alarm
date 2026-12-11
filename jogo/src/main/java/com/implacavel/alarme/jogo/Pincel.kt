@@ -88,19 +88,19 @@ private class Tom(base: Int) {
     fun por(luz: Double) = graus[if (luz > 0.92) 0 else if (luz > 0.62) 1 else if (luz > 0.0) 2 else 3]
 }
 
-/** Uma tela de [L] x [L] onde se pinta bicho: forma por forma, de trás para a frente. */
-class Pincel {
-    val pixels = IntArray(L * L)
+/** Uma tela de [lado] x [lado] ([L] por padrão) onde se pinta bicho: forma por forma, de trás para a frente. */
+class Pincel(val lado: Int = L) {
+    val pixels = IntArray(lado * lado)
 
     /** Pinta [f] com sombreado em degraus a partir de [base]; [liso] usa uma cor só e [borda] desenha o contorno escuro por dentro. */
     fun pintar(f: Forma, base: Int, liso: Boolean = false, borda: Boolean = !liso): Pincel {
         val cor = base or (0xFF shl 24)
         val tom = Tom(cor)
-        for (y in max(0, f.y0)..min(L - 1, f.y1)) for (x in max(0, f.x0)..min(L - 1, f.x1)) {
+        for (y in max(0, f.y0)..min(lado - 1, f.y1)) for (x in max(0, f.x0)..min(lado - 1, f.x1)) {
             val luz = f.luz(x + 0.5, y + 0.5)
             if (luz.isNaN()) continue
             val aresta = borda && (f.luz(x - 0.5, y + 0.5).isNaN() || f.luz(x + 1.5, y + 0.5).isNaN() || f.luz(x + 0.5, y - 0.5).isNaN() || f.luz(x + 0.5, y + 1.5).isNaN())
-            pixels[y * L + x] = if (aresta) tom.graus[4] else if (liso) cor else tom.por(luz + if ((x + y) and 1 == 0) 0.07 else -0.07)
+            pixels[y * lado + x] = if (aresta) tom.graus[4] else if (liso) cor else tom.por(luz + if ((x + y) and 1 == 0) 0.07 else -0.07)
         }
         return this
     }
@@ -108,8 +108,8 @@ class Pincel {
     /** A sombra no chão: elipse pontilhada (o render não mistura alfa) só onde ainda não há nada. */
     fun sombra(cx: Double, cy: Double, rx: Double, ry: Double): Pincel {
         val f = Forma.elipse(cx, cy, rx, ry)
-        for (y in max(0, f.y0)..min(L - 1, f.y1)) for (x in max(0, f.x0)..min(L - 1, f.x1)) {
-            if (!f.luz(x + 0.5, y + 0.5).isNaN() && pixels[y * L + x] == 0 && (x + y) and 1 == 0) pixels[y * L + x] = cor(10, 16, 10)
+        for (y in max(0, f.y0)..min(lado - 1, f.y1)) for (x in max(0, f.x0)..min(lado - 1, f.x1)) {
+            if (!f.luz(x + 0.5, y + 0.5).isNaN() && pixels[y * lado + x] == 0 && (x + y) and 1 == 0) pixels[y * lado + x] = cor(10, 16, 10)
         }
         return this
     }

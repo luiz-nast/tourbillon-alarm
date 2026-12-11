@@ -17,8 +17,8 @@ interface Alvo {
 /** A fase do bicho: anda até o jogador, avisa (parado), golpeia e recua; MORRENDO é só o corpo caindo, fora da luta. */
 enum class Fase { ANDAR, AVISO, RECUO, MORRENDO }
 
-/** Um bicho vivo. O [elite] tem o dobro de vida e aura. Os campos de baixo são o estado que o [TipoDeBicho] e o [Flanco] guardam aqui. */
-class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Double, val elite: Boolean = false) : Alvo {
+/** Um bicho vivo. O [elite] tem o dobro de vida e aura. Os [quadros] são a pele dele (a do tema, ver [Tema.quadrosDe]). Os campos de baixo são o estado que o [TipoDeBicho] e o [Flanco] guardam aqui. */
+class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Double, val elite: Boolean = false, val quadros: Quadros = tipo.quadros) : Alvo {
     override val raio get() = tipo.raio
     var vida = tipo.vida * (if (elite) 2 else 1)
     var fase = Fase.ANDAR
@@ -72,12 +72,12 @@ open class TipoDeBicho(
     val quadros: Quadros by lazy { SpritesDeBichos.todas.getValue(id) }
 
     /** O que o render desenha: a morte, o aviso, o golpe ou o andar, com o piscar de dor e a aura do elite. */
-    open fun sprite(b: Bicho): Sprite = if (b.oculto && b.fase == Fase.ANDAR) SpritesDeBichos.VAZIO else quadro(b, when (b.fase) {
-        Fase.MORRENDO -> quadros.mortos[(b.tempo / TEMPO_POR_QUADRO_DA_MORTE).toInt().coerceAtMost(quadros.mortos.lastIndex)]
-        Fase.AVISO -> quadros.aviso[(b.tempo * 9).toInt() % quadros.aviso.size]
-        Fase.RECUO -> if (b.tempo < TEMPO_DO_GOLPE) quadros.golpe else quadros.andar[0]
-        Fase.ANDAR -> quadros.andar[(b.anim * 7).toInt() % quadros.andar.size]
-    })
+    open fun sprite(b: Bicho): Sprite = if (b.oculto && b.fase == Fase.ANDAR) SpritesDeBichos.VAZIO else quadro(b, with(b.quadros) { when (b.fase) {
+        Fase.MORRENDO -> mortos[(b.tempo / TEMPO_POR_QUADRO_DA_MORTE).toInt().coerceAtMost(mortos.lastIndex)]
+        Fase.AVISO -> aviso[(b.tempo * 9).toInt() % aviso.size]
+        Fase.RECUO -> if (b.tempo < TEMPO_DO_GOLPE) golpe else andar[0]
+        Fase.ANDAR -> andar[(b.anim * 7).toInt() % andar.size]
+    } })
 
     protected fun quadro(b: Bicho, q: Quadro) = when {
         b.fase == Fase.MORRENDO -> q.normal
@@ -208,7 +208,7 @@ val CASCO = object : TipoDeBicho("casco", vida = 8, velocidade = 0.9, alcance = 
     override fun danoRecebido(b: Bicho, dano: Int, area: Boolean) = if (b.fase != Fase.ANDAR) dano * 4 else if (area) dano else (dano / 3).coerceAtLeast(1)
 
     /** O casco fica aberto o recuo todo, não só no instante do golpe. */
-    override fun sprite(b: Bicho): Sprite = if (b.fase == Fase.RECUO && b.tempo >= TEMPO_DO_GOLPE) quadro(b, quadros.aviso[0]) else super.sprite(b)
+    override fun sprite(b: Bicho): Sprite = if (b.fase == Fase.RECUO && b.tempo >= TEMPO_DO_GOLPE) quadro(b, b.quadros.aviso[0]) else super.sprite(b)
 }
 
 /** O que explode: corre, pisca e apita (0,7 s) e estoura em área (raio 2,2), ferindo o jogador e os outros bichos. Morto a tiro, estoura também. */
@@ -257,7 +257,7 @@ class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcan
         for (k in -3..3) atirar(b, p, "rajada", 5.0, rumo + k * LEQUE)
         if (++b.golpes % 3 == 0 && p.bichos.size < MAX_COM_REFORCO) for (lado in listOf(-1, 1)) {
             val x = b.x + lado * 1.4
-            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(RASTEJO, x, b.y)
+            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(RASTEJO, x, b.y, quadros = p.tema.quadrosDe(RASTEJO))
         }
     }
 

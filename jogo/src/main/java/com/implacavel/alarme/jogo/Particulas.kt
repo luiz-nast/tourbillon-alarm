@@ -75,7 +75,7 @@ class Particulas {
     companion object {
         const val MAX = 400
         private const val GRAVIDADE = 9.0
-        private val coresDeBicho = HashMap<TipoDeBicho, Int>()
+        private val coresDeBicho = HashMap<Quadros, Int>()
         private val coresDeParede = HashMap<String, Int>()
         private val FOGO = intArrayOf(0xFFFFE070.toInt(), 0xFFFF8A2A.toInt(), 0xFFE0481C.toInt(), 0xFF5A524E.toInt())
 
@@ -83,11 +83,11 @@ class Particulas {
         fun corDaParede(nome: String) = coresDeParede.getOrPut(nome) { Pintura.media(Paredes.todas.getValue(nome)) }
 
         /** A cor das faíscas de um tiro que acertou [a]: a gosma do bicho, ou brasa num objeto. */
-        fun corDoAlvo(a: Alvo) = if (a is Bicho) corDoBicho(a.tipo) else 0xFFFFB347.toInt()
+        fun corDoAlvo(a: Alvo) = if (a is Bicho) corDoBicho(a.quadros) else 0xFFFFB347.toInt()
 
         /** A cor da gosma de um bicho: o corpo dele com o matiz girado um terço da roda (laranja vira verde-limão, verde vira roxo) e a saturação no máximo, para ler como gosma e não como lasca de pelo. */
-        fun corDoBicho(t: TipoDeBicho) = coresDeBicho.getOrPut(t) {
-            val c = Pintura.media(t.quadros.andar[0].normal.pixels)
+        fun corDoBicho(q: Quadros) = coresDeBicho.getOrPut(q) {
+            val c = Pintura.media(q.andar[0].normal.pixels)
             val r = (c shr 16) and 255
             val g = (c shr 8) and 255
             val b = c and 255

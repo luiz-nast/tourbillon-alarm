@@ -129,6 +129,7 @@ class Hud(ctx: Context) {
             mira(c, l.w / 2, l.h / 2, l.dp)
             destino?.let { setaNaBorda(c, l, p, it.x, it.y) }
             combo(c, l, p)
+            if (p.escondido) escrever(c, "Hidden", l.w / 2, l.faixa.b + 68 * l.dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = l.dp, sombra = true)
         }
         faixa(c, l, p, e)
         if (escolha != null) altar(c, l, escolha)
