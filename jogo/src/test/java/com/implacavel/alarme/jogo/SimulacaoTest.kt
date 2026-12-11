@@ -7,30 +7,8 @@ import org.junit.Test
 
 /** O piloto joga os mapas inteiros, sem desenhar, e o render desenha um quadro. */
 class SimulacaoTest {
-    /** Os mapas do índice e o `grande`, o bairro de teste de 128 x 128 (`src/test/resources`, fora do índice). */
+    /** Os mapas do índice e o `grande`, o bairro de teste de 128 x 128 (`src/test/resources`, fora do índice). As metas de tempo e de mortes são do `EquilibrioTest`. */
     private val mapas = Mapa.ids + "grande"
-
-    @Test fun todoMapaTerminaComDezMortesEmCadaDificuldade() {
-        for (id in mapas) for (d in Dificuldade.entries) {
-            val m = Simulacao.rodar(Mapa.carregar(id), 10, d, limite = 300.0)
-            assertTrue("$id $d não chegou a 10 em 300 s: $m", m.ate != null)
-        }
-    }
-
-    /** Imprime a tabela de métricas (uma linha por mapa, dificuldade e semente) e confere o que vale para todo mapa: termina, anda e não prende bicho. */
-    @Test fun todoMapaTerminaComSetentaMortesEmCadaDificuldadeEAndaMais() {
-        val linhas = mutableListOf<String>()
-        for (id in mapas) for (d in Dificuldade.entries) for (semente in 1L..2L) {
-            val m = Simulacao.rodar(Mapa.carregar(id), 70, d, semente, limite = 1200.0)
-            linhas += "$id $d semente $semente: $m"
-            assertTrue("$id $d não chegou a 70 em 1200 s: $m", m.ate != null)
-            assertTrue("$id $d: passou de 14 min: $m", m.ate!! <= 14 * 60)
-            assertTrue("$id $d andou ${m.andando}", m.andando >= 0.6)
-            assertTrue("$id $d ficou parado ${m.maiorParado} s", m.maiorParado < 20.0)
-            assertEquals("$id $d: $m", 0, m.presos)
-        }
-        println("Tabela de métricas (meta 70):\n${linhas.joinToString("\n")}")
-    }
 
     /** Segue além da meta por 150 s: a janela de bicho preso é de 60 s, mais que o tempo até 10 mortes. */
     @Test fun nenhumBichoFicaPresoEmCadaDificuldade() {
@@ -73,6 +51,15 @@ class SimulacaoTest {
                     p.bichos.clear()
                 }
             }
+        }
+    }
+
+    /** O altar e o renascer nunca põem o jogador onde o corpo dele não cabe: o nascer e o altar de todo ponto da trilha, nos cinco mapas. */
+    @Test fun oAltarEORenascerSempreCabemOCorpo() {
+        for (id in Mapa.ids) {
+            val p = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1)
+            assertTrue("$id: o nascer não cabe o corpo", p.cabe(p.mapa.nascer.x, p.mapa.nascer.y))
+            for (i in p.mapa.trilha.indices) p.lugarDoAltar(i).let { assertTrue("$id: o altar com o jogador no ponto $i da trilha, em $it, não cabe o corpo", p.cabe(it.x, it.y)) }
         }
     }
 
