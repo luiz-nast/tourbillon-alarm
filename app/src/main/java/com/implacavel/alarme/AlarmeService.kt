@@ -392,7 +392,7 @@ class AlarmeService : Service() {
     private var metrosAndados = 0.0
     private var mortes = 0 // mortes do jogo na etapa Game
     private var mapa: String? = null // o mapa da etapa Game (null = ainda não escolhido)
-    private val mapasQueCairam = mutableSetOf<String>() // os da etapa Game que quebraram ([jogoFalhou]); zera a cada etapa
+    private var jogoJaCaiu = false // o jogo da etapa Game já quebrou uma vez ([jogoFalhou]); zera a cada etapa
     private var andandoNoJogo = false // o jogador anda no mapa ([jogou]): é o "fazendo" do Game
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
     private var cameraDoServico: CameraDaMissao? = null // a câmera frontal da missão (o mesmo objeto que [camera] mostra)
@@ -1767,13 +1767,13 @@ class AlarmeService : Service() {
     }
 
     /**
-     * A tela do jogo quebrou: o alarme segue. A primeira vez, a etapa muda de mapa (um que ainda não caiu), com as mortes que já tinha;
+     * A tela do jogo quebrou: o alarme segue. A primeira vez, a etapa muda de mapa (o sorteio, que não repete o que caiu), com as mortes que já tinha;
      * a segunda, vira uma Walk de tempo parecido (como a Talk sem IA). Nunca conta como cumprida.
      */
     private fun jogoFalhou(etapa: Int) {
         val partida = _partida.value?.takeIf { it.etapa == etapa } ?: return // o aviso atrasado da view anterior não conta
-        mapasQueCairam += partida.mapa
-        val outro = Mapa.ids.filter { it !in mapasQueCairam }.randomOrNull()
+        val outro = if (jogoJaCaiu) null else MapaSorteado.sortear(this)
+        jogoJaCaiu = true
         Log.e(TAG, "Jogo: caiu no mapa ${partida.mapa}; ${outro?.let { "vai para $it" } ?: "a etapa vira Walk"}")
         if (outro != null) {
             mapa = outro
@@ -1915,7 +1915,7 @@ class AlarmeService : Service() {
         metrosAndados = 0.0
         mortes = 0
         mapa = null
-        mapasQueCairam.clear()
+        jogoJaCaiu = false
         prazoAte = 0
         transcricao.clear()
         naoEntendidos = 0
