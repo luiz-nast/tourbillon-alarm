@@ -29,10 +29,8 @@ object TexturasDeCidade {
 
     private fun zebraH(x: Int, y: Int) = if (y % 32 < 16 && ruido(x, y, 100, 3) > -95) tom(BRANCO, ruido(x, y, 12) - suave(x, y, 16, 30, 8)) else asfalto(x, y)
 
-    /** O canteiro da avenida: meio-fio de pedra em volta e arbustos no miolo. */
+    /** O canteiro da avenida: arbustos de ponta a ponta, sem meio-fio (o meio-fio de cada célula listrava o miolo e fazia degrau a cada emenda). */
     private fun canteiro(x: Int, y: Int): Int {
-        val borda = minOf(x, y, 127 - x, 127 - y)
-        if (borda < 10) return tom(cor(168, 164, 154), suave(x, y, 16, 8, 9) - (if (borda < 2) 40 else 0)) // suave: a emenda do ladrilho não pula
         val moita = suave(x, y, 16, 60, 6) + suave(x, y, 8, 30, 7)
         val folha = if (mancha(x, y, 16, 3) > 90) 18 else 0
         return cor(34 + moita / 4 + folha / 2, 92 + moita / 2 + folha, 44 + moita / 4)
@@ -170,12 +168,9 @@ object TexturasDeCidade {
         }
     }
 
-    /** A porta de vidro do mercado (64 x 64): um toldo listrado de vermelho e branco, com a sombra dele no vidro, sobre o caixilho vermelho. */
-    private fun portaDoToldo(x: Int, y: Int): Int = when (y % 32) {
-        in 0..9 -> if (x / 4 % 2 == 0) cor(206, 48, 44) else cor(240, 236, 226)
-        in 10..12 -> cor(60 - (y % 32 - 10) * 8, 92 - (y % 32 - 10) * 8, 112 - (y % 32 - 10) * 8)
-        else -> if (x < 4 || x > 59 || x in 30..33 || y % 32 in 22..23) cor(206, 48, 44) else cor(126 - y % 32 / 3, 186 - y % 32 / 3, 214 + ruido(x, y, 8))
-    }
+    /** A porta de vidro do mercado (64 x 64): caixilho vermelho e vidro; o toldo é um sprite na calçada, para não repetir a cada volta da textura. */
+    private fun portaDeVidro(x: Int, y: Int): Int =
+        if (x < 4 || x > 59 || x in 30..33 || y in 30..33) cor(206, 48, 44) else cor(110 + abs(y - 32) / 3, 170 + abs(y - 32) / 3, 214 + suave(x * 2, y * 2, 16, 14, 8)) // abs e suave: o vidro fecha na emenda
 
     val paredes: Map<String, IntArray> = mapOf(
         "casa-azul" to textura(reboco(96, 138, 178)),
@@ -184,7 +179,7 @@ object TexturasDeCidade {
         "quiosque" to textura(::quiosque),
         "portao-escola" to textura { x, y -> portaoDaEscola(x / 2, y / 2) },
         "porta-giratoria" to textura { x, y -> portaGiratoria(x / 2, y / 2) },
-        "porta-toldo" to textura { x, y -> portaDoToldo(x / 2, y / 2) },
+        "porta-toldo" to textura { x, y -> portaDeVidro(x / 2, y / 2) },
         "predio-vidro" to textura(::vidro),
         "predio-apto" to textura(::apartamento),
         "beco-tijolo" to textura(::tijoloDoBeco),
@@ -214,8 +209,8 @@ object TexturasDeCidade {
         var r = 16 + 40 * t * t + 190 * brasa
         var g = 20 + 24 * t * t + 90 * brasa
         var b = 58 + 62 * t - 6 * brasa
-        val estrela = y < 72 && ruido(x, y, 100, 21) > 96 && ruido(x / 3, y / 3, 100, 22) > -20
-        if (estrela) { r += 150 * (1 - t); g += 150 * (1 - t); b += 140 * (1 - t) }
+        val estrela = y < 72 && ruido(x, y, 100, 21) > 98 && ruido(x / 3, y / 3, 100, 22) > -20
+        if (estrela) { r += 70 * (1 - t); g += 70 * (1 - t); b += 66 * (1 - t) }
         val lua = hypot((x - 380.0), (y - 34.0))
         if (lua < 9) return if (hypot(x - 383.0, y - 32.0) < 8) cor(238, 232, 210) else cor(200, 196, 180)
         if (lua < 15) { val k = (15 - lua) / 6; r += 40 * k; g += 38 * k; b += 30 * k }

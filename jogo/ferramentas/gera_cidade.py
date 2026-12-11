@@ -375,6 +375,7 @@ def mercado():
     porta(106, 53, 'porta-interna', 'mercado-piso')
     # entradas: frente (duas folhas), lado leste e doca ao norte
     porta(116, Y1, 'porta-toldo', 'mercado-piso'); porta(117, Y1, 'porta-toldo', 'mercado-piso')
+    obj(116, Y1 + 1, 'toldo'); obj(117, Y1 + 1, 'toldo')
     porta(X1, 62, 'porta-vidro', 'mercado-piso'); porta(126, Y0, 'porta-casa', 'laje-posto')
     janelas([(x, Y1) for x in (104, 105, 109, 110, 111, 123, 124, 128, 129)] + [(X0, 58), (X0, 61), (X1, 58), (X1, 64), (105, Y0), (112, Y0), (118, Y0), (130, Y0)])
     # prateleiras em corredores (fileiras com folga) e as geladeiras ao fundo
