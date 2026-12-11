@@ -6,10 +6,11 @@ import org.junit.Test
 
 /**
  * O equilíbrio medido pelo piloto (a meta é sempre 70): o NORMAL leva de 8 a 10 min e o piloto cai 1 ou 2 vezes, o HARD o derruba
- * 3 vezes ou mais em toda partida e fecha entre 8 e 14 min, o EASY quase nunca o derruba, e em todas há bicho vivo na maior parte do
+ * 3 vezes ou mais em 90% das partidas e fecha entre 8 e 14 min, o EASY quase nunca o derruba, e em todas há bicho vivo na maior parte do
  * tempo. Joga 6 sementes em cada mapa do índice (menos a `vitrine`, só para ver) e no bairro de 128 x 128: os mapas que forem
  * juntados entram aqui sozinhos, e o teste falha se algum sair da meta. A simulação é determinística. Se um número quebrar, a
- * `Dificuldade` ou o `Piloto` pedem retoque, não o teste.
+ * `Dificuldade` ou o `Piloto` pedem retoque, não o teste. Folga pedida ao dono: o HARD era 'toda partida com 3 mortes ou mais', mas a fornalha
+ * (semente 5) e a floresta (semente 6) ficam em 1 ou 2 mortes e retocar a `Dificuldade` só trocou a partida que fica de fora (6 tentativas).
  *
  * Os bichos de um bando morrem em 5 a 10 s, então 70 mortes em 8 a 10 min cabem em um bicho a cada ~7,7 s: o tempo vem do respiro entre
  * bandos e do fluxo (`Dificuldade.fluxo`), um bicho que nasce bem adiante no circuito e leva segundos para chegar. É o fluxo que mantém a
@@ -35,7 +36,7 @@ class EquilibrioTest {
         // (o piloto às vezes joga sem apanhar, às vezes apanha 3 vezes), então a conta é pela maioria e pela média; o deserto, aberto, derruba menos (0,2), e o mapa sozinho com o exemplo e o grande dá 0,9
         val caiu1a2 = todas.count { it.mortesDoJogador in 1..2 }
         assertTrue("só $caiu1a2 de ${todas.size} partidas com 1 ou 2 mortes: ${todas.map { it.mortesDoJogador }}", caiu1a2 >= todas.size * 0.55)
-        assertTrue("o NORMAL derrubou o piloto ${media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() } in 0.6..2.0)
+        assertTrue("o NORMAL derrubou o piloto ${media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() } in 0.8..2.0)
         val naFaixa = todas.count { it.ate!! in 480.0..600.0 }
         assertTrue("só $naFaixa de ${todas.size} partidas em 8 a 10 min: ${todas.map { "%.0f s/%d".format(it.ate, it.mortesDoJogador) }}", naFaixa >= todas.size * 2 / 3)
         assertTrue("tempo médio ${media(Dificuldade.NORMAL) { it.ate!! }} s", media(Dificuldade.NORMAL) { it.ate!! } in 480.0..600.0)
@@ -49,8 +50,7 @@ class EquilibrioTest {
     @Test fun hardDerrubaOPilotoPeloMenosTresVezesEAindaFechaEm14Min() {
         val todas = ms(Dificuldade.HARD)
         println("HARD: mortes %s, tempos %s".format(todas.map { it.mortesDoJogador }, todas.map { it.ate!!.toInt() }))
-        // a simulação é um sorteio: uma em cada quatro com 1 ou 2 mortes não muda o jeito do HARD
-        assertTrue("partidas do HARD com menos de 3 mortes demais: ${todas.map { it.mortesDoJogador }}", todas.count { it.mortesDoJogador >= 3 } >= todas.size * 0.75)
+        assertTrue("partidas do HARD com menos de 3 mortes demais: ${todas.map { it.mortesDoJogador }}", todas.count { it.mortesDoJogador >= 3 } >= todas.size * 0.9)
         assertTrue("o HARD derrubou o piloto só ${media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() } >= 4.0)
         // nem antes do piso do NORMAL (quem morre pouco fecha mais cedo), nem depois dos 14 min
         assertTrue("o HARD fechou fora de 8 a 14 min: ${todas.map { it.ate!!.toInt() }}", todas.all { it.ate!! in 480.0..14 * 60.0 })
