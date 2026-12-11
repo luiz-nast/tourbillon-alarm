@@ -8,7 +8,7 @@ val OBJETOS_DA_FLORESTA = listOf(
     Objeto("tronco", barra = true), Objeto("toco", barra = true), Objeto("raiz", barra = true), Objeto("pedra-grande", barra = true), Objeto("pedra-musgosa", barra = true),
     Objeto("cogumelo-gigante", barra = true), Objeto("toras", barra = true), Caixote("pranchas", vida = 3, barra = true), Objeto("serra", barra = true),
     Objeto("barraca", barra = true), Objeto("carroca", barra = true), Objeto("poco", barra = true), Objeto("barco", barra = true), Objeto("lareira", barra = true),
-    Objeto("torre-de-vigia", barra = true, marco = true),
+    Objeto("torre-de-vigia", barra = true),
 )
 
 /** O guardião da Floresta: o chefe de sempre, na pele de casca e musgo. */
