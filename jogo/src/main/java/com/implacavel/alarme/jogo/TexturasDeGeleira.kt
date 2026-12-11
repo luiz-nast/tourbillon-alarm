@@ -274,7 +274,7 @@ object TexturasDeGeleira {
         var r = (base shr 16) and 255
         var g = (base shr 8) and 255
         var b = base and 255
-        if (y < 82 && ruido(x, y, 100, 50) > 95) { val e = 110 + ruido(x, y + 1, 60, 51); r = e; g = e; b = e + 30 }
+        if (y < 60 && ruido(x, y, 100, 50) > 98) { val e = 110 + ruido(x, y + 1, 60, 51); r = e; g = e; b = e + 30 }
         // as cortinas: a borda de baixo é nítida, a de cima se desfaz em raios verticais; verde embaixo e violeta no alto
         fun cortina(centro: Double, onda: Int, fase: Double, forca: Double) {
             val a = x * 2 * Math.PI / Tema.CEU_L
