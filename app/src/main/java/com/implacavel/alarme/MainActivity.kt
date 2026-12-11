@@ -1,6 +1,7 @@
 package com.implacavel.alarme
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
@@ -27,7 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.ZonedDateTime
 
-/** Só a navegação (o resto é de cada tela): a pilha de telas, com o voltar do sistema. */
+/** A navegação (o resto é de cada tela): a pilha de telas, com o voltar do sistema; e abre a tela do alarme no teste direto ("Ring first" desligado). */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +65,10 @@ private fun Navegacao() {
     // No primeiro uso, o diálogo do sistema da permissão de notificação (o alarme é uma notificação de tela cheia)
     val pedirNotificacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     LaunchedEffect(Unit) { Poder.NOTIFICACOES.permissaoFaltando(ctx)?.let { pedirNotificacao.launch(Poder.NOTIFICACOES.pedido) } }
+
+    // Teste direto com o app à frente: o Android só mostra o aviso em tela cheia como pop-up, então a tela do alarme abre daqui
+    val tocando by AlarmeService.tocando.collectAsStateWithLifecycle()
+    LaunchedEffect(tocando) { if (tocando?.pulaToque == true) ctx.startActivity(Intent(ctx, AlarmeActivity::class.java)) }
 
     val somPadrao by Sons.padrao.collectAsStateWithLifecycle()
     lidoAoVoltar { Sons.reler() } // um som pode ter chegado pelo cabo

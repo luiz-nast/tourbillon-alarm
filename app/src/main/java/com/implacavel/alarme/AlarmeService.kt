@@ -72,6 +72,8 @@ private typealias PedidoDaIa = (aoResponder: (String?) -> Unit) -> Unit
  * README). A cada [RENOVAR_MS] empurra a retomada no AlarmManager: se o app cair, o alarme volta sozinho; com
  * [LIMITE_QUEDAS] quedas é defeito, não truque, e ele é liberado ([liberado]): volta com o DESLIGAR.
  *
+ * Só o teste com o "Ring first" desligado ([Alarme.pulaToque]) pula a música e o bom dia: vai direto à atividade, pelo mesmo caminho do STOP.
+ *
  * Comandos pela action do Intent, cada um com uma função no companion: tocar, encerrar sem missão (defeito ou cabo),
  * desligar, tela, silenciar, volume, dar tempo, ondas, etapa (os botões do teste), cancelar teste e trocar câmera; o
  * reexibir vem da notificação arrastada pro lado. A conversa (a [Escuta]), o GPS e os passos ([SentidosDaCaminhada],
@@ -695,7 +697,8 @@ class AlarmeService : Service() {
         // já saiu sozinho neste alarme (queda, travamento ou falta de memória), pode ter sido ele: a Talk vira caminhada
         iaBloqueada = saiuSozinhoDesde(em.desde) || Ajustes.iaTentadaEm == em.desde
         prepararIa(em)
-        sirene.tocar()
+        // Teste com "Ring first" desligado: o STOP já vem dito, sem música (só [Alarme.pulaToque]; alarme de verdade toca sempre)
+        if (alarme.pulaToque) { sirene.pedirFoco(); silenciarMusica() } else sirene.tocar()
         handler.post(renovar)
     }
 
@@ -767,7 +770,7 @@ class AlarmeService : Service() {
      * A pessoa disse "stop": a música para e a voz dá bom dia ([textoDaSaudacao]); [PAUSA_DEPOIS_DA_SAUDACAO_MS]
      * depois que ela termina, [anunciarInicio] e a etapa de agora ([comecarEtapa]). Sem voz, só a pausa e o bipe. Se a
      * etapa é a Talk, enquanto a voz fala chegam as notícias e a abertura da IA ([pedirAbertura]); se é a Talk ou a
-     * Walk, o GPS já acerta a mira.
+     * Walk, o GPS já acerta a mira. No teste direto ([Alarme.pulaToque]) não há música nem bom dia: a etapa começa já.
      */
     private fun silenciarMusica() {
         if (cumprido) return
@@ -783,6 +786,10 @@ class AlarmeService : Service() {
         _tocando.value?.let { mostrarNotificacao(it) }
         // Do bom dia ao fim da conversa, o alto-falante não dorme: a fala depois de um silêncio começaria baixinha
         if (atividade == Atividade.TALK) sirene.manterAcordado(true)
+        if (_tocando.value?.pulaToque == true) { // sem bom dia: a etapa começa já
+            handler.post(comecarAtividade)
+            return
+        }
         handler.postDelayed(comecarAtividade, SAUDACAO_MAX_MS)
         val falar: (File?) -> Unit = { arquivo ->
             if (_saudando.value) sirene.falar(arquivo) { handler.postDelayed(anunciarInicio, PAUSA_DEPOIS_DA_SAUDACAO_MS) }
@@ -2055,7 +2062,8 @@ class AlarmeService : Service() {
             .setColor(getColor(R.color.vermelho_alarme))
             .setColorized(true)
             .setContentIntent(telaCheia)
-            .setFullScreenIntent(telaCheia, true)
+            // O teste direto abre a tela pela MainActivity: o pop-up de tela cheia só taparia a atividade
+            .apply { if (alarme.pulaToque) setSilent(true) else setFullScreenIntent(telaCheia, true) }
             .setDeleteIntent(comandoPendente(2, ACAO_REEXIBIR))
             .addAction(0, "Turn off", desligar)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

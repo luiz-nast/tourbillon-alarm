@@ -17,7 +17,7 @@ const val SOBRE_MIM_MAX_LETRAS = 600
 
 /**
  * Ajustes e estado que precisam sobreviver ao processo: o volume da voz, o volume da música ([Tempos]), a corrente do
- * teste, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
+ * teste, a chave "Ring first" dos testes, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
  * missão dele está). Gravado em [prefsProtegidas], como os alarmes. Os sons ficam em [Sons].
  */
 object Ajustes {
@@ -102,6 +102,16 @@ object Ajustes {
         _correnteDoTeste.value = corrente
     }
 
+    private val _tocarAntes = MutableStateFlow(false)
+
+    /** "Ring first" (Settings › Tests): o teste toca em 10 s, com o STOP e a saudação; desligado (de começo), a atividade abre na hora. Só dos testes. */
+    val tocarAntes: StateFlow<Boolean> = _tocarAntes.asStateFlow()
+
+    fun escolherTocarAntes(ligado: Boolean) {
+        prefs.edit { putBoolean("tocarAntes", ligado) }
+        _tocarAntes.value = ligado
+    }
+
     private val _avisosDeRemedio = MutableStateFlow<List<AvisoDeRemedio>>(emptyList())
 
     /**
@@ -180,6 +190,7 @@ object Ajustes {
         prefs = ctx.prefsProtegidas("ajustes")
         _volumeDaVoz.value = prefs.getFloat("volumeDaVoz", VOLUME_DA_VOZ).coerceIn(VOLUME_DA_VOZ_MIN, 1f)
         _tempos.value = Tempos.deJson(JSONObject(prefs.all)) // as chaves das prefs são as do JSON dos Tempos
+        _tocarAntes.value = prefs.getBoolean("tocarAntes", false)
         prefs.getString("correnteDoTeste", null)?.let { json -> runCatching { correnteDeJson(JSONArray(json)) }.onSuccess { _correnteDoTeste.value = it } }
         prefs.getString("avisosDeRemedio", null)?.let { json ->
             runCatching { JSONArray(json).let { a -> (0 until a.length()).map { AvisoDeRemedio.deJson(a.getJSONObject(it)) } } }.onSuccess { _avisosDeRemedio.value = it }

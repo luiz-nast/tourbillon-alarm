@@ -253,6 +253,29 @@ class AlarmeTest {
     }
 
     @Test
+    fun achaveRingFirstDecideOTempoEOToast() {
+        assertEquals(10 to false, Agendador.planoDoTeste(tocarAntes = true))
+        assertEquals(1 to true, Agendador.planoDoTeste(tocarAntes = false))
+        assertTrue(avisoDoTeste(toca = true, semLocalizacao = false).startsWith("Rings in 10 seconds."))
+        assertEquals("Starting now.", avisoDoTeste(toca = false, semLocalizacao = false))
+        // Sem a chave e sem localização, o teste só começa depois do pedido: o toast não diz que já começou
+        assertFalse(avisoDoTeste(toca = false, semLocalizacao = true).contains("Starting now"))
+        assertTrue(avisoDoTeste(toca = false, semLocalizacao = true).startsWith("Allow location"))
+    }
+
+    @Test
+    fun soOTesteDiretoPulaOToque() {
+        assertFalse(Alarme.teste(CAMERA_E_FRASES).pulaToque) // sem a marca `direto`: o teste de sempre
+        assertTrue(Alarme.teste(CAMERA_E_FRASES, direto = true).pulaToque)
+        // Alarme de verdade ignora a marca, mesmo que ela venha (gravação ou intent estranha)
+        assertFalse(Alarme(5, 7, 0, direto = true).pulaToque)
+        // Volta do JSON da foto (crash no meio): continua direto; o alarme de verdade que toma o lugar dele, não
+        val teste = EmAndamento(Alarme.teste(CAMERA_E_FRASES, direto = true), desde = 0, musica = null, volume = 3)
+        assertTrue(EmAndamento.deJson(JSONObject(teste.paraJson().toString())).alarme.pulaToque)
+        assertFalse(teste.juntar(Alarme(5, 7, 0), agora = 99).alarme.pulaToque)
+    }
+
+    @Test
     fun progressoIdaEVolta() {
         val p = Progresso(
             desde = 1_000, etapa = 2, olhadoMs = 600_000, frasesFeitas = 3, conversadoMs = 300_000, extras = 1,
