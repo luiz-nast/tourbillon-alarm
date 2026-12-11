@@ -152,7 +152,7 @@ class DificuldadeTest {
         assertTrue("o dano do HARD é no máximo 2x o do NORMAL", h.dano >= 1.6 && h.dano > n.dano && n.dano >= 1.0 && h.dano <= 2 * n.dano)
         assertTrue("nenhum bicho comum derruba de vida cheia com um golpe", TEMAS.flatMap { it.bichos + it.chefe }.all { it.dano * h.dano < 100 })
         assertTrue(h.chanceDeVida <= 0.08 && h.chanceDeVida < n.chanceDeVida)
-        assertTrue(h.velocidade >= 1.25 && h.projetil >= 1.3 && h.aviso <= 0.75)
+        assertTrue(h.velocidade >= 1.25 && h.projetil >= 1.3 * n.projetil && h.aviso <= 0.75)
         assertTrue("o bando do HARD é pelo menos 1,25x o do NORMAL", h.minEncontro + h.maxEncontro >= 1.25 * (n.minEncontro + n.maxEncontro) && h.grupos > n.grupos)
         assertEquals(1.0 / 6, chanceDeElite(h), 1e-9)
         assertTrue(Dificuldade.EASY.autoFire && !n.autoFire && !h.autoFire)

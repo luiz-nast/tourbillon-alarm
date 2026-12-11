@@ -54,12 +54,26 @@ class SimulacaoTest {
         }
     }
 
-    /** O altar e o renascer nunca põem o jogador onde o corpo dele não cabe: o nascer e o altar de todo ponto da trilha, nos cinco mapas. */
+    /** O altar e o renascer nunca põem o jogador onde o corpo dele não cabe: o altar de todo ponto da trilha e, em cada mapa com um ponto de trilha em que o corpo não cabe, o caminho inteiro (o altar nasce 12 pontos adiante, ele o pega, morre e renasce). */
     @Test fun oAltarEORenascerSempreCabemOCorpo() {
         for (id in Mapa.ids) {
             val p = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1)
             assertTrue("$id: o nascer não cabe o corpo", p.cabe(p.mapa.nascer.x, p.mapa.nascer.y))
             for (i in p.mapa.trilha.indices) p.lugarDoAltar(i).let { assertTrue("$id: o altar com o jogador no ponto $i da trilha, em $it, não cabe o corpo", p.cabe(it.x, it.y)) }
+            val ruim = p.mapa.trilha.indices.firstOrNull { !p.cabe(p.mapa.trilha[it].x, p.mapa.trilha[it].y) } ?: continue
+            val q = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1)
+            val de = q.mapa.trilha[(ruim - 12).mod(q.mapa.trilha.size)]
+            q.jogador.x = de.x; q.jogador.y = de.y
+            q.progresso = (ruim - 12).mod(q.mapa.trilha.size)
+            q.mortes = 14 // o limiar do primeiro altar (20% de 70)
+            q.passo(1.0 / 30, Entrada())
+            val altar = q.altar ?: error("$id: o altar não nasceu")
+            assertTrue("$id: o altar nasceu em (${altar.x}, ${altar.y}), onde o corpo não cabe", q.cabe(altar.x, altar.y))
+            q.jogador.x = altar.x; q.jogador.y = altar.y
+            q.passo(1.0 / 30, Entrada())
+            q.jogador.vida = 0.0
+            repeat(30 * 10) { q.passo(1.0 / 30, Entrada()) } // morre e, passado o tempo da volta, renasce no altar
+            assertTrue("$id: renasceu em (${q.jogador.x}, ${q.jogador.y}), onde o corpo não cabe", q.cabe(q.jogador.x, q.jogador.y))
         }
     }
 
