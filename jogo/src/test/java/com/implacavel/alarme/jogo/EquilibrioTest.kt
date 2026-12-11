@@ -14,7 +14,7 @@ import org.junit.Test
  * de 6 fora de 1 a 2); HARD com 3 mortes ou mais em TODA partida e até 14 min; EASY sem morrer e um pouco mais curto que o NORMAL. Com 10
  * mortes, toda partida dura de 1 a 3 min em toda dificuldade. Em todas há bicho vivo em média acima de 50% do tempo.
  *
- * O EASY, o N = 10 e o tempo do NORMAL fecham por mapa, menos o deserto no NORMAL (média de 472 s, abaixo dos 480), e uma meta de 30 ainda tem bandos. As MORTES NÃO FECHAM: o piloto cai de forma muito irregular de uma
+ * O EASY, o N = 10 e o tempo do NORMAL fecham por mapa, menos a partida de 7,5 a 10,5 min do NORMAL no deserto (uma de 433 s), e uma meta de 30 ainda tem bandos. As MORTES NÃO FECHAM: o piloto cai de forma muito irregular de uma
  * semente para outra (qualquer retoque embaralha todas) e o `Dificuldade.dano` tem teto (HARD no máximo 2x o NORMAL, nenhum golpe derruba de vida
  * cheia). Por isso [normalFechaOTempoEMortesNoPiso] e [hardTemPisoDeMortesPorMapaEFechaEm14Min] conferem o piso que a medição de hoje sustenta, sem folga
  * além dela (o nome diz o piso, não a meta), e a meta de verdade está nos três testes da meta ([normalLevaDe8a10Min], [normalCaiUmaOuDuasVezes],
@@ -29,7 +29,8 @@ class EquilibrioTest {
 
         /** Os mapas que hoje cumprem cada meta (a meta é exigida neles); nos outros ela só se pula. Mapa novo que a cumpre entra aqui. */
         val CUMPREM = mapOf(
-            "tempo do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira"),
+            "tempo do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira", "deserto"),
+            "partida do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira"),
             "mortes do NORMAL" to setOf("fornalha"),
             "mortes do HARD" to setOf("floresta", "fornalha", "cidade", "geleira"),
         )
@@ -81,9 +82,14 @@ class EquilibrioTest {
         }
     }
 
-    /** A meta do GDD para o tempo do NORMAL (média de 8 a 10 min por mapa): exigida nos mapas que a cumprem; o deserto (472 s) a pula. */
+    /** A meta do GDD para o tempo do NORMAL (média de 8 a 10 min por mapa): exigida nos mapas que a cumprem. */
     @Test fun normalLevaDe8a10Min() {
         exigirOuPular("tempo do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 }.average() }.filter { (_, t) -> t !in 480.0..600.0 })
+    }
+
+    /** A meta do GDD para cada partida do NORMAL (7,5 a 10,5 min): exigida nos mapas que a cumprem; o deserto a pula, com os números do momento. */
+    @Test fun normalCadaPartidaDe7e5a10e5Min() {
+        exigirOuPular("partida do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 } }.filter { (_, t) -> t.any { it !in 450.0..630.0 } })
     }
 
     /** A meta do GDD para o NORMAL (1 a 2 mortes, no máximo 1 partida de 6 fora): exigida nos mapas que a cumprem; os outros a pulam, com os números do momento. */
