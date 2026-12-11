@@ -58,10 +58,10 @@ private class CartaPronta(val titulo: StaticLayout, val detalhe: StaticLayout, v
 
 /**
  * O HUD e os controles desenhados por cima do quadro do jogo, na linguagem do design do alarme (Roboto, game-hud, bordas de 2 dp,
- * sem destaque). Guarda só os tempos da animação (marca de acerto, nome do lugar, combo); o que o jogo sabe vem da [Partida].
+ * sem destaque). [etapa] (o "Step 2 of 3", quando a corrente tem mais de uma) ocupa a linha de cima da pastilha das mortes. Guarda só os tempos da animação (marca de acerto, nome do lugar, combo); o que o jogo sabe vem da [Partida].
  * Tudo roda na thread do jogo.
  */
-class Hud(ctx: Context) {
+class Hud(ctx: Context, private val etapa: String? = null) {
     private val roboto = ctx.resources.getFont(R.font.roboto)
     // Um Paint por peso, com a variação posta uma vez: trocar o peso no laço do desenho cria um Typeface novo a cada chamada
     private val t400 = textoDePeso(400)
@@ -200,7 +200,7 @@ class Hud(ctx: Context) {
         val dp = l.dp
         // Sem barra de lado a lado: cada bloco tem a sua pastilha game-hud a 85%, e a cena aparece inteira entre elas
         pastilha(c, dp, l.margemE - 14 * dp, l.topo + 8 * dp, l.margemE + 140 * dp, l.topo + 64 * dp)
-        escrever(c, "Kills", l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
+        escrever(c, etapa ?: "Kills", l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
         escrever(c, textoDasMortes.obter(e.mortes.toLong() shl 32 or p.meta.toLong()) { "${e.mortes} of ${p.meta}" }, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
         if (destino != null) pastilha(c, dp, l.bussola.e - 4 * dp, l.topo + 8 * dp, l.bussola.d + 4 * dp, l.topo + 64 * dp)
         bussola(c, l, p)

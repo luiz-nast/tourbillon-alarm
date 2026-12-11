@@ -30,12 +30,12 @@ import kotlin.math.hypot
 
 /**
  * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (a [Partida] conta a partir delas),
- * [meta] o que a etapa pede, [mapa] o id de um mapa de `mapas/` (sem ele, o sorteio de [MapaSorteado]) e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
+ * [meta] o que a etapa pede, [etapa] o "Step 2 of 3" do HUD (nulo com uma etapa só), [mapa] o id de um mapa de `mapas/` (sem ele, o sorteio de [MapaSorteado]) e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
  * cada mudança. [piloto] liga o bot (só para teste), [dificuldade] vale a qualquer momento e [tag] é a do logcat.
  * [encerrar] para o laço e devolve as métricas da partida.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, private val aoJogar: (Int, Boolean) -> Unit) :
+class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, etapa: String? = null, private val aoJogar: (Int, Boolean) -> Unit) :
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
@@ -96,7 +96,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, p
 
     private val tela = Rect()
     private val semFiltro = Paint().apply { isFilterBitmap = false }
-    private val hud = Hud(ctx)
+    private val hud = Hud(ctx, etapa)
     private val gesto = GestoDaArma()
     private val trocarArma = AtomicBoolean(false)
     private val armaEscolhida = AtomicReference<String?>(null)
@@ -243,8 +243,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, p
 
     /** A geometria do HUD, com o recorte da câmera (a área segura) quando o aparelho tem um. */
     private fun criarLayout(w: Float, h: Float): Layout {
-        val corte = if (Build.VERSION.SDK_INT >= 28) rootWindowInsets?.displayCutout else null
-        return Layout(w, h, dp, (corte?.safeInsetLeft ?: 0).toFloat(), (corte?.safeInsetRight ?: 0).toFloat(), (corte?.safeInsetTop ?: 0).toFloat())
+        val seguras = if (Build.VERSION.SDK_INT >= 28) rootWindowInsets?.displayCutout?.let { floatArrayOf(it.safeInsetLeft.toFloat(), it.safeInsetRight.toFloat(), it.safeInsetTop.toFloat()) } else null
+        return Layout(w, h, dp, seguras?.get(0) ?: 0f, seguras?.get(1) ?: 0f, seguras?.get(2) ?: 0f)
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
