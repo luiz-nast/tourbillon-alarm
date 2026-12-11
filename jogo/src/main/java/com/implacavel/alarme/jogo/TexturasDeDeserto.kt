@@ -162,13 +162,12 @@ object TexturasDeDeserto {
         return tom(c, (estria * 14).toInt() - (if (y in 14..16 || y in 116..118) 24 else 0) + ruido(x, y, 6) + suave(x, y, 16, 8, 28))
     }
 
-    /** Lona de tenda em listras verticais de duas cores, com o tecido, a costura e a barra de baixo mais suja. */
+    /** Lona de tenda em listras verticais de duas cores, com o tecido e a costura. Sem barra suja: a parede de 1,5 repete a textura a cada 1,0 a partir do topo, e uma barra em qualquer ponto dela vira uma faixa escura na linha do olho. */
     private fun lonaDaTenda(x: Int, y: Int, a: Int, b: Int): Int {
         val listra = x / 16 % 2 == 0
         val costura = x % 16 == 0
-        val barra = y > 112
         val trama = if ((x + y) % 4 == 0) -6 else 0
-        return tom(if (listra) a else b, trama + ruido(x, y, 6) - (if (costura) 30 else 0) - (if (barra) 34 else 0) + suave(x, y, 32, 8, 29))
+        return tom(if (listra) a else b, trama + ruido(x, y, 6) - (if (costura) 30 else 0) + suave(x, y, 32, 8, 29))
     }
 
     /** Osso grande: marfim liso, redondo (o meio claro e as bordas escuras de cada face), fibras compridas, uma junta a cada 64 linhas e raros poros. */

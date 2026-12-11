@@ -72,8 +72,12 @@ class AtividadeTeste : Activity() {
             val paraMs = intent.getIntExtra("parar", -1)
             var inicio = 0L
             val imortal = intent.getBooleanExtra("imortal", false)
-            if (atirar || congelarMs >= 0 || recuarMs > 0 || paraMs >= 0 || imortal) entradaDeTeste = { p, e ->
+            val limpo = intent.getBooleanExtra("limpo", false)
+            val paraEm = intent.getFloatExtra("paraEm", -1f)
+            if (atirar || congelarMs >= 0 || recuarMs > 0 || paraMs >= 0 || imortal || limpo || paraEm >= 0) entradaDeTeste = { p, e ->
                 if (imortal) p.jogador.vida = p.jogador.vidaMax.toDouble()
+                if (limpo) p.bichos.clear()
+                if (paraEm >= 0 && p.tempo >= paraEm) congelado = true
                 if (inicio == 0L) inicio = System.nanoTime()
                 val ms = (System.nanoTime() - inicio) / 1_000_000
                 if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs || paraMs in 0..ms) congelado = true

@@ -26,6 +26,7 @@ object SpritesDeDeserto {
     private const val VERDE = 0x3E8A4C
     private const val MADEIRA = 0x8A5A34
     private const val LONA = 0xE8D8B0
+    private val LUZ_DO_FAROL = setOf(0xFFF3B8, 0xFFFBE0)
 
     private fun desenhar(larg: Double, alt: Double, f: Pincel.() -> Unit) = Pincel().apply(f).sprite(larg, alt)
 
@@ -52,7 +53,6 @@ object SpritesDeDeserto {
 
     val objetos: Map<String, Sprite> = mapOf(
         "cacto" to desenhar(0.9, 1.7) {
-            sombra(32.0, 60.0, 14.0, 3.0)
             pintar(capsula(32.0, 59.0, 32.0, 10.0, 7.5, 6.5), VERDE)
             pintar(capsula(32.0, 38.0, 16.0, 38.0, 4.0, 4.0), VERDE)
             pintar(capsula(16.0, 38.0, 16.0, 24.0, 4.0, 3.6), VERDE)
@@ -62,7 +62,6 @@ object SpritesDeDeserto {
             pintar(disco(32.0, 8.0, 3.2), 0xF05A9C, liso = true)
         },
         "palmeira" to desenhar(1.9, 3.0) {
-            sombra(32.0, 61.0, 12.0, 2.5)
             pintar(capsula(30.0, 62.0, 33.0, 40.0, 4.2, 3.4), 0x9C6C44)
             pintar(capsula(33.0, 40.0, 35.0, 24.0, 3.4, 2.8), 0x9C6C44)
             for (y in 28..58 step 6) risco(28.5 + (60 - y) * 0.1, y.toDouble(), 36.0 - (y - 28) * 0.1, y - 1.0, 1.0, 0x5C3C22)
@@ -80,7 +79,6 @@ object SpritesDeDeserto {
             pintar(elipse(50.0, 52.0, 8.0, 3.0), 0xE4C890, liso = true)
         },
         "estatua" to desenhar(1.0, 2.0) {
-            sombra(32.0, 61.0, 17.0, 2.5)
             pintar(poligono(16.0, 48.0, 48.0, 48.0, 50.0, 61.0, 14.0, 61.0), 0xC8A468)
             pintar(poligono(22.0, 26.0, 42.0, 26.0, 44.0, 49.0, 20.0, 49.0), ARENITO)
             pintar(poligono(25.0, 11.0, 39.0, 11.0, 42.0, 27.0, 22.0, 27.0), ARENITO)
@@ -101,7 +99,6 @@ object SpritesDeDeserto {
             for (i in 0 until 6) pintar(poligono(3.0 + i * 10.0, 10.0, 13.0 + i * 10.0, 10.0, 14.0 + i * 10.0, 24.0, 2.0 + i * 10.0, 24.0), if (i % 2 == 0) 0xC8322A else LONA)
         },
         "jarro" to desenhar(0.5, 0.7) {
-            sombra(32.0, 60.0, 14.0, 2.5)
             pintar(elipse(32.0, 40.0, 14.0, 17.0), 0xB5532E)
             pintar(elipse(32.0, 20.0, 6.0, 8.0), 0xB5532E)
             pintar(elipse(32.0, 12.0, 9.0, 3.0), 0xD0703E)
@@ -160,7 +157,6 @@ object SpritesDeDeserto {
             pintar(elipse(32.0, 28.0, 4.0, 3.0), 0x6A4426)
         },
         "letreiro" to desenhar(1.4, 3.2) {
-            sombra(32.0, 62.0, 8.0, 1.5)
             pintar(poligono(30.0, 26.0, 34.0, 26.0, 34.0, 62.0, 30.0, 62.0), 0x6C5A50, liso = true)
             pintar(poligono(6.0, 3.0, 58.0, 3.0, 58.0, 27.0, 6.0, 27.0), 0xE8E0CC)
             pintar(poligono(6.0, 3.0, 58.0, 3.0, 58.0, 12.0, 6.0, 12.0), 0xB8402E, liso = true)
@@ -175,7 +171,13 @@ object SpritesDeDeserto {
             pintar(disco(32.0, 12.0, 11.0), 0xFFF3B8, liso = true)
             pintar(poligono(26.0, 8.0, 38.0, 8.0, 38.0, 20.0, 26.0, 20.0), 0xFFFBE0, liso = true)
             pintar(poligono(22.0, 8.0, 32.0, 0.0, 42.0, 8.0), 0x6A4A32)
-            for (x in listOf(26.0, 38.0)) risco(x, 8.0, x, 20.0, 1.2, 0x4A3A28)
+            for (x in listOf(26.0, 38.0)) risco(x, 8.0, x, 20.0, 0.8, 0x4A3A28)
+            for (lado in listOf(-1.0, 1.0)) { // os raios da luz: um para o lado e dois na diagonal, de cada lado da lanterna
+                risco(32 + lado * 13, 12.0, 32 + lado * 24, 12.0, 1.2, 0xFFF3B8)
+                risco(32 + lado * 11, 5.0, 32 + lado * 19, 0.0, 1.2, 0xFFF3B8)
+                risco(32 + lado * 11, 19.0, 32 + lado * 19, 24.0, 1.2, 0xFFF3B8)
+            }
+            for (i in pixels.indices) if (pixels[i] and 0xFFFFFF in LUZ_DO_FAROL) pixels[i] = pixels[i] and 0xFFFFFF or (Render.BRASA shl 24) // o vidro e os raios brilham: a luz e a névoa não os apagam
         },
     )
 }
