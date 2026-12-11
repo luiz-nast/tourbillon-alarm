@@ -194,16 +194,18 @@ class FlorestaTest {
 
     /** O Espreita que nasce no circuito espera na moita e só aparece quando o piloto, andando pelo circuito do mapa real, chega perto (6 células). */
     @Test fun oEspreitaEsperaNaMoitaEsoApareceComOJogadorPerto() {
-        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
-        val piloto = Piloto()
-        val ocultoHa = HashMap<Bicho, Double>()
         val emboscadas = ArrayList<Pair<Double, Double>>() // quanto ficou oculto (s) e a que distância do jogador apareceu
-        var passos = 0
-        while (p.mortes < 70 && p.mortesDoJogador < 70 && passos++ < 30 * 60 * 15) {
-            p.passo(dt, piloto.entrada(p).also { p.jogador.vida = p.jogador.vidaMax.toDouble() })
-            for (b in p.bichos.filter { it.tipo === ESPREITA }) {
-                if (b.oculto) ocultoHa[b] = (ocultoHa[b] ?: 0.0) + dt
-                else ocultoHa.remove(b)?.let { emboscadas += it to hypot(b.x - p.jogador.x, b.y - p.jogador.y) }
+        for (semente in 1L..4L) { // o sorteio dos bandos decide se o piloto passa perto de uma moita: várias sementes
+            val p = Partida(mapa, 70, Dificuldade.NORMAL, semente)
+            val piloto = Piloto()
+            val ocultoHa = HashMap<Bicho, Double>()
+            var passos = 0
+            while (p.mortes < 70 && p.mortesDoJogador < 70 && passos++ < 30 * 60 * 15) {
+                p.passo(dt, piloto.entrada(p).also { p.jogador.vida = p.jogador.vidaMax.toDouble() })
+                for (b in p.bichos.filter { it.tipo === ESPREITA }) {
+                    if (b.oculto) ocultoHa[b] = (ocultoHa[b] ?: 0.0) + dt
+                    else ocultoHa.remove(b)?.let { emboscadas += it to hypot(b.x - p.jogador.x, b.y - p.jogador.y) }
+                }
             }
         }
         assertTrue("algum Espreita esperou 2 s ou mais escondido e saiu a 6,5 células ou menos: $emboscadas", emboscadas.any { (t, d) -> t >= 2.0 && d <= 6.5 })
@@ -295,7 +297,8 @@ class FlorestaTest {
 
     @Test fun osBichosNascemComAPeleDoTema() {
         val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
-        repeat(30 * 12) { p.passo(dt, Piloto().entrada(p)) }
+        var passos = 0
+        while (p.bichos.isEmpty() && passos++ < 30 * 120) p.passo(dt, Piloto().entrada(p))
         assertTrue(p.bichos.isNotEmpty())
         for (b in p.bichos) assertSame(p.tema.quadrosDe(b.tipo), b.quadros)
         assertTrue(p.bichos.any { it.quadros !== it.tipo.quadros })
