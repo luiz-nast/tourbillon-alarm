@@ -131,7 +131,7 @@ class VeiculosTest {
         val v = p.dirigindo!!
         p.bichos += Bicho(RASTEJO, p.jogador.x + 0.7, p.jogador.y).also { it.fase = Fase.AVISO; it.tempo = 0.59 }
         repeat(4) { p.passo(dt, Entrada()) }
-        assertEquals(CARRO.vida - 10, v.vida, 1e-6)
+        assertEquals(CARRO.vida - 10 * p.dificuldade.dano, v.vida, 1e-6)
         assertEquals(1e9, p.jogador.vida, 1e-3)
     }
 
@@ -277,12 +277,19 @@ class VeiculosTest {
     }
 
     @Test fun pilotoDirigeEAtropelaSemPrender() {
-        val p = partida()
+        val p = Partida(Mapa.carregar("veiculos"), 70, Dificuldade.NORMAL, 1)
+        val inicio = p.veiculos.first().let { it.x to it.y }
         val piloto = Piloto(dirige = true)
         val medidor = Medidor(p)
-        repeat(30 * 120) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) }
+        // dez ondas de seis bichos junto ao carro do começo (o bando do encontro aperta onde o piloto estiver; aqui é sempre perto do carro)
+        repeat(10) {
+            p.jogador.vida = 1e9
+            if (p.dirigindo == null) { p.jogador.x = inicio.first - 1.0; p.jogador.y = inicio.second }
+            repeat(6) { k -> p.bichos += Bicho(RASTEJO, inicio.first + 6 + k, inicio.second + 1.0) }
+            repeat(30 * 30) { medidor.passo(dt, p.passo(dt, piloto.entrada(p))) }
+        }
         val m = medidor.resultado()
-        println("veiculos 120 s: $m")
+        println("veiculos 300 s: $m")
         assertTrue("atropelou ${p.abatidos}", (p.abatidos[Partida.ATROPELAR] ?: 0) >= 3)
         assertEquals("bicho preso: $m", 0, m.presos)
         assertTrue("o carro deixou o piloto parado demais (a escada de bipes tocaria): $m", m.maiorParado < 5.0)

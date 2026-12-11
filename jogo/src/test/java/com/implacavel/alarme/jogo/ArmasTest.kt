@@ -352,6 +352,7 @@ class ArmasTest {
             var armas = 1
             for (n in 1..meta) {
                 p.matar(Bicho(RASTEJO, 0.0, 0.0))
+                p.jogador.vida = 1e9 // depois do abate (a cura por morte o devolveria à vida máxima); morrer (e renascer com a vida normal) pausa os altares
                 p.passo(dt, Entrada())
                 val a = p.altar ?: continue
                 vistos += p.mortes
@@ -441,7 +442,7 @@ class ArmasTest {
             val p = Partida(Mapa.carregar("exemplo"), 1000, Dificuldade.NORMAL, 5)
             p.receber(arma)
             val piloto = Piloto()
-            repeat(30 * 90) { p.passo(dt, piloto.entrada(p)) }
+            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o respiro entre encontros é de 96 s no NORMAL (e há bicho solto a cada 16 s sem bicho)
             assertTrue("${arma.id}: o piloto devia matar com ela (${p.abatidos})", (p.abatidos[arma.id] ?: 0) >= 3)
         }
     }

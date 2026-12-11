@@ -166,7 +166,7 @@ class NucleoTest {
         p.jogador.x = 9.5
         p.jogador.y = 8.5
         repeat(30) { p.passo(dt, Entrada()) }
-        assertEquals(88.0, p.jogador.vida, 0.5)
+        assertEquals(100.0 - 12 * p.dificuldade.dano, p.jogador.vida, 0.5)
     }
 
     @Test fun dificuldadeTrocaSemMexerNaMetaNemNasMortes() {

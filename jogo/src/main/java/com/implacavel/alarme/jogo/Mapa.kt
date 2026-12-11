@@ -2,6 +2,7 @@ package com.implacavel.alarme.jogo
 
 import kotlin.math.ceil
 import kotlin.math.hypot
+import kotlin.random.Random
 
 /** Um ponto do mapa em células (o centro de uma célula é x.5). */
 data class Ponto(val x: Double, val y: Double)
@@ -107,6 +108,21 @@ class Mapa private constructor(
         val ids: List<String> get() = recurso("indice").lines().filter { it.isNotBlank() }
 
         fun carregar(id: String): Mapa = ler(recurso(id))
+
+        /** Os mapas de teste, que o sorteio não toca (a vitrine nem está no índice). */
+        private val FORA_DO_SORTEIO = setOf("exemplo", "vitrine")
+
+        /** Os mapas que o sorteio escolhe: o índice sem os de teste (sem outro, o próprio índice, para o jogo nunca ficar sem mapa). */
+        val sorteaveis: List<String> get() = (ids - FORA_DO_SORTEIO).ifEmpty { ids }
+
+        /**
+         * O mapa de uma partida nova: um dos [entre], sorteado com [azar], nunca o [ultimo] (o da partida anterior, `null` na primeira);
+         * quem guarda o último é a tela.
+         */
+        fun sortear(ultimo: String?, azar: Random = Random.Default, entre: List<String> = sorteaveis): String {
+            require(entre.isNotEmpty()) { "não há mapa para sortear" }
+            return entre.filter { it != ultimo }.ifEmpty { entre }.random(azar)
+        }
 
         private fun recurso(nome: String) =
             requireNotNull(Mapa::class.java.getResourceAsStream("/mapas/$nome.txt")) { "mapa '$nome' não existe" }.bufferedReader().use { it.readText() }

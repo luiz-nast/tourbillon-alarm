@@ -61,7 +61,7 @@ class BichosTest {
         val p = arena()
         val b = p.poe(LIGEIRO, 0.7)
         p.rodar(LIGEIRO.aviso + 0.1)
-        assertEquals(1000.0 - LIGEIRO.dano, p.jogador.vida, 1e-6) // mordeu
+        assertEquals(1000.0 - LIGEIRO.dano * p.dificuldade.dano, p.jogador.vida, 1e-6) // mordeu
         val colado = p.longe(b)
         p.rodar(0.5)
         assertTrue("recuou: ${p.longe(b)} > $colado", p.longe(b) > colado + 0.8)
@@ -100,7 +100,7 @@ class BichosTest {
         val p = arena()
         p.bichosDoTema = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA)
         val vistos = mutableSetOf<TipoDeBicho>()
-        repeat(30 * 200) {
+        repeat(30 * 3000) {
             val antes = p.bichos.size
             p.passo(dt, Entrada())
             val novos = p.bichos.drop(antes).map { it.tipo }.toSet()
@@ -221,7 +221,7 @@ class BichosTest {
         repeat(((BOLHA.aviso + 0.3) / dt).toInt()) {
             if (p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.EXPLOSAO } && vidaNaExplosao == 1000.0) vidaNaExplosao = p.jogador.vida
         }
-        assertEquals(1000.0 - BOLHA.dano, vidaNaExplosao, 1e-6)
+        assertEquals(1000.0 - BOLHA.dano * p.dificuldade.dano, vidaNaExplosao, 1e-6)
         assertFalse(bolha in p.bichos)
         assertFalse("o vizinho devia morrer na explosão", vizinho in p.bichos)
         assertTrue(longe in p.bichos)
@@ -279,7 +279,7 @@ class BichosTest {
         assertTrue("ângulos distintos", angulos.toSet().size == 7 && angulos.max() - angulos.min() > 0.8)
         assertTrue(leque.all { it.doBicho && it.sprite == "rajada" })
         // A terceira rajada chama dois Rastejos.
-        val q = arena()
+        val q = arena().also { it.jogador.vida = 1e9 } // o bando do encontro não pode matá-lo e limpar os Rastejos
         val c = q.poe(CHEFE_DO_EXEMPLO, 8.0)
         val antes = q.bichos.count { it.tipo === RASTEJO }
         repeat((40.0 / dt).toInt()) { q.passo(dt, Entrada()); q.projeteis.clear(); if (c.golpes >= 3) return@repeat }
@@ -316,7 +316,7 @@ class BichosTest {
             p.bichosDoTema = listOf(RASTEJO)
             var total = 0
             var elites = 0
-            repeat(30 * 400) {
+            repeat(30 * 4000) {
                 val antes = p.bichos.size
                 p.passo(dt, Entrada())
                 p.bichos.drop(antes).forEach { total++; if (it.elite) elites++ }
