@@ -29,9 +29,11 @@ class TexturasTest {
 
     /** `Pisos.todas` e `Paredes.todas` juntam tabelas com `+`: um id repetido sobrescreve a peça comum sem aviso. */
     @Test fun nenhumIdSeRepeteEntreAsTabelasDasPecas() {
-        val pisos = listOf(Predios.pisos.keys, TexturasDeGeleira.pisos.keys)
-        val paredes = listOf(Predios.paredes.keys, TexturasDeGeleira.paredes.keys)
-        for ((nome, tabelas) in listOf("pisos" to pisos, "paredes" to paredes)) {
+        val pisos = listOf(Predios.pisos.keys, TexturasDeFloresta.pisos.keys, TexturasDeFornalha.pisos.keys, TexturasDeCidade.pisos.keys, TexturasDeGeleira.pisos.keys, TexturasDeDeserto.pisos.keys)
+        val paredes = listOf(Predios.paredes.keys, TexturasDeFloresta.paredes.keys, TexturasDeFornalha.paredes.keys, TexturasDeCidade.paredes.keys, TexturasDeGeleira.paredes.keys, TexturasDeDeserto.paredes.keys)
+        val objetos = listOf(SpritesDeMoveis.todas.keys, SpritesDeFloresta.objetos.keys, SpritesDeFornalha.todas.keys, SpritesDeCidade.todas.keys, SpritesDeGeleira.objetos.keys, SpritesDeDeserto.objetos.keys)
+        val bichos = listOf(PelesDaFloresta.quadros.keys, PelesDeFornalha.todas.keys, PelesDaCidade.todas.keys, SpritesDeGeleira.peles.keys, SpritesDeDeserto.peles.keys)
+        for ((nome, tabelas) in listOf("pisos" to pisos, "paredes" to paredes, "objetos" to objetos, "bichos" to bichos)) {
             val ids = tabelas.flatten()
             assertEquals("$nome repetidos: ${ids.groupBy { it }.filter { it.value.size > 1 }.keys}", ids.size, ids.toSet().size)
         }

@@ -53,14 +53,14 @@ J: piso=grama objeto=palmeira
 K: piso=grama objeto=pedra
 L: piso=areia-clara objeto=arbusto
 M: piso=grama objeto=arbusto
-N: piso=agua-rasa
-O: piso=agua
+N: piso=agua-oasis-rasa
+O: piso=agua-oasis
 P: piso=laje-templo objeto=estatua
-Q: piso=agua-rasa objeto=pedra
+Q: piso=agua-oasis-rasa objeto=pedra
 R: piso=laje-templo parede=coluna altura=1.5
 Б: piso=grama-rala
 Г: piso=grama-meia
-В: piso=agua-media
+В: piso=agua-oasis-media
 S: piso=grama objeto=jarro
 T: piso=grama objeto=ossada
 U: piso=areia-clara objeto=tenda-ocre
