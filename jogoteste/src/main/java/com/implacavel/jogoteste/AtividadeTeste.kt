@@ -135,7 +135,7 @@ class AtividadeTeste : Activity() {
                     val distancia = if (cena == "vidro") 5.0 else 3.0
                     when (cena) {
                         "dano" -> p.ferir(20.0)
-                        "vidro", "flash", "gosma" -> p.bichos += Bicho(RASTEJO, j.x + cos(j.angulo) * distancia, j.y + sin(j.angulo) * distancia)
+                        "vidro", "flash", "gosma" -> p.bichos += Bicho(RASTEJO, j.x + cos(j.angulo) * distancia, j.y + sin(j.angulo) * distancia, quadros = p.tema.quadrosDe(RASTEJO))
                     }
                     if (cena == "explosao") carros = carrosDeCenario(p)
                     if (cena == "carro") p.dirigir()
@@ -183,7 +183,7 @@ class AtividadeTeste : Activity() {
     private fun cercar(p: Partida) {
         p.jogador.vida = 1e9
         listOf(3.0 to 0.0, 4.5 to 0.9, 5.5 to -0.8, 7.0 to 0.3).forEach { (dx, dy) ->
-            Bicho(RASTEJO, p.jogador.x + dx, p.jogador.y + dy).also { it.vida = 99; p.bichos += it; p.estados.atordoar(it, 999.0) }
+            Bicho(RASTEJO, p.jogador.x + dx, p.jogador.y + dy, quadros = p.tema.quadrosDe(RASTEJO)).also { it.vida = 99; p.bichos += it; p.estados.atordoar(it, 999.0) }
         }
     }
 
