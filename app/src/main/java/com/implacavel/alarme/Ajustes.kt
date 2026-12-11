@@ -3,6 +3,7 @@ package com.implacavel.alarme
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.implacavel.alarme.jogo.Mapa
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,7 @@ const val SOBRE_MIM_MAX_LETRAS = 600
 
 /**
  * Ajustes e estado que precisam sobreviver ao processo: o volume da voz, o volume da música ([Tempos]), a corrente do
- * teste, a chave "Ring first" dos testes, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
+ * teste, a chave "Ring first" e o "Game map" dos testes, os avisos dos lembretes de remédio que saíram, o que o dono contou de si e o que a IA anotou dele na última conversa ([memoriaDaIa]), e o alarme em andamento (e onde a
  * missão dele está). Gravado em [prefsProtegidas], como os alarmes. Os sons ficam em [Sons].
  */
 object Ajustes {
@@ -112,6 +113,16 @@ object Ajustes {
         _tocarAntes.value = ligado
     }
 
+    private val _mapaDoTeste = MutableStateFlow<String?>(null)
+
+    /** "Game map" (Settings › Tests): o id do mapa de todo teste com Game; `null` (de começo) é Random. Só dos testes: o alarme de verdade sorteia. */
+    val mapaDoTeste: StateFlow<String?> = _mapaDoTeste.asStateFlow()
+
+    fun escolherMapaDoTeste(id: String?) {
+        prefs.edit { if (id == null) remove("mapaDoTeste") else putString("mapaDoTeste", id) }
+        _mapaDoTeste.value = id
+    }
+
     private val _avisosDeRemedio = MutableStateFlow<List<AvisoDeRemedio>>(emptyList())
 
     /**
@@ -191,6 +202,7 @@ object Ajustes {
         _volumeDaVoz.value = prefs.getFloat("volumeDaVoz", VOLUME_DA_VOZ).coerceIn(VOLUME_DA_VOZ_MIN, 1f)
         _tempos.value = Tempos.deJson(JSONObject(prefs.all)) // as chaves das prefs são as do JSON dos Tempos
         _tocarAntes.value = prefs.getBoolean("tocarAntes", false)
+        _mapaDoTeste.value = prefs.getString("mapaDoTeste", null)?.takeIf { it in Mapa.sorteaveis }
         prefs.getString("correnteDoTeste", null)?.let { json -> runCatching { correnteDeJson(JSONArray(json)) }.onSuccess { _correnteDoTeste.value = it } }
         prefs.getString("avisosDeRemedio", null)?.let { json ->
             runCatching { JSONArray(json).let { a -> (0 until a.length()).map { AvisoDeRemedio.deJson(a.getJSONObject(it)) } } }.onSuccess { _avisosDeRemedio.value = it }

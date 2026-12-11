@@ -200,7 +200,7 @@ data class EmAndamento(val alarme: Alarme, val desde: Long, val musica: String?,
  * Onde a corrente do alarme em andamento estava ([desde] diz de qual alarme): a posição nela ([etapa], o índice) e o
  * progresso da etapa de agora: o anel da câmera ([olhadoMs]), as [frasesFeitas] da Repeat, o tempo de conversa pura e
  * os [extras], o tempo andado, quanto faltava do prazo pra sair ([prazoRestanteMs]; null = ainda não começou) e as
- * [mortes] do jogo. O serviço grava a cada poucos segundos ([Ajustes.progresso]): se o app morrer ou o celular desligar, o
+ * [mortes] do jogo e o [mapa] da partida (o mesmo ao voltar). O serviço grava a cada poucos segundos ([Ajustes.progresso]): se o app morrer ou o celular desligar, o
  * alarme volta tocando e, depois do STOP, continua daqui. Uma gravação de antes da corrente lê como a etapa 0.
  */
 data class Progresso(
@@ -213,6 +213,7 @@ data class Progresso(
     val andadoMs: Long = 0,
     val prazoRestanteMs: Long? = null,
     val mortes: Int = 0,
+    val mapa: String? = null,
 ) {
     fun paraJson(): JSONObject = JSONObject()
         .put("desde", desde)
@@ -223,7 +224,10 @@ data class Progresso(
         .put("extras", extras)
         .put("andadoMs", andadoMs)
         .put("mortes", mortes)
-        .apply { prazoRestanteMs?.let { put("prazoRestanteMs", it) } }
+        .apply {
+            prazoRestanteMs?.let { put("prazoRestanteMs", it) }
+            mapa?.let { put("mapa", it) }
+        }
 
     companion object {
         fun deJson(o: JSONObject) = Progresso(
@@ -236,6 +240,7 @@ data class Progresso(
             andadoMs = o.optLong("andadoMs"),
             prazoRestanteMs = if (o.has("prazoRestanteMs")) o.getLong("prazoRestanteMs") else null,
             mortes = o.optInt("mortes"),
+            mapa = o.optString("mapa").ifEmpty { null },
         )
     }
 }

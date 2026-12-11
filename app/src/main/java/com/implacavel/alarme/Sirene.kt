@@ -414,6 +414,7 @@ class Sirene(private val ctx: Context) {
     fun desligar(volumeAntes: Int? = null) {
         mudoPeloCabo = false // o mudo e o piloto de um teste nunca chegam ao alarme de verdade
         pilotoDeTeste = false
+        mapaPeloCabo = null
         handler.removeCallbacks(travarVolume)
         calar()
         manterAcordado(false)

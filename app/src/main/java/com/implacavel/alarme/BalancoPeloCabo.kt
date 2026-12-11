@@ -6,7 +6,9 @@
 // Com o celular travado, sem os botões de teste à mão, --ez tocar true toca o teste de corrente que o dono montou nos ajustes daqui a 5 s; com
 // --ez mudo true, sem som e sem vibrar (o mudo e o piloto somem no fim do alarme ou em 10 min, o que vier antes). --ez stop true
 // é o STOP dito, pra quem não pode falar perto do celular. --ez piloto true (ou false) liga o piloto do jogo: ele mira no inimigo
-// mais perto e atira sozinho, pra testar a etapa Game sem mãos (os controles de toque saem pelo `adb shell input`).
+// mais perto e atira sozinho, pra testar a etapa Game sem mãos (os controles de toque saem pelo `adb shell input`). --es mapa <id>
+// (floresta, fornalha, cidade, geleira ou deserto) escolhe o mapa dos testes com Game no lugar do ajuste "Game map", sem mexer nele; some
+// como o piloto, e um id que não existe é ignorado (com um aviso no log).
 package com.implacavel.alarme
 
 import android.content.BroadcastReceiver
@@ -15,6 +17,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.implacavel.alarme.jogo.Mapa
 
 class BalancoPeloCabo : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
@@ -23,6 +26,16 @@ class BalancoPeloCabo : BroadcastReceiver() {
             pilotoDeTeste = intent.getBooleanExtra("piloto", false)
             principal.reagendar(fimDoPiloto, MUDO_MAX_MS) // o piloto não pode sobrar até um alarme de verdade
             Log.w(TAG, "Pelo cabo: piloto do jogo ${if (pilotoDeTeste) "ligado" else "desligado"}")
+            return
+        }
+        if (intent.hasExtra("mapa")) {
+            val id = intent.getStringExtra("mapa")
+            if (id in Mapa.sorteaveis) {
+                mapaPeloCabo = id
+                principal.reagendar(fimDoMapa, MUDO_MAX_MS)
+            } else {
+                Log.w(TAG, "Pelo cabo: o mapa '$id' não existe, ignorado (os de verdade: ${Mapa.sorteaveis.joinToString()})")
+            }
             return
         }
         if (intent.getBooleanExtra("tocar", false)) {
@@ -41,6 +54,7 @@ class BalancoPeloCabo : BroadcastReceiver() {
         val fimDoBalanco = Runnable { balancoDeTeste = 0f }
         val fimDoMudo = Runnable { mudoPeloCabo = false }
         val fimDoPiloto = Runnable { pilotoDeTeste = false }
+        val fimDoMapa = Runnable { mapaPeloCabo = null }
         const val MUDO_MAX_MS = 10 * 60_000L
     }
 }

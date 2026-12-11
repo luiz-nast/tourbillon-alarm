@@ -22,6 +22,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.implacavel.alarme.jogo.tela.MapaSorteado
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,8 +59,8 @@ data class Conversa(
  */
 data class Caminhada(val andadoMs: Long, val metaMs: Long, val prazoAte: Long, val conferindoMs: Long = 0)
 
-/** A etapa Game de agora: as [mortes] já contadas (ficam no serviço: a tela nova continua daqui) e a [meta]. */
-data class Partida(val mortes: Int, val meta: Int, val etapa: Int)
+/** A etapa Game de agora: as [mortes] já contadas (ficam no serviço: a tela nova continua daqui), a [meta] e o id do [mapa] (o serviço o guarda: a mesma partida volta nele). */
+data class Partida(val mortes: Int, val meta: Int, val etapa: Int, val mapa: String)
 
 /** Um pedido pra IA: chama o motor com o [aoResponder] (que recebe a fala ou null). Guardado pra pedir de novo numa falha. */
 private typealias PedidoDaIa = (aoResponder: (String?) -> Unit) -> Unit
@@ -385,6 +386,7 @@ class AlarmeService : Service() {
     private var passosAndados = 0 // os passos e os metros do andado: sobrevivem aos sentidos, que a música voltando desliga
     private var metrosAndados = 0.0
     private var mortes = 0 // mortes do jogo na etapa Game
+    private var mapa: String? = null // o mapa da etapa Game (null = ainda não escolhido)
     private var andandoNoJogo = false // o jogador anda no mapa ([jogou]): é o "fazendo" do Game
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
     private var cameraDoServico: CameraDaMissao? = null // a câmera frontal da missão (o mesmo objeto que [camera] mostra)
@@ -460,6 +462,7 @@ class AlarmeService : Service() {
             andadoMs = andado,
             prazoRestanteMs = if (prazoAte == 0L) null else (prazoAte - SystemClock.elapsedRealtime()).coerceAtLeast(0),
             mortes = mortes,
+            mapa = mapa,
         )
         if (p != progressoGravado) {
             Ajustes.progresso = p
@@ -481,6 +484,7 @@ class AlarmeService : Service() {
         extras = p.extras
         andado = p.andadoMs
         mortes = p.mortes
+        mapa = p.mapa
         prazoAte = p.prazoRestanteMs?.let { SystemClock.elapsedRealtime() + it } ?: 0L
         progressoGravado = p
     }
@@ -1750,7 +1754,9 @@ class AlarmeService : Service() {
     private fun comecarJogo() {
         val meta = meta(_etapa.value?.etapa ?: return, deTeste()).toInt()
         if (mortes >= meta) return proximaEtapa()
-        _partida.value = Partida(mortes, meta, posicao)
+        val id = mapaDaEtapa(mapa, deTeste(), { mapaPeloCabo ?: Ajustes.mapaDoTeste.value }) { MapaSorteado.sortear(this) }
+        if (id != mapa) { mapa = id; salvarProgresso() }
+        _partida.value = Partida(mortes, meta, posicao, id)
     }
 
     /** O aviso da tela do jogo ([jogou]): só sobe de mortes (morrer não tira nada), e com a meta a etapa acaba. */
@@ -1880,6 +1886,7 @@ class AlarmeService : Service() {
         passosAndados = 0
         metrosAndados = 0.0
         mortes = 0
+        mapa = null
         prazoAte = 0
         transcricao.clear()
         naoEntendidos = 0
