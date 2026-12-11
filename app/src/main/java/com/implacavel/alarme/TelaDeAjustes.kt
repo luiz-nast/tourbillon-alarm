@@ -184,8 +184,7 @@ private fun EscolhaDoMapa(atual: String?, onEscolher: (String?) -> Unit, onFecha
 }
 
 /**
- * O toast dos botões de teste: com o "Ring first" ([toca]), avisa os 10 s; desligado, nenhum (a atividade abrindo já é o retorno), só a
- * dica quando falta a localização (aí o teste espera o pedido).
+ * O toast dos botões de teste: com o "Ring first" ([toca]), avisa os 10 s; desligado, que abre em uns 5 s (o mínimo do AlarmManager), ou só a dica quando falta a localização (aí o teste espera o pedido).
  */
 fun avisoDoTeste(toca: Boolean, semLocalizacao: Boolean): String {
     val dica = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
