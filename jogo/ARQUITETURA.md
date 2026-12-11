@@ -71,7 +71,7 @@ Mapa de 128 x 128 gerado por `jogo/ferramentas/gera_fornalha.py` (`python3 jogo/
 
 ## Deserto (`Deserto.kt`, `TexturasDeDeserto.kt`, `SpritesDeDeserto.kt`)
 - `DESERTO` é o tema; `RegraDoDeserto` guarda a tempestade (`visibilidade`, riscos de areia no `Render`) e a areia movediça (`afundo`: o olho desce e o `Render` sobe pela base da tela a poça em que ele está, com a textura dela e a crosta clara na crista).
-- O marco é o `farol` (um `Objeto(marco = true)`, sprite de 5 de altura no alto da pirâmide quebrada), sem silhueta própria: vale a regra de marco acima. A lona das tendas leva a barra suja no topo da textura (a parede de 1,5 mostra a textura de cima para baixo).
+- O marco é o `farol` (um `Objeto(marco = true)`, sprite de 5 de altura no alto da pirâmide quebrada), sem silhueta própria: vale a regra de marco acima. A lona das tendas não leva barra: a parede de 1,5 repete a textura a cada 1,0 do topo, então uma barra em qualquer altura vira uma faixa na linha do olho.
 - O `deserto.txt` é editado à mão (o circuito passa pelo meio das Ruínas: a reta de y = 62 até x = 132 e a de x = 132 até a porta do sul têm de ficar livres).
 
 ## O arquivo de mapa
