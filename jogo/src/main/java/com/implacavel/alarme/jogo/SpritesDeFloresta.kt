@@ -322,15 +322,15 @@ object SpritesDeFloresta {
     }
 
     /** A torre de vigia: quatro pernas, cabana no alto com a luz acesa, teto de tábuas e uma bandeira vermelha. */
-    private val torre = mundo(4.6, 9.0, 128) {
+    private val torre = mundo(4.6, 6.6, 128) {
         for ((pe, topo) in listOf(-1.7 to -1.05, 1.7 to 1.05)) {
-            pintar(capsula(pe * 0.9, 8.9, topo * 0.95, 3.7, 0.11, 0.08), 0x5A3C26)
-            pintar(capsula(pe * 0.6, 8.7, topo * 0.7, 3.7, 0.09, 0.07), 0x3E2A1C)
+            pintar(capsula(pe * 0.9, 6.5, topo * 0.95, 3.7, 0.11, 0.08), 0x5A3C26)
+            pintar(capsula(pe * 0.6, 6.3, topo * 0.7, 3.7, 0.09, 0.07), 0x3E2A1C)
         }
-        for (v in listOf(5.2, 6.9)) { pintar(capsula(-1.45 + (v - 5.2) * -0.02, v + 1.5, 1.4, v - 0.1, 0.05), 0x6B4A2B); pintar(capsula(1.45, v + 1.5, -1.4, v - 0.1, 0.05), 0x6B4A2B) }
-        for ((i, v) in listOf(5.2, 6.9, 8.4).withIndex()) pintar(capsula(-1.55 + i * 0.1, v, 1.55 - i * 0.1, v, 0.06), 0x6B4A2B)
-        for (u in listOf(-0.35, 0.35)) pintar(capsula(u, 8.9, u * 0.9, 3.8, 0.04), 0xB88F58, liso = true)
-        for (k in 0 until 14) pintar(capsula(-0.35, 8.7 - k * 0.35, 0.35, 8.7 - k * 0.35, 0.02), 0xB88F58, liso = true)
+        for (v in listOf(4.7, 5.5)) { pintar(capsula(-1.45 + (v - 4.7) * -0.02, v + 1.0, 1.4, v - 0.1, 0.05), 0x6B4A2B); pintar(capsula(1.45, v + 1.0, -1.4, v - 0.1, 0.05), 0x6B4A2B) }
+        for ((i, v) in listOf(4.7, 5.5, 6.1).withIndex()) pintar(capsula(-1.55 + i * 0.1, v, 1.55 - i * 0.1, v, 0.06), 0x6B4A2B)
+        for (u in listOf(-0.35, 0.35)) pintar(capsula(u, 6.5, u * 0.9, 3.8, 0.04), 0xB88F58, liso = true)
+        for (k in 0 until 8) pintar(capsula(-0.35, 6.3 - k * 0.35, 0.35, 6.3 - k * 0.35, 0.02), 0xB88F58, liso = true)
         pintar(poligono(-1.7, 3.55, 1.7, 3.55, 1.6, 3.95, -1.6, 3.95), 0x8C5E34)
         pintar(poligono(-1.15, 1.85, 1.15, 1.85, 1.15, 3.55, -1.15, 3.55), 0xA5794A)
         for (v in listOf(2.2, 2.55, 2.9, 3.25)) pintar(capsula(-1.12, v, 1.12, v, 0.012), 0x6B4A2B, liso = true)
