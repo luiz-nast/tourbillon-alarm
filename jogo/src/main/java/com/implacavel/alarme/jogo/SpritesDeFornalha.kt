@@ -202,18 +202,20 @@ object SpritesDeFornalha {
         fogo(14, 28, 50, 28, tom(BRASA, -40), 2)
     }
 
+    /** Um cone baixo de basalto com manchas de enxofre, a boca em brasa e a coluna de vapor saindo dela. */
     private fun geiser() = desenhar(1.0, 2.4) {
-        elipse(32, 56, 24, 8, cor(70, 56, 54), 40)
-        elipse(32, 52, 16, 6, cor(40, 30, 32), 10)
-        for (i in 0 until 6) elipse(14 + i * 7, 56 - (i % 2) * 3, 6, 4, if (i % 2 == 0) cor(206, 182, 60) else cor(162, 138, 52), 30) // o anel de enxofre
+        elipse(32, 57, 25, 6, cor(40, 32, 36), 10)
+        poligono(6, 58, 20, 42, 44, 42, 58, 58, c = cor(74, 64, 70), relevo = 44)
+        for ((x, y, r) in listOf(Triple(18, 52, 4), Triple(27, 47, 3), Triple(46, 52, 4), Triple(40, 46, 3), Triple(33, 55, 3))) elipse(x, y, r, 2, cor(206, 182, 60), 30)
+        fogoElipse(32, 41, 11, 3)
         // A coluna de vapor: tons claros contínuos (o render não mistura transparência), mais larga no alto, com a borda roída
-        for (y in 2..50) {
+        for (y in 2..38) {
             val meio = 32 + sin(y * 0.22) * 4
-            val meia = 4 + (50 - y) * 0.2
+            val meia = 4 + (38 - y) * 0.25
             for (x in (meio - meia).toInt()..(meio + meia).toInt()) {
                 val borda = abs(x - meio) > meia - 1.5
                 if (borda && ruido(x, y, 10, 5) > 0) continue
-                px[y * L + x] = if (y > 36) cor(236, 224, 150) else if (abs(x - meio) < meia * 0.45) cor(252, 250, 244) else cor(224, 220, 216)
+                px[y * L + x] = if (y > 28) cor(236, 224, 150) else if (abs(x - meio) < meia * 0.45) cor(252, 250, 244) else cor(224, 220, 216)
             }
         }
     }
@@ -234,13 +236,15 @@ object SpritesDeFornalha {
     }
 
     private fun estatua() = desenhar(0.9, 2.0) {
-        ret(14, 54, 50, 62, tom(OBSIDIANA, 14), 30) // o pedestal
-        poligono(18, 56, 20, 22, 26, 10, 38, 10, 44, 22, 46, 56, c = OBSIDIANA, relevo = 44) // o manto com capuz
+        val pedra = cor(88, 76, 104) // mais clara que a obsidiana: preto sobre preto some contra o templo
+        ret(14, 54, 50, 62, tom(pedra, 6), 30) // o pedestal
+        poligono(18, 56, 20, 22, 26, 10, 38, 10, 44, 22, 46, 56, c = pedra, relevo = 44) // o manto com capuz
+        fogo(18, 56, 20, 22, BRASA, 1); fogo(20, 22, 26, 10, BRASA, 1); fogo(26, 10, 38, 10, tom(BRASA, -30), 1) // a borda de brasa que desenha a silhueta
         elipse(32, 20, 8, 9, cor(14, 10, 20), 0) // o rosto na sombra
         fogo(27, 20, 29, 20, BRASA, 2); fogo(35, 20, 37, 20, BRASA, 2) // os olhos
-        for (x in listOf(24, 32, 40)) linha(x, 30, x - 1, 54, tom(OBSIDIANA, -16), 1)
-        poligono(20, 30, 8, 44, 14, 48, 26, 38, c = OBSIDIANA, relevo = 30)
-        poligono(44, 30, 56, 44, 50, 48, 38, 38, c = OBSIDIANA, relevo = 30)
+        for (x in listOf(24, 32, 40)) linha(x, 30, x - 1, 54, tom(pedra, -22), 1)
+        poligono(20, 30, 8, 44, 14, 48, 26, 38, c = pedra, relevo = 30)
+        poligono(44, 30, 56, 44, 50, 48, 38, 38, c = pedra, relevo = 30)
         fogo(32, 34, 32, 46, tom(BRASA, -30), 1) // o fio de brasa no peito
     }
 
