@@ -259,7 +259,12 @@ object SpritesDeVeiculos {
 
     private fun modeloDoBuggy(): List<Forma> {
         val amarelo = { alto: Double -> cor((255 - 16 * (1 - alto)).toInt(), (230 - 24 * (1 - alto)).toInt(), (56 - 10 * (1 - alto)).toInt()) }
-        val farol: Material = { _, _, _, _, _, _ -> cor(255, 246, 205, EMISSIVA) }
+        // o farol acende: miolo quase branco, vidro amarelo e, em volta, um halo claro (uma caixa maior, atrás)
+        val farol: Material = { _, y, z, _, _, _ ->
+            val d = hypot(abs(y) - 0.17, (z - 0.9) * 1.1) / 0.1
+            if (d < 0.5) cor(255, 253, 236, EMISSIVA) else if (d < 0.85) cor(255, 226, 120, EMISSIVA) else cor(255, 192, 64, EMISSIVA)
+        }
+        val halo: Material = { _, _, _, _, _, _ -> cor(255, 238, 180, EMISSIVA) }
         val tubo = lisa(232, 84, 44) // a gaiola laranja-vermelha: dá cor e separa do casco amarelo
         val casco: Material = { x, y, z, nx, ny, _ ->
             when {
@@ -288,7 +293,8 @@ object SpritesDeVeiculos {
             barra(-0.46, 0.38, -0.46, 0.88, 0.04, 0.26, 0.31, tubo), barra(-0.46, 0.38, -0.46, 0.88, 0.04, -0.31, -0.26, tubo),
             barra(-0.46, 0.88, 0.30, 0.88, 0.04, 0.26, 0.31, tubo), barra(-0.46, 0.88, 0.30, 0.88, 0.04, -0.31, -0.26, tubo),
             caixa(0.27, 0.33, -0.31, 0.31, 0.85, 0.91, tubo, 0.35), caixa(-0.49, -0.43, -0.31, 0.31, 0.85, 0.91, tubo, 0.35),
-            caixa(0.33, 0.42, -0.27, -0.07, 0.82, 0.98, farol, 0.0), caixa(0.33, 0.42, 0.07, 0.27, 0.82, 0.98, farol, 0.0), // dois faróis claros no alto da gaiola
+            caixa(0.31, 0.37, -0.31, -0.03, 0.78, 1.02, halo, 0.0), caixa(0.31, 0.37, 0.03, 0.31, 0.78, 1.02, halo, 0.0),
+            caixa(0.33, 0.42, -0.27, -0.07, 0.82, 0.98, farol, 0.0), caixa(0.33, 0.42, 0.07, 0.27, 0.82, 0.98, farol, 0.0), // dois faróis acesos no alto da gaiola
             barra(0.30, 0.88, 0.62, 0.42, 0.036, 0.26, 0.31, tubo), barra(0.30, 0.88, 0.62, 0.42, 0.036, -0.31, -0.26, tubo),
             barra(-0.46, 0.88, -0.10, 0.40, 0.032, 0.26, 0.31, tubo), barra(-0.46, 0.88, -0.10, 0.40, 0.032, -0.31, -0.26, tubo),
             barra(-0.08, 0.62, 0.30, 0.88, 0.03, 0.26, 0.31, tubo), barra(-0.08, 0.62, 0.30, 0.88, 0.03, -0.31, -0.26, tubo), // laterais: de frente a gaiola fica vazada
