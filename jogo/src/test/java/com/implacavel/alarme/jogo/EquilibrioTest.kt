@@ -14,11 +14,11 @@ import org.junit.Test
  * de 6 fora de 1 a 2); HARD com 3 mortes ou mais em TODA partida e até 14 min; EASY sem morrer e um pouco mais curto que o NORMAL. Com 10
  * mortes, toda partida dura de 1 a 3 min em toda dificuldade. Em todas há bicho vivo em média acima de 50% do tempo.
  *
- * O tempo, o EASY e o N = 10 fecham por mapa, e uma meta de 30 ainda tem bandos. As MORTES NÃO FECHAM: o piloto cai de forma muito irregular de uma
+ * O EASY, o N = 10 e o tempo do NORMAL fecham por mapa, menos o deserto no NORMAL (média de 472 s, abaixo dos 480), e uma meta de 30 ainda tem bandos. As MORTES NÃO FECHAM: o piloto cai de forma muito irregular de uma
  * semente para outra (qualquer retoque embaralha todas) e o `Dificuldade.dano` tem teto (HARD no máximo 2x o NORMAL, nenhum golpe derruba de vida
  * cheia). Por isso [normalFechaOTempoEMortesNoPiso] e [hardTemPisoDeMortesPorMapaEFechaEm14Min] conferem o piso que a medição de hoje sustenta, sem folga
- * além dela (o nome diz o piso, não a meta), e a meta de verdade está nos dois testes que se pulam com `assumeTrue` ([normalCaiUmaOuDuasVezes],
- * [hardCaiPeloMenosTresVezesEmTodaPartida]): aparecem como pulados com os números do momento e passam sozinhos no dia em que a meta fechar. Se um número quebrar, a `Dificuldade` ou o `Piloto` pedem retoque, não o teste.
+ * além dela (o nome diz o piso, não a meta), e a meta de verdade está nos três testes da meta ([normalLevaDe8a10Min], [normalCaiUmaOuDuasVezes],
+ * [hardCaiPeloMenosTresVezesEmTodaPartida]): em cada mapa que hoje a cumpre ([CUMPREM]) ela é exigida; os outros mapas só a pulam com `assumeTrue`, com os números do momento, e passam sozinhos no dia em que a meta fechar. Se um número quebrar, a `Dificuldade` ou o `Piloto` pedem retoque, não o teste.
  *
  * As partidas rodam em paralelo (a simulação é Kotlin puro) e o `println` mostra todas as linhas antes de qualquer conferência.
  */
@@ -26,6 +26,19 @@ class EquilibrioTest {
     private companion object {
         val sementes = (1L..6L).toList()
         const val VAO_MAXIMO = 175
+
+        /** Os mapas que hoje cumprem cada meta (a meta é exigida neles); nos outros ela só se pula. Mapa novo que a cumpre entra aqui. */
+        val CUMPREM = mapOf(
+            "tempo do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira"),
+            "mortes do NORMAL" to setOf("fornalha", "cidade", "deserto"),
+            "mortes do HARD" to setOf("floresta", "fornalha", "cidade", "geleira"),
+        )
+
+        /** Exige a meta [nome] nos mapas que a cumprem hoje e pula o teste, com os números do momento, se [fora] (mapa -> números) ainda tem algum mapa. */
+        fun exigirOuPular(nome: String, fora: Map<String, Any>) {
+            assertTrue("a meta ($nome) quebrou em mapa que a cumpria: ${fora.filterKeys { it in CUMPREM.getValue(nome) }}", fora.keys.none { it in CUMPREM.getValue(nome) })
+            assumeTrue("meta do GDD não fecha ($nome): $fora", fora.isEmpty())
+        }
 
         /** Mapa x dificuldade x semente, com a meta [n]: cada lista na ordem das sementes. */
         fun rodar(n: Int): Map<Dificuldade, Map<String, List<Metricas>>> {
@@ -50,10 +63,10 @@ class EquilibrioTest {
         for ((id, ms) in porMapa(Dificuldade.NORMAL)) {
             val tempos = ms.map { it.ate ?: 9999.0 }
             val mortes = ms.map { it.mortesDoJogador }
-            assertTrue("$id: tempo médio ${tempos.average()} s fora do piso de 7,7 a 10 min ($tempos)", tempos.average() in 460.0..600.0)
+            assertTrue("$id: tempo médio ${tempos.average()} s fora do piso de 7,8 a 10 min ($tempos)", tempos.average() in 470.0..600.0)
             assertTrue("$id: partida fora de 7,5 a 10,5 min ($tempos)", tempos.all { it in 450.0..630.0 })
-            // o piso de hoje, não a meta (a meta está em [normalCaiUmaOuDuasVezes]): média de 0,5 a 3 por mapa e nenhuma partida com mais de 6
-            assertTrue("$id: o piloto caiu em média ${mortes.average()} vezes, fora do piso de 0,5 a 3 ($mortes)", mortes.average() in 0.5..3.0)
+            // o piso de hoje, não a meta (a meta está em [normalCaiUmaOuDuasVezes]): média de 1 a 3 por mapa e nenhuma partida com mais de 6
+            assertTrue("$id: o piloto caiu em média ${mortes.average()} vezes, fora do piso de 1 a 3 ($mortes)", mortes.average() in 1.0..3.0)
             assertTrue("$id: partida do NORMAL com mais de 6 mortes ($mortes)", mortes.all { it <= 6 })
         }
     }
@@ -61,23 +74,26 @@ class EquilibrioTest {
     @Test fun hardTemPisoDeMortesPorMapaEFechaEm14Min() {
         for ((id, ms) in porMapa(Dificuldade.HARD)) {
             val mortes = ms.map { it.mortesDoJogador }
-            // o piso de hoje, não a meta (a meta está em [hardCaiPeloMenosTresVezesEmTodaPartida]): média de 2,5 por mapa e no máximo 2 partidas de 6 com menos de 3
-            assertTrue("$id: o HARD derrubou o piloto só ${mortes.average()} vezes em média ($mortes)", mortes.average() >= 2.5)
+            // o piso de hoje, não a meta (a meta está em [hardCaiPeloMenosTresVezesEmTodaPartida]): média de 2,6 por mapa e no máximo 2 partidas de 6 com menos de 3
+            assertTrue("$id: o HARD derrubou o piloto só ${mortes.average()} vezes em média ($mortes)", mortes.average() >= 2.6)
             assertTrue("$id: ${mortes.count { it < 3 }} partidas do HARD com menos de 3 mortes ($mortes)", mortes.count { it < 3 } <= 2)
             assertTrue("$id: o HARD passou de 14 min (${ms.map { it.ate?.toInt() }})", ms.all { (it.ate ?: 9999.0) <= 14 * 60 })
         }
     }
 
-    /** A meta do GDD para o NORMAL (1 a 2 mortes, no máximo 1 partida de 6 fora): pulada, com os números do momento, enquanto não fecha; passa sozinha no dia em que fechar. */
-    @Test fun normalCaiUmaOuDuasVezes() {
-        val fora = porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.mortesDoJogador } }.filter { (_, m) -> m.average() !in 1.0..2.0 || m.count { it !in 1..2 } > 1 }
-        assumeTrue("meta do GDD não fecha, NORMAL fora de 1 a 2 mortes: $fora", fora.isEmpty())
+    /** A meta do GDD para o tempo do NORMAL (média de 8 a 10 min por mapa): exigida nos mapas que a cumprem; o deserto (472 s) a pula. */
+    @Test fun normalLevaDe8a10Min() {
+        exigirOuPular("tempo do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 }.average() }.filter { (_, t) -> t !in 480.0..600.0 })
     }
 
-    /** A meta do GDD para o HARD (3 mortes ou mais em toda partida): pulada, com os números do momento, enquanto não fecha; passa sozinha no dia em que fechar. */
+    /** A meta do GDD para o NORMAL (1 a 2 mortes, no máximo 1 partida de 6 fora): exigida nos mapas que a cumprem; os outros a pulam, com os números do momento. */
+    @Test fun normalCaiUmaOuDuasVezes() {
+        exigirOuPular("mortes do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.mortesDoJogador } }.filter { (_, m) -> m.average() !in 1.0..2.0 || m.count { it !in 1..2 } > 1 })
+    }
+
+    /** A meta do GDD para o HARD (3 mortes ou mais em toda partida): exigida nos mapas que a cumprem; o deserto a pula, com os números do momento. */
     @Test fun hardCaiPeloMenosTresVezesEmTodaPartida() {
-        val fora = porMapa(Dificuldade.HARD).mapValues { (_, ms) -> ms.map { it.mortesDoJogador } }.filter { (_, m) -> m.any { it < 3 } }
-        assumeTrue("meta do GDD não fecha, HARD com menos de 3 mortes: $fora", fora.isEmpty())
+        exigirOuPular("mortes do HARD", porMapa(Dificuldade.HARD).mapValues { (_, ms) -> ms.map { it.mortesDoJogador } }.filter { (_, m) -> m.any { it < 3 } })
     }
 
     @Test fun easyTerminaSemMorrerEUmPoucoAntesDoNormal() {
