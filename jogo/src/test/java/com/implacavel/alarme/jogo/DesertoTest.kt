@@ -246,7 +246,8 @@ class DesertoTest {
             return (0 until 320).map { pixels[179 * 320 + it] }
         }
         assertTrue("solto: o chão de sempre", baseDoQuadro(0.0).toSet().size > 20)
-        assertTrue("afundado: a faixa de areia cobre a última linha", baseDoQuadro(RegraDoDeserto.AFUNDO).toSet().size <= 2)
+        val solto = baseDoQuadro(0.0)
+        assertTrue("afundado: a faixa de areia cobre a última linha", baseDoQuadro(RegraDoDeserto.AFUNDO).zip(solto).count { (a, b) -> a != b } > 300)
     }
 
     @Test fun naTempestadeOsRiscosDeAreiaCruzamATela() {

@@ -400,4 +400,64 @@ class RenderTest {
     @Test fun chefeAtrasDaParedeQueFechaComMuroBaixoNaFrenteNaoVazaPelaFaceDoMuro() {
         assertEquals(0, vazamento("###########", "1") { Bicho(it.tema.chefe, 8.5, 1.5) })
     }
+
+    /** De dentro de uma sala com teto, o que é alto atrás da parede (palmeira, poste, farol, o chefe) não pinta o forro acima do topo dela. */
+    @Test fun spriteAltoAtrasDaParedeDaSalaNaoApareceNoForro() {
+        val legenda = ".: piso=assoalho teto=forro\n#: parede=tijolo altura=1.5\no: piso=grama"
+        val grade = arrayOf("###########", "#.........#", "###########") + Array(8) { "ooooooooooo" }
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        val sem = quadro(p, 3.5, 1.5, PI / 2)
+        val antes = p.objetos.size
+        listOf("palmeira" to 4.5, "farol" to 5.5, "poste" to 6.5).forEach { (id, y) ->
+            p.objetos += ObjetoVivo(objetoDe(id)!!, 3.5, y)
+            assertArrayEquals("$id mexeu no quadro", sem, quadro(p, 3.5, 1.5, PI / 2))
+            p.objetos.removeAt(antes)
+        }
+        p.bichos += Bicho(p.tema.chefe, 3.5, 5.5)
+        assertArrayEquals("o chefe mexeu no quadro", sem, quadro(p, 3.5, 1.5, PI / 2))
+    }
+
+    /** Pela janela de dentro de uma cabana a árvore alta lá fora só se vê pelo vidro: acima do topo da parede é forro. */
+    @Test fun arvoreAltaLaForaNaoApareceNoForroPelaJanelaDeDentro() {
+        val legenda = ".: piso=assoalho teto=forro\nW: piso=grama parede=tijolo janela altura=1.5\n#: parede=tijolo altura=1.5\no: piso=grama"
+        val grade = Array(4) { "ooooooooooo" } + "#####W#####" + Array(6) { "#.........#" } + "###########"
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        val sem = quadro(p, 5.5, 10.5, -PI / 2)
+        p.objetos += ObjetoVivo(PINHEIRO_ALTO, 5.5, 1.5)
+        assertTrue("acima do topo da parede só há forro", iguaisNaBanda(sem, quadro(p, 5.5, 10.5, -PI / 2), 0, W, 0, 41))
+    }
+
+    /** O marco visto de dentro de um prédio da Cidade: nenhum pixel que não é céu muda acima do horizonte (o forro, o topo da parede). É céu o pixel que acompanha a cor do céu (também através do vidro): o quadro sem a torre sai duas vezes, com duas cores de céu. */
+    @Test fun deDentroDeQualquerPredioOMarcoSoPintaOCeu() {
+        val mapa = Mapa.ler(javaClass.getResource("/mapas/cidade.txt")!!.readText().replace(" janela", "")) // sem janelas: o vidro é do outro teste
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
+        val ceu = p.tema.ceu
+        val guardado = ceu.copyOf()
+        val torre = ObjetoVivo(objetoDe("torre-acesa")!!, mapa.marco.x, mapa.marco.y)
+        try {
+            p.objetos.removeAll { it.tipo.marco }
+            var vistas = 0
+            for (cy in 0 until mapa.altura step 9) for (cx in 0 until mapa.largura step 9) {
+                if (!mapa.celula(cx, cy).let { it.teto != null && it.parede == null }) continue
+                val x = cx + 0.5
+                val y = cy + 0.5
+                for (d in listOf(-0.4, 0.0, 0.4)) {
+                    val a = Math.atan2(mapa.marco.y - y, mapa.marco.x - x) + d
+                    ceu.fill(0xFFFF00FF.toInt())
+                    val sem = quadro(p, x, y, a)
+                    p.objetos += torre
+                    val com = quadro(p, x, y, a)
+                    p.objetos.removeAt(p.objetos.size - 1)
+                    ceu.fill(0xFF00FFFF.toInt())
+                    val outro = quadro(p, x, y, a)
+                    val fora = (0 until W * H / 2).count { sem[it] != com[it] && sem[it] == outro[it] } // acima do horizonte: o pé da torre pousa na linha dele
+                    assertEquals("a torre pinta $fora pixels fora do céu em ($x, $y), olhando $d do marco", 0, fora)
+                    vistas++
+                }
+            }
+            assertTrue("poucas vistas: $vistas", vistas > 100)
+        } finally {
+            guardado.copyInto(ceu)
+        }
+    }
 }
