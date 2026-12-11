@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -234,8 +234,8 @@ private fun TelaAlarme(alarme: Alarme) {
         }
         // O jogo não tem casca: o pop-up do degrau (escuro) e, num teste, os botões de etapa ficam no pé dele, entre o direcional e o tiro
         if (partida != null) {
-            // Só o recuo do pé: o eixo da coluna é o da tela, o mesmo da mira
-            Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).widthIn(max = 312.dp).padding(bottom = PE_DO_JOGO), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+            // As barras estão escondidas: só o recorte da câmera recua o pé (o eixo da coluna é o da tela, o mesmo da mira)
+            Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom)).widthIn(max = 312.dp).padding(bottom = PE_DO_JOGO), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
                 aviso?.let { PopupDoDegrau(it, escuro = true) }
                 noTeste?.let { e ->
                     // a pílula escura do HUD: o texto claro some na areia do Desert
@@ -382,7 +382,7 @@ fun PopupDoDegrau(aviso: AvisoDaEscada, modifier: Modifier = Modifier, escuro: B
             .fillMaxWidth()
             .height(40.dp)
             .background(if (escuro) CoresDoGame.hud.copy(alpha = 0.85f) else Cores.superficie, MaterialTheme.shapes.small)
-            .padding(start = Espaco.medio, end = Espaco.conteudo),
+            .padding(start = if (escuro) Espaco.conteudo else Espaco.medio, end = Espaco.conteudo), // o escuro alinha com o texto dos botões da pílula
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(aviso.texto, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = texto)
