@@ -259,6 +259,7 @@ class FlorestaTest {
         p.jogador.x = cx + 10.0
         repeat(3) { p.passo(dt, Entrada()) }
         assertTrue("o Espreita solto voltou ao centro da moita", hypot(e.x - cx, e.y - cy) > 1.0)
+        assertFalse("o Espreita solto ficou oculto", e.oculto)
     }
 
     @Test fun aMoldurasDeFolhasEscurecemAsBordasEDeixamOCentroLivre() {
