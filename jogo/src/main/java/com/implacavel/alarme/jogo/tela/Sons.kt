@@ -73,8 +73,8 @@ class Sons(private val mesa: Misturador, private val banco: () -> Banco? = Banco
         if (sequencia >= 2) mesa.tocar(b.combo, 1.0, 0.0, 1.0 + 0.12 * (sequencia - 2).coerceAtMost(5))
     }
 
-    /** Os bichos "chefe-*" (uma pele por tema) falam com a voz do chefe; um id que não conhecemos usa a do Rastejo. */
-    private fun voz(b: Banco, id: String) = if (id.startsWith("chefe")) "chefe" else if (id in b.aviso) id else "rastejo"
+    /** Uma pele de tema ("chefe-gelo", "casco-gelo") fala com a voz do tipo (o que vem antes do traço); um id que não conhecemos usa a do Rastejo. */
+    private fun voz(b: Banco, id: String) = id.substringBefore('-').takeIf { it in b.aviso } ?: "rastejo"
 
     private companion object {
         const val AMBIENTE = 0

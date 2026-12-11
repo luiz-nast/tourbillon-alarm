@@ -76,7 +76,7 @@ object SpritesDeBichos {
         "bolha" to Quadros(0.85, 0.85, DesenhosDeBichos.bolha(Paleta(0xE8405A, 0xFFB0A0, 0x52202E, 0x201018)), DesenhosDeBichos.estouroDaBolha()),
         "espreita" to Quadros(0.8, 1.05, DesenhosDeBichos.espreita(Paleta(0x5E6E80, 0xA8B4C0, 0xE8E4C0, 0xD8FF40))),
         "chefe" to Quadros(1.9, 2.1, DesenhosDeBichos.chefe(PELE_DO_CHEFE)),
-    ) + PelesDaFloresta.quadros + PelesDeFornalha.todas + PelesDaCidade.todas
+    ) + PelesDaFloresta.quadros + PelesDeFornalha.todas + PelesDaCidade.todas + SpritesDeGeleira.peles
 
     /** Os projéteis dos bichos (o `sprite` do `Projetil`): a bola do Cuspidor e a rajada do Chefe. Entram em `SpritesDeObjetos.todas`. */
     val projeteis: Map<String, Sprite> = mapOf(

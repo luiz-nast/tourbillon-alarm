@@ -2,3 +2,4 @@ exemplo
 floresta
 fornalha
 cidade
+geleira

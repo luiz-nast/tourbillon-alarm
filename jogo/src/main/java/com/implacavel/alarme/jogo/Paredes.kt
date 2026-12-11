@@ -114,5 +114,5 @@ object Paredes {
         "concreto" to textura(::concreto),
         "porta" to textura(::porta),
         "telha" to textura(::telha),
-    ) + Predios.paredes + TexturasDeFloresta.paredes + TexturasDeFornalha.paredes + TexturasDeCidade.paredes
+    ) + Predios.paredes + TexturasDeFloresta.paredes + TexturasDeFornalha.paredes + TexturasDeCidade.paredes + TexturasDeGeleira.paredes
 }

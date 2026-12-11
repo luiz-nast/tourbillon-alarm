@@ -77,4 +77,5 @@ val TEMAS = listOf(
         peles = mapOf("rastejo" to "rastejo-fornalha", "bolha" to "bolha-fornalha", "cuspidor" to "cuspidor-fornalha", "casco" to "casco-fornalha", "cuspe" to "cuspe-fornalha", "rajada" to "rajada-fornalha"),
     ),
     CIDADE,
+    GELEIRA,
 )
