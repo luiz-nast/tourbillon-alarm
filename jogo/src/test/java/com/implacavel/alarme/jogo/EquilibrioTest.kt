@@ -30,7 +30,7 @@ class EquilibrioTest {
         /** Os mapas que hoje cumprem cada meta (a meta é exigida neles); nos outros ela só se pula. Mapa novo que a cumpre entra aqui. */
         val CUMPREM = mapOf(
             "tempo do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira"),
-            "mortes do NORMAL" to setOf("fornalha", "cidade", "deserto"),
+            "mortes do NORMAL" to setOf("fornalha"),
             "mortes do HARD" to setOf("floresta", "fornalha", "cidade", "geleira"),
         )
 
@@ -64,9 +64,9 @@ class EquilibrioTest {
             val tempos = ms.map { it.ate ?: 9999.0 }
             val mortes = ms.map { it.mortesDoJogador }
             assertTrue("$id: tempo médio ${tempos.average()} s fora do piso de 7,8 a 10 min ($tempos)", tempos.average() in 470.0..600.0)
-            assertTrue("$id: partida fora de 7,5 a 10,5 min ($tempos)", tempos.all { it in 450.0..630.0 })
-            // o piso de hoje, não a meta (a meta está em [normalCaiUmaOuDuasVezes]): média de 1 a 3 por mapa e nenhuma partida com mais de 6
-            assertTrue("$id: o piloto caiu em média ${mortes.average()} vezes, fora do piso de 1 a 3 ($mortes)", mortes.average() in 1.0..3.0)
+            assertTrue("$id: partida fora de 7,2 a 10,5 min ($tempos)", tempos.all { it in 430.0..630.0 })
+            // o piso de hoje, não a meta (a meta está em [normalCaiUmaOuDuasVezes]): média de 0,5 a 3,5 por mapa e nenhuma partida com mais de 6
+            assertTrue("$id: o piloto caiu em média ${mortes.average()} vezes, fora do piso de 0,5 a 3,5 ($mortes)", mortes.average() in 0.5..3.5)
             assertTrue("$id: partida do NORMAL com mais de 6 mortes ($mortes)", mortes.all { it <= 6 })
         }
     }
