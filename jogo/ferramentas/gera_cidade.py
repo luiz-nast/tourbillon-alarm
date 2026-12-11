@@ -753,11 +753,15 @@ def caminho(a, b):
     return r[::-1]
 
 
+FOLGA = 0.3
+
+
 def trilha_ok(a, b):
     n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1])))
     for i in range(n + 1):
         x = a[0] + (b[0] - a[0]) * i / n; y = a[1] + (b[1] - a[1]) * i / n
-        if not passavel(int(x + 0.5), int(y + 0.5)): return False  # a Mapa guarda o centro (x + 0,5) e a célula é o piso dele
+        # a Mapa guarda o centro (x + 0,5) e a célula é o piso dele; o jogador (raio 0,25) tem de caber: o altar e o renascer caem nos pontos da trilha
+        if not all(passavel(int(x + 0.5 + dx), int(y + 0.5 + dy)) for dx in (-FOLGA, 0, FOLGA) for dy in (-FOLGA, 0, FOLGA)): return False
     return True
 
 

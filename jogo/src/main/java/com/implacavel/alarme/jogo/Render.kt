@@ -486,7 +486,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
             val prof = sProf[s]
             val xs = sCentro[s] - sLarg[s] / 2
             if (sMarco[s]) { marcoDe = xs; marcoAte = xs + sLarg[s] }
-            val naFrenteDoMarco = !sMarco[s] && xs < marcoAte && xs + sLarg[s] > marcoDe
+            val naFrenteDoMarco = sAlto[s] && !sMarco[s] && xs < marcoAte && xs + sLarg[s] > marcoDe
             // O marco além do alcance só encontra as paredes que o raio viu (e só até o topo delas), e a névoa nunca o apaga de todo
             val pz = if (sMarco[s]) minOf(prof, alcance + 0.5) else prof
             val nv = if (sMarco[s] || naFrenteDoMarco) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
