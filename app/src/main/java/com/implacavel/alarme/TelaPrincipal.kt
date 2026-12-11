@@ -35,8 +35,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -301,14 +299,7 @@ private fun LinhaDoAlarme(alarme: Alarme, divisor: Boolean, onLigar: (Boolean) -
         onClick = onClick,
         divisor = divisor,
         fim = {
-            Switch(
-                alarme.ativo, onLigar, Modifier.padding(start = Espaco.conteudo),
-                thumbContent = if (alarme.ativo) ({ Icon(painterResource(R.drawable.ic_visto), contentDescription = null, Modifier.size(16.dp)) }) else null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White, checkedTrackColor = Cores.tinta, checkedBorderColor = Cores.tinta, checkedIconColor = Cores.tinta,
-                    uncheckedThumbColor = Cores.contorno, uncheckedTrackColor = Cores.fundo, uncheckedBorderColor = Cores.contorno,
-                ),
-            )
+            Interruptor(alarme.ativo, onLigar, Modifier.padding(start = Espaco.conteudo))
         },
     ) {
         HoraERotulo(alarme.horario, alarme.rotulo, if (apagado) Cores.tinta3 else Cores.tinta, if (apagado) Cores.tinta3 else Cores.tinta2)

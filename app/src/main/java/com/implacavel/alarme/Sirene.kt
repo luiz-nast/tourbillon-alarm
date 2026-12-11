@@ -162,15 +162,19 @@ class Sirene(private val ctx: Context) {
         quedas = 0
         fator = 1f // a música nova começa no volume cheio
         subirAoPiso() // calado, o volume era da pessoa (ex.: abaixou pro YouTube)
-        // Foco de áudio pausa a música ou o vídeo de outros apps até o alarme acabar ([desligar]).
-        // Pedido de novo a cada vez: se outro app tomou o foco no meio, ele pausa de novo
+        pedirFoco()
+        tocarSom()
+        vibrar()
+    }
+
+    /** Foco de áudio pausa a música ou o vídeo de outros apps até o alarme acabar ([desligar]).
+     *  Pedido de novo a cada vez: se outro app tomou o foco no meio, ele pausa de novo. O teste direto chama só ele (sem som). */
+    fun pedirFoco() {
         val pedido = foco ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(ATRIBUTOS)
             .build()
             .also { foco = it }
         audio.requestAudioFocus(pedido)
-        tocarSom()
-        vibrar()
     }
 
     /** A música caiu (o MediaPlayer deu erro ou parou): toca de novo, do começo. */
