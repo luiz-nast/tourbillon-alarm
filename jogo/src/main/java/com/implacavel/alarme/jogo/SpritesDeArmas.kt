@@ -329,7 +329,6 @@ object SpritesDeArmas {
             p.escala = 0.84
             p.ancora(0.84, -0.22)
             p.placa(listOf(0.0, 0.0, -0.03, 0.09, 0.12, 0.05, 0.14, 0.0, 0.12, -0.05, -0.03, -0.09), ACO_ESCURO) // o bico aberto em funil
-            p.piloto()
             p.cano(0.1, 0.8, 0.0, 0.05, 0.06, ACO)                                                 // o cano de vazão
             p.placa(listOf(0.3, -0.07, 0.3, 0.08, 0.36, 0.08, 0.36, -0.07), BRONZE)
             p.disco(0.5, -0.3, 0.22, cor(190, 60, 40))                                             // o tanque redondo, que se vê à frente
@@ -453,17 +452,7 @@ object SpritesDeArmas {
         private fun elipseF(cu: Double, cv: Double, ru: Double, rv: Double) =
             Forma({ u, v -> ((u - cu) / ru).pow(2) + ((v - cv) / rv).pow(2) <= 1 }, cu - ru, cv - rv, cu + ru, cv + rv)
 
-        private fun capsula(u0: Double, v0: Double, u1: Double, v1: Double, l: Double): Forma {
-            val dx = u1 - u0; val dy = v1 - v0
-            val q = dx * dx + dy * dy
-            return Forma(
-                { u, v ->
-                    val k = (((u - u0) * dx + (v - v0) * dy) / q).coerceIn(0.0, 1.0)
-                    hypot(u - (u0 + k * dx), v - (v0 + k * dy)) <= l / 2
-                },
-                min(u0, u1) - l / 2, min(v0, v1) - l / 2, max(u0, u1) + l / 2, max(v0, v1) + l / 2,
-            )
-        }
+        private fun capsula(u0: Double, v0: Double, u1: Double, v1: Double, l: Double) = afilada(u0, v0, u1, v1, l, l)
 
         // tintas (a luz vem de cima: t alto)
 
@@ -621,12 +610,6 @@ object SpritesDeArmas {
             disco(s - 0.02, h, r * 1.7, cor(70, 200, 240))
             desenhar(elipseF(0.5 + h, s - 0.02, r * 1.4, r * 1.4), Tinta { _, _, t, q, _ -> mix(cor(220, 255, 255), cor(60, 170, 235), hypot(t - 0.5, q - 0.5) * 2) })
             desenhar(elipseF(0.5 + h, s - 0.02, r, r), Tinta { _, _, t, q, _ -> mix(cor(255, 255, 255), cor(150, 240, 255), hypot(t - 0.55, q - 0.45) * 1.8) })
-        }
-
-        fun piloto() {
-            elipse(-0.08, 0.0, 0.06, 0.04, cor(255, 120, 30))                                                                   // a chama piloto: uma gota de fogo à frente do bico
-            elipse(-0.075, 0.0, 0.04, 0.026, cor(255, 190, 60))
-            desenhar(elipseF(0.5, -0.07, 0.016, 0.034), Tinta { _, _, _, q, _ -> mix(cor(255, 250, 215), cor(255, 200, 80), q) })
         }
 
         // acabamento
