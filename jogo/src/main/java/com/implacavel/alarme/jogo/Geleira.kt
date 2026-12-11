@@ -49,7 +49,7 @@ class RegraDaGeleira : RegraDoTema {
         if (p.cabe(j.x, j.y + ey)) j.y += ey
     }
 
-    /** A neve que cai em volta do jogador: lascas brancas que saltam e somem logo, nunca coladas na câmera (viram blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
+    /** A neve que cai em volta do jogador: flocos pequenos que o vento leva de lado, nunca colados na câmera (viram blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
     private fun soprar(p: Partida, dt: Double) {
         val j = p.jogador
         if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
@@ -62,7 +62,7 @@ class RegraDaGeleira : RegraDoTema {
             val x = j.x + r * cos(a)
             val y = j.y + r * sin(a)
             val c = p.mapa.celula(x.toInt(), y.toInt())
-            if (c.teto == null && c.parede == null) p.particulas.faisca(x, y, flocos.nextDouble(0.1, 1.2), FLOCO, 1)
+            if (c.teto == null && c.parede == null) p.particulas.floco(x, y, flocos.nextDouble(0.3, 2.0), VENTO_X, VENTO_Y)
         }
     }
 
@@ -76,7 +76,8 @@ class RegraDaGeleira : RegraDoTema {
         const val MINIMA = 0.3
         private const val SALTO = 0.6
         private const val FLOCOS_POR_SEGUNDO = 150
-        private const val FLOCO = 0xFFF4FAFF.toInt()
+        private const val VENTO_X = 2.6
+        private const val VENTO_Y = 0.8
 
         /** 1 = céu limpo; na nevasca desce até [MINIMA], suave nas pontas. */
         fun visibilidadeEm(t: Double): Double {

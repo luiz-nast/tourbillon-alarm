@@ -43,11 +43,14 @@ class Particulas {
     }
 
     /** A gosma de um bicho que morreu: [n] gotas da [cor] dele, num leque curto e baixo; uma a cada quatro é um pingo escuro. */
-    fun gosma(px: Double, py: Double, pz: Double, c: Int, n: Int) = leque(px, py, pz, n, 2.4, 2.8, 0.9, 0.07) { Pintura.tom(c, if (it % 4 == 0) -70 else sorteio.nextInt(-28, 18)) }
+    fun gosma(px: Double, py: Double, pz: Double, c: Int, n: Int) = leque(px, py, pz, n, 2.4, 2.8, 0.9, 0.05) { Pintura.tom(c, if (it % 4 == 0) -70 else sorteio.nextInt(-28, 18)) }
 
     /** O impacto de um tiro: [n] lascas da cor [c] e, a cada três, uma lasca bem clara que brilha; rápidas e curtas. */
     fun faisca(px: Double, py: Double, pz: Double, c: Int, n: Int) =
         leque(px, py, pz, n, 2.4, 2.2, 0.45, 0.08) { Pintura.tom(c, if (it % 3 == 0) 100 else sorteio.nextInt(-20, 40)) }
+
+    /** Um floco de neve levado pelo vento: pontinho branco que sobe um pouco, deriva com ([vx], [vy]) e cai; sem lambda nem sorteio, nada alocado. */
+    fun floco(px: Double, py: Double, pz: Double, vx: Double, vy: Double) = emitir(px, py, pz, vx, vy, 3.6, 0.8, FLOCO, 0.035)
 
     /** A bola de fogo de uma explosão de [raio] células: brasas amarelas, laranjas e fumaça. */
     fun fogo(px: Double, py: Double, raio: Double) =
@@ -77,6 +80,7 @@ class Particulas {
         private const val GRAVIDADE = 9.0
         private val coresDeBicho = HashMap<Quadros, Int>()
         private val coresDeParede = HashMap<String, Int>()
+        private const val FLOCO = 0xFFF4FAFF.toInt()
         private val FOGO = intArrayOf(0xFFFFE070.toInt(), 0xFFFF8A2A.toInt(), 0xFFE0481C.toInt(), 0xFF5A524E.toInt())
 
         /** A cor das lascas de uma parede: a média da textura dela. */
