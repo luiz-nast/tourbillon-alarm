@@ -131,7 +131,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             mira(c, l.w / 2, l.h / 2, l.dp)
             destino?.let { setaNaBorda(c, l, p, it.x, it.y) }
             combo(c, l, p)
-            if (p.escondido) escrever(c, "Hidden", l.w / 2, l.faixa.b + 68 * l.dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = l.dp, sombra = true)
+            if (p.escondido) escrever(c, "Hidden", l.w / 2, l.faixa.b + 84 * l.dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = l.dp, sombra = true)
         }
         faixa(c, l, p, e)
         if (escolha != null) altar(c, l, escolha)
@@ -213,14 +213,18 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         bussola(c, l, p)
         val v = l.vida
         pastilha(c, dp, v.e - 16 * dp, l.topo + 8 * dp, v.d + 16 * dp, l.topo + 64 * dp)
-        escrever(c, "Health", v.e, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, dp = dp)
-        escrever(c, if (cabeNoTexto(e.vida)) numero(e.vida) else "∞", v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
+        // Dentro do veículo quem apanha é ele: a pastilha passa a mostrar a vida dele
+        val carro = p.dirigindo
+        val vida = carro?.let { ceil(it.vida).toInt() } ?: e.vida
+        val cheia = if (carro != null) (carro.vida / carro.tipo.vida).toFloat() else e.vida.toFloat() / e.vidaMax
+        escrever(c, if (carro != null) "Vehicle" else "Health", v.e, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, dp = dp)
+        escrever(c, if (cabeNoTexto(vida)) numero(vida) else "∞", v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
         retf.set(v.e, l.topo + 44 * dp, v.d, l.topo + 52 * dp)
         tinta.style = Paint.Style.FILL
         tinta.color = CoresDoHud.TRILHO
         c.drawRoundRect(retf, 4 * dp, 4 * dp, tinta)
-        tinta.color = if (e.emVeiculo) CoresDoHud.com(CoresDoHud.TEXTO, 0.3f) else CoresDoHud.TEXTO // dentro do veículo quem apanha é ele: a vida de quem dirige não é a que cai
-        retf.right = v.e + v.larg * (e.vida.toFloat() / e.vidaMax).coerceIn(0f, 1f)
+        tinta.color = CoresDoHud.TEXTO
+        retf.right = v.e + v.larg * cheia.coerceIn(0f, 1f)
         c.drawRoundRect(retf, 4 * dp, 4 * dp, tinta)
         val d = l.dificuldade
         pastilha(c, dp, d.e, d.t, d.d, d.b, 24 * dp)
@@ -256,10 +260,14 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             c.drawLine(x, l.topo + 22 * dp - (if (k == 0) 5 else 0) * dp, x, l.topo + 30 * dp, tinta)
         }
         tinta.strokeCap = Paint.Cap.BUTT
-        val x = b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade
-        losango(c, x, l.topo + 20 * dp, if (d.altar) 9 * dp else 7 * dp, d.altar)
+        val r = if (d.altar) 9 * dp else 7 * dp
+        val x = b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * (metade - r) // o losango trava dentro da fita, sem vazar da pastilha
+        losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
-        escrever(c, textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { "${d.nome}  $metros m" }, b.cx, l.topo + 53 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        val texto = textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { "${d.nome}  $metros m" }
+        t500.textSize = 14 * dp
+        val tam = 14f * minOf(1f, (b.larg + 8 * dp - 32 * dp) / t500.measureText(texto)) // um nome comprido encolhe até caber na pastilha, com 16 dp de borda
+        escrever(c, texto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
     /** Losango cheio (o lugar) ou vazado (o altar), de meia diagonal [r]. */
@@ -317,7 +325,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         retf.set(l.w / 2 - meia, y - (if (noMapa) 28 else 50) * dp, l.w / 2 + meia, y + 20 * dp)
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
         if (!noMapa) escrever(c, "Now entering", l.w / 2, y - 28 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp)
-        escrever(c, titulo, l.w / 2, y + 10 * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp)
+        escrever(c, titulo, l.w / 2, y + (if (noMapa) 6 else 10) * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp)
     }
 
     // ---- os controles
