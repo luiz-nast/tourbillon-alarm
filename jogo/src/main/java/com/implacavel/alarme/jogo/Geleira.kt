@@ -49,20 +49,23 @@ class RegraDaGeleira : RegraDoTema {
         if (p.cabe(j.x, j.y + ey)) j.y += ey
     }
 
-    /** A neve que cai em volta do jogador: flocos pequenos que o vento leva de lado, nunca colados na câmera (viram blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
+    /** A neve que cai em volta do jogador: flocos pequenos que nascem altos e o vento leva de lado, sorteados em volta de onde ele estará (nunca colados na câmera, que os faria blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
     private fun soprar(p: Partida, dt: Double) {
         val j = p.jogador
         if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
+        // para onde o jogador anda: o sorteio vai à frente dele, e o floco não chega colado na câmera
+        val vx = if (ultimoX.isNaN() || dt <= 0) 0.0 else ((j.x - ultimoX) / dt).coerceIn(-VELOCIDADE_MAX, VELOCIDADE_MAX)
+        val vy = if (ultimoY.isNaN() || dt <= 0) 0.0 else ((j.y - ultimoY) / dt).coerceIn(-VELOCIDADE_MAX, VELOCIDADE_MAX)
         // Por taxa, não por passo: a densidade é a mesma a 10, 30 ou 120 quadros por segundo.
         emitir += dt * FLOCOS_POR_SEGUNDO
         while (emitir >= 1) {
             emitir--
             val a = flocos.nextDouble(0.0, 6.2832)
             val r = flocos.nextDouble(3.0, 8.0)
-            val x = j.x + r * cos(a)
-            val y = j.y + r * sin(a)
+            val x = j.x + vx * 0.8 + r * cos(a)
+            val y = j.y + vy * 0.8 + r * sin(a)
             val c = p.mapa.celula(x.toInt(), y.toInt())
-            if (c.teto == null && c.parede == null) p.particulas.floco(x, y, flocos.nextDouble(0.3, 2.0), VENTO_X, VENTO_Y)
+            if (c.teto == null && c.parede == null) p.particulas.floco(x, y, flocos.nextDouble(1.0, 2.5), VENTO_X, VENTO_Y)
         }
     }
 
@@ -75,7 +78,8 @@ class RegraDaGeleira : RegraDoTema {
         const val RAMPA = 2.5
         const val MINIMA = 0.3
         private const val SALTO = 0.6
-        private const val FLOCOS_POR_SEGUNDO = 150
+        private const val FLOCOS_POR_SEGUNDO = 300
+        private const val VELOCIDADE_MAX = 6.0
         private const val VENTO_X = 2.6
         private const val VENTO_Y = 0.8
 
