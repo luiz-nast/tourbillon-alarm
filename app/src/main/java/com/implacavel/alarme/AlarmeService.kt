@@ -340,6 +340,7 @@ class AlarmeService : Service() {
     private var esperaDesbloqueio: BroadcastReceiver? = null
     private lateinit var processador: PowerManager.WakeLock
     private var telaAberta = true
+    private var nasceuMuda = false // o serviço nasceu de um teste direto: a ID_TOCANDO nunca alertou, e um update com tela cheia viraria pop-up sobre a tela do STOP
     private var foraAte = 0L // SystemClock.elapsedRealtime
     private var escada = Escada.desde(0) // a escada de bipes da atividade de agora ([iniciarEscada])
     private var descida: Pair<Int, Long>? = null // a última descida do sacudir: o degrau de onde veio e até quando o pop-up a mostra
@@ -664,6 +665,7 @@ class AlarmeService : Service() {
         // Outro alarme tomou o lugar no meio ([EmAndamento.juntar]): a corrente dele começa do começo
         val trocou = jaTocava && _tocando.value?.id != alarme.id
         _tocando.value = alarme
+        if (!jaTocava) nasceuMuda = alarme.pulaToque
         if (trocou && atividade() == Atividade.TALK && talkComecou) anotarConversa() // a conversa da corrente velha não segue: as anotações saem agora
         if (!jaTocava || trocou) esquecerManha()
         mostrarNotificacao(alarme)
@@ -1958,7 +1960,7 @@ class AlarmeService : Service() {
         tiposPedidos = tipo
         tiposPedidosEm = SystemClock.elapsedRealtime()
         tiposDoServico = tipo
-        runCatching { ServiceCompat.startForeground(this, Notificacoes.ID_TOCANDO, criarNotificacao(alarme), tipo) }
+        runCatching { ServiceCompat.startForeground(this, Notificacoes.ID_TOCANDO, criarNotificacao(alarme, nasceuMuda), tipo) }
             .onFailure {
                 // O Android não deixou os tipos de localização ou microfone (sem permissão, ou a tela não está na frente):
                 // segue só com o de sempre; a etapa então precisa da tela
@@ -1966,7 +1968,7 @@ class AlarmeService : Service() {
                 tiposDoServico = comum
                 // De novo no meio do alarme, com o app em segundo plano, o Android pode recusar este também: sem cair (uma
                 // queda conta pra válvula de defeito), o serviço segue no primeiro plano que já tinha
-                runCatching { ServiceCompat.startForeground(this, Notificacoes.ID_TOCANDO, criarNotificacao(alarme), comum) }
+                runCatching { ServiceCompat.startForeground(this, Notificacoes.ID_TOCANDO, criarNotificacao(alarme, nasceuMuda), comum) }
                     .onFailure { e -> Log.w(TAG, "Serviço: o Android não deixou nem o tipo de sempre (${e.javaClass.simpleName})") }
             }
     }
@@ -2019,7 +2021,7 @@ class AlarmeService : Service() {
         val texto = textoDaNotificacao(alarme)
         if (texto == ultimoTextoDaNotificacao) return
         ultimoTextoDaNotificacao = texto
-        notificacoes().notify(Notificacoes.ID_TOCANDO, criarNotificacao(alarme))
+        notificacoes().notify(Notificacoes.ID_TOCANDO, criarNotificacao(alarme, nasceuMuda))
     }
 
     /** Onde o alarme está, pra notificação (a conversa e a caminhada seguem com a tela fechada: é por aqui que a pessoa acompanha). */
@@ -2041,7 +2043,7 @@ class AlarmeService : Service() {
         }
     }
 
-    private fun criarNotificacao(alarme: Alarme): Notification {
+    private fun criarNotificacao(alarme: Alarme, muda: Boolean = alarme.pulaToque): Notification {
         val telaCheia = PendingIntent.getActivity(
             this, 0,
             Intent(this, AlarmeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
@@ -2063,7 +2065,7 @@ class AlarmeService : Service() {
             .setColorized(true)
             .setContentIntent(telaCheia)
             // O teste direto abre a tela pela MainActivity: o pop-up de tela cheia só taparia a atividade
-            .apply { if (alarme.pulaToque) setSilent(true) else setFullScreenIntent(telaCheia, true) }
+            .apply { if (muda) setSilent(true) else setFullScreenIntent(telaCheia, true) }
             .setDeleteIntent(comandoPendente(2, ACAO_REEXIBIR))
             .addAction(0, "Turn off", desligar)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
