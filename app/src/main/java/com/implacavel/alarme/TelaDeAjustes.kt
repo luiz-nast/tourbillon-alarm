@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,7 +80,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     }
 
     // Os testes de um toque: o alarme de teste (em 10 s, ou na hora sem o "Ring first") com a corrente de só aquela atividade (o mesmo caminho do "Test a chain")
-    var testeAoVoltar by remember { mutableStateOf<Atividade?>(null) }
+    var testeAoVoltar by rememberSaveable { mutableStateOf<Atividade?>(null) }
     val pedirParaTestar = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
         testeAoVoltar?.let { Agendador.agendarTesteDoDono(ctx, it) }
         testeAoVoltar = null
