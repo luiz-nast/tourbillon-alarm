@@ -50,7 +50,7 @@ class Particulas {
     fun faisca(px: Double, py: Double, pz: Double, c: Int, n: Int) =
         leque(px, py, pz, n, 2.4, 2.2, 0.45, 0.08) { Pintura.tom(c, if (it % 3 == 0) 100 else sorteio.nextInt(-20, 40)) }
 
-    /** Um floco de neve levado pelo vento: pontinho branco que nasce alto, deriva com ([vx], [vy]) e desce devagar (gravidade leve); sem lambda nem sorteio, nada alocado. */
+    /** Um floco de neve levado pelo vento: pontinho branco que nasce no ar, deriva com ([vx], [vy]) e desce devagar (gravidade leve); sem lambda nem sorteio, nada alocado. */
     fun floco(px: Double, py: Double, pz: Double, vx: Double, vy: Double) = emitir(px, py, pz, vx, vy, 0.0, 1.2, FLOCO, 0.035, 1.5)
 
     /** A bola de fogo de uma explosão de [raio] células: brasas amarelas, laranjas e fumaça. */
@@ -77,7 +77,7 @@ class Particulas {
     }
 
     companion object {
-        const val MAX = 600
+        const val MAX = 700
         private const val GRAVIDADE = 9.0
         private val coresDeBicho = HashMap<Quadros, Int>()
         private val coresDeParede = HashMap<String, Int>()

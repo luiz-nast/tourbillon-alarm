@@ -49,7 +49,7 @@ class RegraDaGeleira : RegraDoTema {
         if (p.cabe(j.x, j.y + ey)) j.y += ey
     }
 
-    /** A neve que cai em volta do jogador: flocos pequenos que nascem altos e o vento leva de lado, sorteados em volta de onde ele estará (nunca colados na câmera, que os faria blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
+    /** A neve que cai em volta do jogador: flocos pequenos que nascem no ar e o vento leva de lado, sorteados em volta de onde ele estará (nunca colados na câmera, que os faria blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
     private fun soprar(p: Partida, dt: Double) {
         val j = p.jogador
         if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
@@ -65,7 +65,7 @@ class RegraDaGeleira : RegraDoTema {
             val x = j.x + vx * 0.8 + r * cos(a)
             val y = j.y + vy * 0.8 + r * sin(a)
             val c = p.mapa.celula(x.toInt(), y.toInt())
-            if (c.teto == null && c.parede == null) p.particulas.floco(x, y, flocos.nextDouble(1.0, 2.5), VENTO_X, VENTO_Y)
+            if (c.teto == null && c.parede == null) p.particulas.floco(x, y, flocos.nextDouble(0.3, 1.8), VENTO_X, VENTO_Y)
         }
     }
 
@@ -78,7 +78,7 @@ class RegraDaGeleira : RegraDoTema {
         const val RAMPA = 2.5
         const val MINIMA = 0.3
         private const val SALTO = 0.6
-        private const val FLOCOS_POR_SEGUNDO = 300
+        private const val FLOCOS_POR_SEGUNDO = 400
         private const val VELOCIDADE_MAX = 6.0
         private const val VENTO_X = 2.6
         private const val VENTO_Y = 0.8
