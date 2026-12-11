@@ -13,7 +13,7 @@ class PilotoTest {
 
     /** Um mapa pequeno: o jogador nasce em (nx, ny) e o circuito vai de (nx, ny) ao ponto (fx, fy) e volta (ou segue [circuito]). */
     private fun mapa(nx: Int, ny: Int, fx: Int, fy: Int, vararg linhas: String, circuito: String = "$nx,$ny $fx,$fy") = Mapa.ler(
-        "id: t\nnome: T\ntema: exemplo\nnascer: $nx $ny\nmarco: $nx $ny\ncircuito: $circuito\nlegenda:\n" +
+        "id: t\nnome: T\ntema: floresta\nnascer: $nx $ny\nmarco: $nx $ny\ncircuito: $circuito\nlegenda:\n" +
             ".: piso=grama\n#: parede=pedra altura=1.5\nL: piso=lava dano=12\nM: piso=grama objeto=mesa\nD: piso=taco parede=porta-interna altura=1.5 porta\n" +
             "grade:\n" + linhas.joinToString("\n"),
     )
@@ -150,7 +150,7 @@ class PilotoTest {
         // duas salas ligadas por duas portas (um anel de circuito), mesas no caminho: ele dá a volta inteira sem travar
         val p = Partida(
             Mapa.ler(
-                "id: t\nnome: T\ntema: exemplo\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 17,1 17,4 1,4\nlegenda:\n" +
+                "id: t\nnome: T\ntema: floresta\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 17,1 17,4 1,4\nlegenda:\n" +
                     ".: piso=grama\n#: parede=pedra altura=1.5\nM: piso=grama objeto=mesa\nD: piso=taco parede=porta-interna altura=1.5 porta\ngrade:\n" +
                     listOf("###################", "#...M.....D.......#", "#...M.....#.......#", "#.........#.......#", "#.MMM.....D.......#", "###################").joinToString("\n"),
             ),

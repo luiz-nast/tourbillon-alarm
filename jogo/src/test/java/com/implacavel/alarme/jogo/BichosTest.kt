@@ -19,11 +19,11 @@ class BichosTest {
     private val inerte = TipoDeBicho("rastejo", vida = 2, velocidade = 0.0, alcance = 0.0, aviso = 9.0, recuo = 9.0, dano = 0)
 
     /** Arena [l] x [a], paredes em volta; [mexer] troca caracteres (`#` parede, `m` moita). O jogador nasce no meio, olhando para leste, com vida de sobra. */
-    private fun arena(l: Int = 40, a: Int = 30, mexer: (Array<CharArray>) -> Unit = {}): Partida {
+    private fun arena(l: Int = 40, a: Int = 30, tema: String = "floresta", mexer: (Array<CharArray>) -> Unit = {}): Partida {
         val g = Array(a) { y -> CharArray(l) { x -> if (x == 0 || y == 0 || x == l - 1 || y == a - 1) '#' else '.' } }
         mexer(g)
         val mapa = Mapa.ler(
-            "id: arena\nnome: Arena\ntema: exemplo\nnascer: ${l / 2} ${a / 2}\nmarco: 3 3\ncircuito: 3,3 ${l - 4},3 ${l - 4},${a - 4} 3,${a - 4}\n" +
+            "id: arena\nnome: Arena\ntema: $tema\nnascer: ${l / 2} ${a / 2}\nmarco: 3 3\ncircuito: 3,3 ${l - 4},3 ${l - 4},${a - 4} 3,${a - 4}\n" +
                 "legenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nm: piso=grama esconde\nw: parede=pedra altura=1\ngrade:\n" + g.joinToString("\n") { String(it) },
         )
         return Partida(mapa, 1000, Dificuldade.NORMAL, 1).also {
@@ -237,7 +237,7 @@ class BichosTest {
         assertEquals(1000.0, q.jogador.vida, 0.0) // longe do alcance
     }
 
-    private fun arenaComMoita() = arena { g -> for (y in 8..12) for (x in 24..28) g[y][x] = 'm' }
+    private fun arenaComMoita() = arena(tema = "fornalha") { g -> for (y in 8..12) for (x in 24..28) g[y][x] = 'm' }
 
     @Test fun espreitaSomeNaMoitaESalta() {
         val p = arenaComMoita()

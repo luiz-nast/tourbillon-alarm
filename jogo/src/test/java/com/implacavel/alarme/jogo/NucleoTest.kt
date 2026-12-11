@@ -81,7 +81,7 @@ class NucleoTest {
         assertNull(p.altar) // 14, 28 e 42 já passaram; o próximo é o de 56
         val chefe = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 63)
         chefe.passo(dt, Entrada())
-        assertTrue(chefe.bichos.any { it.tipo === CHEFE_DO_EXEMPLO })
+        assertTrue(chefe.bichos.any { it.tipo === chefe.tema.chefe })
     }
 
     @Test fun bichoQueAtiraFereOJogadorEMaisNinguem() {
@@ -210,7 +210,7 @@ class NucleoTest {
     }
 
     private fun mapaComRachada() = Mapa.ler(
-        "id: q\nnome: Q\ntema: exemplo\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 2,1\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nq: parede=pedra altura=1.5 quebravel\n" +
+        "id: q\nnome: Q\ntema: floresta\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 2,1\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nq: parede=pedra altura=1.5 quebravel\n" +
             "grade:\n#####\n#.q.#\n#####",
     )
 

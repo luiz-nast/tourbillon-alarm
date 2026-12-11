@@ -266,5 +266,3 @@ class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcan
         const val MAX_COM_REFORCO = 22
     }
 }
-
-val CHEFE_DO_EXEMPLO = Chefe("chefe")

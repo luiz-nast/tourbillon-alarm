@@ -11,14 +11,6 @@ interface RegraDoTema {
     fun passo(p: Partida, dt: Double)
 }
 
-/** A lava queima: a cada segundo em cima de uma célula com `dano=`, o jogador perde essa vida. */
-class RegraDaLava : RegraDoTema {
-    override fun passo(p: Partida, dt: Double) {
-        val dano = p.mapa.celula(p.jogador.x.toInt(), p.jogador.y.toInt()).danoPorSegundo
-        if (dano > 0) p.ferir(dano * dt)
-    }
-}
-
 /**
  * Tudo que muda de um mapa para outro além da grade: o céu (do [ceuTopo] ao [ceuHorizonte]), a [nevoa] (cor do fundo), a [luz]
  * (quanto escurece com a distância), o [som] de ambiente, os [bichos] que moram, o [chefe] e as [regras]. O [ceuProprio] troca o
@@ -69,7 +61,6 @@ class Tema(
 /** Os temas. O tema de um mapa vem da linha `tema:` do arquivo dele. Uma fatia nova acrescenta uma linha. */
 val TEMAS = listOf(
     TEMA_DA_FLORESTA,
-    Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA), chefe = CHEFE_DO_EXEMPLO, regras = listOf(::RegraDaLava)),
     Tema(
         "fornalha", ceuTopo = 0x1A0A12, ceuHorizonte = 0xA03A14, nevoa = 0xFF3C1810.toInt(), luz = 0.012, som = "borbulhar",
         bichos = listOf(RASTEJO, BOLHA, CUSPIDOR, CASCO), chefe = Chefe("chefe-fornalha"),

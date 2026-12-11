@@ -1,6 +1,6 @@
 id: vitrine
 nome: Vitrine
-tema: exemplo
+tema: fornalha
 nascer: 24 19
 marco: 36 34
 circuito: 3,19 45,19 45,23 3,23

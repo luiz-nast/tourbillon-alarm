@@ -170,7 +170,7 @@ def attrs(k):
     if o: a.append(f'objeto={o}')
     if teto: a.append(f'teto={teto}')
     return ' '.join(a)
-sai = ['id: vitrine', 'nome: Vitrine', 'tema: exemplo', 'nascer: 24 19', 'marco: 36 34',
+sai = ['id: vitrine', 'nome: Vitrine', 'tema: fornalha', 'nascer: 24 19', 'marco: 36 34',
        'circuito: 3,19 45,19 45,23 3,23', 'legenda:']
 sai += [f'{ch}: {attrs(k)}' for ch, k in sorted(leg.items(), key=lambda kv: (kv[0] not in '.#', list(usados.values()).index(kv[0])))]
 sai += ['grade:'] + linhas

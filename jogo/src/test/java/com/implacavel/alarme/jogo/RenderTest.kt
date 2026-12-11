@@ -51,7 +51,7 @@ internal fun bairroDeTeste(interior: Boolean): Mapa {
         append(if (interior) "c: piso=assoalho teto=forro\nW: piso=grama parede=tijolo janela telhado=telha\n" else "c: piso=terra\nW: piso=grama parede=tijolo\n")
     }
     return Mapa.ler(
-        "id: bairro\nnome: Bairro\ntema: exemplo\nnascer: 2 2\nmarco: 2 2\ncircuito: 2,2 2,30 30,30 30,2\nlegenda:\n" +
+        "id: bairro\nnome: Bairro\ntema: floresta\nnascer: 2 2\nmarco: 2 2\ncircuito: 2,2 2,30 30,30 30,2\nlegenda:\n" +
             legenda + "grade:\n" + g.joinToString("\n") { String(it) },
     )
 }
@@ -76,7 +76,7 @@ internal fun cenaPesada(interior: Boolean): Pair<Partida, List<Pair<Double, Doub
 
 /** Uma sala de teste: linhas da grade e a legenda (o resto do cabeçalho é fixo). */
 internal fun sala(legenda: String, vararg linhas: String) =
-    Mapa.ler("id: t\nnome: T\ntema: exemplo\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 1,2 2,2 2,1\nlegenda:\n$legenda\ngrade:\n${linhas.joinToString("\n")}")
+    Mapa.ler("id: t\nnome: T\ntema: floresta\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 1,2 2,2 2,1\nlegenda:\n$legenda\ngrade:\n${linhas.joinToString("\n")}")
 
 private const val W = 390
 private const val H = 180

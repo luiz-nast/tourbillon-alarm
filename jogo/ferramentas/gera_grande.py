@@ -113,7 +113,7 @@ def attrs(k):
     a = [f'{o}={d.pop(o)}' for o in ordem if o in d]
     a += [f'{x}={y}' if y != 'True' else x for x, y in sorted(d.items())]
     return ' '.join(a)
-sai = ['id: grande', 'nome: Bairro de teste', 'tema: exemplo', 'nascer: 12 12', 'marco: 70 38',
+sai = ['id: grande', 'nome: Bairro de teste', 'tema: fornalha', 'nascer: 12 12', 'marco: 70 38',
        'circuito: 12,12 47,12 47,38 115,38 115,115 12,115',
        'lugar: 30 12 6 Tree Row', 'lugar: 47 27 7 Corner Market', 'lugar: 91 12 7 Lava Bridge', 'lugar: 115 76 7 East Yard', 'lugar: 70 115 8 Parking Lot', 'lugar: 12 70 7 West Gate',
        'legenda:']

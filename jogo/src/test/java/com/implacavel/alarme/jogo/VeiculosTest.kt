@@ -78,7 +78,7 @@ class VeiculosTest {
     }
 
     private fun corredor() = Mapa.ler(
-        "id: c\nnome: C\ntema: exemplo\nnascer: 3 2\nmarco: 10 2\ncircuito: 3,2 20,2\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nC: piso=grama objeto=carro\n" +
+        "id: c\nnome: C\ntema: floresta\nnascer: 3 2\nmarco: 10 2\ncircuito: 3,2 20,2\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nC: piso=grama objeto=carro\n" +
             "grade:\n" + "#".repeat(30) + "\n#" + ".".repeat(28) + "#\n#.C" + ".".repeat(26) + "#\n#" + ".".repeat(28) + "#\n" + "#".repeat(30),
     )
 
@@ -195,7 +195,7 @@ class VeiculosTest {
 
     @Test fun carroColadoNaParedeALesteAndaParaONorte() {
         val mapa = Mapa.ler(
-            "id: p\nnome: P\ntema: exemplo\nnascer: 2 4\nmarco: 3 2\ncircuito: 2,4 5,4\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nC: piso=grama objeto=carro\n" +
+            "id: p\nnome: P\ntema: floresta\nnascer: 2 4\nmarco: 3 2\ncircuito: 2,4 5,4\nlegenda:\n.: piso=grama\n#: parede=pedra altura=1.5\nC: piso=grama objeto=carro\n" +
                 "grade:\n#########\n#.......#\n#.......#\n#.......#\n#.......#\n#.....C##\n#.......#\n#########",
         )
         val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)

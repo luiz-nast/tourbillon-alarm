@@ -13,7 +13,7 @@ class ObjetosTest {
 
     /** Um mapa pequeno só com as peças da legenda abaixo; o jogador nasce em (1, 1). */
     private fun mapa(vararg linhas: String) = Mapa.ler(
-        "id: t\nnome: T\ntema: exemplo\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 2,1\nlegenda:\n" +
+        "id: t\nnome: T\ntema: floresta\nnascer: 1 1\nmarco: 1 1\ncircuito: 1,1 2,1\nlegenda:\n" +
             ".: piso=grama\n#: parede=pedra altura=1.5\nB: piso=grama objeto=barril\nC: piso=grama objeto=caixa\nM: piso=grama objeto=mesa\n" +
             "c: piso=grama objeto=cadeira\nQ: piso=grama parede=rachada-pedra altura=1.5 quebravel\nA: piso=grama objeto=altar-extra\n" +
             "P: piso=grama objeto=bomba\nR: piso=grama objeto=carro-parado\nD: piso=taco parede=porta-interna altura=1.5 porta\ngrade:\n" + linhas.joinToString("\n"),

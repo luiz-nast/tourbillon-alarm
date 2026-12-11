@@ -62,7 +62,7 @@ class EventosDeSomTest {
             """
             id: quebra
             nome: Teste
-            tema: exemplo
+            tema: floresta
             nascer: 1 1
             marco: 5 3
             circuito: 1,2 6,2 6,3 1,3
