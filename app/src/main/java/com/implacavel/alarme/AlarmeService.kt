@@ -663,6 +663,7 @@ class AlarmeService : Service() {
         val jaTocava = _tocando.value != null
         // Outro alarme tomou o lugar no meio ([EmAndamento.juntar]): a corrente dele começa do começo
         val trocou = jaTocava && _tocando.value?.id != alarme.id
+        val eraDireto = _tocando.value?.pulaToque == true
         _tocando.value = alarme
         if (trocou && atividade() == Atividade.TALK && talkComecou) anotarConversa() // a conversa da corrente velha não segue: as anotações saem agora
         if (!jaTocava || trocou) esquecerManha()
@@ -673,6 +674,8 @@ class AlarmeService : Service() {
             if (trocou) {
                 Log.i(TAG, "Serviço: a corrente de \"${alarme.nome}\" tomou o lugar da que tocava, a música volta e ela começa do começo")
                 religarMusica()
+                // O teste direto não tem tela cheia e já marcou a tela como aberta: o alarme de verdade chama a tela como a volta dela
+                if (eraDireto) notificacoes().notify(Notificacoes.ID_CHAMADA, criarNotificacao(alarme))
                 passosAndados = 0 // o religarMusica copia os sentidos da corrente velha de volta
                 metrosAndados = 0.0
                 Ajustes.progresso = null
