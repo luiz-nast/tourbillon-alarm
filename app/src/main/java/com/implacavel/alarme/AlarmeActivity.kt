@@ -26,10 +26,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -213,7 +218,7 @@ private fun TelaAlarme(alarme: Alarme) {
                     }
                 }
             }
-            partida != null -> partida?.let { key(etapa?.indice) { EtapaJogo(it) } } // uma view por etapa: duas Game seguidas não dividem as mortes
+            partida != null -> partida?.let { key(etapa?.indice, it.mapa) { EtapaJogo(it, alarme, noTeste != null) } } // uma view por etapa: duas Game seguidas não dividem as mortes
             naCamera -> EtapaOlhar(
                 metaMs = metaCamera,
                 onDefeito = { AlarmeService.encerrarSemMissao(ctx) },
@@ -229,7 +234,8 @@ private fun TelaAlarme(alarme: Alarme) {
         }
         // O jogo não tem casca: o pop-up do degrau (escuro) e, num teste, os botões de etapa ficam no pé dele, entre o direcional e o tiro
         if (partida != null) {
-            Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 312.dp).padding(bottom = Espaco.margem), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+            // Só o recuo do pé: o eixo da coluna é o da tela, o mesmo da mira
+            Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).widthIn(max = 312.dp).padding(bottom = PE_DO_JOGO), verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
                 aviso?.let { PopupDoDegrau(it, escuro = true) }
                 noTeste?.let { e ->
                     // a pílula escura do HUD: o texto claro some na areia do Desert

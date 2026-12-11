@@ -22,6 +22,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.implacavel.alarme.jogo.Mapa
 import com.implacavel.alarme.jogo.tela.MapaSorteado
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -96,6 +97,7 @@ class AlarmeService : Service() {
         private const val ACAO_CANCELAR_TESTE = "cancelar_teste"
         private const val ACAO_TROCAR_CAMERA = "trocar_camera"
         private const val ACAO_JOGAR = "jogar"
+        private const val ACAO_JOGO_FALHOU = "jogo_falhou"
         private const val EXTRA_VOLUME = "volume"
         private const val EXTRA_ABERTA = "aberta"
         private const val EXTRA_LIGADAS = "ligadas"
@@ -332,6 +334,9 @@ class AlarmeService : Service() {
             ctx.startService(comando(ctx, ACAO_JOGAR).putExtra(EXTRA_ETAPA, etapa).putExtra(EXTRA_MORTES, mortes).putExtra(EXTRA_ANDANDO, andando))
         }
 
+        /** A tela do jogo da [etapa] quebrou (o mapa não abriu, o motor lançou): outro mapa e, na segunda vez, a etapa vira Walk. */
+        fun jogoFalhou(ctx: Context, etapa: Int) { ctx.startService(comando(ctx, ACAO_JOGO_FALHOU).putExtra(EXTRA_ETAPA, etapa)) }
+
         private fun comando(ctx: Context, acao: String) = Intent(ctx, AlarmeService::class.java).setAction(acao)
     }
 
@@ -387,6 +392,7 @@ class AlarmeService : Service() {
     private var metrosAndados = 0.0
     private var mortes = 0 // mortes do jogo na etapa Game
     private var mapa: String? = null // o mapa da etapa Game (null = ainda não escolhido)
+    private val mapasQueCairam = mutableSetOf<String>() // os da etapa Game que quebraram ([jogoFalhou]); zera a cada etapa
     private var andandoNoJogo = false // o jogador anda no mapa ([jogou]): é o "fazendo" do Game
     private var prazoAte = 0L // fim do prazo pra sair de casa (SystemClock.elapsedRealtime; 0 = ainda não começou)
     private var cameraDoServico: CameraDaMissao? = null // a câmera frontal da missão (o mesmo objeto que [camera] mostra)
@@ -598,6 +604,7 @@ class AlarmeService : Service() {
             acao == ACAO_DAR_TEMPO -> foraAte = SystemClock.elapsedRealtime() + TEMPO_FORA_MS
             acao == ACAO_ONDAS -> ondas(intent.getBooleanExtra(EXTRA_LIGADAS, true))
             acao == ACAO_TROCAR_CAMERA -> trocarParaCamera()
+            acao == ACAO_JOGO_FALHOU -> jogoFalhou(intent.getIntExtra(EXTRA_ETAPA, -1))
             acao == ACAO_JOGAR -> jogou(intent.getIntExtra(EXTRA_ETAPA, -1), intent.getIntExtra(EXTRA_MORTES, 0), intent.getBooleanExtra(EXTRA_ANDANDO, false))
             // Os botões de etapa e de cancelar só existem na tela de um alarme de teste; um comando atrasado não mexe num alarme de verdade
             acao == ACAO_ETAPA -> if (alarme.deTeste) irPraEtapa(intent.getIntExtra(EXTRA_ETAPA, -1))
@@ -1755,8 +1762,29 @@ class AlarmeService : Service() {
         val meta = meta(_etapa.value?.etapa ?: return, deTeste()).toInt()
         if (mortes >= meta) return proximaEtapa()
         val id = mapaDaEtapa(mapa, deTeste(), { mapaPeloCabo ?: Ajustes.mapaDoTeste.value }) { MapaSorteado.sortear(this) }
-        if (id != mapa) { mapa = id; salvarProgresso() }
+        if (id != mapa) { mapa = id; salvarProgresso(); if (deTeste()) MapaSorteado.lembrar(this, id) }
         _partida.value = Partida(mortes, meta, posicao, id)
+    }
+
+    /**
+     * A tela do jogo quebrou: o alarme segue. A primeira vez, a etapa muda de mapa (um que ainda não caiu), com as mortes que já tinha;
+     * a segunda, vira uma Walk de tempo parecido (como a Talk sem IA). Nunca conta como cumprida.
+     */
+    private fun jogoFalhou(etapa: Int) {
+        val partida = _partida.value?.takeIf { it.etapa == etapa } ?: return // o aviso atrasado da view anterior não conta
+        mapasQueCairam += partida.mapa
+        val outro = Mapa.ids.filter { it !in mapasQueCairam }.randomOrNull()
+        Log.e(TAG, "Jogo: caiu no mapa ${partida.mapa}; ${outro?.let { "vai para $it" } ?: "a etapa vira Walk"}")
+        if (outro != null) {
+            mapa = outro
+            salvarProgresso()
+            _partida.value = partida.copy(mapa = outro)
+            return
+        }
+        val atual = _etapa.value ?: return
+        pausarEtapa()
+        substituirEtapa(Etapa(Atividade.WALK, (meta(atual.etapa, deTeste()) * MS_POR_MORTE / 60_000).toInt().coerceAtLeast(1)))
+        comecarEtapa()
     }
 
     /** O aviso da tela do jogo ([jogou]): só sobe de mortes (morrer não tira nada), e com a meta a etapa acaba. */
@@ -1887,6 +1915,7 @@ class AlarmeService : Service() {
         metrosAndados = 0.0
         mortes = 0
         mapa = null
+        mapasQueCairam.clear()
         prazoAte = 0
         transcricao.clear()
         naoEntendidos = 0
@@ -2044,7 +2073,7 @@ class AlarmeService : Service() {
             _silenciado.value && atividade() == Atividade.CAMERA -> "Look at the camera · ${tempoRestante(meta(_etapa.value!!.etapa, alarme.deTeste) - _olhado.value)} left · tap to come back"
             _silenciado.value -> "Step ${posicao + 1} of ${alarme.corrente.size} · tap to come back"
             alarme.corrente.isEmpty() -> "$agora · say STOP"
-            else -> "$agora · say STOP: ${alarme.corrente.size} steps"
+            else -> "$agora · say STOP: ${alarme.corrente.size} step${if (alarme.corrente.size == 1) "" else "s"}"
         }
     }
 

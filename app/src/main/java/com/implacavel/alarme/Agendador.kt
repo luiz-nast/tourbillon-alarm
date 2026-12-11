@@ -73,13 +73,13 @@ object Agendador {
         agendarEm(ctx, System.currentTimeMillis() + segundos * 1_000L, disparo(ctx, Alarme.ID_TESTE, atividade, direto))
     }
 
-    /** O teste dos Ajustes: com "Ring first" ligado, toca em 10 s; desligado, a atividade abre em 1 s, [direto]. */
+    /** O teste dos Ajustes: com "Ring first" ligado, toca em 10 s; desligado, a atividade abre logo, [direto] (o Android não agenda um alarme a menos de uns 5 s: na prática, uns 5 s). */
     fun agendarTesteDoDono(ctx: Context, atividade: Atividade? = null) {
         val (segundos, direto) = planoDoTeste(Ajustes.tocarAntes.value)
         agendarTeste(ctx, segundos, atividade, direto)
     }
 
-    /** Os segundos até o teste e se ele abre direto: a chave ligada ([tocarAntes]) é o teste de sempre (10 s, toca), desligada é 1 s e direto. */
+    /** Os segundos até o teste e se ele abre direto: a chave ligada ([tocarAntes]) é o teste de sempre (10 s, toca), desligada é o mais cedo que o Android deixa (pede 1 s, vem em uns 5 s) e direto. */
     fun planoDoTeste(tocarAntes: Boolean): Pair<Int, Boolean> = if (tocarAntes) 10 to false else 1 to true
 
     fun cancelar(ctx: Context, id: Int) {

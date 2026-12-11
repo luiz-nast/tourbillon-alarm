@@ -3,6 +3,8 @@
 package com.implacavel.alarme
 
 import android.content.pm.ActivityInfo
+import android.util.Log
+import android.view.View
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -28,9 +30,12 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 fun mapaDaEtapa(salvo: String?, deTeste: Boolean, escolhaDeTeste: () -> String?, sortear: () -> String): String =
     listOfNotNull(salvo, if (deTeste) escolhaDeTeste() else null).firstOrNull { it in Mapa.ids } ?: sortear()
 
-/** A etapa Game: o jogo em tela cheia e em paisagem, com as barras do sistema escondidas; o que era antes volta ao sair. */
+/** A margem do pé do jogo: o popup do degrau e, num teste, a pílula dos botões ficam 32 dp acima dele, por cima do painel do buggy. */
+val PE_DO_JOGO = Espaco.margem + Espaco.pequeno
+
+/** A etapa Game: o jogo em tela cheia e em paisagem, com as barras do sistema escondidas; o que era antes volta ao sair. [noTeste]: os botões do teste ocupam o pé. */
 @Composable
-fun EtapaJogo(partida: Partida) {
+fun EtapaJogo(partida: Partida, alarme: Alarme, noTeste: Boolean) {
     val atividade = LocalActivity.current
     DisposableEffect(atividade) {
         atividade?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -42,12 +47,17 @@ fun EtapaJogo(partida: Partida) {
             atividade?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
-    val total = AlarmeService.tocando.value?.corrente?.size ?: (partida.etapa + 1)
+    val total = alarme.corrente.size
+    val deTeste = alarme.deTeste // o cabo (piloto, mudo) só vale num teste: um alarme de verdade nunca o lê
+    val pe = PE_DO_JOGO.value.toInt() + 40 + if (noTeste) 56 else 0 // o que o app cobre no pé: o popup (40 dp) e a pílula (48 dp + 8 dp entre eles)
     AndroidView(
         factory = { ctx ->
-            TelaDoJogoNova(ctx, partida.mortes, partida.meta, partida.mapa, etapa = if (total > 1) "Step ${partida.etapa + 1} of $total" else null) { mortes, andando ->
-                AlarmeService.jogou(ctx, partida.etapa, mortes, andando)
-            }.apply { piloto = pilotoDeTeste }
+            // Uma falha do jogo (do mapa, do motor) nunca derruba o alarme: o serviço troca de mapa e, na segunda, a etapa vira Walk ([AlarmeService.jogoFalhou])
+            runCatching {
+                TelaDoJogoNova(ctx, partida.mortes, partida.meta, partida.mapa, if (total > 1) "Step ${partida.etapa + 1} of $total" else null, pe, { AlarmeService.jogoFalhou(ctx, partida.etapa) }) { mortes, andando ->
+                    AlarmeService.jogou(ctx, partida.etapa, mortes, andando)
+                }.apply { piloto = pilotoDeTeste && deTeste; mudo = mudoPeloCabo && deTeste }
+            }.getOrElse { Log.e("EtapaJogo", "O jogo não abriu", it); AlarmeService.jogoFalhou(ctx, partida.etapa); View(ctx) }
         },
         modifier = Modifier.fillMaxSize(),
     )

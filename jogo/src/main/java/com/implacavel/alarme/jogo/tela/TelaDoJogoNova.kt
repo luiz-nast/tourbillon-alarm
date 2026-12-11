@@ -30,12 +30,12 @@ import kotlin.math.hypot
 
 /**
  * O jogo e os controles. [base] são as mortes que a corrente já tinha quando a tela abriu (a [Partida] conta a partir delas),
- * [meta] o que a etapa pede, [etapa] o "Step 2 of 3" do HUD (nulo com uma etapa só), [mapa] o id de um mapa de `mapas/` (sem ele, o sorteio de [MapaSorteado]) e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
+ * [meta] o que a etapa pede, [etapa] o "Step 2 of 3" do HUD (nulo com uma etapa só), [peReservado] os dp do pé que o app cobre por cima (as cartas do altar ficam acima), [mapa] o id de um mapa de `mapas/` (sem ele, o sorteio de [MapaSorteado]) e [aoJogar] recebe as mortes de tudo e se o jogador anda, a
  * cada mudança. [piloto] liga o bot (só para teste), [dificuldade] vale a qualquer momento e [tag] é a do logcat.
- * [encerrar] para o laço e devolve as métricas da partida.
+ * [aoFalhar] recebe o que quebrar o laço do jogo (sem ele, a exceção sobe e derruba o processo). [encerrar] para o laço e devolve as métricas da partida.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, etapa: String? = null, private val aoJogar: (Int, Boolean) -> Unit) :
+class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, etapa: String? = null, private val peReservado: Int = 0, private val aoFalhar: (Throwable) -> Unit = { throw it }, private val aoJogar: (Int, Boolean) -> Unit) :
     SurfaceView(ctx), SurfaceHolder.Callback, Runnable {
 
     @Volatile var piloto = false
@@ -59,6 +59,8 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, e
     private val mesa = Misturador()
     private val sons = Sons(mesa)
     private val saida = Saida(mesa)
+    /** Calado (o `--ez mudo true` do cabo): o jogo toca, mas não se ouve. */
+    var mudo by saida::mudo
     private val armaNaTela = ArmaNaTela()
     private val dp = resources.displayMetrics.density
     private var thread: Thread? = null
@@ -155,7 +157,9 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, e
     }
 
     /** O laço do jogo, no máximo 60 quadros por segundo; o tempo de cada passo é o real (no máximo 50 ms, pra um engasgo não atravessar parede). */
-    override fun run() {
+    override fun run() = try { jogar() } catch (t: Throwable) { Log.e(tag, "Jogo: o laço caiu", t); rodando = false; aoFalhar(t) }
+
+    private fun jogar() {
         val bitmap = quadro ?: return
         partida.prepararSprites()
         var antes = System.nanoTime()
@@ -244,7 +248,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, e
     /** A geometria do HUD, com o recorte da câmera (a área segura) quando o aparelho tem um. */
     private fun criarLayout(w: Float, h: Float): Layout {
         val seguras = if (Build.VERSION.SDK_INT >= 28) rootWindowInsets?.displayCutout?.let { floatArrayOf(it.safeInsetLeft.toFloat(), it.safeInsetRight.toFloat(), it.safeInsetTop.toFloat()) } else null
-        return Layout(w, h, dp, seguras?.get(0) ?: 0f, seguras?.get(1) ?: 0f, seguras?.get(2) ?: 0f)
+        return Layout(w, h, dp, seguras?.get(0) ?: 0f, seguras?.get(1) ?: 0f, seguras?.get(2) ?: 0f, peReservado * dp)
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {

@@ -12,8 +12,13 @@ object MapaSorteado {
     private const val PREFERENCIAS = "jogo"
     private const val ULTIMO = "ultimo_mapa"
 
+    private fun preferencias(ctx: Context) = runCatching { ctx.applicationContext.createDeviceProtectedStorageContext().getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE) }.getOrNull()
+
     fun sortear(ctx: Context): String {
-        val preferencias = runCatching { ctx.applicationContext.createDeviceProtectedStorageContext().getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE) }.getOrNull()
+        val preferencias = preferencias(ctx)
         return Mapa.sortear(preferencias?.getString(ULTIMO, null)).also { preferencias?.edit()?.putString(ULTIMO, it)?.apply() }
     }
+
+    /** Um mapa escolhido de fora do sorteio (o do teste) também é o último: o alarme de verdade não o repete. */
+    fun lembrar(ctx: Context, id: String) { preferencias(ctx)?.edit()?.putString(ULTIMO, id)?.apply() }
 }

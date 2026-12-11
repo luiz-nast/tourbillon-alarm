@@ -19,6 +19,7 @@ class Saida(private val mesa: Misturador) {
             .build()
     }.getOrNull()
 
+    @Volatile var mudo = false
     @Volatile private var viva = true
     private val thread = Thread(::laco, "som").apply { isDaemon = true }
 
@@ -32,6 +33,7 @@ class Saida(private val mesa: Misturador) {
             faixa!!.play()
             while (viva) {
                 mesa.misturar(bloco, BLOCO)
+                if (mudo) bloco.fill(0)
                 if (faixa.write(bloco, 0, bloco.size) < 0) break
             }
         }

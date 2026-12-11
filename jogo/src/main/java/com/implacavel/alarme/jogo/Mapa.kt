@@ -112,7 +112,7 @@ class Mapa private constructor(
         fun carregar(id: String): Mapa = ler(recurso(id))
 
         /** O `nome:` do cabeçalho de [id] (em inglês), sem ler o mapa inteiro: é o que a interface mostra. */
-        fun nomeDe(id: String): String = recurso(id).lineSequence().first { it.startsWith("nome:") }.substringAfter(':').trim()
+        fun nomeDe(id: String): String = leitor(id).useLines { l -> l.first { it.startsWith("nome:") }.substringAfter(':').trim() }
 
         /**
          * O mapa de uma partida nova: um dos [entre], sorteado com [azar], nunca o [ultimo] (o da partida anterior, `null` na primeira);
@@ -123,8 +123,10 @@ class Mapa private constructor(
             return entre.filter { it != ultimo }.ifEmpty { entre }.random(azar)
         }
 
-        private fun recurso(nome: String) =
-            requireNotNull(Mapa::class.java.getResourceAsStream("/mapas/$nome.txt")) { "mapa '$nome' não existe" }.bufferedReader().use { it.readText() }
+        private fun leitor(nome: String) =
+            requireNotNull(Mapa::class.java.getResourceAsStream("/mapas/$nome.txt")) { "mapa '$nome' não existe" }.bufferedReader()
+
+        private fun recurso(nome: String) = leitor(nome).use { it.readText() }
 
         private fun ponto(texto: String) = texto.trim().split(Regex("[ ,]+")).let { Ponto(it[0].toInt() + 0.5, it[1].toInt() + 0.5) }
 
