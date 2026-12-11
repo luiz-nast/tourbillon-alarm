@@ -169,14 +169,14 @@ object SpritesDeGeleira {
         for (y in 106 until 128) for (x in 58..70) px[y * 128 + x] = cor(70, 44, 30) // a porta
     }.sprite(2.0, 6.0)
 
-    /** Uma despensa da vila: cúpula de blocos de gelo (carreiras de tijolos, neve no topo) com a porta em arco. */
-    private fun igluPequeno() = Gigante().apply {
+    /** Uma cúpula de blocos de gelo (carreiras de tijolos, neve no topo) com a porta em arco: a despensa da praça ou o iglu da vila. */
+    private fun cupula(larg: Double, alt: Double) = Gigante().apply {
         forma(DoubleArray(50) { i -> val a = Math.PI * (1 + i / 2 / 24.0); if (i % 2 == 0) 64 + 62 * cos(a) else 127 + 100 * sin(a) }, 64.0, 0xCFE8F8, 0x8CB8DC, 0xFFFFFF)
         for (y in 20 until 127) for (x in 0 until 128) {
             if (px[y * 128 + x] != 0 && (y % 14 == 0 || (x + (y / 14 % 2) * 14) % 28 == 0)) px[y * 128 + x] = Pintura.tom(px[y * 128 + x], -34)
         }
         for (y in 96 until 127) for (x in 50..78) if (y > 96 + (x - 64) * (x - 64) / 14) px[y * 128 + x] = cor(28, 38, 60) // a porta em arco
-    }.sprite(2.4, 1.4)
+    }.sprite(larg, alt)
 
     private val CUSPE_GELO = DesenhosDeBichos.bolaDeLuz(0x38C8FF, 0xE8FAFF)
 
@@ -189,7 +189,8 @@ object SpritesDeGeleira {
         "estalagmite" to estalagmite(),
         "fogueira-gelo" to fogueira(),
         "treno" to treno(),
-        "iglu-pequeno" to igluPequeno(),
+        "iglu-pequeno" to cupula(2.4, 1.4),
+        "iglu-cupula" to cupula(8.0, 4.1),
         "mastro" to mastro(),
         "antena" to antena(),
         "maquina-lab" to maquina(),
