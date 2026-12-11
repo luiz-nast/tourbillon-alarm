@@ -41,4 +41,14 @@ class FormatacaoTest {
         assertEquals("30 s", tempoRestante(30_000))
         assertEquals("0 s", tempoRestante(0))
     }
+
+    @Test
+    fun metaEDuracaoNaTela() {
+        assertEquals("20 min", rotuloDaMeta(20 * 60_000L))
+        assertEquals("30 s", rotuloDaMeta(30_000))
+        assertEquals("17 min 40 s", duracaoPorExtenso(17 * 60_000L + 40_000))
+        assertEquals("20 min", duracaoPorExtenso(20 * 60_000L))
+        assertEquals("40 s", duracaoPorExtenso(40_999))
+        assertEquals("0 s", duracaoPorExtenso(0))
+    }
 }

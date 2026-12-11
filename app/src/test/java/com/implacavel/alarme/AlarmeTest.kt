@@ -103,11 +103,11 @@ class AlarmeTest {
     }
 
     @Test
-    fun rotuloDoPadraoAvisaQuandoOArquivoSumiu() {
-        val sons = listOf(Sons.Som("Raya.mp3", java.io.File("Raya.mp3")))
-        assertEquals("phone alarm ringtone", rotuloDoPadrao(null, sons))
-        assertEquals("Raya.mp3", rotuloDoPadrao("Raya.mp3", sons))
-        assertEquals("phone alarm ringtone (Sumiu.mp3 is missing)", rotuloDoPadrao("Sumiu.mp3", sons))
+    fun nomeDoSomSemExtensaoSoComElaQuandoRepete() {
+        val todos = listOf("Rain.mp3", "Rain.wav", "Birdsong.wav", "semextensao")
+        assertEquals("Birdsong", nomeDoSom("Birdsong.wav", todos))
+        assertEquals("Rain.mp3", nomeDoSom("Rain.mp3", todos))
+        assertEquals("semextensao", nomeDoSom("semextensao", todos))
     }
 
     @Test

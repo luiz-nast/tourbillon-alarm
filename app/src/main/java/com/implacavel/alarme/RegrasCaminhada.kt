@@ -569,15 +569,18 @@ private fun desvio(valores: Collection<Float>): Float {
     return sqrt(valores.sumOf { (it - media) * (it - media) } / valores.size).toFloat()
 }
 
-/** Aviso na tela durante o prazo pra sair: "You have 6:32 to start walking". Null depois dele. */
-fun avisoDoPrazo(agora: Long, prazoAte: Long): String? =
-    if (agora < prazoAte) "You have ${tempoRestante(prazoAte - agora)} to start walking" else null
-
 /** Tempo já andado, sem arredondar pra cima (é o que já foi): "7:12", "0:28". */
 fun tempoAndado(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
 }
 
-/** Velocidade na tela: "1.3 m/s". */
-fun textoDaVelocidade(metrosPorSegundo: Float): String = String.format(Locale.ROOT, "%.1f m/s", metrosPorSegundo)
+/**
+ * A distância da caminhada depois de mais um [trecho] (m): o trecho em CONFERINDO fica guardado em `conferidoM` e entra
+ * quando vira ANDANDO (como o tempo); em qualquer outro movimento a conferência se perdeu e some. Devolve (distanciaM, conferidoM).
+ */
+fun somarTrecho(movimento: Movimento, trecho: Double, distanciaM: Double, conferidoM: Double): Pair<Double, Double> = when (movimento) {
+    Movimento.ANDANDO -> (distanciaM + conferidoM + trecho) to 0.0
+    Movimento.CONFERINDO -> distanciaM to (conferidoM + trecho)
+    else -> distanciaM to 0.0
+}

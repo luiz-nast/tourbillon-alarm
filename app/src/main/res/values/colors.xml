@@ -1,5 +1,4 @@
 <resources>
-    <color name="fundo_noite">#FF0B0E12</color>
-    <color name="fundo_alarme">#FF2A0D08</color>
+    <color name="fundo">#FFFFF8F7</color>
     <color name="vermelho_alarme">#FF8F2E1D</color>
 </resources>

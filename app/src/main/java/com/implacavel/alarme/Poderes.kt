@@ -22,16 +22,16 @@ import androidx.core.net.toUri
 enum class Poder(val titulo: String, val explicacao: String, val permissao: String? = null) {
     NOTIFICACOES(
         "Notifications",
-        "Without it the alarm cannot show up.",
+        "Alarm cannot show up.",
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null,
     ),
     MICROFONE("Microphone", "To hear you say STOP.", Manifest.permission.RECORD_AUDIO),
-    CAMERA("Camera", "To check that your eyes are open.", Manifest.permission.CAMERA),
-    LOCALIZACAO("Location", "To count the morning walk, by GPS.", Manifest.permission.ACCESS_FINE_LOCATION),
-    ALARME_EXATO("Alarm on the exact minute", "Rings on time even with the phone asleep."),
-    TELA_CHEIA("Full screen", "Lets the alarm take over the screen, even when locked."),
-    CANAL("Prominent alert", "The \"Alarm ringing\" channel needs high importance."),
-    BATERIA("Unrestricted battery", "Keeps the phone from putting the app to sleep.");
+    CAMERA("Camera", "To check your eyes are open.", Manifest.permission.CAMERA),
+    LOCALIZACAO("Location and steps", "To count the walk, by GPS.", Manifest.permission.ACCESS_FINE_LOCATION),
+    ALARME_EXATO("Alarm on the exact minute", "Rings on time while asleep."),
+    TELA_CHEIA("Full-screen alarm", "Alarm cannot wake the screen."),
+    CANAL("Prominent alert", "Alarm channel needs high importance."),
+    BATERIA("Unrestricted battery", "Stops the app from sleeping.");
 
     fun liberado(ctx: Context): Boolean = when (this) {
         NOTIFICACOES -> NotificationManagerCompat.from(ctx).areNotificationsEnabled()

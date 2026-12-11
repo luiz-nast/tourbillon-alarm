@@ -13,8 +13,6 @@ val ORDEM_DIAS = listOf(7, 1, 2, 3, 4, 5, 6)
 
 val NOME_CURTO_DIA = mapOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
 
-val LETRA_DIA = mapOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
-
 fun hhmm(hora: Int, minuto: Int): String = String.format(Locale.ROOT, "%02d:%02d", hora, minuto)
 
 fun hhmm(hora: LocalTime): String = hhmm(hora.hour, hora.minute)
@@ -46,6 +44,15 @@ fun tempoAte(agora: ZonedDateTime, quando: ZonedDateTime): String {
 fun tempoRestante(ms: Long): String {
     val s = ((ms + 999) / 1000).coerceAtLeast(0)
     return if (s >= 60) String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60) else "$s s"
+}
+
+/** O quanto uma meta pede, pro rodapé ("left of 20 min"): minutos redondos em min, senão (o teste) em segundos. */
+fun rotuloDaMeta(ms: Long): String = if (ms % 60_000 == 0L) "${ms / 60_000} min" else "${ms / 1000} s"
+
+/** A duração por extenso da comemoração: "17 min 40 s", "20 min", "40 s". */
+fun duracaoPorExtenso(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return listOfNotNull((s / 60).takeIf { it > 0 }?.let { "$it min" }, (s % 60).takeIf { it > 0 || s == 0L }?.let { "$it s" }).joinToString(" ")
 }
 
 /** Uma fração (0,3) em porcentagem inteira pra tela (30). */

@@ -1,11 +1,7 @@
 <resources>
-    <!-- A tela principal é escura (a "Noite" de Tema.kt); o pai claro não importa aqui: não há WebView -->
+    <!-- Claro em todas as telas (Tema.kt): o YouTube da etapa da câmera (WebView) segue o tema e também fica claro -->
     <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fundo_noite</item>
+        <item name="android:windowBackground">@color/fundo</item>
     </style>
 
-    <!-- Claro: o YouTube da etapa da câmera (WebView) segue o tema da tela e também fica claro -->
-    <style name="Tema.Alarme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fundo_alarme</item>
-    </style>
 </resources>
