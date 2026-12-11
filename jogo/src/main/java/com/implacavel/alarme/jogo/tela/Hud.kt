@@ -495,18 +495,18 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             retf.inset(dp, dp)
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
             val x = r.cx - k.titulo.width / 2f
-            val alto = k.titulo.height + 8 * dp + k.detalhe.height
-            // Sem preço, o nome e o detalhe ficam no meio da carta; com preço, acima da linha
-            val rodape = k.preco?.let { it.height + 24 * dp } ?: 0f
-            val y = r.t + (r.alt - rodape - alto) / 2 + if (k.preco != null) 12 * dp else 0f
+            val alto = k.titulo.height + 4 * dp + k.detalhe.height
+            // Com preço, ele fica no pé da carta, sob uma linha; o nome e o detalhe ficam no meio do que sobra acima dela
+            val rodape = k.preco?.let { it.height + 16 * dp } ?: 0f
+            val y = r.t + (r.alt - rodape - alto) / 2
             c.save(); c.translate(x, y); k.titulo.draw(c); c.restore()
-            c.save(); c.translate(x, y + k.titulo.height + 8 * dp); k.detalhe.draw(c); c.restore()
+            c.save(); c.translate(x, y + k.titulo.height + 4 * dp); k.detalhe.draw(c); c.restore()
             if (k.preco != null) {
                 tinta.strokeWidth = dp
                 tinta.color = CoresDoHud.TRILHO
-                val linha = r.b - rodape - 12 * dp
+                val linha = r.b - rodape
                 c.drawLine(r.e + 24 * dp, linha, r.d - 24 * dp, linha, tinta)
-                c.save(); c.translate(x, r.b - rodape); k.preco.draw(c); c.restore()
+                c.save(); c.translate(x, linha + 8 * dp); k.preco.draw(c); c.restore()
             }
         }
     }

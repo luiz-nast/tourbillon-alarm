@@ -6,10 +6,14 @@ import android.content.pm.ActivityInfo
 import android.util.Log
 import android.view.View
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -49,7 +53,8 @@ fun EtapaJogo(partida: Partida, alarme: Alarme, noTeste: Boolean) {
     }
     val total = alarme.corrente.size
     val deTeste = alarme.deTeste // o cabo (piloto, mudo) só vale num teste: um alarme de verdade nunca o lê
-    val pe = PE_DO_JOGO.value.toInt() + 40 + if (noTeste) 56 else 0 // o que o app cobre no pé: o popup (40 dp) e a pílula (48 dp + 8 dp entre eles)
+    // O que o app cobre no pé: o recuo do sistema, a margem, o popup (40 dp) e a pílula (48 dp + 8 dp entre eles)
+    val pe = (WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + PE_DO_JOGO + 40.dp + if (noTeste) 56.dp else 0.dp).value.toInt()
     AndroidView(
         factory = { ctx ->
             // Uma falha do jogo (do mapa, do motor) nunca derruba o alarme: o serviço troca de mapa e, na segunda, a etapa vira Walk ([AlarmeService.jogoFalhou])
