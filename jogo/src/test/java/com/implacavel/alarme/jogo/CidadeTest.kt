@@ -117,6 +117,7 @@ class CidadeTest {
             val batidas = campo("nBatidas").get(r) as IntArray
             val topos = campo("bTopo").get(r) as IntArray
             val topo = { x: Int -> if (batidas[x] == 0) 180 else topos[x * Render.MAX_BATIDAS + batidas[x] - 1] } // o topo mais alto entre as paredes em pé da coluna
+            assertTrue("em ($x, $y) nenhuma coluna tem parede em pé", (0 until 320).any { topo(it) < 180 })
             val dentro = com.indices.count { com[it] != sem[it] && it / 320 >= topo(it % 320) }
             assertEquals("em ($x, $y) a torre cai sobre a parede mais alta", 0, dentro)
         }

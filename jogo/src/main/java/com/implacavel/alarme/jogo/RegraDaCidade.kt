@@ -7,18 +7,18 @@ import kotlin.math.hypot
  * A regra da Cidade: os prédios têm vida por dentro. Três coisas, todas lidas do que o mapa já diz:
  * - **luz de casa:** sob teto as luzes estão acesas ([claridade] 1); na rua, à noite, a vista encurta ([RUA]) e só volta ao normal
  *   debaixo de um poste ou de um semáforo, a menos de [ALCANCE_DA_LUZ] células;
- * - **janela com atirador:** de [INTERVALO] em [INTERVALO] segundos uma vidraça de um prédio a 5 a 8 células do jogador, com o
+ * - **janela com atirador:** de [INTERVALO] em [INTERVALO] segundos uma vidraça de um prédio com o cômodo de dentro a 5 a 8 células do jogador, com o
  *   jogador à vista de dentro, se quebra (o estalo avisa) e um Cuspidor atira por ela;
  * - **farol da torre:** o marco pisca ([PISCA] s), trocando a torre acesa pela apagada.
  * O estado todo vive na instância (uma por partida).
  */
 class RegraDaCidade : RegraDoTema {
     private class Janela(val x: Int, val y: Int, val dentroX: Int, val dentroY: Int) {
-        /** O jogador está do lado de fora, a vidraça está a [PERTO]..[LONGE] dele ([jx], [jy]) e, quebrada, o tiro de dentro chega nele sem esbarrar em outra parede (nem na janela vizinha). */
+        /** O jogador está do lado de fora, o cômodo de dentro (onde o Cuspidor nasce) está a [PERTO]..[LONGE] dele ([jx], [jy]) e, quebrada, o tiro de dentro chega nele sem esbarrar em outra parede (nem na janela vizinha). */
         fun temTiroEm(p: Partida, jx: Double, jy: Double): Boolean {
             val w = p.mapa.largura
             if (p.mapa.celula(jx.toInt(), jy.toInt()).teto != null) return false // o jogador está dentro de um prédio: a vidraça não fica entre ele e o Cuspidor
-            if (p.vidroQuebrado[y * w + x] || hypot(x + 0.5 - jx, y + 0.5 - jy) !in PERTO..LONGE) return false
+            if (p.vidroQuebrado[y * w + x] || hypot(dentroX + 0.5 - jx, dentroY + 0.5 - jy) !in PERTO..LONGE) return false
             val x0 = dentroX + 0.5
             val y0 = dentroY + 0.5
             val passos = ceil(hypot(jx - x0, jy - y0) / 0.25).toInt()
@@ -108,7 +108,7 @@ class RegraDaCidade : RegraDoTema {
         const val PISCA = 0.6
         private const val INTERVALO = 22.0
         private const val PRIMEIRA_EMBOSCADA = 25.0
-        /** Faixa de distância das janelas que atiram: o Cuspidor alcança 8,5, então a vidraça fica dentro do tiro. */
+        /** Faixa de distância das janelas que atiram: o Cuspidor nasce na célula de dentro e alcança 8,5, então o jogador fica dentro do tiro. */
         private const val PERTO = 5.0
         private const val LONGE = 8.0
     }

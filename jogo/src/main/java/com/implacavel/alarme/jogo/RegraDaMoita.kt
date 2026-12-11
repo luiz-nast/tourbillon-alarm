@@ -45,9 +45,10 @@ class RegraDaMoita : RegraDoTema {
                     b.x = moita.first + 0.5; b.y = moita.second + 0.5
                     emboscados[b] = doubleArrayOf(b.x, b.y, 0.0)
                 } else emboscados[b] = doubleArrayOf(b.x, b.y, ESPERA_MAXIMA)
-            } else if (espera[2] < ESPERA_MAXIMA && b.fase == Fase.ANDAR && hypot(p.jogador.x - espera[0], p.jogador.y - espera[1]) > ALCANCE_DO_BOTE_DA_MOITA) {
-                espera[2] += dt
-                b.x = espera[0]; b.y = espera[1]
+            } else if (espera[2] < ESPERA_MAXIMA) {
+                // solto de vez: o jogador chegou perto ou o bicho já saiu de ANDAR (não volta mais para a moita)
+                if (b.fase != Fase.ANDAR || hypot(p.jogador.x - espera[0], p.jogador.y - espera[1]) <= ALCANCE_DO_BOTE_DA_MOITA) espera[2] = ESPERA_MAXIMA
+                else { espera[2] += dt; b.x = espera[0]; b.y = espera[1] }
             }
         }
     }
