@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.text.Layout.Alignment
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import com.implacavel.alarme.jogo.Arma
 import com.implacavel.alarme.jogo.Combo
 import com.implacavel.alarme.jogo.Destino
@@ -265,9 +266,12 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
         val texto = textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { "${d.nome}  $metros m" }
+        val cabe = b.larg + 8 * dp - 32 * dp // a pastilha, com 16 dp de borda
         t500.textSize = 14 * dp
-        val tam = 14f * minOf(1f, (b.larg + 8 * dp - 32 * dp) / t500.measureText(texto)) // um nome comprido encolhe até caber na pastilha, com 16 dp de borda
-        escrever(c, texto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        val tam = maxOf(12f, 14f * minOf(1f, cabe / t500.measureText(texto))) // um nome comprido encolhe até 12 sp (o menor do design) e o resto se corta
+        t500.textSize = tam * dp
+        val visto = if (t500.measureText(texto) <= cabe) texto else TextUtils.ellipsize(texto, t500, cabe, TextUtils.TruncateAt.END).toString()
+        escrever(c, visto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
     /** Losango cheio (o lugar) ou vazado (o altar), de meia diagonal [r]. */
@@ -322,9 +326,9 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         val meia = t500.measureText(titulo) / 2 + 16 * dp
         tinta.style = Paint.Style.FILL
         tinta.color = CoresDoHud.com(FUNDO_DA_PASTILHA, alfa * (FUNDO_DA_PASTILHA ushr 24) / 255f)
-        retf.set(l.w / 2 - meia, y - (if (noMapa) 28 else 50) * dp, l.w / 2 + meia, y + 20 * dp)
+        retf.set(l.w / 2 - meia, y - (if (noMapa) 28 else 40) * dp, l.w / 2 + meia, y + 20 * dp)
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
-        if (!noMapa) escrever(c, "Now entering", l.w / 2, y - 28 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp)
+        if (!noMapa) escrever(c, "Now entering", l.w / 2, y - 20 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp)
         escrever(c, titulo, l.w / 2, y + (if (noMapa) 6 else 10) * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp)
     }
 
