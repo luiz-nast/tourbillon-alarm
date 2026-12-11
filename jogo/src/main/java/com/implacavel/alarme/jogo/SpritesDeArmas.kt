@@ -616,8 +616,8 @@ object SpritesDeArmas {
         /** A chama piloto: uma gota de fogo alongada para fora do bico, curvada na ponta, vermelha na ponta e quase branca na raiz, com um núcleo amarelo dentro. */
         fun piloto() {
             val fogo = Tinta { _, _, _, q, _ -> mix(cor(255, 235, 150), cor(255, 96, 24), q) }
-            desenhar(poligono(sh(listOf(-0.03, -0.04, -0.09, -0.052, -0.15, -0.034, -0.23, 0.024, -0.16, 0.0, -0.1, 0.03, -0.03, 0.04))), fogo)
-            desenhar(poligono(sh(listOf(-0.035, -0.02, -0.08, -0.026, -0.13, -0.01, -0.085, 0.012, -0.035, 0.02))), Tinta { _, _, _, q, _ -> mix(cor(255, 252, 230), cor(255, 200, 70), q) })
+            desenhar(poligono(sh(listOf(-0.03, -0.07, -0.1, -0.085, -0.17, -0.055, -0.205, 0.02, -0.15, 0.01, -0.1, 0.055, -0.03, 0.07))), fogo)
+            desenhar(poligono(sh(listOf(-0.035, -0.035, -0.09, -0.05, -0.145, -0.02, -0.1, 0.02, -0.035, 0.04))), Tinta { _, _, _, q, _ -> mix(cor(255, 252, 230), cor(255, 200, 70), q) })
         }
 
         // acabamento

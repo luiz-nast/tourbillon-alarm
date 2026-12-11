@@ -77,6 +77,12 @@ class ArmaNaTela {
             c.scale(k, k)
             c.drawBitmap(quadro, -FLASH_X, -FLASH / 2f, pincel)
             c.restore()
+        } else if (pose.arma.id == "lanca-chamas") { // a chama piloto acesa no bico, com um brilho sem contorno
+            c.save()
+            c.translate(esquerda + arte.bocaX * tam, topo + arte.bocaY * tam)
+            c.rotate(Math.toDegrees(SpritesDeArmas.GIRO - PI / 2).toFloat())
+            halo(c, tam * 0.1f, 0f, tam * 0.13f * (1 + 0.08f * sin(System.nanoTime() / 1e8f)), 0xFF8A1E, 0.08f)
+            c.restore()
         }
         c.restore()
         val relampago = p.efeitos.relampago
@@ -98,24 +104,7 @@ class ArmaNaTela {
         val t = agora / 1000f
         val comp = tam * 0.8f * forca
         fogo.style = Paint.Style.FILL
-        for (i in 0 until 6) {
-            val a = (i - 2.5f) * 0.17f + sin(t * 4 + i) * 0.06f
-            val d = comp * (0.78f + 0.1f * ((i * 7 + agora / 90) % 5) / 4f) // nasce na ponta das línguas
-            // Cada baforada nasce pequena, sobe (o "para cima" da tela, visto no eixo girado do cano) e se desfaz: um halo maior e mais fraco amolece a borda.
-            val vida = ((agora / 7 + i * 61) % 100) / 100f
-            val sobe = vida * tam * 0.07f
-            val x = cos(a) * d + sobe * cos(SpritesDeArmas.GIRO).toFloat()
-            val y = sin(a) * d - sobe * sin(SpritesDeArmas.GIRO).toFloat()
-            val r = tam * (0.02f + 0.03f * acaso(i, 3)) * (1 + 1.2f * vida)
-            fogo.color = cor(0x4A4440, 0.08f * (1 - vida)) // discos sobrepostos e deslocados, com o alfa subindo para o miolo: uma nuvem, não um alvo
-            c.drawCircle(x - r * 0.5f, y + r * 0.3f, r * 1.5f, fogo)
-            fogo.color = cor(0x5A5450, 0.16f * (1 - vida))
-            c.drawCircle(x, y, r, fogo)
-            fogo.color = cor(0x6A6460, 0.22f * (1 - vida))
-            c.drawCircle(x + r * 0.6f, y - r * 0.4f, r * 0.6f, fogo)
-        }
-        fogo.color = cor(0xFF8A1E, 0.55f)
-        c.drawCircle(tam * 0.01f, 0f, tam * 0.11f, fogo)
+        halo(c, tam * 0.01f, 0f, tam * 0.11f, 0xFF8A1E, 0.1f)
         for (i in 0 until LINGUAS) {
             val f = i / (LINGUAS - 1f) - 0.5f
             val a = f * 0.66f + (acaso(i, agora / 45) - 0.5f) * 0.1f
@@ -133,6 +122,29 @@ class ArmaNaTela {
             }
             c.restore()
         }
+        for (i in 0 until 6) {
+            val a = (i - 2.5f) * 0.17f + sin(t * 4 + i) * 0.06f
+            val d = comp * (1f + 0.12f * ((i * 7 + agora / 90) % 5) / 4f) // nasce além da ponta das línguas
+            // Cada baforada nasce pequena, sobe (o "para cima" da tela, visto no eixo girado do cano) e se desfaz: um halo maior e mais fraco amolece a borda.
+            val vida = ((agora / 7 + i * 61) % 100) / 100f
+            val sobe = vida * tam * 0.07f
+            val x = cos(a) * d + sobe * cos(SpritesDeArmas.GIRO).toFloat()
+            val y = sin(a) * d - sobe * sin(SpritesDeArmas.GIRO).toFloat()
+            val r = tam * (0.02f + 0.03f * acaso(i, 3)) * (1 + 1.2f * vida)
+            fogo.color = cor(0x4A4440, 0.16f * (1 - vida)) // discos sobrepostos e deslocados, com o alfa subindo para o miolo: uma nuvem, não um alvo
+            c.drawCircle(x - r * 0.5f, y + r * 0.3f, r * 1.5f, fogo)
+            fogo.color = cor(0x5A5450, 0.28f * (1 - vida))
+            c.drawCircle(x, y, r, fogo)
+            fogo.color = cor(0x6A6460, 0.4f * (1 - vida))
+            c.drawCircle(x + r * 0.6f, y - r * 0.4f, r * 0.6f, fogo)
+        }
+    }
+
+    /** Um brilho sem contorno: cinco discos concêntricos e fracos, de [r] até o miolo, que se somam num degradê. */
+    private fun halo(c: Canvas, x: Float, y: Float, r: Float, rgb: Int, alfa: Float) {
+        fogo.style = Paint.Style.FILL
+        fogo.color = cor(rgb, alfa)
+        for (k in 0 until 5) c.drawCircle(x, y, r * (1 - k * 0.2f), fogo)
     }
 
     /**
