@@ -341,12 +341,7 @@ def vila():
         fx, fy = ix + ux * (int(r) + 3), iy + uy * (int(r) + 3)  # o fim do túnel
         protege(min(ix, fx) - 1, min(iy, fy) - 1, max(ix, fx) + 1, max(iy, fy) + 1)
         piso(ix - int(r) - 1, iy - int(r) - 1, ix + int(r) + 1, iy + int(r) + 1, 'neve-pisada')
-        def casca(x, y):
-            if math.hypot(x - ix, y - iy) > r - 1.5:
-                parede(x, y, 'iglu', 1.5)
-            else:
-                limpa(x, y); poe(x, y, piso='neve-pisada', teto='teto-gelo')
-        disco(ix + 0.5, iy + 0.5, r, casca)
+        disco(ix + 0.5, iy + 0.5, r, lambda x, y: parede(x, y, 'iglu', 1.5) if math.hypot(x - ix, y - iy) > r - 1.5 else (limpa(x, y), poe(x, y, piso='neve-pisada', teto='teto-gelo')))
         for s_ in range(int(r - 1), int(r) + 3):  # o túnel: chão e teto entre duas paredes
             tx, ty = ix + ux * s_, iy + uy * s_
             limpa(tx, ty); poe(tx, ty, piso='neve-pisada', teto='teto-gelo'); reservado[ty][tx] = True
@@ -358,10 +353,10 @@ def vila():
         for ox, oy, o in interior:
             obj(ix + ox, iy + oy, o)
     def cupula(ix, iy, r):
-        """Uma cúpula de raio r: um sprite gigante no centro (a vista de qualquer lado é a mesma) sobre uma base baixa que impede de entrar nela."""
+        """Uma cúpula de raio r: um sprite gigante no centro (a vista de qualquer lado é a mesma) sobre uma base de 1,5 que impede de entrar nela e barra a vista e o tiro."""
         protege(ix - r - 1, iy - r - 1, ix + r + 1, iy + r + 1)
         piso(ix - r - 1, iy - r - 1, ix + r + 1, iy + r + 1, 'neve-pisada')
-        disco(ix + 0.5, iy + 0.5, r, lambda x, y: (x, y) != (ix, iy) and parede(x, y, 'iglu', 0.5))
+        disco(ix + 0.5, iy + 0.5, r, lambda x, y: (x, y) != (ix, iy) and parede(x, y, 'iglu', 1.5))
         obj(ix, iy, 'iglu-cupula')
     # a mobília cabe no miolo livre: hypot(ox, oy) < r - 1,5
     iglu(119, 88, 3, 'o', [(0, -1, 'cama'), (1, -1, 'prateleira'), (1, 1, 'caixa')])
@@ -377,11 +372,13 @@ def vila():
     objs([(104, 97), (105, 97), (111, 97), (112, 97)], 'caixa'); obj(112, 99, 'cama'); obj(111, 99, 'cama'); obj(105, 99, 'mesa'); obj(106, 98, 'cadeira'); obj(104, 99, 'cadeira')
     objs([(105, 103), (106, 103), (111, 103), (112, 103)], 'barril'); obj(110, 102, 'cama'); obj(104, 101, 'prateleira')
     obj(cx + 2, cy, 'fogueira-gelo')
-    objs([(cx - 8, cy - 1), (cx + 5, cy + 3), (cx - 4, cy + 1)], 'treno')
-    objs([(cx - 3, cy + 1), (cx + 5, cy - 4), (cx + 4, cy + 5)], 'iglu-pequeno')  # as despensas: cúpulas de verdade, que se leem de longe
+    for dx_, dy_ in [(-3, 1), (5, -4), (4, 5)]:  # as despensas: uma cúpula pequena num anel baixo, que o jogador não atravessa nem encosta
+        disco(cx + dx_, cy + dy_, 1.5, lambda x, y: (x, y) != (cx + dx_, cy + dy_) and parede(x, y, 'iglu', 0.5))
+        obj(cx + dx_, cy + dy_, 'iglu-pequeno')
+    objs([(cx - 8, cy - 1), (cx + 5, cy + 3), (cx - 5, cy + 2)], 'treno')
     objs([(cx + 2, cy - 2), (cx + 8, cy - 5), (cx + 1, cy + 4), (cx + 3, cy - 3), (cx + 6, cy - 2)], 'bloco-de-gelo')
     objs([(cx + 5, cy - 1), (cx + 4, cy - 8), (cx + 6, cy + 4)], 'barril')
-    objs([(cx + 2, cy - 4), (cx - 2, cy + 2), (cx + 5, cy - 6), (cx + 4, cy + 1)], 'poste')
+    objs([(cx + 2, cy - 4), (cx - 1, cy + 4), (cx + 5, cy - 6), (cx + 4, cy + 1)], 'poste')
     for mx, my, rx, ry in [(112, 83, 1.8, 1.2), (104, 85, 1.5, 1), (114, 93, 1.5, 1.1)]:
         monte(mx, my, rx, ry)
     novo_lugar('Hearth Village', cx, cy, 16)

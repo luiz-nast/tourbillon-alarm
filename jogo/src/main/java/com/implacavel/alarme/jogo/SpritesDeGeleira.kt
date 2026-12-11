@@ -189,7 +189,7 @@ object SpritesDeGeleira {
         "estalagmite" to estalagmite(),
         "fogueira-gelo" to fogueira(),
         "treno" to treno(),
-        "iglu-pequeno" to cupula(2.4, 1.4),
+        "iglu-pequeno" to cupula(2.0, 1.2),
         "iglu-cupula" to cupula(8.0, 4.1),
         "mastro" to mastro(),
         "antena" to antena(),
