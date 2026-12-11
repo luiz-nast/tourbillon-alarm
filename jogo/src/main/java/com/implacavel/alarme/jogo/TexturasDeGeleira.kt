@@ -147,6 +147,9 @@ object TexturasDeGeleira {
         }
     }
 
+    /** (centro, pé, escala) dos cachos do cristal: o grande primeiro, os pequenos por cima; o centro dá a volta em 128. */
+    private val CACHOS = listOf(Triple(38, 112, 2.0), Triple(106, 104, 1.1), Triple(92, 118, 0.8), Triple(10, 80, 0.7))
+
     /**
      * O cristal: rocha escura com cachos de pontas de tamanhos muito diferentes (um grande e três pequenos por ladrilho de 128), cada ponta
      * de comprimento, inclinação, largura e cor (ciano, violeta, verde-água) próprios; a luz vem da esquerda e a ponta brilha.
@@ -154,11 +157,11 @@ object TexturasDeGeleira {
     private fun cristal(x: Int, y: Int): Int {
         val rocha = cor(24 + suave(x, y, 32, 10, 26), 28 + suave(x, y, 32, 10, 27), 56 + suave(x, y, 32, 14, 28))
         var c = tom(rocha, ruido(x, y, 5))
-        // (centro, pé, escala): o grande primeiro, os pequenos por cima; o centro dá a volta em 128
-        for ((g, cacho) in listOf(Triple(38, 112, 2.0), Triple(106, 104, 1.1), Triple(92, 118, 0.8), Triple(10, 80, 0.7)).withIndex()) {
-            val (centro, pe, esc) = cacho
+        for (g in CACHOS.indices) {
+            val (centro, pe, esc) = CACHOS[g]
             val dxc = (x - centro + 64).mod(128) - 64
             c = tom(c, (exp(-hypot(dxc.toDouble(), y - (pe - 22 * esc)) / (22 * esc)) * 20).toInt()) // o brilho em volta do cacho
+            if (hypot(dxc.toDouble(), (y - pe).toDouble()) > 72 * esc) continue // as pontas nunca passam de 69 * esc do pé
             val n = 3 + (ruido(g, 7, 100, 30) + 100) / 67
             val principal = -Math.PI / 2 + ruido(g, 7, 10, 35) / 30.0
             for (i in 0 until n) {
