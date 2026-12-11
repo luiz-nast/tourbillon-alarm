@@ -296,12 +296,16 @@ class FlorestaTest {
     }
 
     @Test fun osBichosNascemComAPeleDoTema() {
-        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1)
-        var passos = 0
-        while (p.bichos.isEmpty() && passos++ < 30 * 120) p.passo(dt, Piloto().entrada(p))
-        assertTrue(p.bichos.isNotEmpty())
-        for (b in p.bichos) assertSame(p.tema.quadrosDe(b.tipo), b.quadros)
-        assertTrue(p.bichos.any { it.quadros !== it.tipo.quadros })
+        for (id in Mapa.ids - "vitrine") {
+            val p = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1)
+            val vistos = HashSet<Bicho>()
+            val piloto = Piloto()
+            repeat(30 * 120) {
+                p.passo(dt, piloto.entrada(p))
+                for (b in p.bichos) if (vistos.add(b)) assertSame("$id: ${b.tipo.id} com a pele base", p.tema.quadrosDe(b.tipo), b.quadros)
+            }
+            assertTrue("$id: poucos bichos vistos (${vistos.size})", vistos.size > 10)
+        }
     }
 
     @Test fun oChefeDaFlorestaNasceNoMarcoComAPelePropria() {

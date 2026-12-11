@@ -876,7 +876,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (rarefeito >= dificuldade.fluxo * aperto) {
                 rarefeito = 0.0
                 val c = centroDoGrupo(FLUXO, 0)
-                bichos += Bicho(sortearTipos().random(sorteio), c.x, c.y, sorteio.nextDouble() < chanceDeElite(dificuldade))
+                val tipo = sortearTipos().random(sorteio)
+                bichos += Bicho(tipo, c.x, c.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
             }
             return
         }
