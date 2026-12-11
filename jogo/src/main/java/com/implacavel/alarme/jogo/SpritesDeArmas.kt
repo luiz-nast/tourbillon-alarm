@@ -453,17 +453,7 @@ object SpritesDeArmas {
         private fun elipseF(cu: Double, cv: Double, ru: Double, rv: Double) =
             Forma({ u, v -> ((u - cu) / ru).pow(2) + ((v - cv) / rv).pow(2) <= 1 }, cu - ru, cv - rv, cu + ru, cv + rv)
 
-        private fun capsula(u0: Double, v0: Double, u1: Double, v1: Double, l: Double): Forma {
-            val dx = u1 - u0; val dy = v1 - v0
-            val q = dx * dx + dy * dy
-            return Forma(
-                { u, v ->
-                    val k = (((u - u0) * dx + (v - v0) * dy) / q).coerceIn(0.0, 1.0)
-                    hypot(u - (u0 + k * dx), v - (v0 + k * dy)) <= l / 2
-                },
-                min(u0, u1) - l / 2, min(v0, v1) - l / 2, max(u0, u1) + l / 2, max(v0, v1) + l / 2,
-            )
-        }
+        private fun capsula(u0: Double, v0: Double, u1: Double, v1: Double, l: Double) = afilada(u0, v0, u1, v1, l, l)
 
         // tintas (a luz vem de cima: t alto)
 
@@ -623,10 +613,11 @@ object SpritesDeArmas {
             desenhar(elipseF(0.5 + h, s - 0.02, r, r), Tinta { _, _, t, q, _ -> mix(cor(255, 255, 255), cor(150, 240, 255), hypot(t - 0.55, q - 0.45) * 1.8) })
         }
 
+        /** A chama piloto: uma gota de fogo alongada para fora do bico, curvada na ponta, vermelha na ponta e quase branca na raiz, com um núcleo amarelo dentro. */
         fun piloto() {
-            elipse(-0.08, 0.0, 0.06, 0.04, cor(255, 120, 30))                                                                   // a chama piloto: uma gota de fogo à frente do bico
-            elipse(-0.075, 0.0, 0.04, 0.026, cor(255, 190, 60))
-            desenhar(elipseF(0.5, -0.07, 0.016, 0.034), Tinta { _, _, _, q, _ -> mix(cor(255, 250, 215), cor(255, 200, 80), q) })
+            val fogo = Tinta { _, _, _, q, _ -> mix(cor(255, 235, 150), cor(255, 96, 24), q) }
+            desenhar(poligono(sh(listOf(-0.03, -0.04, -0.09, -0.052, -0.15, -0.034, -0.23, 0.024, -0.16, 0.0, -0.1, 0.03, -0.03, 0.04))), fogo)
+            desenhar(poligono(sh(listOf(-0.035, -0.02, -0.08, -0.026, -0.13, -0.01, -0.085, 0.012, -0.035, 0.02))), Tinta { _, _, _, q, _ -> mix(cor(255, 252, 230), cor(255, 200, 70), q) })
         }
 
         // acabamento
