@@ -148,7 +148,7 @@ object SpritesDeDeserto {
             pintar(elipse(32.0, 31.0, 13.0, 10.0), 0x58A862)
             for ((x, y) in listOf(18.0 to 36.0, 44.0 to 34.0, 30.0 to 24.0, 36.0 to 46.0, 24.0 to 48.0)) pintar(disco(x, y, 2.4), 0xF05A9C, liso = true)
         },
-        "poco" to desenhar(1.2, 1.1) {
+        "poco-deserto" to desenhar(1.2, 1.1) {
             pintar(poligono(9.0, 36.0, 55.0, 36.0, 55.0, 58.0, 9.0, 58.0), 0xB8946A)
             for (y in listOf(44.0, 51.0)) risco(10.0, y, 54.0, y, 1.0, 0x7A5A38)
             pintar(elipse(32.0, 36.0, 23.0, 7.0), 0xC8A468)

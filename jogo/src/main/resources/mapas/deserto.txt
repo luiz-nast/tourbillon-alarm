@@ -125,7 +125,7 @@ _: piso=esteira objeto=tenda-azul
 Ò: piso=duna parede=tenda-azul altura=1.5
 Ó: piso=esteira objeto=barril
 Ô: piso=esteira objeto=criado-mudo teto=lona
-Õ: piso=esteira objeto=poco
+Õ: piso=esteira objeto=poco-deserto
 Ö: piso=esteira objeto=cama teto=lona
 Ø: piso=terra-de-ossos objeto=pedra
 Ù: piso=areia-clara objeto=cranio
@@ -172,7 +172,7 @@ _: piso=esteira objeto=tenda-azul
 Δ: piso=laje-posto objeto=bomba teto=forro-luz
 Ε: piso=tabua parede=porta-casa altura=1.5 porta telhado=terraco
 Ζ: piso=duna parede=adobe altura=0.5
-Η: piso=duna objeto=poco
+Η: piso=duna objeto=poco-deserto
 Θ: piso=duna objeto=palmeira
 Ι: piso=laje-posto objeto=jarro
 Κ: piso=estrada objeto=banca

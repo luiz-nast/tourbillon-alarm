@@ -105,7 +105,7 @@ class CidadeTest {
     @Test fun deForaOMarcoNaoCaiSobreAParedeMaisAltaEmPe() {
         val executor = Executors.newSingleThreadExecutor()
         val p = partida()
-        val campo = Render::class.java.getDeclaredField("topoAlto").apply { isAccessible = true }
+        fun campo(nome: String) = Render::class.java.getDeclaredField(nome).apply { isAccessible = true }
         listOf(58.5 to 68.5, 134.5 to 104.5).forEach { (x, y) ->
             p.em(x, y)
             p.jogador.angulo = Math.atan2(mapa.marco.y - y, mapa.marco.x - x)
@@ -114,8 +114,10 @@ class CidadeTest {
             p.objetos += ObjetoVivo(objetoDe("torre-acesa")!!, mapa.marco.x, mapa.marco.y)
             val r = Render(executor)
             val com = IntArray(320 * 180).also { r.renderizar(it, 320, 180, p) }
-            val topo = campo.get(r) as IntArray
-            val dentro = com.indices.count { com[it] != sem[it] && it / 320 >= topo[it % 320] }
+            val batidas = campo("nBatidas").get(r) as IntArray
+            val topos = campo("bTopo").get(r) as IntArray
+            val topo = { x: Int -> if (batidas[x] == 0) 180 else topos[x * Render.MAX_BATIDAS + batidas[x] - 1] } // o topo mais alto entre as paredes em pé da coluna
+            val dentro = com.indices.count { com[it] != sem[it] && it / 320 >= topo(it % 320) }
             assertEquals("em ($x, $y) a torre cai sobre a parede mais alta", 0, dentro)
         }
         executor.shutdownNow()

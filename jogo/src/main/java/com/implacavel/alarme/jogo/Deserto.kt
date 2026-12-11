@@ -62,5 +62,5 @@ val OBJETOS_DO_DESERTO = listOf(
     Objeto("cacto", barra = true), Objeto("arbusto", barra = true), Objeto("palmeira", barra = true), Objeto("coluna-quebrada", barra = true), Objeto("estatua", barra = true),
     Objeto("tenda-vermelha", barra = true), Objeto("tenda-azul", barra = true), Objeto("tenda-ocre", barra = true), Objeto("banca", barra = true),
     Caixote("jarro", vida = 1), Objeto("pedra", barra = true), Objeto("costela", barra = true), Objeto("cranio", barra = true), Objeto("vertebra", barra = true), Objeto("ossada"),
-    Objeto("poco", barra = true), Objeto("letreiro"), Objeto("farol", barra = true, marco = true),
+    Objeto("poco-deserto", barra = true), Objeto("letreiro"), Objeto("farol", barra = true, marco = true),
 )

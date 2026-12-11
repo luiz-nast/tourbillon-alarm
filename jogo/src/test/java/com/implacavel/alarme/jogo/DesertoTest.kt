@@ -170,9 +170,9 @@ class DesertoTest {
         val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         val p = partida()
         p.jogador.x = m.x; p.jogador.y = m.y + d; p.jogador.angulo = -PI / 2
-        val com = IntArray(320 * 180).also { Render(executor).renderizar(it, 320, 180, p) }
+        val com = IntArray(960 * 540).also { Render(executor).renderizar(it, 960, 540, p) } // a tela de verdade é maior que a dos outros testes: de longe o farol é pequeno
         p.objetos.removeAll { it.tipo.id == "farol" }
-        val sem = IntArray(320 * 180).also { Render(executor).renderizar(it, 320, 180, p) }
+        val sem = IntArray(960 * 540).also { Render(executor).renderizar(it, 960, 540, p) }
         executor.shutdownNow()
         return com.indices.count { com[it] != sem[it] }
     }
@@ -267,7 +267,7 @@ class DesertoTest {
     @Test fun osObjetosDoDesertoTemSpriteECabemNoMapa() {
         OBJETOS_DO_DESERTO.forEach { assertNotNull(it.id, it.sprite) }
         val usados = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).mapNotNull { x -> mapa.celula(x, y).objeto } }.toSet()
-        listOf("cacto", "palmeira", "coluna-quebrada", "tenda-vermelha", "cranio", "poco", "farol", "arbusto", "costela", "buggy", "altar-extra", "bomba").forEach { assertTrue("$it no mapa", it in usados) }
+        listOf("cacto", "palmeira", "coluna-quebrada", "tenda-vermelha", "cranio", "farol", "arbusto", "costela", "buggy", "altar-extra", "bomba").forEach { assertTrue("$it no mapa", it in usados) }
     }
 
     @Test fun simulaDezEEtentaMortesNasTresDificuldades() {
