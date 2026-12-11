@@ -236,18 +236,18 @@ class DesertoTest {
     }
 
     @Test fun quemAfundaNaAreiaVeAAreiaSubirPelaBaseDaTela() {
-        fun baseDoQuadro(afundo: Double): List<Int> {
+        fun baseDoQuadro(afundo: Double, angulo: Double): List<Int> {
             val p = partida()
-            p.jogador.x = 40.5; p.jogador.y = 56.5; p.afundo = afundo
+            p.jogador.x = 40.5; p.jogador.y = 56.5; p.jogador.angulo = angulo; p.afundo = afundo
             val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
             val pixels = IntArray(320 * 180)
             Render(executor).renderizar(pixels, 320, 180, p)
             executor.shutdownNow()
             return (0 until 320).map { pixels[179 * 320 + it] }
         }
-        assertTrue("solto: o chão de sempre", baseDoQuadro(0.0).toSet().size > 20)
-        val solto = baseDoQuadro(0.0)
-        assertTrue("afundado: a faixa de areia cobre a última linha", baseDoQuadro(RegraDoDeserto.AFUNDO).zip(solto).count { (a, b) -> a != b } > 300)
+        // a faixa é da tela e não do mundo: a última linha sai igual de qualquer lado, e sem a faixa o chão muda com o ângulo
+        assertTrue("solto: o chão muda com o ângulo", baseDoQuadro(0.0, 0.0).zip(baseDoQuadro(0.0, 2.0)).count { (a, b) -> a != b } > 100)
+        assertEquals("afundado: a faixa de areia cobre a última linha", baseDoQuadro(RegraDoDeserto.AFUNDO, 0.0), baseDoQuadro(RegraDoDeserto.AFUNDO, 2.0))
     }
 
     @Test fun naTempestadeOsRiscosDeAreiaCruzamATela() {

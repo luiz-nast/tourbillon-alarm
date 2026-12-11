@@ -101,8 +101,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     private var topoJanela = IntArray(0)
     /** A parede que fecha o raio foi alcançada de fora (sem teto): só então o que é alto atrás dela aparece acima do topo. */
     private var fechaFora = BooleanArray(0)
-    /** Por coluna, a distância da primeira parede alta de pé que o raio alcança de dentro de um teto: acima do topo dela só há forro, então o sprite atrás dela (fora o marco) só aparece pelo vidro. */
+    /** Por coluna, a distância e o topo (linha) da primeira parede alta que o raio alcança de dentro de um teto, porta aberta e parede quebrada incluídas: acima dele só há forro, então o sprite atrás (fora o marco) só aparece dessa linha para baixo. */
     private var zForro = DoubleArray(0)
+    private var topoForro = IntArray(0)
     private var vidroDe = IntArray(0)
     private var vidroAte = IntArray(0)
     private var vidroLimpo = BooleanArray(0)
@@ -219,8 +220,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val faixa = (afundo * altura * 0.55).toInt()
         val piso = pisoDe[py.toInt() * mw + px.toInt()] // a própria poça sobe pela tela, rolando devagar
         for (x in 0 until largura) {
-            val topo = altura - faixa + (sin(x * 0.21 + quadro * 0.15) * faixa * 0.18 + sin(x * 0.07) * faixa * 0.12).toInt()
-            for (y in maxOf(0, topo) until altura) buf[y * largura + x] = if (y < topo + 3) CROSTA_DE_AREIA else sombra(piso[(((y - topo) shr 1) + (quadro shr 2) and (T - 1) shl TB) or ((x shr 1) and (T - 1))], 210, 0)
+            val r = (x * 0x9E3779B1.toInt()) ushr 28 // 0 a 15, um ruído fixo por coluna: a crista varia de espessura (2 a 4 linhas) e de tom
+            val topo = altura - faixa + (sin(x * 0.21 + quadro * 0.15) * faixa * 0.18 + sin(x * 0.07) * faixa * 0.12 + sin(x * 0.53 - quadro * 0.3) * faixa * 0.04).toInt()
+            val crosta = sombra(CROSTA_DE_AREIA, 190 + r * 4, 0)
+            for (y in maxOf(0, topo) until altura) buf[y * largura + x] = if (y < topo + 2 + r % 3) crosta else sombra(piso[(((y - topo) shr 1) + (quadro shr 2) and (T - 1) shl TB) or ((x shr 1) and (T - 1))], 210, 0)
         }
     }
 
@@ -231,7 +234,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
         ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); tetoDesde = DoubleArray(w); tetoAte = DoubleArray(w)
         nBatidas = IntArray(w); bDist = DoubleArray(w * MAX_BATIDAS); bTopo = IntArray(w * MAX_BATIDAS)
-        zJanela = DoubleArray(w); topoJanela = IntArray(w); fechaFora = BooleanArray(w); zForro = DoubleArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
+        zJanela = DoubleArray(w); topoJanela = IntArray(w); fechaFora = BooleanArray(w); zForro = DoubleArray(w); topoForro = IntArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
     /** O que o mapa diz de cada célula, já em texturas de [T] x [T]; as de parede e telhado giradas, para ler a coluna em sequência. */
@@ -243,6 +246,12 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         fun lado(t: IntArray) = deLado.getOrPut(t) { IntArray(T * T) { t[(it and (T - 1)) * T + (it shr TB)] } }
         val celulas = Array(n) { mapa.celula(it % mw, it / mw) }
         tetoDe = Array(n) { celulas[it].teto?.let { t -> Pisos.todas.getValue(t) } }
+        // A parede encostada num teto leva o dele (o forro vai até o topo dela, de 1,5): sem isso a emenda, vista de dentro, vaza pontos de céu
+        val comTeto = tetoDe.copyOf()
+        for (i in 0 until n) if (comTeto[i] == null && celulas[i].parede != null) {
+            val x = i % mw
+            tetoDe[i] = (if (x > 0) comTeto[i - 1] else null) ?: (if (x < mw - 1) comTeto[i + 1] else null) ?: comTeto.getOrNull(i - mw) ?: comTeto.getOrNull(i + mw)
+        }
         paredeDe = Array(n) { celulas[it].parede?.let { t -> lado(Paredes.todas.getValue(t)) } }
         telhadoDe = Array(n) { celulas[it].telhado?.let { t -> lado(Paredes.todas.getValue(t)) } }
         alturaDe = FloatArray(n) { celulas[it].altura }
@@ -361,8 +370,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
             val b0 = x * MAX_BATIDAS
             var primeira = -1
             var fechou = false // achou a parede que fecha a vista (1,5 ou mais, inteira, sem janela)
+            var deFora = false // uma parede de pé já foi vista de fora: o forro de dentro, se houver, vem depois dela
             var altaVista = false // com uma parede alta na frente, o forro de trás fica atrás do topo dela
-            zLonge[x] = alcance + 1; fechaFora[x] = false; zForro[x] = alcance + 1
+            zLonge[x] = alcance + 1; fechaFora[x] = false; zForro[x] = alcance + 1; topoForro[x] = 0
             tetoDesde[x] = 0.0
             tetoAte[x] = if (tetoDe.getOrNull(my * mw + mx) != null) minOf(latX, latY) else 0.0
             while (achadas < MAX_BATIDAS) {
@@ -384,9 +394,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 f.fora[achadas] = anterior !in 0 until mw * mh || tetoDe[anterior] == null
                 u[achadas] = if ((l == 0 && rdx > 0) || (l == 1 && rdy < 0)) T - 1 - coluna else coluna
                 // O que esconde sprite é a parede que ainda está de pé: porta aberta e parede quebrada (abertura > 0,6) não contam
+                if (alturaDe[i] >= ALTA && !f.fora[achadas] && !deFora && zForro[x] > alcance) { zForro[x] = dd; topoForro[x] = ini }
                 if (abertura[i] <= ABERTA) {
                     topoSprite = minOf(topoSprite, ini); if (primeira < 0) primeira = achadas
-                    if (alturaDe[i] >= ALTA && !f.fora[achadas] && zForro[x] > alcance) zForro[x] = dd
+                    if (f.fora[achadas]) deFora = true
                 }
                 bDist[b0 + achadas] = dd; bTopo[b0 + achadas] = topoSprite
                 achadas++
@@ -565,9 +576,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 val atrasDaJanela = pz >= zJanela[x]
                 val ate = limite(x, pz).let { if (atrasDaJanela) minOf(it, topoJanela[x]) else it }
                 val u = (x - xs) * lado / w
-                val y0 = maxOf(0, ys)
-                val y1 = if (!sMarco[s] && pz >= zForro[x]) y0 else minOf(ate, ys + h) // atrás de uma parede alta vista de dentro, acima do topo dela é forro
-                if (sMarco[s] && tetoAte[x] in 0.01..prof) { // o forro na frente cobre a faixa entre a borda de cá e a de lá dele; acima dela é céu
+                val y0 = if (!sMarco[s] && pz >= zForro[x]) maxOf(ys, topoForro[x]) else maxOf(0, ys) // atrás de uma parede alta vista de dentro, acima do topo dela é forro
+                val y1 = minOf(ate, ys + h)
+                if (tetoAte[x] in 0.01..prof) { // o forro na frente cobre a faixa entre a borda de cá e a de lá dele; acima dela é céu
                     val a = linhaDoForro(tetoDesde[x])
                     val b = linhaDoForro(tetoAte[x])
                     colunaDeSprite(x, y0, minOf(y1, a), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
