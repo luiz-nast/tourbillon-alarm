@@ -34,6 +34,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val u = IntArray(MAX_BATIDAS)
         /** O raio chegou nesta batida vindo de uma célula sem teto (de fora): só então o telhado aparece. */
         val fora = BooleanArray(MAX_BATIDAS)
+        val topo = DoubleArray(MAX_BATIDAS)
     }
 
     private lateinit var buf: IntArray
@@ -58,6 +59,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     private var ceu = IntArray(0)
     private var ceuBrilho: IntArray? = null
     private var pulsoDoCeu = 0
+    /** Quanto da névoa da tempestade cobre o céu (0..256) e a cor que ela soma. */
+    private var ceuNevoa = 0
+    private var ceuSoma = 0
     private var quadro = 0
 
     // O que o mapa diz de cada célula, resolvido uma vez por mapa. Paredes e telhados ficam de lado (coluna por coluna) para a leitura vertical ser contínua.
@@ -69,6 +73,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     private var paredeDe = emptyArray<IntArray?>()
     private var telhadoDe = emptyArray<IntArray?>()
     private var alturaDe = FloatArray(0)
+    /** A parede mais alta do mapa (no mínimo [ALTA]): só uma dessas fecha o raio, para as mais baixas não esconderem o que sobe atrás delas. */
+    private var alturaMax = ALTA
     private var janelaDe = BooleanArray(0)
     private var temTeto = false
 
@@ -84,11 +90,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     private var zPerto = DoubleArray(0)
     private var zLonge = DoubleArray(0)
     private var topoPerto = IntArray(0)
-    /** A linha mais alta entre todas as paredes em pé da coluna: o que é alto atrás delas (árvore, torre, marco) só aparece acima dela. */
-    private var topoAlto = IntArray(0)
     /** Por coluna, onde o raio entra no primeiro teto e onde sai do último, antes de qualquer parede alta ([tetoAte] 0 = sem teto): o marco atrás não é pintado sobre a faixa do forro que fica entre as duas. */
     private var tetoDesde = DoubleArray(0)
     private var tetoAte = DoubleArray(0)
+    /** Por coluna e batida: a distância da parede e o menor topo (linha da tela) entre ela e as mais perto que escondem sprite; [nBatidas] diz quantas valem na coluna. */
+    private var nBatidas = IntArray(0)
+    private var bDist = DoubleArray(0)
+    private var bTopo = IntArray(0)
     private var zJanela = DoubleArray(0)
     private var topoJanela = IntArray(0)
     /** A parede que fecha o raio foi alcançada de fora (sem teto): só então o que é alto atrás dela aparece acima do topo. */
@@ -160,11 +168,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         nevoaCor = p.tema.nevoa
         visibilidade = p.visibilidade.coerceIn(0.1, 1.0)
         alcance = ALCANCE * visibilidade
+        ceuNevoa = (p.tempestade * 240).toInt() // a tempestade cobre o céu também
+        ceuSoma = somaDaNevoa(ceuNevoa)
         kLuz = p.tema.luz * p.dificuldade.escuridao / (visibilidade * visibilidade)
         if (mapaDoCache !== mapa) resolverMapa()
         if (camera.size != w || ey.size != h) tabelas(w, h)
         val v = p.dirigindo // dentro do veículo: câmera mais alta e campo de visão que abre com a velocidade
-        olho = v?.tipo?.olho ?: OLHO
+        olho = (v?.tipo?.olho ?: OLHO) - p.afundo
         plano = PLANO + if (v != null) FOV_DO_VEICULO * (v.velocidade / v.tipo.velocidade).coerceIn(0.0, 1.0) else 0.0
         foco = w / (2 * plano)
         px = p.jogador.x; py = p.jogador.y
@@ -186,7 +196,31 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         if (v != null) Capo.desenhar(buf, largura, altura, p)
         nsDaFase[EFEITOS] += System.nanoTime() - t1
         if (flash > 0 || dor > 0 || folhas > 0) paralelo(EFEITOS, h)
+        if (p.tempestade > 0.1) riscosDeAreia(p.tempestade)
+        if (p.afundo > 0.02) bordaDeAreia(p.afundo)
         quadrosMedidos++
+    }
+
+    /** A tempestade leva areia: riscos claros cruzando a tela, mais deles quanto mais forte a tempestade (as posições vêm do índice e do quadro, sem sorteio nem alocação). */
+    private fun riscosDeAreia(forca: Double) {
+        val n = (forca * 60).toInt()
+        for (k in 0 until n) {
+            val y = (k * 7919 + 13) % altura
+            val comprimento = 12 + k % 36
+            val x0 = (largura + 60) - ((k * 104729 + quadro * (14 + k % 9) * 3) % (largura + 60)) - 30 // da direita para a esquerda, cada risco na sua velocidade
+            for (x in maxOf(0, x0) until minOf(largura, x0 + comprimento)) buf[y * largura + x] = mistura(buf[y * largura + x], 0xFFFFF6DC.toInt(), 170)
+        }
+    }
+
+    /** Quem afunda na areia vê a borda dela subir pela base da tela, rasgada e mexendo: a regra fica legível até num quadro parado. */
+    private fun bordaDeAreia(afundo: Double) {
+        val faixa = (afundo * altura * 0.55).toInt()
+        val clara = sombra(nevoaCor, 190, 0)
+        val escura = sombra(nevoaCor, 120, 0)
+        for (x in 0 until largura) {
+            val topo = altura - faixa + (sin(x * 0.21 + quadro * 0.15) * faixa * 0.18 + sin(x * 0.07) * faixa * 0.12).toInt()
+            for (y in maxOf(0, topo) until altura) buf[y * largura + x] = if (y < topo + 3) clara else escura
+        }
     }
 
     private fun tabelas(w: Int, h: Int) {
@@ -194,7 +228,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         ceuDaColuna = DoubleArray(w) { atan(camera[it] * PLANO) / (2 * PI) * CEU_L }
         ex = IntArray(w) { (it - w / 2).let { d -> d * d * 256 / ((w / 2) * (w / 2)) } }
         ey = IntArray(h) { (it - h / 2).let { d -> d * d * 256 / ((h / 2) * (h / 2)) } }
-        ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); topoAlto = IntArray(w); tetoDesde = DoubleArray(w); tetoAte = DoubleArray(w)
+        ceuU = IntArray(w); zPerto = DoubleArray(w); zLonge = DoubleArray(w); topoPerto = IntArray(w); tetoDesde = DoubleArray(w); tetoAte = DoubleArray(w)
+        nBatidas = IntArray(w); bDist = DoubleArray(w * MAX_BATIDAS); bTopo = IntArray(w * MAX_BATIDAS)
         zJanela = DoubleArray(w); topoJanela = IntArray(w); fechaFora = BooleanArray(w); vidroDe = IntArray(w); vidroAte = IntArray(w); vidroLimpo = BooleanArray(w)
     }
 
@@ -210,6 +245,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         paredeDe = Array(n) { celulas[it].parede?.let { t -> lado(Paredes.todas.getValue(t)) } }
         telhadoDe = Array(n) { celulas[it].telhado?.let { t -> lado(Paredes.todas.getValue(t)) } }
         alturaDe = FloatArray(n) { celulas[it].altura }
+        alturaMax = maxOf(ALTA, alturaDe.max())
         janelaDe = BooleanArray(n) { celulas[it].janela }
         temTeto = tetoDe.any { it != null }
     }
@@ -268,14 +304,15 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
 
     private fun ceuLinha(y: Int, linha: Int) {
         val v = minOf(CEU_A - 1, y * CEU_A / meio) * CEU_L
-        for (x in 0 until largura) buf[linha + x] = ceuEm(v + ceuU[x])
+        for (x in 0 until largura) buf[linha + x] = pixelDoCeu(v, x)
     }
 
-    /** O céu no índice i do panorama; se o tema tem céu aceso, mistura o apagado com ele no pulso do quadro. */
-    private fun ceuEm(i: Int): Int {
-        val a = ceu[i]
-        val c = ceuBrilho?.get(i) ?: return a
-        return ((((a and 0xFF00FF) * (256 - pulsoDoCeu) + (c and 0xFF00FF) * pulsoDoCeu) ushr 8 and 0xFF00FF) or (((a and 0xFF00) * (256 - pulsoDoCeu) + (c and 0xFF00) * pulsoDoCeu) ushr 8 and 0xFF00)) or OPACO
+    /** O céu na coluna [x] da linha [v] do panorama: o fundo (que, se o tema tem céu aceso, mistura o apagado com ele no pulso do quadro) e a névoa da tempestade. */
+    private fun pixelDoCeu(v: Int, x: Int): Int {
+        val i = v + ceuU[x]
+        var c = ceu[i]
+        ceuBrilho?.let { c = mistura(c, it[i], pulsoDoCeu) }
+        return if (ceuNevoa > 0) sombra(c, 256 - ceuNevoa, ceuSoma) else c
     }
 
     /** Uma linha acima do horizonte quando o mapa tem teto: a textura onde a célula tem teto, o céu onde não tem. */
@@ -292,7 +329,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
             val cx = fx shr 16
             val cy = fy shr 16
             val t = if (cx in 0 until mw && cy in 0 until mh) tetoDe[cy * mw + cx] else null
-            buf[linha + x] = if (t != null) sombra(t[((fy shr 9) and (T - 1) shl TB) or ((fx shr 9) and (T - 1))], m, soma) else ceuEm(v + ceuU[x])
+            buf[linha + x] = if (t != null) sombra(t[((fy shr 9) and (T - 1) shl TB) or ((fx shr 9) and (T - 1))], m, soma) else pixelDoCeu(v, x)
             fx += sx
             fy += sy
         }
@@ -318,8 +355,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
             var latX = if (rdx < 0) (px - mx) * dx else (mx + 1 - px) * dx
             var latY = if (rdy < 0) (py - my) * dy else (my + 1 - py) * dy
             var achadas = 0
-            var fechou = false
+            var topoMin = altura // o menor topo das paredes inteiras já achadas: o que cai abaixo dele está coberto
+            var topoSprite = altura
+            val b0 = x * MAX_BATIDAS
+            var primeira = -1
+            var fechou = false // achou a parede que fecha a vista (1,5 ou mais, inteira, sem janela)
             var altaVista = false // com uma parede alta na frente, o forro de trás fica atrás do topo dela
+            zLonge[x] = alcance + 1; fechaFora[x] = false
             tetoDesde[x] = 0.0
             tetoAte[x] = if (tetoDe.getOrNull(my * mw + mx) != null) minOf(latX, latY) else 0.0
             while (achadas < MAX_BATIDAS) {
@@ -330,29 +372,38 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 if (d > alcance || mx < 0 || mx >= mw || my < 0 || my >= mh) break
                 val i = my * mw + mx
                 if (paredeDe[i] == null) { if (tetoDe[i] != null && !altaVista) { if (tetoAte[x] == 0.0) tetoDesde[x] = d; tetoAte[x] = minOf(latX, latY) }; continue }
+                val dd = d.coerceAtLeast(0.05)
+                val linhaAlta = foco / dd
+                val topo = meio + (olho - alturaDe[i]) * linhaAlta
+                val ini = maxOf(0, (topo + 0.5).toInt()) // a linha entra se o centro dela (y + 0,5) cai dentro da parede: sem sobra de piso no pé
+                if (ini >= topoMin) continue // inteira atrás de uma mais perto: não gasta batida
                 val acerto = (if (l == 0) py + d * rdy else px + d * rdx).let { it - floor(it) }
                 val coluna = (acerto * T).toInt()
-                dist[achadas] = d.coerceAtLeast(0.05); celula[achadas] = i; lado[achadas] = l
+                dist[achadas] = dd; celula[achadas] = i; lado[achadas] = l; f.topo[achadas] = topo
                 f.fora[achadas] = anterior !in 0 until mw * mh || tetoDe[anterior] == null
                 u[achadas] = if ((l == 0 && rdx > 0) || (l == 1 && rdy < 0)) T - 1 - coluna else coluna
+                // O que esconde sprite é a parede que ainda está de pé: porta aberta e parede quebrada (abertura > 0,6) não contam
+                if (abertura[i] <= ABERTA) { topoSprite = minOf(topoSprite, ini); if (primeira < 0) primeira = achadas }
+                bDist[b0 + achadas] = dd; bTopo[b0 + achadas] = topoSprite
                 achadas++
                 if (alturaDe[i] >= ALTA && abertura[i] <= ABERTA) altaVista = true
-                if (alturaDe[i] >= ALTA && abertura[i] == 0f && !janelaDe[i]) { fechou = true; break }
+                if (!fechou && alturaDe[i] >= ALTA && abertura[i] == 0f && !janelaDe[i]) { fechou = true; zLonge[x] = dd; fechaFora[x] = f.fora[achadas - 1] }
+                if (abertura[i] == 0f && !janelaDe[i]) {
+                    topoMin = minOf(topoMin, ini)
+                    // para quando nem a parede mais alta do mapa, daqui para trás, apareceria acima da mais alta já achada
+                    if (maxOf(0, (meio + (olho - alturaMax) * foco / dd + 0.5).toInt()) >= topoMin) break
+                }
             }
-            // O que esconde sprite é a primeira parede que ainda está de pé: porta aberta e parede quebrada (abertura > 0,6) não contam
-            var primeira = -1
-            for (k in 0 until achadas) if (abertura[celula[k]] <= ABERTA) { primeira = k; break }
+            nBatidas[x] = achadas
             zPerto[x] = if (primeira >= 0) dist[primeira] else alcance + 1
-            zLonge[x] = if (fechou) dist[achadas - 1] else alcance + 1
-            topoPerto[x] = altura; topoAlto[x] = altura
-            fechaFora[x] = fechou && f.fora[achadas - 1]
+            topoPerto[x] = altura
             zJanela[x] = alcance + 1; vidroDe[x] = 0; vidroAte[x] = 0
             for (k in achadas - 1 downTo 0) {
                 val i = celula[k]
                 val linhaAlta = foco / dist[k]
                 val h = alturaDe[i] * linhaAlta
-                val topo = meio + olho * linhaAlta - h
-                val ini = maxOf(0, (topo + 0.5).toInt()) // a linha entra se o centro dela (y + 0,5) cai dentro da parede: sem sobra de piso no pé
+                val topo = f.topo[k]
+                val ini = maxOf(0, (topo + 0.5).toInt())
                 val fim = minOf(altura, (topo + h * (1 - abertura[i]) + 0.5).toInt())
                 val nv = nevoa(dist[k])
                 val m = (luz(dist[k]) * (if (lado[k] == 1) 190 else 256) shr 8) * (256 - nv) shr 8
@@ -387,7 +438,6 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                     if (janelaDe[i]) { zJanela[x] = dist[k]; topoJanela[x] = ini; vidroDe[x] = 0; vidroAte[x] = 0 } // a moldura: nada se vê por ela
                 }
                 if (k == primeira) topoPerto[x] = ini
-                if (abertura[i] <= ABERTA) topoAlto[x] = minOf(topoAlto[x], ini) // a linha mais alta entre todas as paredes em pé: o marco de longe só passa acima dela
             }
             if (zJanela[x] > zPerto[x]) vidroAte[x] = minOf(vidroAte[x], topoPerto[x]) // uma mureta na frente tapa o pé do vidro
         }
@@ -472,8 +522,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         }
     }
 
-    /** Até que linha (exclusiva) algo à profundidade [prof] aparece na coluna [x]: tudo se está antes da parede, só acima dela se está entre a primeira e a última, nada se está atrás. */
-    private fun limite(x: Int, prof: Double) = if (prof < zPerto[x]) altura else if (prof < zLonge[x]) topoPerto[x] else 0
+    /** Até que linha (exclusiva) algo à profundidade [prof] aparece na coluna [x]: abaixo do topo mais alto de todas as paredes que estão na frente dele. */
+    private fun limite(x: Int, prof: Double): Int {
+        val b0 = x * MAX_BATIDAS
+        var topo = altura
+        for (k in 0 until nBatidas[x]) { if (bDist[b0 + k] >= prof) break; topo = bTopo[b0 + k] }
+        return topo
+    }
 
     /** A linha onde o forro, à distância [d], termina na tela. */
     private fun linhaDoForro(d: Double) = (meio - (ALTURA_DO_TETO - olho) * foco / maxOf(d, 0.01)).toInt()
@@ -504,7 +559,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 val atras = pz >= zLonge[x]
                 if (atras && (!sAlto[s] || !fechaFora[x] || (x and 3) < colunasQueSomem)) continue // o que é alto (árvore, torre, marco) atrás da parede, vista de fora, aparece acima do topo dela; o baixo, o de longe e tudo visto de dentro de um teto, some
                 val atrasDaJanela = pz >= zJanela[x]
-                val ate = if (pz < zPerto[x]) altura else if (atras) topoAlto[x] else if (atrasDaJanela) minOf(topoPerto[x], topoJanela[x]) else topoPerto[x]
+                val ate = limite(x, pz).let { if (atrasDaJanela) minOf(it, topoJanela[x]) else it }
                 val u = (x - xs) * lado / w
                 val y0 = maxOf(0, ys)
                 val y1 = minOf(ate, ys + h)
@@ -624,6 +679,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     /** A cor [c] vezes [m]/256 mais [soma], dois canais por multiplicação (sem passar de 255 em canal nenhum). */
     private fun sombra(c: Int, m: Int, soma: Int) =
         if (c ushr 24 == BRASA) c or OPACO else (((c and 0xFF00FF) * m ushr 8 and 0xFF00FF) or ((c and 0xFF00) * m ushr 8 and 0xFF00)) + soma or OPACO
+
+    private fun mistura(base: Int, por: Int, a: Int) = (((base and 0xFF00FF) * (256 - a) + (por and 0xFF00FF) * a ushr 8) and 0xFF00FF) or (((base and 0xFF00) * (256 - a) + (por and 0xFF00) * a ushr 8) and 0xFF00) or OPACO
 
     companion object {
         /** Meia largura do plano da câmera: campo de visão horizontal de uns 74 graus. */

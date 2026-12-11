@@ -1,0 +1,385 @@
+id: deserto
+nome: Desert
+tema: deserto
+nascer: 36 52
+marco: 80 32
+circuito: 36,52 80,52 106,52 106,62 132,62 132,122 122,122 122,140 70,140 60,140 60,132 42,132 42,146 28,146 28,56 36,56
+lugar: 30 44 18 Oasis
+lugar: 80 34 20 Broken Pyramid
+lugar: 132 62 17 Temple Ruins
+lugar: 132 104 17 Tent Market
+lugar: 122 140 19 Adobe Village
+lugar: 84 141 15 Lost Station
+lugar: 44 138 20 Canyon
+lugar: 28 92 20 Giants' Graveyard
+legenda:
+a: piso=duna parede=arenito altura=1.5
+b: piso=duna parede=arenito altura=1
+.: piso=duna
+c: piso=areia-clara
+d: piso=duna objeto=cacto
+e: piso=areia-clara objeto=pedra
+f: piso=areia-clara objeto=ossada
+g: piso=cascalho
+h: piso=cascalho objeto=pedra
+i: piso=areia-clara objeto=cacto
+j: piso=duna objeto=pedra
+k: piso=duna objeto=ossada
+l: piso=areia-clara objeto=palmeira
+m: piso=cascalho objeto=cacto
+n: piso=areia-clara objeto=vertebra
+o: piso=areia-clara objeto=coluna-quebrada
+p: piso=duna objeto=coluna-quebrada
+q: piso=areia-clara parede=templo altura=2
+r: piso=areia-clara parede=templo altura=1
+s: piso=areia-clara parede=templo altura=3
+t: piso=duna objeto=bloco
+u: piso=areia-clara parede=templo altura=4
+v: piso=duna objeto=vertebra
+w: piso=duna parede=templo altura=4
+x: piso=duna parede=templo altura=2
+y: piso=duna parede=templo altura=3
+z: piso=duna parede=templo altura=1
+A: piso=laje-templo objeto=jarro
+B: piso=laje-templo
+C: piso=estrada parede=templo altura=2
+D: piso=estrada
+E: piso=laje-templo objeto=farol
+F: piso=duna objeto=cranio
+G: piso=laje-templo objeto=ossada
+H: piso=laje-templo objeto=caixa
+I: piso=grama
+J: piso=grama objeto=palmeira
+K: piso=grama objeto=pedra
+L: piso=areia-clara objeto=arbusto
+M: piso=grama objeto=arbusto
+N: piso=agua-rasa
+O: piso=agua
+P: piso=laje-templo objeto=estatua
+Q: piso=agua-rasa objeto=pedra
+R: piso=laje-templo parede=coluna altura=1.5
+Б: piso=grama-rala
+Г: piso=grama-meia
+В: piso=agua-media
+S: piso=grama objeto=jarro
+T: piso=grama objeto=ossada
+U: piso=areia-clara objeto=tenda-ocre
+V: piso=areia-clara objeto=caixa
+W: piso=laje-templo parede=templo altura=1
+X: piso=laje-templo parede=templo altura=1.5
+Y: piso=laje-templo parede=templo altura=0.5
+Z: piso=estrada objeto=buggy
+0: piso=laje-templo objeto=cacto
+1: piso=areia-clara objeto=jarro
+2: piso=laje-templo objeto=coluna-quebrada
+3: piso=duna parede=templo altura=1.5
+4: piso=laje-templo objeto=bloco
+5: piso=areia-movedica-borda prende
+6: piso=areia-movedica prende
+7: piso=duna objeto=estatua
+8: piso=duna parede=rachada-templo altura=1.5 quebravel
+9: piso=laje-templo objeto=altar-extra
+!: piso=terra-de-ossos
+@: piso=duna objeto=costela
+$: piso=terra-de-ossos parede=osso altura=3
+%: piso=terra-de-ossos objeto=cranio
+&: piso=terra-de-ossos parede=osso altura=2
+*: piso=terra-de-ossos objeto=vertebra
+~: piso=terra-de-ossos objeto=costela
+<: piso=cascalho parede=coluna altura=1.5
+>: piso=terra-de-ossos objeto=ossada
+?: piso=areia-clara objeto=costela
+/: piso=cascalho objeto=costela
+;: piso=esteira objeto=tenda-ocre
+,: piso=esteira
+-: piso=cascalho objeto=jarro
+_: piso=esteira objeto=tenda-azul
+^: piso=cascalho objeto=coluna-quebrada
+|: piso=areia-clara objeto=barril
+(: piso=esteira objeto=jarro
+): piso=cascalho objeto=ossada
+{: piso=duna objeto=barril
+}: piso=duna objeto=caixa
+[: piso=esteira objeto=banca
+]: piso=cascalho parede=tenda-vermelha altura=1.5
+": piso=duna parede=tenda-vermelha altura=1.5
+': piso=areia-clara parede=tenda-ocre altura=1.5
+À: piso=esteira teto=lona
+Á: piso=duna objeto=banca
+Â: piso=esteira objeto=balcao-caixa teto=lona
+Ã: piso=esteira objeto=caixa teto=lona
+Ä: piso=duna parede=tenda-ocre altura=1.5
+Å: piso=esteira objeto=estante teto=lona
+Æ: piso=areia-clara parede=tenda-vermelha altura=1.5
+Ç: piso=esteira parede=porta-interna altura=1.5 porta
+È: piso=esteira objeto=jarro teto=lona
+É: piso=duna objeto=jarro
+Ê: piso=esteira objeto=mesa teto=lona
+Ë: piso=esteira objeto=cadeira teto=lona
+Ì: piso=esteira objeto=barril teto=lona
+Í: piso=esteira objeto=prateleira teto=lona
+Î: piso=duna objeto=tenda-azul
+Ï: piso=areia-clara objeto=tenda-vermelha
+Ð: piso=cascalho parede=tenda-ocre altura=1.5
+Ñ: piso=areia-clara parede=tenda-azul altura=1.5
+Ò: piso=duna parede=tenda-azul altura=1.5
+Ó: piso=esteira objeto=barril
+Ô: piso=esteira objeto=criado-mudo teto=lona
+Õ: piso=esteira objeto=poco
+Ö: piso=esteira objeto=cama teto=lona
+Ø: piso=terra-de-ossos objeto=pedra
+Ù: piso=areia-clara objeto=cranio
+Ú: piso=esteira objeto=banca teto=lona
+Û: piso=areia-clara objeto=banca
+Ü: piso=cascalho parede=arenito-escuro altura=1.5
+Ý: piso=duna parede=adobe altura=1
+Þ: piso=duna parede=adobe altura=1.5 telhado=terraco
+ß: piso=duna parede=adobe altura=1.5 janela telhado=terraco
+à: piso=tapete parede=adobe altura=1.5 telhado=terraco
+á: piso=tapete parede=adobe altura=1.5 janela telhado=terraco
+â: piso=ceramica objeto=fogao teto=forro-madeira
+ã: piso=ceramica objeto=balcao-cozinha teto=forro-madeira
+ä: piso=ceramica teto=forro-madeira
+å: piso=ceramica objeto=geladeira teto=forro-madeira
+æ: piso=tabua parede=adobe altura=1.5 teto=forro-madeira
+ç: piso=tapete teto=forro-madeira
+è: piso=estrada objeto=jarro
+é: piso=taco teto=forro-madeira
+ê: piso=cascalho parede=arenito-escuro altura=3
+ë: piso=duna parede=chapa altura=1
+ì: piso=laje-posto parede=chapa altura=1
+í: piso=tapete objeto=cama teto=forro-madeira
+î: piso=tapete objeto=criado-mudo teto=forro-madeira
+ï: piso=taco objeto=sofa teto=forro-madeira
+ð: piso=laje-posto
+ñ: piso=cascalho parede=arenito-escuro altura=2
+ò: piso=laje-posto objeto=pedra
+ó: piso=laje-posto objeto=letreiro
+ô: piso=tabua parede=porta-interna altura=1.5 porta teto=forro-madeira
+õ: piso=laje-posto objeto=cacto
+ö: piso=laje-posto objeto=poste teto=forro-luz
+ø: piso=laje-posto teto=forro-luz
+ù: piso=ceramica objeto=cadeira teto=forro-madeira
+ú: piso=ceramica objeto=mesa teto=forro-madeira
+û: piso=taco objeto=mesa teto=forro-madeira
+ü: piso=taco objeto=cadeira teto=forro-madeira
+ý: piso=tapete objeto=planta teto=forro-madeira
+þ: piso=tapete objeto=estante teto=forro-madeira
+ÿ: piso=taco objeto=planta teto=forro-madeira
+Α: piso=tapete objeto=caixa teto=forro-madeira
+Β: piso=cascalho objeto=cranio
+Γ: piso=laje-posto objeto=carro-parado
+Δ: piso=laje-posto objeto=bomba teto=forro-luz
+Ε: piso=tabua parede=porta-casa altura=1.5 porta telhado=terraco
+Ζ: piso=duna parede=adobe altura=0.5
+Η: piso=duna objeto=poco
+Θ: piso=duna objeto=palmeira
+Ι: piso=laje-posto objeto=jarro
+Κ: piso=estrada objeto=banca
+Λ: piso=estrada objeto=caixa
+Μ: piso=estrada objeto=ossada
+Ν: piso=estrada objeto=pedra
+Ξ: piso=duna objeto=lixeira
+Ο: piso=duna parede=posto altura=1.5 telhado=concreto
+Π: piso=duna parede=posto altura=1.5 janela telhado=concreto
+Ρ: piso=laje-posto parede=posto altura=1.5 telhado=concreto
+Σ: piso=mercado-piso parede=porta-vidro altura=1.5 porta telhado=concreto
+Τ: piso=laje-posto parede=posto altura=1.5 janela telhado=concreto
+Υ: piso=mercado-piso teto=forro-gesso
+Φ: piso=mercado-piso parede=concreto altura=1.5 teto=forro-gesso
+Χ: piso=mercado-piso objeto=barril teto=forro-gesso
+Ψ: piso=laje-posto objeto=ossada
+Ω: piso=ceramica parede=porta-casa altura=1.5 porta telhado=terraco
+Ϊ: piso=mercado-piso objeto=balcao-caixa teto=forro-gesso
+Ϋ: piso=mercado-piso objeto=caixa teto=forro-gesso
+ά: piso=laje-posto objeto=barril
+έ: piso=terra teto=forro-madeira
+ή: piso=terra objeto=caixa teto=forro-madeira
+ί: piso=terra objeto=jarro teto=forro-madeira
+ΰ: piso=tabua teto=forro-madeira
+α: piso=mercado-piso objeto=prateleira teto=forro-gesso
+β: piso=ceramica objeto=balcao-caixa teto=forro-madeira
+γ: piso=ceramica objeto=prateleira teto=forro-madeira
+δ: piso=estrada objeto=barril
+ε: piso=terra parede=porta-casa altura=1.5 porta telhado=terraco
+ζ: piso=tabua objeto=balcao-cozinha teto=forro-madeira
+η: piso=tabua objeto=fogao teto=forro-madeira
+θ: piso=tabua objeto=geladeira teto=forro-madeira
+ι: piso=mercado-piso objeto=geladeira teto=forro-gesso
+κ: piso=mercado-piso parede=porta-interna altura=1.5 porta teto=forro-gesso
+λ: piso=laje-posto objeto=caixa
+μ: piso=laje-posto objeto=carro-parado-amarelo
+ν: piso=tabua objeto=mesa teto=forro-madeira
+ξ: piso=terra objeto=barril teto=forro-madeira
+ο: piso=tabua objeto=cadeira teto=forro-madeira
+π: piso=laje-posto objeto=carro-parado-azul
+ρ: piso=ceramica objeto=jarro teto=forro-madeira
+ς: piso=ceramica objeto=barril teto=forro-madeira
+σ: piso=ceramica objeto=caixa teto=forro-madeira
+τ: piso=estrada objeto=cacto
+υ: piso=tabua objeto=estante teto=forro-madeira
+φ: piso=tabua objeto=criado-mudo teto=forro-madeira
+χ: piso=tabua objeto=cama teto=forro-madeira
+ψ: piso=estrada parede=arenito altura=1.5
+ω: piso=estrada parede=arenito altura=1
+grade:
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaabbaaaabbbaaaaaaaaaaaaaaaaaabbaaaaaaaabaaaaaaaaaaaaaaaabbaaaaaaaaaaaaaabaaaaaaaaaabbbaaaaaabbbbbaaaaaaaaaaaaabbaaaaaaaabbbbbaaaaaaaaaaaabbbbbaaaabbaaa
+aaaaaaaaaaabbbaabbbbaaaaaaaaaaaaaaaaaabbaaa.....ccccaaaaaaaaaaaaabbaaaaaaaaaaaaaabaaaaaaaaaaabbaaaaaabbbbbaaaaaaaaaacccccbaaaaaaabbb...aaaaaaaaaaaaaaabaaaabbaaa
+aaabaaaaacccccccccbbaaaaaaaaaaaaaaaaaa..dceccfcccccccccccfaaaaaaaabghggggggg...gbbaaaaaaaaaaaaaa.....bbbbbaaaacccccccccccccbaaaaabccccc.daaaabaaaaaaaaaa...bbaaa
+aaabba.ccccccccccc.......abbbaaaa.......cccciccccccc.....d......d..ggggggggg...gggggggg.aabaa..gggggg...bbaicccccccccccccccccaaacccccccc...abbaaaaaaj......bbaaa
+aaabba.cccccccccc...............k.......cccccccccic..d.............gggggggggg.ggggggggggg......gggggggg...ccccccccccccc.d...cccccccccccc.....d.j...........bbaaa
+aaabba.cccccccccc....d..................lccccccccc.................ggggggghgg.ggggggggggg......ggggggmg...cccccicccccc.......cccccccccccc..................bbaaa
+aaaaab.ccccccccc..............d.........cccccccccc........g.........ggmggggg...ggggggggg.......ggggggg....ccccccccccc........cccccccccccc.............k....bbaaa
+aaaaa..cccccccccj........jd............dcccccccccc.....ggggg.....d..............ggggggg.....k..ggggggg....ccccccccncc.........fcccccccccc..................bbaaa
+aaaaa...cccicccc........................cccccccccc.....gggggggg.................g..............gggggg.....cccccccccci.........ccccccccccc..gggg..........d..baaa
+aaaaa...cccccccc........................cccccccccc.....ghggmggggg...............j.d......d.....ghgggg.....ccccccccccc.........ccccccccccc..ggggmg......gggggbaaa
+aaaaa..dcccccccc........................cccccccccc.....gggggggggg....j.........................gggggg.....ficccccccoc.........ecccccccccc..ggggggggmggggggggaaaa
+aaaba...cnccccc.........................cccccccic......gggggggggg.............................ggggggg......ccccccccc..........ccccccccccc...ggggggggggggggggaaaa
+aaaba...cfccccc...j.....................cccccccc........ggggghggg..............................gggggg......ccccccccc..........cccccccccicc..ggggggggggggggggaaaa
+aaaaa...ccccccc.............................c...............g.................d..........p.....gggggg......cccccicc...........cccccccocccc....gggg....gmggggaaaa
+aaaaa...cccccc................j.ccccccj........................................................ggggggd....j.cccccc.............cccccccccccc.............ggggaaaa
+aaaaa....cccc..........d......cccccfccc........................cccccccccccc....................gggggg........ccc......k........cccficccccecc..k.j...........aaaa
+aaaaa.............ggggg......cccccccccc.......................cccccccccccccccccc...............gmgggg..........................cccccccccccccccc.....d.......baaa
+aaaaa...........gggggggg.....cccicccccc...ggg.................cccccccccccccccccccc.............gggggg..........................cccccccccccccccccccc.........baaa
+aaaaa........k..ggggggggg....cccccccccc...ggg....p......baaaaaaaccccccccccccccccccccc..........gggggm.........................jiccccccccccccclccccc.........baaa
+aaaaac..........ggggggggg....cccccccccc...ggg.........bbbaaaaaaaacccccccqqqqqqqqqqqqq..........gggggg.....aaabbbbb.............ccccccccfcccccccccccc........aaaa
+aaaaac..........mgggggggg..aaaaaaaaaacc...gg.........bbbbaaaaaaabaccccccqqrqrsssssqsst.t........gggg.....aabbaaabbb............ccccccccccccccccccccc........aaaa
+aaaaaac.........ggghgaaabaaaaaaaaaaaaaaaaagg.........aaabaaaaaaabaccccccqqsqssusqsqqsbt.t................aaaaaaaaabb.........v.ccccccccciccccccccccc........aaaa
+aaaaaaccccc.....abbbaaaabbaaaaaaabaaaaaaaab..........aaabaaaaaaabaccccccqqqrsuuusuuqur...c.....k.........aaaaaaaaaaba...........cccccccccccccccccccc........aaaa
+aaabaaaccccccc.bbbbbaaabbbaaaaaaabaaaaaaabbbb.........aabbaaaaabbcccccccqqqrww...ccusssqqc..............aaaaaaaaaaaba............ccccccccccccccccccc........aaaa
+aaabbbacccccccbbbbbaaaabbbbaaaaaabbaaaabbbbaaaaa.........bbbaabbccccccccqxyyww.....uqsrqqcc.............aaaaaaaaaaaba.......p.....cccccccccccccccccc........aaaa
+aaabbbbcccccccbbbbbbaaabbbbbaaaaaaaaaaaaaaaaaaaaaa......................xxzyyyABBBAquqsqCDDDDDDDD........aaaaaaaaabb............d........ccccccccabbbb......aaaa
+aaaaabbiccccaaaaabbbaaab.............aaaaa..............................xxxyywBBBBBBBBBBBDDDDDDDD........aaaaaaabbbb......................cccccaaabbbbb.....aaaa
+aaaaabbccccaaaaaaabbacccc...............aaDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBBEBBsssqqqcc....DD.........aabbbbbbb.......d.j......k...F.j.cccbaaabbbbbb....aaaa
+aaaaabbccbaaaaaaabbccccccc...............DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBBBBBwsqsqqcc...gDD...........bbbbb..........................cccbaaaaabbbb...aaaaa
+aaaaabbccbaaaaaaaccccccccccc.......cc...................................xxyzwxGBBBHysssqqccc..gDD..........................................cccbbaaaaaaaa..kaaaaa
+aaaaaabcaaaaaaaacccccccccccccccccccccc..................................xxyyyw.BBB.wuqqqqccc..gDD..........................................cccbbaaaaaaaa...aaaaa
+aaaaaabaaaaaaaacccccccccccБcccccБcccБcc.......abbbaaaa..................xxzxyw.BBB.wssrqqccc..gDD................v.............g............ccbaaaaaaaaa..aaaaaa
+aaaaaaaabbbbbaccccccccccJББccclcББББKccc.......aaabbbbb.................xxyzxwwBBBwyusqqqcc....DD.............................gg....d.....d.ccabaaaaabbb..aabaaa
+aaaaaaaabbbbbcccccccccccББLMБNNNБГJГБccc........aabbbbb..F............k.xxyywywBBBxwqqqqqcc....DD...............k.............gg.............cabaaaaabbb..abbaaa
+aaabaaaabbbbbcccccБJБccБББMNNNNNNГIГБcccc.......aabbbbba................xxzxzxxBBByrrrsqqc.....DD......j...............................k......bbbaaabbbb...abaaa
+aaabbaaabbbaccccccББББББГГNNNNNNNNIГБclcБc.......bbbbaaa......d.........xxxqqqqBBBqqxxxxx..j...DD.........................................j...bbbbbbbba....aaaaa
+aaabbbaaabbaccccclccБГГГNNNNNNNNNNNГББББcccc.....bbbaaaa.................BBBBBBBBBBBBBBB.......DD.............................................bbbbbbba.....aaaaa
+aaabaaaaabbcccccccccNNNNВВВВВNNNNNNNNMГБlccccc....bbaaaaa................BBBBBPBBBPBBBBB......cDDccccc....g............g.................d.....bbbbb........aaaa
+aaaaaaaaabacccccccNNNNNВВOOOВВВВNNNNNNNБcББccc....bbbaaaa.......k........BBBBBBBBBBBBBBB......cDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD............b..........aaaa
+aaaaaaaaaaacccccccNNNNNВOOOOOOOВВNNNNNNNББББcc....bbbaaaa................ccBBBBBBBBBBB..p....ccDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.......................baaa
+aaaaaaaaaaaccccclcNNNNВВOOOOOOOOВNNNNNNNJГБccc....bbaaaaa................ccBBBBBBBBBBB.......ccccccccccc..gg...........g...........DD.......................baaa
+aaabaabbaaacccccccQNNNNВВOOOOOOВВNNNNNNГГББccc....abaaaaa..d..........d..occRBBBBBBBR........ccccccccccc..gg.......................DD.............d.........aaaa
+aaabbbbbaaacccccccNNNNNNВВВOВВВВNNNNNNББББcccc....abaaaaa................ccccBBBBBBB.........ccccccccccc..ggg......................DD.......................aaaa
+aaababbbaaacccccБББNNNNNNNВВВNNNNNNNNccБScccc.....aaaaaaa................ccccBBBBBBB...p.....ccccccccccc..ggg.........j............DD......................aaaaa
+aaaaaaabbbbcccccclcNNNNNNNNNNNNNNNNNcccccБccc.....aaaaaaa.....gggg.......cccRBBBBBBBR........ccccccccccc...ggg.....................DD......................aaaaa
+aaaaaaaabbbcccccccccБNNNNNNNNГГГГTБcccclcccc......aaaaaabd..ggggggggggg..ccccBBBBBBB..........cccccccccc...ggg...............ggg...DD............ggg....cccaaaaa
+aaaaaaabbbbacccccccccБNNNNNNББГБББMLccUccVc......aaaaaaab...gggggggggg..pccccBBBBBBB..........ccccccccc....gggg.......WXXXYXXWXWYXWDDDXXWXXWXXXXWXXg....cccaaaaa
+aaaaabbbbbaaccccccccclББeБББcБГБcБMJcББББc..................ggggggggg....cccRBBBBBBBR.....d....ccccccc.....gggg.......XBBBBBBBBBBBXBB.......BBBBBBYg...clccaaaaa
+aaaaabbbbbaaaccccccccccccclccJББccББcccccDDDDDDDDDDDDDDDDDDDDDDDDDDDZDDDDDDDDBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDD.g........XBBB0BBBBBBBXBPB.......BBBBBXg...ccccaaaaa
+aaaaabbbbbaaaccccccccccccccccББcccccБcc1DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDD..........YBBRBBBBBRBBBBBBBR..R..RBRBBYg..cccccaaaaa
+aaaaabaaaaaaaacccccccccccccDDDccccccccccDDDDDDZDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDaaaDDDDDDDDDDDDDDDDD..........XBBBBBBBBBBBB...BBBB....BBBBWg..cccccbbaaa
+aaaaaaaaaaaaaaaccccccccccccDDDccБccccccc.......................................DD....caaaaaa.............DDD..........XBBBB.2BBBBB3...BBBBB4..BBBBWg..ccccccbaaa
+aaaaaa.aaaaaaaaacccccccccccDDDcccccccccc.....aaaaaaaaa....................j....DD....caaaaaab5...........DDD..........XBBRB..BBRBBX...BBBBBB..BBBBXg..ccccccaaaa
+aaaaaa.aaaaaaaaaaccccccccccDDDcccccccccc....bbbbbbbba..........................DD....baaaaabb65..d.......DDD.......d..XBBB.....BBBXBBBBRBBRB.R.RBBXg..ccccccaaaa
+aaaaaa.caaaaaaaaaaaccccccccDDDccccDDDDc...bbbbbbbbbba..........................DD....baaaaab65...........DDD..........X.B......BBBXBBBBBBBBB...BBBXg..ccccccaaaa
+aaaaaa.cccaaaaaaaaaaaccccccDDDccccccccc.bbabbbbbbbbg............55555..j.......DD.....bbbbb..............DDD..........X..R....tRBBXBBBBBGBBB...BBBXg..ccccccaaaa
+aaabaacccccccaaaaaaaaaaacccDDDcccccccabbbaaabbbaaagg...........556665......F...DD........................DDD..........X....B......3BBBBBBBBB...BBBX...cccccbbaaa
+aaabbaccccccccbabbaaaaaaaa.DDD.aaaaabbbbbaaabbbaagggg....j.....5666665.........DD..............5555ccc...DDD..........W.7.BBB.....3..BBRBBRB.R.BBBX..ccccccbbaaa
+aaabaaacccccccaaabbaaaaaaa.DDD.aaaaaaabbbaaabbbgggggg..........556665..k.......DD.............56665ccccc.DDDDDDDDDDDDDD...BBB.....B...BBBBBBBBBBBBX..ccccccbbaaa
+aaaaaaaccccccaaaaaaaaaaaaa.DDD.aaaaaaaabaaaab...gggggg..........55555...d......DD.............566655cccccDDDDDDDDDDDDDDBBBBBB...BBB...BBBBBBBB2BBBX.cccccccbaaaa
+aaaaaaacccccaaaaaaaaaaaaaa.DDD.aaaaaaaabaaaa..56665ggg.......k.................DD.............566655cccccDDDDDZDDDDDDDDBBBBBB..BBBBBBB3XXXXXXXXXXXXccccccccaaaaa
+aaaaaaacccccaaaaaaaaaaaaaa.DDD.aaaaaaaa......5566655...........................DD...j...v.....55555cccccc.............YBPBBBBGBBBBX.....BBBBBBBBXXXccccccccaaaaa
+aaaaaaccccccaaaaaaaabggg...DDD.bbaaa.........556665..................d.........DD............ccccccccccccc............XBBBBBBBBBB.3......BBBBBBBXXXccccccccaaaaa
+aaaaaaccccccabbaaaaabgg....DDD................5555....bbaa.....................DD............ccccccccicccc.d..........XBBRB4BBBR..34BB...BABB.BBXXXccccccccaaaaa
+aaaaaccccccccabbaaaa.......DDD.....j.................bbbaaaa...................DD............ccccccccccccc............XBBBBBBBBBB.3BBB..RBBBBRBBXXXccccccccaaaaa
+aaaaacccccccccaaaaa........DDD..........gg..........baaaaaaaaaa................DD............ccccccccccccc............X...BBBBBBBBXBBB...BBBBBB.33Xccccccccaaaaa
+aaaaccccccccccccc.........gDDDg........gg...........baaaaaaaaaaa...............DD.............cccccccccce.............X..RBBBBBRBBXBBB...BBBBBB.89Xcccccccccaaaa
+aaaaccccccccccccc.........gDDDg........gg..........bbaaaaaaaaaaa.......d.......DD.......aaaaaabcccccccccc.d...d.......X.d.BBB2BBBBBBBBB..BBBBBB.33X.ccccccccaaaa
+aaabccccccccccccc.......!!!DDDg........g...........bbbbaaaaaaaba..........5565.DD......aaaaaaaaaaaccccccc.........pj..Y.....BBBBBBBBBBB.RBBBBRBB3XY...ccccccaaaa
+aaab.....ccccccccci...!!!!!DDD!!!...@....!.......d.abbbbaaaaabb...........56665DD.....aaaaaaaaaaaaacccccc.............Y..R...BBRBBXBBHB....BBBABXXX.....ccccaaaa
+aaab.............cccc!!!!!!DDD!!!!!!...!!!!.........bbbbbbbbbb............5565.DD....aaaaaaaaaaaaaaaccccc......555....X.B....BBBB2XBBBBBBBBBABBBXXX.......ocaaaa
+aaabb.....$......ccc!!$!!!!DDD!!!!!!!!%!!!!.&&.Fk.....abbbbb...................DD....baaaaaaaaaaaaaacccci.....55555...XBBBBBBBBBBBXBBBPBBBBBBBBBXXX.........aaaa
+aaabb.........!!!!!!!!!!!!!DDD!!!!!!!!!!!!.....................................DD....bbbaaaaaaaaaaaacccec....5566655..XWXXXXXWXXXXXDDDWXYWXXYWXWXWY..j......aaaa
+aaabb.........!!!!!!!!!!!!!DDD!!!!!!!!!!!!..&&.................................DD....bbaabaaaaaaaabcccccc....5566655...............DDD......................aaaa
+aaaaa........!!!!!!!!!!!!!!DDD!!!!!!!!!!!!..cc.................................DD.....aaaaaabbbbbcccccccc..k.5566655...............DDD......................aaaa
+aaaaa........!$!!!!!!!!!!!*DDD!!!!!!!!*!!!..&&.....................ggg.........DZ.......aaaabbccccccccccc.....55555................DDD......................aaaa
+aaaaa.......!!!!!!!!!!!!!!!DDD!!!!!~!!*!!~.cccc..................gggg<gg.......DD.............ccccccccccc..........................DDD......................aaaa
+aaaba.......!!!!!!!!!!!!>!!DDD!!!~!!!!*!!!$?&&cc................g<ggggg<g......DD.............ccccccccccc......ggg....d............DDD...................cccaaaa
+aaaba.....ggg!!!!!!!!!!!!!!DDD!!!!!!!!!!!!cccccccc.............ggggggggggg.....DD.............cccccccccc.......ggg...........ggg...DDD.......d.........cccccaaaa
+aaaaaggg/gggg!!!!!$!!!!!!!!DDD!!!!!~!!*!!~cc&&cccccc...55555..g<ggggggggg<g....DD..555.......ccfcc;,,,,c.d....ggggg........555g....DDD...........j....cccccaaaaa
+aaaaagggggggg!!!!!!!!!!!!!!DDD!!!!!!!!*!!!cccc!!!cicccc566666.gggggggg-gggg....DD.56665ccccccccccc,,,,_.....aaaaabg........6665....DDD.............ccccccccaaaaa
+aaaaaaggggggg!!!!!!!!!!!!!!DDD!!!*!!!!*!!!cc&&!!!cccccc5666665<ggggg^gggggg....DD.566655cncccccc|.,,(,,....aaaaaaab.......56665....DZD.ccccccccccccccccccccaaaaa
+aaaaaggggggg!!!!!!!!!!!!!!!DDD!!!!!~!!!!!~!c!!!!!cccccc5666665gggg)gggggggg....DD.56665ccccccccc{.,,,,,.}..abaaaaabb.......6665...cDDDcccccccccccccccccccccaaaaa
+aaaaaggggggg!!!!!!!!!!!!!!!DDD!!!~!!!!*!!*!~&&!!!cccccc555555.g<ggggggggg<g....DD..555ccccccccc..{,,[,,....bbbaaabbb.......555g...cDDDcccciccccccccccccccccaaaaa
+aaaaagggggg!!!!!!!!!!!!!!!!DDD!!!!!!!!*!!!!!!!!!!cccccccc55cc..ggggggggggg.....DD..cccccccccccc............bbaaaaabb........ggg..ccDDDccccccccccccccbbaabccaaaaa
+aaabaggg$g!!!!~!!!!!!!!!!!!DDD!!!!!~!!*!!~!!!!!!!!ccccccccccc..gggggggg<g......DD..cccccccccccc...d....j...bbaaaaabaa.....ggggg..ccDDDccccfccccccccbbaaabbcaaaaa
+aaab.ggggg!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!cccccccccc.....gg<g<ggg......DD..cccccccccccc.............baaaaaaaagggggggggg..ccDDDcccccccccccccaaaaabbcbbaaa
+aaab.ggggg!!!!!!!!!!>!!!!!!DDD!!!!!!!!!!!!!!!!!!!!c.....................g......DD...ccccccccccc.............bbaaaaaa.gggggggggg..ccDDDcccccccccccccaaaaaabbbbaaa
+aaab.ggggg!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD........baaaaaa.ggggggggg....,,,,,.cccccccccccaaaaaabbbbaaa
+aaab.gggg!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!>!!!DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDZDDDDDDDDDD.........bbbbb..g]]]]]]]""...,,,,,.cc'''''''''baaaaabbbbaaa
+aaabagggg!!!!~!!!~!!!~!!!~!DDD!!!!!!!!!!!!!!!!!!!!...............aabb..........DD..................DD...cccccccbbbb..."ÀÀÀÀÀÀÀ"Á..,,,,,.cc'ÀÀÀÀÀÀÀ'baaaaabbbaaaa
+aaabagg!!!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!..............aabbbb.........DD...............cccDDccccccccccccccc.."ÀÂÀÀÀÃÀ"...,,,,,}..ÄÀÅÀÀÀÀÃÄbaaaaabcaaaaa
+aaabbgm!!!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!..............aaaabbb........DD...............cccDDcccccccccccccccccÆÀÀÀÀÀÀÀÇ...,,,,,...ÇÀÀÀÀÀÀÀÄaaaaabbcaaaaa
+aaabba!!!%!!***************DDD!!!!!!!!!!!!~!&&!!!!.............aaaaaabb........DD...............cccDDcccccccccccccccccÆÀÈÀÀÀÀÀÇ..É,,,,,...ÇÀÀÀÀÊÀÀÄ.aaaabbcaaaaa
+aaabba.!!!!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!!!!!!j............aaaaaabba.......DD...............cccDDcccccciccccccccccÆÀÀÀËÀÀÀÆc..,,,,,..ÁÄÀÌÀÀÀÀÀÄ.aaaabccaaaaa
+aaaaaa..!!!!!!!!!!!!!!!!!!!DDD!!!!$!!!!!!!!!&&!!...............aaaaaaaba.......DD..gg...v.......ccbbbbccccccccccccccccÆÍÀÀÀÀÌÀÆc..,,,,,.Î.ÄÀÀËÀÀÀÈÄ.abbbaccaaaaa
+aaaaab...!!!!~!!!~!!!~!!!~!DDD!!!!!!!!!!!!!!!!........5565....aaaaaaabbb...d...DDDDDD...........ababbbacccccceccccccccÆÆÆÆÆÆÆÆÆÏ..,,,,,...ÄÄÄÄÄÄÄÄÐ..bbbcccaaaaa
+aaaaaa...!!!>!!!!!!!!!!!!!!DZD!!!!!!!!!!!!!!&&........56665...aaaaaaabb........DDDDDDg.........aaaaaabaacccccccccccc.................................bbbcccaaaaa
+aaaaaa....!!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!!.........5565....babaaabbb............DDg........baaaaaaaaacccccccccccc.d...É........................}..ccccccaaaaa
+aaaaaa...c!!!!!!!!!!!!!!$!!DDD!!!!!!!!!!!!!!&&.........55......bbbbbba.............DDg........aaaaaaaaaabccccccccccc.................................cccccccaaaa
+aaaaaa..ccc!!!!!!!!!!!!!!!!DDD!!!!!!!!!!!!!!g......................................DDg........aaaaaaaabbccccccccccccccÑÑÑÑÑÑÑÑÑ...,,,,,..."""""""""..cccccccaaaa
+aaaaaa.ccccc!!!!~!!!!!!!!!!DDD>!!!!$!!!!!!!.&&.......................555...........DDg.........aaaaaabbbDDDDDDDDDDDDDcÑÃÀÀÀÀÀÀÒ...,,,,Ó..."ÀÈÀÀÔÀÀ"..cccccccaaaa
+aaaaaa.ccccccc!!!!!!b!!!!!!DDD!!!!!!!!!!!...........................56665..........DD...........aaaaabbbDDDDDDDDDDDDDcÑÀÀÊÀËÀÀÇ.Á.Õ,,,,{..ÇÀÀÖÀÀÀÀ"..ccccfccbaaa
+aaaaaacccccc$cc...bbbb!!!!!DDD!!!!!!!!cccccc&&ccccc.................566655.........DD............ggaabb...ccccccccccc.ÒÍÀÀÀÀÈÀÒ...,,,,Ó..."ÀÀÀÀÀÀÃ"..cccccccbaaa
+aaaaaacccccccccc.babab!!!!!DDD!!!!!!cccccccccccccccbbaaacccc........5666aab........DD.ccccc....gggggg.....cccccccccc..ÒÒÒÒÒÒÒÒÒ...,,,,,...""""""""".ccccccccbaaa
+aaaaabcccccccccc.baaaab!!!!DDD!!Ø!!ccccc$ccc&&ccccbaaaaabccccc.......555aabb.......DDccccccc....gggg.......cccccccc..................................ccclccabaaa
+aaaaabcccccccccc.aaaaab!!!!DDD!!!!!ccccccccccccccbaaaaaabccccc.........aaaaab......DDccccicc...............cccccccc...}......k.................É...j.cccccaaaaaa
+aaaaaaccccÙccccc.aaaaab!!!!DDD!!!!~ccccccccc&&cccaaaaaaaaccccc.........baaaaabg....DDccccccc...............cccccccc..................................cceccaaaaaa
+aaaaaacccccccccc.aaaaab..!!DDD!!!!!cccccccccccccbbaaaaaaacccccc........baaaaabgg...DDccccccc.......55......cccccccc...ÄÄÄÄÐÐÄÄÄ...,,,,,.ccÑÑÑÑÑÑÑÑÑccccccbbaaaaa
+aaaaaacccccccccc..aaaa.....DDD!!!!!!cccccccccccccbbaaaaaccccccc........baaaaaabg...DDccccocc.....555555....ccccccc....ÄÀÀÀÀÀÃÀÄÁ..,,,,,ÉccÑÀÀÈÀÀÃÀÑccccccbaaaaaa
+aaabbacccccccccc..aaab.....DDD!!!!!!cccccccccccccbbbbaccccccccc.........aaaaaaa....DDccccccc.....5566655....cccccc....ÄÀÚÀÀÀÀÀÇ...,,,,,.ccÇÀÀÀÂÀÀÀÑccccc.baaaaaa
+aaabbacccccccccc....a......DDD!!!cccccccccccccccccccccccccccccccc.......aaaaaaa....DDccccccc.....5666665.....clc......ÄÀÀÀÀÀÀÀÇ..},,,,,.ccÇÀÀÀÀÀÀÍÑcccc...aaaaaa
+aaabbacccccccccc...........DDD...k...iccccccccccccccccccccccccccccccc....aaaaaa....DDccccccc.....5566655.........d....ÄÈÀÍÀÀÌÀÄ...,,,,,.ccÑÀÌÀÀÀÀÀÑcccck..aaaaaa
+aaabbacccccccccc...........DDD.........cccccccccccccccccccccccccccccccc..baaaa.....DDccccccc.....555555...............ÄÄÄÄÄÄÄÄÄ.c.,,,,,.cÛÑÑÑÑÑÑÑÑÑccc.....aaaaa
+aaabaaccccccccccc..........DDD.........ccccccccccccci......cccccccccccccc.aaa.....cDDccccccc.............p......................c.,,,,,.cccccccccccccc.....aaaaa
+aaabaaecccccccccc........gggggg.........cccccccccccc........cccccccccccccccc...ccccDDcccccc....................................ccccDDDcccccccccccccccc.....aaaaa
+aaaaaaccccccccccc........gggggg.........cccccccccccc........cccccccccccccccccccccccDDcccccc.....b..............................ccccDDDcccccccccccccccc.....aaaaa
+aaaaaacccccccccccd.......ggDDgg.........ccccccccccgg........cccccccccccccccccccccccDDcccccc...baaab............................ccccDDDccccccccccccccabb....aaaaa
+aaaaaaacccccccccc.......ÜggDDgg.........ccccccccccgg........cccccccccccccecccccccccDDccclcc..baaaaab.....................DDDDDDZDDDDDDccclcccccccccaabbb...aaaaa
+aaaaaaacccccocccc....ÜÜÜÜggDDgg...ÜÜÜÜÜÜÜÜccccccccgg.........ccccccccccccccccccccccDDcccccc.baaaaaaab....................DDDDDDDDDDDDDccccccccccccaabbbb...aaaaa
+aaaaaabcccecccccc....ÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜÜcÜÜÜÜÜggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜccccccccccccccccDDccccc..bbaaaaabb....................DDDDDDDDDDDDDcccccccccccaaaabbbb..aaaaa
+aaaaaabcccccccccc...ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜggÜÜÜÜÜÜÜÜÜÜÜÜÜÜcccccccccfccccc..DD.......bbbaaabbb..gÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝDDDÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝcccaaaaaaabb.aaaaaa
+aaaaaabcccccccccc...ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜhgÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜccccccc.........DD.......aaaaaabb...gÝ...............DDDDD...............Ýccaaaaaaaabb.aabaaa
+aaaaaabccccccccl.....ÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜcccc............DD.........aaaab.....Ý.ÞÞßÞÞÞààáàÞ...DDDDD.ÞÞßÞÞÞÞÞßÞÞ...Ý..aaaaaaaaab.abbaaa
+aaaaaaaicccccccc.....ÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ................DDg..................Ý.ÞâãäåæççççÞ...èDDDè.ÞééééæççççÞ...Ý...aaaaaaab..abbaaa
+aaaaaaaccccccccc.....ÜÜÜÜgêDDggÜÜÜÜÜÜÜÜÜgggggÜÜÜÜÜggÜÜÜÜÜÜgggggÜÜÜÜ...ëëë.ìììë.ëìììDDD.ììë.ëë.ëëëììcccccÝ.ÞääääæçíçîÞ...DDDDD.ÞéïééæçíçîÞ...Ýgggbbaaaaab..aaaaaa
+aaaaaaaccccccccc.....ÜÜÜÜggDDggÜÜÜÜÜÜÜÜggggggggêêêêgggggggggggggÜÜÜÜ..ë...ððð...ððððððððð.........ìcccccÝ.ÞääääæççççÞ...DDDDD.ÞééééæççççÞ...Ýggg.bbbabb...aaaaaa
+aaaaaaccccccccic.....ÜÜÜÜggDDgñÜÜÜÜÜÜÜÜghggggggêêêêggggggggggggggÜÜÜ..ë...ððò...ððððððððð........óìcccccÝ.ßääääôççççß.d.DDDDD.ßééééôççççß...Ýggggg.........aaaaa
+aaaaaacccccccccc.....ÜÜÜÜggDDggÜÜÜÜÜÜÜgggDDDDDDDDDDDDDDDDDDDDggggÜÜÜ..ìðõðððð........ðöøøøøøøøøøöðìcccccÝ.ÞùúùäæççççÞ...DDDDD.ÞééûéæççççÞ...Ýggggggggg.....aaaaa
+aaaaa.cccicccccc.....ÜÜÜÜggDDggÜÜÜÜÜÜÜhggDDDDDDDDDDDDDDDDDDDDghgggÜÜ..ìðððððððð.......øøøøøøøøøøøðìcceccÝ.ÞääääæççççÞ...DDDDD.ÞéüééæççççÞ...Ýggggggggg.....aaaaa
+aaaaa..ccccccccc.....ÜÜÜÜghDDggÜÜÜÜÜÜÜgggDDggg/ghgggggg)gmgDDggggÜÜÜ..ìððð..ðððð......øøøøøøøøøøøð.cccccÝ.ÞääääæýççþÞ...DDDDD.ÞÿéééæΑççþÞ...Ýggggggggg.....aaaaa
+aaaaa..ccccccccc.....ÜÜÜÜggDDggÜÜÜÜÜÜÜÜggDDggggêêêêggggghggDDgΒggÜÜÜ..ìððΓ...ððð......øøΔøøΔøøΔøøðìcccccÝ.ÞÞÞΕÞÞààààÞ...DDDDD.ÞÞÞΕÞÞÞÞÞÞÞ...Ýggggggggg.....aaaaa
+aaaaa..cccccccc.....ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜggDDgggÜÜÜÜÜÜÜÜÜÜÜghDDgggÜÜÜÜ...ðð....ððð......øøøøøøøøøøøðìcccccÝ...............DDDDD...............Ýggggggggg.....aaaaa
+aaaaa....cccccj.....ÜÜÜÜÜggDDg)ÜÜÜÜÜÜÜÜggDDgg)ÜÜÜÜÜÜÜÜÜÜÜggDDggÜÜÜÜÜ..ìðð....ðððð....ðøøøøøøøøøøøðìcccccÝ.ΖΖΖΖΖ.......Η.DDDDD.......ΖΖΖΖΖΖΖ.Ýgggggggggg...aaaaaa
+aaaaaa.......v......ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜggDDggggggggggggð..ððððððððððöøøøøøøøøøöð.ccc..Ý..Θ............DDDDD.Θ...........Θ.Ýggggggmggg...aaaaaa
+aaaaaa...........d..ÜÜÜÜÜggDDghÜÜÜÜÜÜÜÜggDDghÜÜÜÜÜÜÜÜÜÜÜÜggDDggggggggggggðΙðððððððððððððð...ððð...D.....ÝDDDDDDDΚDDDDDDDDDDDDDDDDΛDDDDDDDDDDÝggggggggggg..aaaaaa
+aaaaaa..............ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜÜghDDDDDDDDDDDDgg.ðððððððððððððððð..ððð...DDDDDDDDDDèDDDDDDDDDDDDDDDDDDDDDDDDDDDDèDDDgggggggggggg.aaaaaa
+aaaaaa..k....d......ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜgggDDDZDDDDDDDDgg.ðððððððððððððððððð......DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDgggggggggggggaabaaa
+aaaaaa..............ÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜggDDggÜÜÜÜÜÜÜÜÜÜÜggggggggggggggggg.ðððððððððððððððððð......DDDDZDDDDDDDΜDDDDDDDDDDDDDDDDDDDDDDDDDΝDDDDgggggggggggggaabaaa
+aaaaaa...............ÜÜÜÜggDDhggÜÜÜÜÜÜÜggDDgggÜÜÜÜÜÜÜÜÜÜggggggggggggggggg.ððððððððððððððððððΞ.........ggÝDDDDDDDDDDΛDDDDDDDDDDDDΚDDDDDDDDDDDÝgghgggmggg...aabaaa
+aaaaa.....d..........ÜÜÜÜggDDggggggggggggDDhgggÜÜÜÜÜÜÜÜÜÜggg)gggÜÜÜÜccìðððΟΟΠΡΡΣΡΡΤΡΡðððððððð...ððì.....Ý...............DDDDD...............Ýggggggggg.....abaaa
+aaaaa.......j...d....ÜÜÜÜggDDgghggêñgggggDDggggÜÜÜÜÜÜÜÜÜÜÜgggggÜÜÜÜÜccìðððΟΥΥΥΥΥΦΥΧΥΡðððððððð.ðΨððì.....Ý.ÞßÞÞΩÞÞßÞ.ÞÞÞÞDDDDDÞÞÞÞÞßÞÞΕÞÞßÞÞ.Ý..ggggggg...d.abaaa
+aaaaa......ggggg......ÜÜÜggDDDDDDDDDDDDDDDDghgggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜccìðððΡΥΪΪΥΥΦΥΥΫΡððάððððð.ððððì.....Ý.ÞäääääääÞ.ÞέήÞDDDDDÞίÞÞΰΰΰΰΰΰΰΰΰÞ.Ý...ggggg.......baaa
+aaaaa.....ggggggg.....ÜÜgggDDDDDDDDDDDDDDDDgggg)ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜccìðððΡΥΥΥΥΥΦΥαΥΡðððάððð...ðððì.....Ý.ÞäβäääγäÞ.ÞίέÞDδDDDεέÞÞΰΰΰΰΰΰζηθÞ.Ý...ggggg.......baaa
+aaaaa....gggggggg.....ÜÜÜgggggg/gghggg)gggggggggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜccìðððΤιΥΥΥΥκΥΥΥΠððλðð.....ðððì.....Ý.ÞäääääääÞ.ßέέεDDDDDÞέÞÞΰΰΰΰΰΰΰΰΰÞ.Ý..dggggg.......baaa
+aaaaa.....ggggggg.....ÜÜÜgggggggghggggggΒgggggñÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜc.ìðððΡΥΥΥΥΥΦΥαΥΟððððμ....ððððì.....Ý.ÞäääääääÞ.ÞέέÞDDDDDÞήÞÞΰΰνΰΰΰΰΰΰÞ.Ý...ggggg.......baaa
+aaaaab....gggggggg....ÜÜÜgggggggÜÜÜÜÜÜÜÜggggggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ..ìðððΡΥΥΥΥΥΦΥΥΧΟ.ðððð.ðððððððìccc..Ý.ßäääääääß.ÞξέÞDDDDDÞÞÞßΰοΰοΰΰΰΰΰß.Ý....ggggg......baaa
+aaaaab....gggggggg....ÜÜÜÜggggggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ..ìðððΡΥαΥαΥΦΥΫΧΟ.ðððð.ððπððððìcccccÝ.ÞääρääγäÞ.ÞÞÞÞDDDèD...ÞΰΰΰΰΰΰΰΰΰÞ.Ý.......gg..d..aaaaa
+aaaaaa.....ggggggggg..ÜÜÜÜÜÜggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ..ìðððΡΡΡΡΡΡΡΡΡΟΟ.ðððððððððððð.cccccÝ.ÞäääääääÞ.....DDDDD...ÞΰΰΰΰΰΰΰΰΰÞ.Ý.......dgg....aaaaa
+aaaaaaa....mggggggggggÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜggëðððððð..ðððð.....ðððð.....dìcccccÝ.ÞςγääääσÞ....dDDDDτ...ÞυΰΰΰΰφΰχΰÞ.Ý........gggg.aaaaaa
+aaaaaaaaa..gggggggggggÜÜÜÜÜÜÜÜÜcccccccÜÜÜÜÜabbÜÜÜÜÜbbbbÜÜÜÜÜÜÜÜbbbÜÜggë.ì...ì.ëëìì..ëëëëìììì.ëëë.ëbaaaccÝ.ÞÞÞÞÞÞÞÞÞ.....DDDDDaaaÞÞÞÞÞÞÞÞÞÞÞ.Ýcccc.aaaabgggbaaaaa
+aaaaaaaaabbggggggggggggggg...cccccaaaaaaaaaaaaabbbbbbaaaabaabbbbbbbabbbaaaaaaabaaaaabbaacccccaaaaaaaaaaaÝ...............DDψωψaaaab..........Ýcaaaaaaaabbbbbaaaaa
+aaaaaaaabbbaaabbaaaaabbaa....cccaaaaaaaaaaaaabbbbbbaaaaaaaaaaabbbaaabbbaaaaaaaaaaaabbaaaabbbaaaaaabbaaaaÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝÝaaaaaaaaaaabbbaaaaa
+aaaaaaaabbaaaabbaaaaaaabbaaaaaaaaaaaaaaaaaaabbbbbbbbaaaaaaaaabbbbaaabbbaaaabbaaabbbbbaaaabbbaaabbbbbbaaaaaaaaaaaaaaabbbbbbbbbbbbaaaaaaaaaaaaaaaaaaabbaaabbbaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

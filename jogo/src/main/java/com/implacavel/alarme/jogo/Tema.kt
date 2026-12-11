@@ -78,4 +78,9 @@ val TEMAS = listOf(
     ),
     CIDADE,
     GELEIRA,
+    Tema(
+        "deserto", ceuTopo = 0x1284A4, ceuHorizonte = 0xF6E2B0, nevoa = 0xFFF0D6A4.toInt(), luz = 0.0007, som = "areia",
+        bichos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, BOLHA), chefe = Chefe("chefe-deserto"), regras = listOf(::RegraDoDeserto), ceuProprio = TexturasDeDeserto::ceu,
+        peles = mapOf("rastejo" to "rastejo-deserto", "ligeiro" to "ligeiro-deserto", "cuspidor" to "cuspidor-deserto", "bolha" to "bolha-deserto"),
+    ),
 )

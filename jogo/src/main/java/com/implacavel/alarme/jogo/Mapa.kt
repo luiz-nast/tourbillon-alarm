@@ -151,7 +151,7 @@ class Mapa private constructor(
             )
             require(c.piso in Pisos.todas) { "piso '${c.piso}' não existe" }
             require(c.parede == null || c.parede in Paredes.todas) { "parede '${c.parede}' não existe" }
-            require(c.altura in listOf(0.5f, 1f, 1.5f)) { "altura ${c.altura}: só 0.5, 1 ou 1.5" }
+            require(c.altura in listOf(0.5f, 1f, 1.5f, 2f, 3f, 4f)) { "altura ${c.altura}: só 0.5, 1, 1.5, 2, 3 ou 4" }
             require(!c.porta || c.parede != null) { "porta precisa de parede=" }
             require(!c.janela || c.parede != null) { "janela precisa de parede=" }
             require(c.teto == null || c.teto in Pisos.todas) { "teto '${c.teto}' não existe (é um nome de piso)" }

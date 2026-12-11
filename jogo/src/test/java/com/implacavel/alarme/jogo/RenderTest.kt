@@ -382,4 +382,22 @@ class RenderTest {
         assertTrue("some aos poucos: $perto, $meio", meio in 1 until perto)
         assertEquals("depois do alcance, nada", 0, copa(14.5))
     }
+
+    /** Corredor de leste a oeste: um muro de [alturaDoMuro] na frente (a 1,5 célula), a parede de 1,5 e o bicho atrás dela; o quadro não pode mudar com ele. */
+    private fun vazamento(topo: String, alturaDoMuro: String, bicho: (Partida) -> Bicho): Int {
+        val legenda = ".: piso=terra\n#: parede=pedra\nm: piso=terra parede=madeira altura=$alturaDoMuro\nT: parede=pedra altura=2"
+        val p = Partida(sala(legenda, topo, "#..m..#...#", "###########"), 10, Dificuldade.NORMAL, 1)
+        val vazio = quadro(p, 1.5, 1.5, 0.0)
+        p.bichos += bicho(p)
+        return diferentes(vazio, quadro(p, 1.5, 1.5, 0.0))
+    }
+
+    @Test fun bichoAtrasDeMuretaEParedeBaixaNaoVazaPelaFaceDaParedeComTorreNoMapa() {
+        // a torre de 2 no canto: nenhuma parede de 1,5 fecha o raio, e a mureta de 0,5 é mais baixa que a parede atrás dela
+        assertEquals(0, vazamento("T##########", "0.5") { Bicho(RASTEJO, 8.5, 1.5) })
+    }
+
+    @Test fun chefeAtrasDaParedeQueFechaComMuroBaixoNaFrenteNaoVazaPelaFaceDoMuro() {
+        assertEquals(0, vazamento("###########", "1") { Bicho(it.tema.chefe, 8.5, 1.5) })
+    }
 }

@@ -3,3 +3,4 @@ floresta
 fornalha
 cidade
 geleira
+deserto

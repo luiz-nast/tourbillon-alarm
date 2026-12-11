@@ -35,7 +35,8 @@ import kotlin.math.sin
  * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
- * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente), `--ei recuar MS` (anda de costas por MS ms, para pisar na crosta que fica à frente), `--ei parar MS` (congela o jogo MS ms depois do 1º quadro), `--ez imortal true` (a vida volta ao máximo a cada quadro, para um print longo) e `--ef avancar S` (roda S segundos de jogo antes do primeiro quadro e limpa os bichos que vieram: põe o tempo da regra do tema no ponto do print). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
+ * `--ef tempo S` (adianta a partida S segundos antes do primeiro quadro, sem bichos e sem dano, e devolve a vida: a tempestade do Deserto, por exemplo, está no auge aos 43 a 53 s),
+ * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente), `--ei recuar MS` (anda de costas por MS ms, para pisar na crosta que fica à frente), `--ei parar MS` (congela o jogo MS ms depois do 1º quadro), `--ez imortal true` (a vida volta ao máximo a cada quadro, para um print longo). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
     private lateinit var tela: TelaDoJogoNova
@@ -56,8 +57,16 @@ class AtividadeTeste : Activity() {
             intent.getStringExtra("cena")?.let { roteiro = roteiroDa(it) }
             intent.getStringExtra("em")?.split(",")?.map { it.toDouble() }?.let { (x, y, angulo) -> posicionar(x, y, angulo) }
             intent.getStringExtra("arma")?.let { id -> pedir { it.receber(ARMAS.first { a -> a.id == id }) } }
+            intent.getFloatExtra("tempo", 0f).takeIf { it > 0 }?.let { s ->
+                pedir { p ->
+                    val vida = p.jogador.vida
+                    p.jogador.vida = 1e9
+                    repeat((s * 30).toInt()) { p.bichos.clear(); p.passo(1.0 / 30, Entrada()) }
+                    p.bichos.clear()
+                    p.jogador.vida = vida
+                }
+            }
             if (intent.getBooleanExtra("alvos", false)) pedir { cercar(it) }
-            intent.getFloatExtra("avancar", 0f).takeIf { it > 0 }?.let { s -> pedir { p -> p.jogador.vida = 1e9; repeat((s / 0.05f).toInt()) { p.passo(0.05, Entrada()) }; p.bichos.clear() } }
             val atirar = intent.getBooleanExtra("atirar", false)
             val congelarMs = intent.getIntExtra("congelarTiro", -1)
             val recuarMs = intent.getIntExtra("recuar", 0)

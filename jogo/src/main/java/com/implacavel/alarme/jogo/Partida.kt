@@ -167,12 +167,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
      * O que as [RegraDoTema] ligam e o núcleo já lê. Voltam ao padrão antes de cada passo das regras: a regra liga de novo a cada passo.
      * [escondido]: os bichos não perseguem nem avisam (moita). [visibilidade]: 1 = normal, menos que 1 aproxima a névoa e escurece (nevasca, tempestade).
      * [multChao]: multiplica a velocidade do jogador (areia que prende, moita lenta); 0 prende. [cobertura] (0..1): a moldura de folhas
-     * nas bordas da tela de quem está na moita (1 = escondido).
+     * nas bordas da tela de quem está na moita (1 = escondido). [afundo]: quanto o olho desce, em células (areia movediça).
      */
     var escondido = false
     var cobertura = 0.0
     var visibilidade = 1.0
+    /** [tempestade] (0..1): o céu se cobre de areia e riscos cruzam a tela (só o Deserto liga; a [visibilidade] sozinha é a névoa de quem a usa, como a moita e a rua escura). */
+    var tempestade = 0.0
     var multChao = 1.0
+    var afundo = 0.0
     /** Pedidos ao render: [tremor] (0..1) e [dor] (0..1, o vermelho de quem levou dano) decaem sozinhos; [particulas] voam e caem. */
     var tremor = 0.0
         private set
@@ -270,8 +273,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             escolher(entrada.escolher)
             escondido = false
             visibilidade = 1.0
+            tempestade = 0.0
             multChao = 1.0
             cobertura = 0.0
+            afundo = 0.0
             regras.forEach { it.passo(this, t) }
             estados.passo(t)
             efeitos.passo(t)
