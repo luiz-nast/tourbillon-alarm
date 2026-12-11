@@ -1,5 +1,5 @@
 id: fornalha
-nome: Fornalha
+nome: Furnace
 tema: fornalha
 nascer: 24 62
 marco: 64 68

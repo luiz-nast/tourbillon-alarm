@@ -88,6 +88,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     private var lugarVisto: String? = null
     private var nomeDoLugar = ""
     private var tempoDoNome = 0.0
+    private var tempoDoMapa = TEMPO_DO_NOME // o nome do mapa ao abrir a partida
     private var sequenciaVista = 0
     private var popDoCombo = 0.0
 
@@ -101,6 +102,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     fun passo(p: Partida, e: Estado, dt: Double) {
         marcaDeAcerto -= dt
         tempoDoNome -= dt
+        tempoDoMapa -= dt
         popDoCombo -= dt
         for (ev in e.eventos) when (ev.tipo) {
             TipoDeEvento.ACERTO -> marcaDeAcerto = 0.2
@@ -134,7 +136,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         faixa(c, l, p, e)
         if (escolha != null) altar(c, l, escolha)
         else {
-            nomeDoLugar(c, l)
+            nomeDoLugar(c, l, p.mapa.nome)
             controles(c, l, p, e, toque)
             if (toque.fileiraAberta) fileira(c, l, p, outras)
         }
@@ -291,8 +293,12 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         tinta.strokeJoin = Paint.Join.MITER
     }
 
-    /** O nome do lugar ao entrar: aparece de uma vez e some em fade até completar [TEMPO_DO_NOME] s. */
-    private fun nomeDoLugar(c: Canvas, l: Layout) {
+    /** O nome do lugar ao entrar (e, nos primeiros [TEMPO_DO_NOME] s da partida, o do [mapa] logo abaixo): aparece de uma vez e some em fade até completar [TEMPO_DO_NOME] s. */
+    private fun nomeDoLugar(c: Canvas, l: Layout, mapa: String) {
+        if (tempoDoMapa > 0) {
+            val alfa = (tempoDoMapa / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
+            escrever(c, mapa, l.w / 2, l.faixa.b + 80 * l.dp, 20f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = l.dp, sombra = true, alfa = alfa)
+        }
         if (tempoDoNome <= 0) return
         val alfa = (tempoDoNome / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
         val dp = l.dp

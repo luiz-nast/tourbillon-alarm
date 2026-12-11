@@ -1,5 +1,5 @@
 id: floresta
-nome: Floresta
+nome: Forest
 tema: floresta
 nascer: 34 101
 olhar: -41

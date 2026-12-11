@@ -1,5 +1,5 @@
 id: cidade
-nome: Bairro Central
+nome: City
 tema: cidade
 nascer: 20 84
 marco: 93 86

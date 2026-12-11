@@ -1,5 +1,5 @@
 id: geleira
-nome: Geleira
+nome: Glacier
 tema: geleira
 nascer: 35 37
 olhar: -129.5

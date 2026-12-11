@@ -111,6 +111,9 @@ class Mapa private constructor(
 
         fun carregar(id: String): Mapa = ler(recurso(id))
 
+        /** O `nome:` do cabeçalho de [id] (em inglês), sem ler o mapa inteiro: é o que a interface mostra. */
+        fun nomeDe(id: String): String = recurso(id).lineSequence().first { it.startsWith("nome:") }.substringAfter(':').trim()
+
         /** Os mapas de teste, que o sorteio não toca (a vitrine nem está no índice). */
         private val FORA_DO_SORTEIO = setOf("exemplo", "vitrine")
 
