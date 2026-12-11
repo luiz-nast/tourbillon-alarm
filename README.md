@@ -189,7 +189,7 @@ Code in `app/src/main/java/com/implacavel/alarme/`. Each file starts with a comm
 | `TelaDeSons.kt` | The sound library, for an alarm's sound and for the default one; "Add a sound from the phone" |
 | `TelaDeAjustes.kt` | Settings: permissions (`LinhaDoPoder`), the doors to Sounds, Test a chain and the AI, and the voice and music volumes |
 | `TelaDaIa.kt` | What the AI knows: about you, your words, what the AI remembers |
-| `Componentes.kt` | The shared components of the design system: row, buttons, chip, field, dialog, app bar, notice strip (`docs/design.md`) |
+| `Componentes.kt` | The shared components of the design system: row, buttons, chip, field, dialog, app bar, notice strip, switch (`docs/design.md`) |
 | `Formatacao.kt` | Texts for the time, the days and the time left on the ring (pure functions) |
 | `Tema.kt` | The design tokens (`Cores`, `CoresDoGame`, `Espaco`, `Tipo` in the embedded Roboto, `Formas`), the one light theme (`TemaImplacavel`; the YouTube of the camera step follows it and stays light), the `agoraACada` clock and `lidoAoVoltar` (rereads permissions when the screen comes back from the dialog or from Settings) |
 
