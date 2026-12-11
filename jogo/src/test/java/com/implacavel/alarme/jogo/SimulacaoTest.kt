@@ -3,6 +3,7 @@ package com.implacavel.alarme.jogo
 import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import kotlin.math.hypot
 import org.junit.Test
 
 /** O piloto joga os mapas inteiros, sem desenhar, e o render desenha um quadro. */
@@ -61,19 +62,22 @@ class SimulacaoTest {
             assertTrue("$id: o nascer não cabe o corpo", p.cabe(p.mapa.nascer.x, p.mapa.nascer.y))
             for (i in p.mapa.trilha.indices) p.lugarDoAltar(i).let { assertTrue("$id: o altar com o jogador no ponto $i da trilha, em $it, não cabe o corpo", p.cabe(it.x, it.y)) }
             val ruim = p.mapa.trilha.indices.firstOrNull { !p.cabe(p.mapa.trilha[it].x, p.mapa.trilha[it].y) } ?: continue
-            val q = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1)
-            val de = q.mapa.trilha[(ruim - 12).mod(q.mapa.trilha.size)]
-            q.jogador.x = de.x; q.jogador.y = de.y
-            q.progresso = (ruim - 12).mod(q.mapa.trilha.size)
-            q.mortes = 14 // o limiar do primeiro altar (20% de 70)
+            val q = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1, mortesIniciais = 13) // uma morte antes do limiar do primeiro altar (20% de 70)
+            val de = (ruim - 12).mod(q.mapa.trilha.size)
+            for (k in 0..de step 20) { q.jogador.x = q.mapa.trilha[k].x; q.jogador.y = q.mapa.trilha[k].y; q.passo(1.0 / 30, Entrada()) } // o progresso só anda 25 pontos por passo
+            q.jogador.x = q.mapa.trilha[de].x; q.jogador.y = q.mapa.trilha[de].y
+            q.passo(1.0 / 30, Entrada())
+            q.matar(Bicho(RASTEJO, q.jogador.x, q.jogador.y))
             q.passo(1.0 / 30, Entrada())
             val altar = q.altar ?: error("$id: o altar não nasceu")
             assertTrue("$id: o altar nasceu em (${altar.x}, ${altar.y}), onde o corpo não cabe", q.cabe(altar.x, altar.y))
             q.jogador.x = altar.x; q.jogador.y = altar.y
             q.passo(1.0 / 30, Entrada())
+            q.jogador.x = q.mapa.nascer.x; q.jogador.y = q.mapa.nascer.y // longe do altar: só o renascer o leva de volta
             q.jogador.vida = 0.0
             repeat(30 * 10) { q.passo(1.0 / 30, Entrada()) } // morre e, passado o tempo da volta, renasce no altar
-            assertTrue("$id: renasceu em (${q.jogador.x}, ${q.jogador.y}), onde o corpo não cabe", q.cabe(q.jogador.x, q.jogador.y))
+            assertEquals("$id: o jogador não morreu uma vez", 1, q.mortesDoJogador)
+            assertTrue("$id: renasceu em (${q.jogador.x}, ${q.jogador.y}), não no altar (${altar.x}, ${altar.y})", hypot(q.jogador.x - altar.x, q.jogador.y - altar.y) < 0.01)
         }
     }
 
