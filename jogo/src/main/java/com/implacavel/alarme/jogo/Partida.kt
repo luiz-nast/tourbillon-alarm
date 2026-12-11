@@ -19,13 +19,13 @@ import kotlin.random.Random
  * encontro e o seguinte; ele só vem depois que o bando caiu para poucos, e a morte do jogador não o encurta), os [grupos] em que o
  * encontro se divide (à frente, atrás e mais adiante, para o bando cercar), a distância em que nascem à frente, de [longeMin] a
  * [longeMax] células, o [fluxo]: com poucos bichos vivos, a cada tantos segundos um bicho nasce bem adiante no circuito e vem até o
- * jogador (a rua nunca fica vazia), e a [duracao] (s): o relógio do ritmo, em que um jogador que matasse sempre no passo certo chegaria
- * à meta; quem mata mais depressa espera o encontro seguinte, e quem apanha o recebe a cada [respiro]. Passados 9 min o respiro e o fluxo
+ * jogador (a rua nunca fica vazia), e a [duracao] (s): o relógio do ritmo, o tempo de 70 mortes no passo certo (por morte, qualquer que seja a meta);
+ * quem mata mais depressa espera o encontro seguinte, e quem apanha o recebe a cada [respiro]. Passados 9 min o respiro e o fluxo
  * caem pela metade e, passados 12, pela metade de novo.
  *
- * Os números saem da simulação (`EquilibrioTest` confere por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela): o piloto, que joga
- * como uma pessoa boa, leva de 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes; no HARD cai 3 vezes ou mais e fecha em até 14 min;
- * no EASY não cai e fecha um pouco antes do NORMAL. O que o teste não fecha está dito nele e em `METRICAS.md`.
+ * Os números saem da simulação (`EquilibrioTest` confere o tempo e um piso de mortes por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela). O tempo
+ * fecha: 8 a 10 min no NORMAL, até 14 no HARD, o EASY um pouco antes do NORMAL. A meta de mortes é o piloto cair 1 ou 2 vezes no NORMAL e 3 ou mais em toda
+ * partida do HARD, mas hoje ela não fecha (`METRICAS.md`).
  */
 enum class Dificuldade(
     val minEncontro: Int,
@@ -44,9 +44,9 @@ enum class Dificuldade(
     val fluxo: Double,
     val duracao: Double,
 ) {
-    EASY(3, 5, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 50.0, 1, 10, 16, 13.0, 520.0),
-    NORMAL(7, 10, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 45.0, 2, 6, 10, 12.0, 575.0),
-    HARD(11, 16, 1.8, 1.5, 0.45, 4.2, 0.08, false, 1.4, 45.0, 3, 5, 9, 14.0, 640.0),
+    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 60.0, 1, 10, 16, 13.0, 480.0),
+    NORMAL(7, 10, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 60.0, 2, 6, 10, 12.0, 575.0),
+    HARD(11, 16, 1.8, 1.56, 0.45, 4.2, 0.08, false, 1.4, 60.0, 3, 5, 9, 12.0, 520.0),
 }
 
 /**
@@ -148,7 +148,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     var altar: Altar? = null
         private set
     var mortes = mortesIniciais
-        private set
+        internal set
     var mortesDoJogador = 0
         private set
     /** Mortes de bichos por id da arma ("ambiente" para o que não foi tiro, como o barril sozinho). */
@@ -189,7 +189,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var lentoRestante = 0.0
     /** Índice do ponto da [Mapa.trilha] mais perto do jogador. */
     var progresso = 0
-        private set
+        internal set
     /** Só desenho: chamas, faíscas, relâmpagos. */
     val efeitos = Bando()
     /** Fogo e atordoamento dos alvos. */
@@ -874,8 +874,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         rarefeito = if (bichos.size <= POUCOS_BICHOS) rarefeito + dt else 0.0
         // Passados 9 min a partida aperta (respiro e fluxo pela metade) e, passados 12, de novo: quem morre muito não leva o alarme além do teto.
         val aperto = if (tempo > APERTAR_DEPOIS) (if (tempo > APERTAR_DE_NOVO) 0.25 else 0.5) else 1.0
-        // O ritmo: quem já matou mais que o relógio da [Dificuldade.duracao] pede espera o encontro seguinte (a partida dura o mesmo para quem mata depressa e para quem apanha).
-        val adiantado = mortes - mortesIniciais > (meta - mortesIniciais) * tempo / dificuldade.duracao
+        // O ritmo: [Dificuldade.duracao] é o tempo de 70 mortes, qualquer que seja a meta; quem já matou mais que o relógio pede o encontro seguinte (a partida retomada anda no mesmo passo).
+        val adiantado = mortes - mortesIniciais > tempo * META_DO_RITMO / dificuldade.duracao
         // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), depois do respiro, ou à força se o bando não cai.
         if (tempoEncontro > 0 || adiantado || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
             // O fluxo: com poucos bichos vivos, a cada [Dificuldade.fluxo] s sai um, bem adiante no circuito, e vem até o jogador (a rua nunca fica vazia).
@@ -898,8 +898,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         repeat(tamanho.coerceAtMost(MAX_VIVOS - bichos.size).coerceAtLeast(1)) { i ->
             val centro = centros[i % centros.size]
             // longe de barril: um bando colado nele cai todo numa explosão em cadeia
-            val ponto = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }
-                .firstOrNull { !bloqueia(it.x.toInt(), it.y.toInt()) && quebraveis.none { o -> o.tipo is Explosivo && hypot(o.x - it.x, o.y - it.y) < LONGE_DO_BARRIL } } ?: centro
+            val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { !bloqueia(it.x.toInt(), it.y.toInt()) }
+            val ponto = pontos.firstOrNull { p -> quebraveis.none { it.tipo is Explosivo && hypot(it.x - p.x, it.y - p.y) < LONGE_DO_BARRIL } } ?: pontos.firstOrNull() ?: centro
             val tipo = tipos.random(sorteio)
             bichos += Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
         }
@@ -1016,6 +1016,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
         private const val PRIMEIRO_BANDO = 5
+        private const val META_DO_RITMO = 70
         private const val LONGE_DO_BARRIL = 4.5
         private const val APERTAR_DEPOIS = 540.0
         private const val APERTAR_DE_NOVO = 720.0
