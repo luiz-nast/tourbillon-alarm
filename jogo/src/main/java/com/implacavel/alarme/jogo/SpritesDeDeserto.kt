@@ -176,6 +176,11 @@ object SpritesDeDeserto {
             pintar(poligono(26.0, 8.0, 38.0, 8.0, 38.0, 20.0, 26.0, 20.0), 0xFFFBE0, liso = true)
             pintar(poligono(22.0, 8.0, 32.0, 0.0, 42.0, 8.0), 0x6A4A32)
             for (x in listOf(26.0, 38.0)) risco(x, 8.0, x, 20.0, 1.2, 0x4A3A28)
+            for (lado in listOf(-1.0, 1.0)) { // os raios da luz: um para o lado e dois na diagonal, de cada lado da lanterna
+                risco(32 + lado * 13, 12.0, 32 + lado * 24, 12.0, 1.2, 0xFFF3B8)
+                risco(32 + lado * 11, 5.0, 32 + lado * 19, 0.0, 1.2, 0xFFF3B8)
+                risco(32 + lado * 11, 19.0, 32 + lado * 19, 24.0, 1.2, 0xFFF3B8)
+            }
         },
     )
 }
