@@ -148,50 +148,56 @@ object TexturasDeGeleira {
     }
 
     /**
-     * O cristal: rocha escura com um cacho de pontas por quadrado de 64 pontos, saindo da base em leque, cada uma de comprimento,
-     * inclinação, largura e cor (ciano, violeta, verde-água) próprios; a luz vem da esquerda e a ponta brilha.
+     * O cristal: rocha escura com cachos de pontas de tamanhos muito diferentes (um grande e três pequenos por ladrilho de 128), cada ponta
+     * de comprimento, inclinação, largura e cor (ciano, violeta, verde-água) próprios; a luz vem da esquerda e a ponta brilha.
      */
     private fun cristal(x: Int, y: Int): Int {
         val rocha = cor(24 + suave(x, y, 32, 10, 26), 28 + suave(x, y, 32, 10, 27), 56 + suave(x, y, 32, 14, 28))
         var c = tom(rocha, ruido(x, y, 5))
-        val gx = x / 64
-        val gy = y / 64
-        val lx = x % 64
-        val ly = y % 64
-        c = tom(c, (exp(-hypot(lx - 32.0, ly - 44.0) / 22) * 20).toInt() - (if (ly > 56) 14 else 0)) // o brilho em volta do cacho e o pé de rocha escura
-        val n = 3 + (ruido(gx, gy, 100, 30) + 100) / 67
-        val principal = -Math.PI / 2 + ruido(gx, gy, 10, 35) / 30.0
-        for (i in 0 until n) {
-            val f = i - (n - 1) / 2.0
-            val sorte = { sal: Int, amp: Int -> ruido(gx * 8 + i, gy, amp, sal) }
-            val a = principal + (f * 0.3 + sorte(36, 10) / 40.0).coerceIn(-0.9, 0.9)
-            val comprimento = (22 + (sorte(37, 100) + 100) / 9) * (1 - abs(f) * 0.15)
-            val largura = 4.8 + (sorte(38, 100) + 100) / 35.0
-            val dx = lx - (32 + f * 7.0)
-            val dy = ly - 60.0
-            val t = (dx * cos(a) + dy * sin(a)) / comprimento
-            val lado = -dx * sin(a) + dy * cos(a)
-            val meia = largura * (1 - t)
-            if (t < 0 || t > 1 || abs(lado) > meia) continue
-            val matiz = sorte(31, 100)
-            val base = if (matiz > 35) cor(190, 90, 230) else if (matiz < -35) cor(60, 230, 190) else cor(80, 210, 250)
-            val luz = (if (lado < 0) 34 else -30) + (if (abs(lado) < 1.5) 46 else 0) + (if (t > 0.8) 34 else 0) - ((1 - t) * 22).toInt() - (if (meia - abs(lado) < 1.6) 50 else 0)
-            c = tom(base, luz + ruido(x, y, 6))
+        // (centro, pé, escala): o grande primeiro, os pequenos por cima; o centro dá a volta em 128
+        for ((g, cacho) in listOf(Triple(38, 112, 2.0), Triple(106, 104, 1.1), Triple(92, 118, 0.8), Triple(10, 80, 0.7)).withIndex()) {
+            val (centro, pe, esc) = cacho
+            val dxc = (x - centro + 64).mod(128) - 64
+            c = tom(c, (exp(-hypot(dxc.toDouble(), y - (pe - 22 * esc)) / (22 * esc)) * 20).toInt()) // o brilho em volta do cacho
+            val n = 3 + (ruido(g, 7, 100, 30) + 100) / 67
+            val principal = -Math.PI / 2 + ruido(g, 7, 10, 35) / 30.0
+            for (i in 0 until n) {
+                val f = i - (n - 1) / 2.0
+                val sorte = { sal: Int, amp: Int -> ruido(g * 8 + i, 7, amp, sal) }
+                val a = principal + (f * 0.3 + sorte(36, 10) / 40.0).coerceIn(-0.9, 0.9)
+                val comprimento = (22 + (sorte(37, 100) + 100) / 9) * (1 - abs(f) * 0.15) * esc
+                val largura = (4.8 + (sorte(38, 100) + 100) / 35.0) * esc
+                val dx = dxc - f * 7.0 * esc
+                val dy = y - pe.toDouble()
+                val t = (dx * cos(a) + dy * sin(a)) / comprimento
+                val lado = -dx * sin(a) + dy * cos(a)
+                val meia = largura * (1 - t)
+                if (t < 0 || t > 1 || abs(lado) > meia) continue
+                val matiz = sorte(31, 100)
+                val base = if (matiz > 35) cor(190, 90, 230) else if (matiz < -35) cor(60, 230, 190) else cor(80, 210, 250)
+                val luz = (if (lado < 0) 34 else -30) + (if (abs(lado) < 1.5) 46 else 0) + (if (t > 0.8) 34 else 0) - ((1 - t) * 22).toInt() - (if (meia - abs(lado) < 1.6) 50 else 0)
+                c = tom(base, luz + ruido(x, y, 6))
+            }
         }
         return c
     }
 
+    /** O costado: tábuas longas na horizontal, sem junta vertical, uma linha d'água vermelha e o gelo subindo pelo casco. */
     private fun navioCasco(x: Int, y: Int): Int {
         val tabua = y / 16
         val yd = y % 16
-        val xd = (x + (tabua % 2) * 32) % 64
-        if (yd == 0) return cor(30, 20, 20)
-        if (xd == 0) return cor(40, 28, 26)
-        val veio = (sin(x * 0.05 + tabua) * 6).toInt()
-        val base = tom(cor(104, 58, 46), ruido(tabua, xd / 64, 14, 32) + veio + ruido(x, y / 5, 7) - (if (yd > 13) 14 else 0))
-        val rebite = xd in 4..5 && yd in 7..8
-        val geada = if (suave(x, y, 16, 100, 33) > 56 && yd < 6) 1 else 0
-        return if (rebite) cor(190, 170, 130) else if (geada == 1) mistura(base, cor(230, 240, 250), 0.6) else base
+        // a linha d'água e o gelo que sobe pelo casco: o gelo continua nas primeiras linhas para a textura ladrilhar na vertical
+        val gelo = if (y > 105) (y - 105) / 22.0 else if (y < 12) (12 - y) / 12.0 else 0.0
+        if (yd == 0 && gelo == 0.0) return cor(26, 18, 18)
+        val veio = (sin(x * 2 * Math.PI * 3 / 128 + tabua * 1.7) * 5).toInt()
+        val base = tom(cor(78, 62, 60), ruido(tabua, 1, 12, 32) + veio + ruido(x, y / 5, 6) - (if (yd > 13) 12 else 0))
+        val rebite = x % 32 in 6..7 && yd in 7..8
+        return when {
+            rebite -> cor(160, 150, 130)
+            y in 100..105 -> cor(150, 44, 38)
+            gelo > 0 -> mistura(base, cor(226, 238, 250), (gelo + suave(x, y, 16, 100, 33) / 400.0).coerceIn(0.0, 1.0))
+            else -> base
+        }
     }
 
     /** A parede do iglu: os blocos de gelo de [Predios] com neve lisa acumulada no alto (e no pé, para ladrilhar), a cúpula vista de fora. */
@@ -221,14 +227,6 @@ object TexturasDeGeleira {
         return if (rebite) cor(110, 116, 124) else tom(base, onda + ruido(x, y, 5) - painel / 12)
     }
 
-    /** O farol: faixas largas de branco e vermelho em pedra de blocos. */
-    private fun farolPedra(x: Int, y: Int): Int {
-        val bloco = if (y % 16 == 0 || (x + (y / 16 % 2) * 16) % 32 == 0) -26 else 0
-        val faixa = (y / 32) % 2 == 0
-        val c = if (faixa) cor(238, 232, 222) else cor(184, 54, 48)
-        return tom(c, bloco + ruido(x, y, 8) + suave(x, y, 16, 8, 38))
-    }
-
     val paredes: Map<String, IntArray> = mapOf(
         "gelo-glacial" to textura(::geloGlacial),
         "rocha-nevada" to textura(::rochaNevada),
@@ -236,7 +234,6 @@ object TexturasDeGeleira {
         "navio-casco" to textura(::navioCasco),
         "navio-cabine" to textura(::navioCabine),
         "estacao" to textura(::estacao),
-        "farol-pedra" to textura(::farolPedra),
         "monte-de-neve" to textura(::monteDeNeve),
         "iglu-neve" to textura(::igluNeve),
     )
@@ -260,7 +257,7 @@ object TexturasDeGeleira {
     /** A volta do panorama: a distância (em pixels, com sinal) entre [x] e [centro], pelo caminho mais curto. */
     private fun volta(x: Int, centro: Int) = (x - centro + Tema.CEU_L / 2).mod(Tema.CEU_L) - Tema.CEU_L / 2
 
-    /** O pico de gelo está para o noroeste, de onde o jogador nasce: [PICO] é o pixel do panorama. */
+    /** O pico do céu é só pano de fundo: o panorama é fixo e o céu não tem paralaxe, então ele não aponta para o Aurora Peak de verdade (a bússola aponta). [PICO] é o pixel do panorama. */
     const val PICO = 320
 
     /** A altura (pixels acima do horizonte) da serra em [x]: montes baixos em volta e, em [PICO], o pico gigante com um ombro do lado direito. */
@@ -303,7 +300,6 @@ object TexturasDeGeleira {
         val h = 127 - y
         val alturaDaSerra = serra(x)
         if (h <= alturaDaSerra) {
-            val gigante = alturaDaSerra > 36
             val d = volta(x, PICO)
             val alto = h / alturaDaSerra
             // a luz vem da esquerda: o lado de lá do pico fica na sombra azul e cada crista pega mais ou menos dela; a linha da neve é irregular
@@ -311,7 +307,8 @@ object TexturasDeGeleira {
             val neve = alto > 0.42 + 0.06 * sin(d * 0.35 + h * 0.2) + (if (d > 0) 0.08 else 0.0)
             val rocha = mistura(cor(28, 40, 74), cor(84, 112, 156), luz)
             val cume = mistura(cor(120, 148, 192), cor(240, 248, 255), luz)
-            val c = if (gigante) (if (neve) cume else rocha) else mistura(cor(58, 84, 126), cor(200, 220, 236), 0.35 + 0.4 * tc)
+            // a rocha e a neve do pico valem em todo o |d| < 24 e se misturam com o monte pálido até |d| = 64: a base se abre em encosta, sem corte
+            val c = mistura(mistura(cor(58, 84, 126), cor(200, 220, 236), 0.35 + 0.4 * tc), if (neve) cume else rocha, ((64 - abs(d)) / 40.0).coerceIn(0.0, 1.0))
             r = (c shr 16) and 255; g = (c shr 8) and 255; b = c and 255
         }
         return cor(r, g, b)
