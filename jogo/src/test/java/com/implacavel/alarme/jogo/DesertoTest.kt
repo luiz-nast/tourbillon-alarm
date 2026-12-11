@@ -164,25 +164,26 @@ class DesertoTest {
         assertTrue("reforço com a pele do Deserto", p.bichos.any { it.tipo === RASTEJO && it.quadros === p.tema.quadrosDe(RASTEJO) })
     }
 
-    /** Quantos pixels o farol do marco muda no quadro de quem está [d] células ao sul dele, olhando para o norte. */
-    private fun pixelsDoFarol(d: Double): Int {
+    /** Quantos pixels o farol do marco muda no quadro de quem está a [d] células dele (na primeira célula livre ao sul, olhando para o marco) e a que distância ficou. */
+    private fun pixelsDoFarol(d: Double): Pair<Int, Double> {
         val m = mapa.marco
+        val y = (m.y.toInt() + d.toInt() downTo 0).first { mapa.celula(m.x.toInt(), it).passavel }
         val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         val p = partida()
-        p.jogador.x = m.x; p.jogador.y = m.y + d; p.jogador.angulo = -PI / 2
+        p.jogador.x = m.x; p.jogador.y = y + 0.5; p.jogador.angulo = -PI / 2
         val com = IntArray(960 * 540).also { Render(executor).renderizar(it, 960, 540, p) } // a tela de verdade é maior que a dos outros testes: de longe o farol é pequeno
         p.objetos.removeAll { it.tipo.id == "farol" }
         val sem = IntArray(960 * 540).also { Render(executor).renderizar(it, 960, 540, p) }
         executor.shutdownNow()
-        return com.indices.count { com[it] != sem[it] }
+        return com.indices.count { com[it] != sem[it] } to y + 0.5 - m.y
     }
 
     @Test fun oFarolDoMarcoSeVeDeLongeECresceAoChegarPerto() {
         assertTrue("o farol é o marco do render", objetoDe("farol")!!.marco)
-        val longe = pixelsDoFarol(100.0)
-        val perto = pixelsDoFarol(40.0)
-        assertTrue("a 100 células o farol aparece: $longe pixels", longe > 20)
-        assertTrue("e cresce ao chegar perto: $longe a 100, $perto a 40", perto > longe * 2)
+        val (longe, dLonge) = pixelsDoFarol(90.0)
+        val (perto, dPerto) = pixelsDoFarol(36.0)
+        assertTrue("o farol aparece a $dLonge células: $longe pixels", longe > 20 && dLonge > 60)
+        assertTrue("e cresce ao chegar perto: $longe a $dLonge, $perto a $dPerto", perto > longe * 2 && dPerto < dLonge / 2)
     }
 
     @Test fun aTempestadeCobreOCeuComACorDaAreia() {
