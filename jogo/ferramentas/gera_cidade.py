@@ -243,6 +243,13 @@ def vila(x0, x1, ya, yb, seed=0):
             for tx, ty in [(hx - 1, hy + (3 if not norte else 6)), (hx + 12, hy + 5)]: tenta(tx, ty, 'arvore-praca')
             if esquina:  # a casa de esquina ganha árvores na lateral da rua
                 for ty in (hy + 2, hy + 7): tenta(hx - 1 if i == 0 else hx + 12, ty, 'arvore-praca')
+    meio = (x0 + x1) // 2
+    ym = (lane[0] + lane[1]) // 2
+    piso(meio - 3, ym - 1, meio + 3, ym + 1, 'praca')  # a pracinha no meio da viela quebra a reta
+    for dx, o in ((0, 'arvore-praca'), (-2, 'banco'), (2, 'banco')): tenta(meio + dx, ym, o)
+    for i in range(n):  # entre as casas, um enfeite no eixo da viela
+        cx = x0 + sobra + i * (12 + sobra) + 6
+        if abs(cx - meio) > 4: tenta(cx, ym, ('arvore-praca', 'lixeira', 'banco', 'hidrante')[(seed + i) % 4])
     return n * 2
 
 
@@ -346,7 +353,7 @@ def praca():
     # o quiosque de lanches: 8 x 5, no canto sudoeste, com balcão e mesas
     qx, qy = 53, 69
     predio(qx, qy, qx + 8, qy + 5, 'quiosque', 'mercado-piso', 'forro-luz', 'telha')
-    porta(qx + 4, qy + 5, 'porta-toldo', 'mercado-piso'); porta(qx + 8, qy + 2, 'porta-casa', 'mercado-piso'); porta(qx, qy + 2, 'porta-casa', 'mercado-piso')
+    porta(qx + 4, qy + 5, 'porta-casa', 'mercado-piso'); porta(qx + 8, qy + 2, 'porta-casa', 'mercado-piso'); porta(qx, qy + 2, 'porta-casa', 'mercado-piso')
     janelas([(qx + 2, qy + 5), (qx + 6, qy + 5), (qx + 2, qy), (qx + 6, qy), (qx + 8, qy + 4)])
     moveis([(qx + 2, qy + 1, 'balcao-caixa'), (qx + 3, qy + 1, 'balcao-caixa'), (qx + 4, qy + 1, 'balcao-caixa'), (qx + 5, qy + 1, 'geladeira'), (qx + 6, qy + 3, 'mesa'), (qx + 7, qy + 3, 'cadeira'),
             (qx + 2, qy + 3, 'mesa'), (qx + 1, qy + 3, 'cadeira'), (qx + 1, qy + 1, 'caixa')])

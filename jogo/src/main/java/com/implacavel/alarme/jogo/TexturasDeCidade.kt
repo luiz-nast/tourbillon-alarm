@@ -170,10 +170,11 @@ object TexturasDeCidade {
         }
     }
 
-    /** A porta de vidro do mercado (64 x 64), de caixilho vermelho vivo. */
-    private fun portaDoToldo(x: Int, y: Int): Int = when {
-        x < 4 || x > 59 || x in 30..33 || y % 32 in 15..17 -> cor(206, 48, 44)
-        else -> cor(126 - y % 32 / 3, 186 - y % 32 / 3, 214 + ruido(x, y, 8))
+    /** A porta de vidro do mercado (64 x 64): um toldo listrado de vermelho e branco, com a sombra dele no vidro, sobre o caixilho vermelho. */
+    private fun portaDoToldo(x: Int, y: Int): Int = when (y % 32) {
+        in 0..9 -> if (x / 4 % 2 == 0) cor(206, 48, 44) else cor(240, 236, 226)
+        in 10..12 -> cor(60 - (y % 32 - 10) * 8, 92 - (y % 32 - 10) * 8, 112 - (y % 32 - 10) * 8)
+        else -> if (x < 4 || x > 59 || x in 30..33 || y % 32 in 22..23) cor(206, 48, 44) else cor(126 - y % 32 / 3, 186 - y % 32 / 3, 214 + ruido(x, y, 8))
     }
 
     val paredes: Map<String, IntArray> = mapOf(
