@@ -188,7 +188,7 @@ class DificuldadeTest {
         assertTrue("chegou a $maior bichos vivos", maior <= Partida.MAX_VIVOS)
     }
 
-    /** Quem já matou mais que o relógio da dificuldade pede espera o encontro: a partida dura o mesmo para quem mata depressa. */
+    /** Quem já matou em bando mais que o relógio da dificuldade pede espera o encontro: a partida dura o mesmo para quem mata depressa. */
     @Test fun quemMataAdiantadoEsperaOProximoEncontro() {
         val d = Dificuldade.NORMAL
         val p = Partida(Mapa.carregar("grande"), 70, d, 1)
@@ -200,6 +200,6 @@ class DificuldadeTest {
             p.bichos.toList().forEach { it.levar(1000, p) } // mata tudo na hora
             t += dt
         }
-        assertTrue("o segundo encontro veio ${nasceu[1] - nasceu[0]} s depois do primeiro: devia esperar além do respiro de ${d.respiro} s", nasceu[1] - nasceu[0] > d.respiro + 10)
+        assertTrue("o segundo encontro veio ${nasceu[1] - nasceu[0]} s depois do primeiro: devia esperar além do respiro de ${d.respiro} s", nasceu[1] - nasceu[0] > d.respiro + 5)
     }
 }

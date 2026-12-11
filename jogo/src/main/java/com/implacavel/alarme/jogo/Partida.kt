@@ -20,7 +20,7 @@ import kotlin.random.Random
  * encontro se divide (à frente, atrás e mais adiante, para o bando cercar), a distância em que nascem à frente, de [longeMin] a
  * [longeMax] células, o [fluxo]: com poucos bichos vivos, a cada tantos segundos um bicho nasce bem adiante no circuito e vem até o
  * jogador (a rua nunca fica vazia), e a [duracao] (s): o relógio do ritmo, o tempo de 70 mortes no passo certo (por morte, qualquer que seja a meta);
- * quem mata mais depressa espera o encontro seguinte, e quem apanha o recebe a cada [respiro]. Passados 9 min o respiro e o fluxo
+ * quem mata em bando mais depressa que ele espera o encontro seguinte (o bicho solto do fluxo não entra na conta, para o fluxo não afastar o bando), e quem apanha o recebe a cada [respiro]. Passados 9 min o respiro e o fluxo
  * caem pela metade e, passados 12, pela metade de novo.
  *
  * Os números saem da simulação (`EquilibrioTest` confere o tempo e um piso de mortes por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela). O tempo
@@ -45,8 +45,8 @@ enum class Dificuldade(
     val duracao: Double,
 ) {
     EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 60.0, 1, 10, 16, 13.0, 480.0),
-    NORMAL(7, 10, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 60.0, 2, 6, 10, 12.0, 575.0),
-    HARD(11, 16, 1.8, 1.56, 0.45, 4.2, 0.08, false, 1.4, 60.0, 3, 5, 9, 12.0, 520.0),
+    NORMAL(7, 10, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 60.0, 2, 6, 10, 13.0, 1000.0),
+    HARD(11, 16, 1.8, 1.56, 0.45, 4.2, 0.08, false, 1.4, 60.0, 3, 5, 9, 12.0, 620.0),
 }
 
 /**
@@ -678,6 +678,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
         if (contar) {
             mortes++
+            if (!soltos.remove(b)) mortesForaDoFluxo++
             combo.matou()
             abatidos.merge(autor, 1, Int::plus)
             // O elite sempre solta vida e munição em dobro.
@@ -867,6 +868,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var rarefeito = 0.0
     private var primeiroEncontro = true
 
+    /** Os bichos soltos do fluxo ainda vivos, e as mortes que não vieram deles: só estas fazem o relógio do ritmo esperar (o fluxo não segura o bando seguinte). */
+    private val soltos = HashSet<Bicho>()
+    private var mortesForaDoFluxo = 0
+
     private fun encontros(dt: Double) {
         achar(JANELA_DA_TRILHA)
         if (!chefeNasceu && mortes >= limiarDoChefe) nascerChefe()
@@ -874,8 +879,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         rarefeito = if (bichos.size <= POUCOS_BICHOS) rarefeito + dt else 0.0
         // Passados 9 min a partida aperta (respiro e fluxo pela metade) e, passados 12, de novo: quem morre muito não leva o alarme além do teto.
         val aperto = if (tempo > APERTAR_DEPOIS) (if (tempo > APERTAR_DE_NOVO) 0.25 else 0.5) else 1.0
-        // O ritmo: [Dificuldade.duracao] é o tempo de 70 mortes, qualquer que seja a meta; quem já matou mais que o relógio pede o encontro seguinte (a partida retomada anda no mesmo passo).
-        val adiantado = mortes - mortesIniciais > tempo * META_DO_RITMO / dificuldade.duracao
+        // O ritmo: [Dificuldade.duracao] é o tempo de 70 mortes, qualquer que seja a meta; quem já matou em bando mais que o relógio pede o encontro seguinte, e o bicho solto do fluxo não conta (a partida retomada anda no mesmo passo).
+        val adiantado = mortesForaDoFluxo > tempo * META_DO_RITMO / dificuldade.duracao
         // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), depois do respiro, ou à força se o bando não cai.
         if (tempoEncontro > 0 || adiantado || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
             // O fluxo: com poucos bichos vivos, a cada [Dificuldade.fluxo] s sai um, bem adiante no circuito, e vem até o jogador (a rua nunca fica vazia).
@@ -883,7 +888,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
                 rarefeito = 0.0
                 val c = centroDoGrupo(FLUXO, 0)
                 val tipo = sortearTipos().random(sorteio)
-                bichos += Bicho(tipo, c.x, c.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
+                soltos += Bicho(tipo, c.x, c.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo)).also { bichos += it }
             }
             return
         }
@@ -895,7 +900,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         // O primeiro encontro é um aquecimento (a partida não acaba numa cadeia de barris nem num atropelo); nenhum passa do teto de bichos vivos.
         val tamanho = if (primeiroEncontro) PRIMEIRO_BANDO else sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
         primeiroEncontro = false
-        repeat(tamanho.coerceAtMost(MAX_VIVOS - bichos.size).coerceAtLeast(1)) { i ->
+        repeat(minOf(tamanho, MAX_VIVOS - bichos.size)) { i ->
             val centro = centros[i % centros.size]
             // longe de barril: um bando colado nele cai todo numa explosão em cadeia
             val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { !bloqueia(it.x.toInt(), it.y.toInt()) }
