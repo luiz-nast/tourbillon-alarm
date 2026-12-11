@@ -38,7 +38,6 @@ object SpritesDeFloresta {
             return this
         }
 
-        fun sombra(u: Double, v: Double, ru: Double, rv: Double): Mundo { p.sombra(x(u), y(v), rx(ru), ry(rv)); return this }
         fun sprite() = Sprite(p.pixels, larg, alt)
     }
 
@@ -112,7 +111,6 @@ object SpritesDeFloresta {
     // ---- terreno
 
     private val moita = mundo(1.7, 1.0) {
-        sombra(0.0, 0.97, 0.78, 0.07)
         copas(0x2A6A38, -0.55, 0.68, 0.34, 0.55, 0.68, 0.34, 0.0, 0.58, 0.42)
         copas(0x3E8442, -0.28, 0.42, 0.3, 0.3, 0.45, 0.3, -0.6, 0.78, 0.22, 0.6, 0.78, 0.22)
         copas(0x62A653, 0.0, 0.28, 0.26, -0.45, 0.6, 0.15, 0.4, 0.55, 0.15)
@@ -121,7 +119,6 @@ object SpritesDeFloresta {
     }
 
     private val samambaia = mundo(1.1, 0.7) {
-        sombra(0.0, 0.66, 0.4, 0.04)
         for ((fim, v) in listOf(-0.55 to 0.14, -0.3 to 0.02, 0.0 to -0.02, 0.32 to 0.04, 0.58 to 0.16)) {
             pintar(capsula(0.0, 0.66, fim * 0.5, 0.3 + v + 0.1, 0.05, 0.02), 0x3F8A44, liso = true)
             for (t in 1..4) {
@@ -134,7 +131,6 @@ object SpritesDeFloresta {
     }
 
     private val tronco = mundo(2.1, 0.75) {
-        sombra(0.0, 0.7, 0.95, 0.06)
         pintar(capsula(-0.9, 0.46, 0.8, 0.42, 0.26, 0.26), 0x6B4A2B)
         pintar(capsula(-0.6, 0.3, 0.6, 0.26, 0.05, 0.05), 0x8C6440, liso = true)
         pintar(disco(0.82, 0.42, 0.24), 0xC8A06A)
@@ -146,7 +142,6 @@ object SpritesDeFloresta {
     }
 
     private val toco = mundo(0.9, 0.65) {
-        sombra(0.0, 0.62, 0.42, 0.05)
         pintar(poligono(-0.32, 0.22, 0.32, 0.22, 0.38, 0.6, -0.38, 0.6), 0x6B4A2B)
         pintar(elipse(0.0, 0.22, 0.32, 0.11), 0xC8A06A)
         pintar(elipse(0.0, 0.22, 0.2, 0.07), 0xB48650, liso = true)
@@ -156,7 +151,6 @@ object SpritesDeFloresta {
     }
 
     private val pedraGrande = mundo(1.5, 1.15) {
-        sombra(0.0, 1.1, 0.7, 0.07)
         pintar(poligono(-0.65, 1.05, -0.7, 0.55, -0.35, 0.2, 0.15, 0.1, 0.6, 0.4, 0.7, 1.05), 0x7A7E82)
         pintar(poligono(-0.3, 0.3, 0.1, 0.2, 0.35, 0.42, -0.1, 0.55), 0xA2A6A8, borda = false)
         pintar(elipse(-0.22, 0.2, 0.3, 0.1), 0x4E8A3E, liso = true)
@@ -165,7 +159,6 @@ object SpritesDeFloresta {
     }
 
     private val pedraMusgosa = mundo(1.1, 0.75) {
-        sombra(0.0, 0.72, 0.5, 0.06)
         pintar(elipse(0.0, 0.46, 0.5, 0.26), 0x707478)
         pintar(elipse(-0.08, 0.32, 0.38, 0.17), 0x5E9A4C)
         pintar(elipse(-0.14, 0.27, 0.2, 0.08), 0x7CB85A, liso = true)
@@ -173,7 +166,6 @@ object SpritesDeFloresta {
     }
 
     private val raiz = mundo(1.8, 1.0) {
-        sombra(0.0, 0.96, 0.8, 0.06)
         pintar(capsula(-0.7, 0.95, -0.35, 0.4, 0.22, 0.18), 0x7C3428)
         pintar(capsula(-0.35, 0.4, 0.3, 0.42, 0.2, 0.2), 0x7C3428)
         pintar(capsula(0.3, 0.42, 0.72, 0.95, 0.2, 0.22), 0x7C3428)
@@ -215,14 +207,12 @@ object SpritesDeFloresta {
     }
 
     private val toras = mundo(1.9, 1.15) {
-        sombra(0.0, 1.1, 0.9, 0.07)
         for (u in listOf(-0.66, -0.22, 0.22, 0.66)) torasEmPe(u, 0.88, 0.23)
         for (u in listOf(-0.44, 0.0, 0.44)) torasEmPe(u, 0.54, 0.23)
         for (u in listOf(-0.22, 0.22)) torasEmPe(u, 0.22, 0.2)
     }
 
     private val pranchas = mundo(1.7, 1.05) {
-        sombra(0.0, 1.02, 0.8, 0.06)
         for (i in 0 until 5) {
             val v = 0.9 - i * 0.14
             val d = if (i % 2 == 0) 0.0 else 0.06
@@ -233,7 +223,6 @@ object SpritesDeFloresta {
     }
 
     private val serra = mundo(2.3, 1.3) {
-        sombra(0.0, 1.26, 1.0, 0.06)
         for (u in listOf(-0.95, 0.95)) pintar(poligono(u - 0.12, 0.7, u + 0.12, 0.7, u + 0.16, 1.24, u - 0.16, 1.24), 0x6B4A2B)
         pintar(poligono(-1.15, 0.6, 1.15, 0.6, 1.0, 0.82, -1.0, 0.82), 0xA06C3C)
         pintar(poligono(-1.15, 0.6, 1.15, 0.6, 1.1, 0.67, -1.1, 0.67), 0xC89258, borda = false)
@@ -251,7 +240,6 @@ object SpritesDeFloresta {
     // ---- acampamento, píer, poço
 
     private val barraca = mundo(2.5, 1.8) {
-        sombra(0.0, 1.76, 1.15, 0.06)
         pintar(poligono(-1.15, 1.7, 0.0, 0.1, 0.0, 1.7), 0x82A068)
         pintar(poligono(0.0, 0.1, 1.15, 1.7, 0.0, 1.7), 0x587848)
         pintar(poligono(-0.36, 1.7, 0.0, 0.8, 0.36, 1.7), 0x1A1A14, liso = true)
@@ -263,7 +251,6 @@ object SpritesDeFloresta {
     }
 
     private val fogueira = mundo(1.1, 0.95) {
-        sombra(0.0, 0.9, 0.5, 0.05)
         for (k in 0 until 9) {
             val a = k * Math.PI * 2 / 9
             pintar(disco(Math.cos(a) * 0.4, 0.74 + Math.sin(a) * 0.12, 0.1), 0x84888C)
@@ -276,7 +263,6 @@ object SpritesDeFloresta {
     }
 
     private val carroca = mundo(2.9, 1.7) {
-        sombra(0.0, 1.66, 1.3, 0.06)
         for (i in 0 until 4) pintar(capsula(-1.05 + i * 0.7, 0.8, -0.75 + i * 0.7 + 0.1, 0.18 - (if (i == 3) 0.0 else 0.06 * i), 0.04), 0x4A3220, liso = true)
         pintar(poligono(-1.3, 0.8, 1.3, 0.8, 1.2, 1.3, -1.2, 1.3), 0x8C5E34)
         for (v in listOf(0.98, 1.14)) pintar(capsula(-1.2, v, 1.25, v, 0.02), 0x5A3C26, liso = true)
@@ -291,7 +277,6 @@ object SpritesDeFloresta {
     }
 
     private val poco = mundo(1.3, 1.4) {
-        sombra(0.0, 1.35, 0.6, 0.06)
         for (u in listOf(-0.5, 0.5)) pintar(capsula(u, 0.3, u, 1.0, 0.06), 0x6B4A2B)
         pintar(poligono(-0.65, 0.3, 0.0, 0.0, 0.65, 0.3), 0x6A4630)
         pintar(capsula(-0.5, 0.36, 0.5, 0.36, 0.04), 0x5A3C26)
@@ -304,7 +289,6 @@ object SpritesDeFloresta {
     }
 
     private val barco = mundo(2.5, 1.0) {
-        sombra(0.0, 0.92, 1.0, 0.06)
         pintar(poligono(-1.2, 0.35, 1.2, 0.3, 0.85, 0.82, -0.88, 0.85), 0x7A4E2E)
         pintar(poligono(-1.2, 0.35, 1.2, 0.3, 1.15, 0.45, -1.15, 0.5), 0x4A3220, borda = false)
         pintar(poligono(-1.05, 0.55, 1.05, 0.52, 0.98, 0.62, -1.0, 0.65), 0xD8DCE0, liso = true)
@@ -321,7 +305,6 @@ object SpritesDeFloresta {
     }
 
     private val lampiao = mundo(0.6, 2.5) {
-        sombra(0.0, 2.46, 0.2, 0.03)
         pintar(capsula(0.0, 0.9, 0.0, 2.45, 0.035), 0x3E2A1C)
         pintar(capsula(0.0, 0.9, 0.16, 0.9, 0.03), 0x3E2A1C, liso = true)
         pintar(poligono(0.08, 0.92, 0.24, 0.92, 0.25, 1.15, 0.07, 1.15), 0xFFD070, liso = true)
@@ -340,7 +323,6 @@ object SpritesDeFloresta {
 
     /** A torre de vigia: quatro pernas, cabana no alto com a luz acesa, teto de tábuas e uma bandeira vermelha. */
     private val torre = mundo(4.6, 9.0, 128) {
-        sombra(0.0, 8.95, 2.0, 0.1)
         for ((pe, topo) in listOf(-1.7 to -1.05, 1.7 to 1.05)) {
             pintar(capsula(pe * 0.9, 8.9, topo * 0.95, 3.7, 0.11, 0.08), 0x5A3C26)
             pintar(capsula(pe * 0.6, 8.7, topo * 0.7, 3.7, 0.09, 0.07), 0x3E2A1C)

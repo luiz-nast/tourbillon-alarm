@@ -244,6 +244,24 @@ class FlorestaTest {
         assertTrue("passado o teto de ${RegraDaMoita.ESPERA_MAXIMA} s ele anda", hypot(e.x - x, e.y - y) > 0.5)
     }
 
+    /** Solto uma vez (o jogador chegou a 6 células), o Espreita não volta à moita quando o jogador se afasta de novo. */
+    @Test fun oEspreitaSoltoNaoVoltaParaAMoita() {
+        val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
+        val ponto = mapa.trilha.first { t -> moitas.any { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) in 2.0..3.5 } && !mapa.celula(t.x.toInt(), t.y.toInt()).esconde }
+        val p = Partida(mapa, 70, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e9 }
+        val e = Bicho(ESPREITA, ponto.x, ponto.y, quadros = p.tema.quadrosDe(ESPREITA)).also { p.bichos += it }
+        p.jogador.x = ponto.x + 12; p.jogador.y = ponto.y
+        p.passo(dt, Entrada())
+        val (cx, cy) = e.x to e.y // o centro da moita
+        p.jogador.x = cx + 5.0; p.jogador.y = cy // perto: solta
+        p.passo(dt, Entrada())
+        e.x = cx + 2.0 // já fora da moita
+        p.jogador.x = cx + 10.0
+        repeat(3) { p.passo(dt, Entrada()) }
+        assertTrue("o Espreita solto voltou ao centro da moita", hypot(e.x - cx, e.y - cy) > 1.0)
+        assertFalse("o Espreita solto ficou oculto", e.oculto)
+    }
+
     @Test fun aMoldurasDeFolhasEscurecemAsBordasEDeixamOCentroLivre() {
         val p = partidaDaMoita()
         p.jogador.x = 3.5

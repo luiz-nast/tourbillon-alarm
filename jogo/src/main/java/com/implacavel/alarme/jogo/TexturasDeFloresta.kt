@@ -9,6 +9,7 @@ import com.implacavel.alarme.jogo.Pintura.tom
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -111,6 +112,17 @@ object TexturasDeFloresta {
 
     /** A água vista de lado (o lago, de parede baixa): o mesmo desenho do piso, um pouco mais escuro, para a margem não aparecer como uma parede. */
     private fun aguaDeParede(x: Int, y: Int): Int = tom(agua(x, y), -8)
+
+    /** O parapeito da ponte sobre a água (a parede de 1,0: a metade de cima aparece por trás da água de 0,5): laje de borda, pedra e a boca escura do arco, com a água no pé. */
+    private fun pontePeloArco(x: Int, y: Int): Int {
+        val d = hypot(x - 64.0, y - 110.0)
+        return when {
+            y < 10 || y > 117 -> tom(cor(168, 172, 164), ruido(x, y, 8) + (if (y in 7..9 || y in 118..120) -22 else 0)) // a laje de borda, em cima e embaixo para ladrilhar
+            d < 70 -> if (y > 104) tom(agua(x, y), -30) else tom(cor(18, 34, 38), ruido(x, y, 6)) // a boca do arco, com a água no pé
+            d < 78 -> tom(cor(186, 184, 170), ruido(x, y, 9) + (if (x % 16 < 2) -26 else 0)) // as aduelas, claras
+            else -> pedraMusgo(x, y)
+        }
+    }
 
     // ---- pisos
 
@@ -246,6 +258,7 @@ object TexturasDeFloresta {
         "mata" to textura(::mata),
         "rocha" to textura(::rocha),
         "pedra-musgo" to textura(::pedraMusgo),
+        "ponte-arco" to textura(::pontePeloArco),
         "serraria" to textura(::serraria),
         "tabua-parede" to textura(::tabuaParede),
         "telha-madeira" to textura(::telhaDeMadeira),

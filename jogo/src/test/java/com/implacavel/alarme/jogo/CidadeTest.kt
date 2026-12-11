@@ -106,7 +106,7 @@ class CidadeTest {
         val executor = Executors.newSingleThreadExecutor()
         val p = partida()
         fun campo(nome: String) = Render::class.java.getDeclaredField(nome).apply { isAccessible = true }
-        listOf(58.5 to 68.5, 134.5 to 104.5).forEach { (x, y) ->
+        listOf(74.5 to 62.5, 128.5 to 86.5).forEach { (x, y) ->
             p.em(x, y)
             p.jogador.angulo = Math.atan2(mapa.marco.y - y, mapa.marco.x - x)
             p.objetos.removeAll { it.tipo.id.startsWith("torre") }
@@ -117,6 +117,7 @@ class CidadeTest {
             val batidas = campo("nBatidas").get(r) as IntArray
             val topos = campo("bTopo").get(r) as IntArray
             val topo = { x: Int -> if (batidas[x] == 0) 180 else topos[x * Render.MAX_BATIDAS + batidas[x] - 1] } // o topo mais alto entre as paredes em pé da coluna
+            assertTrue("em ($x, $y) a torre não aparece acima de nenhum prédio", (0 until 320).any { c -> topo(c) < 180 && (0 until 180).any { l -> com[l * 320 + c] != sem[l * 320 + c] } })
             val dentro = com.indices.count { com[it] != sem[it] && it / 320 >= topo(it % 320) }
             assertEquals("em ($x, $y) a torre cai sobre a parede mais alta", 0, dentro)
         }
@@ -144,10 +145,11 @@ class CidadeTest {
     }
 
     @Test fun daRuaOMarcoNaoCaiSobreOForroDeUmaCoberturaAberta() {
-        // ao lado do coreto e na borda do estacionamento coberto: teto sem parede
-        listOf(66.5 to 58.5, 51.5 to 113.5).forEach { (x, y) ->
+        // ao lado do coreto e na rua junto ao estacionamento coberto: teto sem parede
+        listOf(66.5 to 58.5, 46.5 to 105.5).forEach { (x, y) ->
             val (mudou, forro, colunasComForro) = torreVista(x, y)
             assertTrue("em ($x, $y) o quadro não tem forro à vista", colunasComForro > 20)
+            assertTrue("em ($x, $y) nenhuma coluna da torre cruza o forro", mudou.any { !forro[it % 320].isEmpty() })
             assertEquals("em ($x, $y) a torre cai sobre o forro", 0, mudou.count { it / 320 in forro[it % 320] })
         }
     }
