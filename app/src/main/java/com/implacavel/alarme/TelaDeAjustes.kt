@@ -71,9 +71,12 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     // Permissões com diálogo do sistema (notificação, microfone, câmera, localização). Se o usuário já
     // negou, o sistema não pergunta de novo; aí, se o pedido veio de uma linha tocada, abre as Configurações.
     var pedidoDaLinha by remember { mutableStateOf<Poder?>(null) }
+    var testeAoVoltar by remember { mutableStateOf<Atividade?>(null) } // o teste de um toque que espera o pedido da localização
     val pedirPermissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
         pedidoDaLinha?.let { if (it.permissaoFaltando(ctx) != null) it.abrirConfiguracao(ctx) }
         pedidoDaLinha = null
+        testeAoVoltar?.let { Agendador.agendarTesteDoDono(ctx, it) }
+        testeAoVoltar = null
     }
     val liberar: (Poder) -> Unit = { poder ->
         if (poder.permissaoFaltando(ctx) != null) {
@@ -84,23 +87,13 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
         }
     }
 
-    // Os testes de um toque: o alarme de teste (em 10 s, ou na hora sem o "Ring first") com a corrente de só aquela atividade (o mesmo caminho do "Test a chain")
-    var testeAoVoltar by rememberSaveable { mutableStateOf<Atividade?>(null) }
-    val pedirParaTestar = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
-        testeAoVoltar?.let { Agendador.agendarTesteDoDono(ctx, it) }
-        testeAoVoltar = null
-    }
+    // Os testes de um toque: o alarme de teste (em 10 s, ou em uns 5 s sem o "Ring first") com a corrente de só aquela atividade (o mesmo caminho do "Test a chain")
     val testar: (Atividade) -> Unit = { atividade ->
-        // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações). Sem o "Ring first" o teste abre em 1 s e taparia o
+        // Sem a localização, a caminhada não conta: pede no diálogo agora (sem abrir as Configurações). Sem o "Ring first" o teste abre em uns 5 s e taparia o
         // pedido, então ele só é agendado quando o pedido volta
         val semLocalizacao = (atividade == Atividade.WALK || atividade == Atividade.TALK) && Poder.LOCALIZACAO.permissaoFaltando(ctx) != null
-        if (semLocalizacao && !tocarAntes) {
-            testeAoVoltar = atividade
-            pedirParaTestar.launch(Poder.LOCALIZACAO.pedido)
-        } else {
-            if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
-            Agendador.agendarTesteDoDono(ctx, atividade)
-        }
+        if (semLocalizacao && !tocarAntes) testeAoVoltar = atividade else Agendador.agendarTesteDoDono(ctx, atividade)
+        if (semLocalizacao) pedirPermissao.launch(Poder.LOCALIZACAO.pedido)
         Toast.makeText(ctx, avisoDoTeste(tocarAntes, semLocalizacao), Toast.LENGTH_LONG).show()
     }
 
@@ -142,12 +135,12 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                 }
                 Grupo("AI", duasLinhas = true, recuoFim = (-3).dp) { LinhaQueAbre("What the AI knows", "About you, Your words, memory", onIa) }
                 Grupo("Tests", duasLinhas = true) {
-                    LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
                     // A linha toda é a chave (um foco só para o leitor de tela); o Interruptor dentro dela só mostra o estado
                     Linha(Modifier.toggleable(tocarAntes, role = Role.Switch, onValueChange = Ajustes::escolherTocarAntes), fim = { Interruptor(tocarAntes, null, Modifier.padding(start = Espaco.conteudo)) }) {
                         Text("Ring first", style = MaterialTheme.typography.bodyLarge)
-                        Text("Ring and say STOP before the activity", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                        Text(if (tocarAntes) "Rings in 10 s, then say STOP" else "The activity opens in about 5 s", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
                     }
+                    LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
                     val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
                     testes.forEach { atividade ->
                         // O destaque da tela é do "Needed"; sem permissão faltando, é do Test game
@@ -163,8 +156,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                         if (atividade == Atividade.GAME) LinhaQueAbre("Game map", mapaDoTeste?.let(Mapa::nomeDe) ?: "Random", { escolhendoMapa = true }, divisor = true)
                     }
                     Text(
-                        (if (tocarAntes) "Ring in 10 s. Say STOP, then the activity. " else "The activity starts right away. ") +
-                            "Test beeps are quiet. Back, Cancel test and Next move between the steps.",
+                        "Test beeps are quiet. Back, Cancel test and Next move between the steps.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cores.tinta2,
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
@@ -192,17 +184,12 @@ private fun EscolhaDoMapa(atual: String?, onEscolher: (String?) -> Unit, onFecha
 }
 
 /**
- * O toast dos botões de teste: segue o "Ring first" ([toca]); sem a localização, a caminhada avisa que não conta (e, sem a chave, o teste
- * só começa depois do pedido, então não diz "Starting now").
+ * O toast dos botões de teste: com o "Ring first" ([toca]), avisa os 10 s; desligado, nenhum (a atividade abrindo já é o retorno), só a
+ * dica quando falta a localização (aí o teste espera o pedido).
  */
 fun avisoDoTeste(toca: Boolean, semLocalizacao: Boolean): String {
-    val dica = when {
-        semLocalizacao -> "Allow location in the prompt: without it, the walk does not count."
-        toca -> "Lock the screen to see the full effect."
-        else -> ""
-    }
-    val inicio = if (toca) "Rings in 10 seconds. " else if (semLocalizacao) "" else "Starting now. "
-    return (inicio + dica).trim()
+    val dica = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
+    return if (toca) "Rings in 10 seconds. $dica" else if (semLocalizacao) dica else "Opening in about 5 seconds"
 }
 
 /**

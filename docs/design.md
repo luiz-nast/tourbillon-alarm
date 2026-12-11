@@ -107,6 +107,7 @@ then the activities, then the celebration; none of them has a way out by touch.
 | Sounds | ![Sounds](design/03-sons.png) |
 | Settings | ![Settings](design/04-ajustes.png) |
 | Settings, scrolled | ![Scrolled](design/04-ajustes-rolado.png) |
+| Settings, Tests | ![Tests](design/04-ajustes-grupo-tests.png) |
 | Test a chain | ![Test](design/04-ajustes-teste.png) |
 | Ringing | ![Ringing](design/05-alarme-tocando.png) |
 | Camera | ![Camera](design/06-camera.png) |
