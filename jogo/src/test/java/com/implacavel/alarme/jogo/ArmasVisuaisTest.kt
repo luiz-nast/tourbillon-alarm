@@ -31,7 +31,7 @@ class ArmasVisuaisTest {
             fun claro(i: Int) = px[i] ushr 24 > 200 && ((px[i] shr 16) and 255) in 150..235 && ((px[i] shr 8) and 255) in 90..190 && ((px[i] shr 16) and 255) - ((px[i] shr 8) and 255) > 35 && ((px[i] shr 8) and 255) - (px[i] and 255) > 25
             val couro = px.indices.count { claro(it) }
             assertTrue("${a.id}: pouco couro claro ($couro): a mão sumiu ou voltou à garra", couro >= 3_000)
-            // dedos separados: numa linha, uma faixa curta (até 8 px) de contorno escuro entre dois trechos de couro claro (só o couro da luva, não o tanque nem o bronze); o contorno de fora não tem couro dos dois lados
+            // dedos separados: numa linha, uma faixa curta (até 8 px) de contorno escuro entre dois trechos de couro claro (o couro claro da luva e o bronze contam como claro; o tanque não); o contorno de fora não tem couro dos dois lados
             fun escuro(i: Int) = px[i] ushr 24 > 200 && ((px[i] shr 16) and 255) < 130
             var fendas = 0
             for (y in 0 until SpritesDeArmas.TAM) {

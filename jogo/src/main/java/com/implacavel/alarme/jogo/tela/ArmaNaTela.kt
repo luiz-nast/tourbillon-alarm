@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import com.implacavel.alarme.jogo.ARMAS
 import com.implacavel.alarme.jogo.Arte
 import com.implacavel.alarme.jogo.Partida
@@ -82,7 +84,7 @@ class ArmaNaTela {
             c.translate(esquerda + arte.bocaX * tam, topo + arte.bocaY * tam)
             c.rotate(Math.toDegrees(SpritesDeArmas.GIRO - PI / 2).toFloat())
             val pulso = 1 + 0.1f * sin((System.nanoTime() / 1_000_000 % 100_000) / 100f)
-            halo(c, tam * 0.06f, 0f, tam * 0.1f * pulso, 0xFF8A1E, 0.08f)
+            halo(c, tam * 0.06f, 0f, tam * 0.1f * pulso, 0xFF8A1E, 0.4f)
             for (k in intArrayOf(1, 3)) { // uma gota de fogo para fora do bico: laranja por fora, miolo claro
                 fogo.color = CAMADAS[k]
                 c.save()
@@ -112,7 +114,7 @@ class ArmaNaTela {
         val t = agora / 1000f
         val comp = tam * 0.8f * forca
         fogo.style = Paint.Style.FILL
-        halo(c, tam * 0.01f, 0f, tam * 0.11f, 0xFF8A1E, 0.1f)
+        halo(c, tam * 0.01f, 0f, tam * 0.11f, 0xFF8A1E, 0.45f)
         for (i in 0 until LINGUAS) {
             val f = i / (LINGUAS - 1f) - 0.5f
             val a = f * 0.66f + (acaso(i, agora / 45) - 0.5f) * 0.1f
@@ -139,20 +141,16 @@ class ArmaNaTela {
             val x = cos(a) * d + sobe * cos(SpritesDeArmas.GIRO).toFloat()
             val y = sin(a) * d - sobe * sin(SpritesDeArmas.GIRO).toFloat()
             val r = tam * (0.02f + 0.03f * acaso(i, 3)) * (1 + 1.2f * vida)
-            fogo.color = cor(0x4A4440, 0.35f * (1 - vida)) // discos sobrepostos e deslocados, com o alfa subindo para o miolo: uma nuvem, não um alvo
-            c.drawCircle(x - r * 0.5f, y + r * 0.3f, r * 1.5f, fogo)
-            fogo.color = cor(0x5A5450, 0.5f * (1 - vida))
-            c.drawCircle(x, y, r, fogo)
-            fogo.color = cor(0x6A6460, 0.6f * (1 - vida))
-            c.drawCircle(x + r * 0.6f, y - r * 0.4f, r * 0.6f, fogo)
+            halo(c, x, y, r * 1.8f, 0x5A5450, 0.5f * (1 - vida)) // um degradê sem borda: nuvem, não bolha
         }
     }
 
-    /** Um brilho sem contorno: cinco discos concêntricos e fracos, de [r] até o miolo, que se somam num degradê. */
+    /** Um brilho sem contorno: um degradê radial de [r], com [alfa] no miolo e transparente na borda. */
     private fun halo(c: Canvas, x: Float, y: Float, r: Float, rgb: Int, alfa: Float) {
         fogo.style = Paint.Style.FILL
-        fogo.color = cor(rgb, alfa)
-        for (k in 0 until 5) c.drawCircle(x, y, r * (1 - k * 0.2f), fogo)
+        fogo.shader = RadialGradient(x, y, r, cor(rgb, alfa), cor(rgb, 0f), Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r, fogo)
+        fogo.shader = null
     }
 
     /**

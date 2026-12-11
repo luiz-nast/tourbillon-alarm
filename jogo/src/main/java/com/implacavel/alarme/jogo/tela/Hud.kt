@@ -262,18 +262,17 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         }
         tinta.strokeCap = Paint.Cap.BUTT
         val r = if (d.altar) 9 * dp else 7 * dp
-        val x = b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * (metade - r) // o losango trava dentro da fita, sem vazar da pastilha
+        val x = (b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade).coerceIn(b.e + r, b.d - r) // na escala das marcas; trava dentro da fita, sem vazar da pastilha
         losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
         val cabe = b.larg + 8 * dp - 32 * dp // a pastilha, com 16 dp de borda
-        t500.textSize = 12 * dp
         val texto = textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { // um nome comprido se corta; a distância fica inteira
+            t500.textSize = 12 * dp
             val fim = "  $metros m"
             TextUtils.ellipsize(d.nome, t500, cabe - t500.measureText(fim), TextUtils.TruncateAt.END).toString() + fim
         }
         t500.textSize = 14 * dp
         val tam = maxOf(12f, 14f * minOf(1f, cabe / t500.measureText(texto))) // e encolhe até 12 sp (o menor do design)
-        t500.textSize = tam * dp
         escrever(c, texto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
