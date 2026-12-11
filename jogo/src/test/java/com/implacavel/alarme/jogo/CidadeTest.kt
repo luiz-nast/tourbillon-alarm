@@ -145,11 +145,11 @@ class CidadeTest {
     }
 
     @Test fun daRuaOMarcoNaoCaiSobreOForroDeUmaCoberturaAberta() {
-        // ao lado do coreto e na borda do estacionamento coberto: teto sem parede
-        listOf(66.5 to 58.5, 62.5 to 102.5).forEach { (x, y) ->
+        // ao lado do coreto e na rua junto ao estacionamento coberto: teto sem parede
+        listOf(66.5 to 58.5, 46.5 to 105.5).forEach { (x, y) ->
             val (mudou, forro, colunasComForro) = torreVista(x, y)
             assertTrue("em ($x, $y) o quadro não tem forro à vista", colunasComForro > 20)
-            assertTrue("em ($x, $y) a torre não aparece no quadro", mudou.isNotEmpty())
+            assertTrue("em ($x, $y) nenhuma coluna da torre cruza o forro", mudou.any { !forro[it % 320].isEmpty() })
             assertEquals("em ($x, $y) a torre cai sobre o forro", 0, mudou.count { it / 320 in forro[it % 320] })
         }
     }
