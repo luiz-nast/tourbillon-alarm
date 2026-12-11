@@ -24,7 +24,7 @@ import kotlin.random.Random
  * caem pela metade e, passados 12, pela metade de novo.
  *
  * Os números saem da simulação (`EquilibrioTest` confere o tempo e um piso de mortes por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela). O tempo
- * fecha: 8 a 10 min no NORMAL, até 14 no HARD, o EASY um pouco antes do NORMAL. A meta de mortes é o piloto cair 1 ou 2 vezes no NORMAL e 3 ou mais em toda
+ * fecha: 8 a 10 min no NORMAL (menos o deserto, que fica em 472 s), até 14 no HARD, o EASY um pouco antes do NORMAL. A meta de mortes é o piloto cair 1 ou 2 vezes no NORMAL e 3 ou mais em toda
  * partida do HARD, mas hoje ela não fecha (`METRICAS.md`).
  */
 enum class Dificuldade(
@@ -117,7 +117,7 @@ class Item(var x: Double, var y: Double, val tipo: TipoDeItem, val arma: String 
  * Os encontros nascem à frente no circuito; nos marcos de 20/40/60/80% da [meta] aparece um altar; em 90%, o chefe do tema.
  * [mortesIniciais] são as mortes que a corrente já tinha: [mortes] e os marcos contam o total, e os altares já passados não nascem.
  */
-class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long, private val mortesIniciais: Int = 0) {
+class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long, mortesIniciais: Int = 0) {
     val tema = TEMAS.first { it.id == mapa.tema }
     /** As regras do tema desta partida: estado delas mora aqui, não no tema. */
     private val regras = tema.regras.map { it() }
@@ -148,7 +148,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     var altar: Altar? = null
         private set
     var mortes = mortesIniciais
-        internal set
+        private set
     var mortesDoJogador = 0
         private set
     /** Mortes de bichos por id da arma ("ambiente" para o que não foi tiro, como o barril sozinho). */
@@ -189,7 +189,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private var lentoRestante = 0.0
     /** Índice do ponto da [Mapa.trilha] mais perto do jogador. */
     var progresso = 0
-        internal set
+        private set
     /** Só desenho: chamas, faíscas, relâmpagos. */
     val efeitos = Bando()
     /** Fogo e atordoamento dos alvos. */
@@ -263,6 +263,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     fun passo(dt: Double, entrada: Entrada): Estado {
         eventos = mutableListOf()
         tempo += dt
+        ritmo += dt * META_DO_RITMO / dificuldade.duracao
         if (lentoRestante > 0) { lentoRestante -= dt; if (lentoRestante <= 0) escalaDeTempo = 1.0 }
         tremor = maxOf(0.0, tremor - dt * DECAIMENTO_DO_TREMOR)
         dor = maxOf(0.0, dor - dt * DECAIMENTO_DA_DOR)
@@ -613,6 +614,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         jogador.y = ultimoAltar.y
         jogador.vida = jogador.vidaMax.toDouble()
         bichos.clear()
+        soltos.clear()
         mortos.clear()
         estados.limpar()
         projeteis.clear()
@@ -676,9 +678,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id, b.x, b.y)
         particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.quadros), 18)
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
+        val doFluxo = soltos.remove(b)
         if (contar) {
             mortes++
-            if (!soltos.remove(b)) mortesForaDoFluxo++
+            if (!doFluxo) mortesForaDoFluxo++
             combo.matou()
             abatidos.merge(autor, 1, Int::plus)
             // O elite sempre solta vida e munição em dobro.
@@ -871,6 +874,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Os bichos soltos do fluxo ainda vivos, e as mortes que não vieram deles: só estas fazem o relógio do ritmo esperar (o fluxo não segura o bando seguinte). */
     private val soltos = HashSet<Bicho>()
     private var mortesForaDoFluxo = 0
+    /** O relógio do ritmo: soma [Dificuldade.duracao] a cada passo, para trocar a dificuldade no meio mudar o ritmo daí em diante, não desde o tempo 0. */
+    private var ritmo = 0.0
 
     private fun encontros(dt: Double) {
         achar(JANELA_DA_TRILHA)
@@ -880,7 +885,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         // Passados 9 min a partida aperta (respiro e fluxo pela metade) e, passados 12, de novo: quem morre muito não leva o alarme além do teto.
         val aperto = if (tempo > APERTAR_DEPOIS) (if (tempo > APERTAR_DE_NOVO) 0.25 else 0.5) else 1.0
         // O ritmo: [Dificuldade.duracao] é o tempo de 70 mortes, qualquer que seja a meta; quem já matou em bando mais que o relógio pede o encontro seguinte, e o bicho solto do fluxo não conta (a partida retomada anda no mesmo passo).
-        val adiantado = mortesForaDoFluxo > tempo * META_DO_RITMO / dificuldade.duracao
+        val adiantado = mortesForaDoFluxo > ritmo
         // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), depois do respiro, ou à força se o bando não cai.
         if (tempoEncontro > 0 || adiantado || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
             // O fluxo: com poucos bichos vivos, a cada [Dificuldade.fluxo] s sai um, bem adiante no circuito, e vem até o jogador (a rua nunca fica vazia).
