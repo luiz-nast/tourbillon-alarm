@@ -246,9 +246,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         fun lado(t: IntArray) = deLado.getOrPut(t) { IntArray(T * T) { t[(it and (T - 1)) * T + (it shr TB)] } }
         val celulas = Array(n) { mapa.celula(it % mw, it / mw) }
         tetoDe = Array(n) { celulas[it].teto?.let { t -> Pisos.todas.getValue(t) } }
-        // A parede encostada num teto leva o dele (o forro vai até o topo dela, de 1,5): sem isso a emenda, vista de dentro, vaza pontos de céu
+        // A parede maciça da altura do teto encostada num teto leva o dele (o forro vai até o topo dela): sem isso a emenda, vista de dentro, vaza pontos de céu (a janela e a porta ficam de fora: pelo vão se veria o forro)
         val comTeto = tetoDe.copyOf()
-        for (i in 0 until n) if (comTeto[i] == null && celulas[i].parede != null) {
+        for (i in 0 until n) if (comTeto[i] == null && celulas[i].let { it.parede != null && it.altura == ALTURA_DO_TETO.toFloat() && !it.janela && !it.porta && !it.quebravel }) {
             val x = i % mw
             tetoDe[i] = (if (x > 0) comTeto[i - 1] else null) ?: (if (x < mw - 1) comTeto[i + 1] else null) ?: comTeto.getOrNull(i - mw) ?: comTeto.getOrNull(i + mw)
         }
