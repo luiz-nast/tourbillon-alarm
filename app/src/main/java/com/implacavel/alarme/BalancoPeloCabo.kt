@@ -8,7 +8,7 @@
 // é o STOP dito, pra quem não pode falar perto do celular. --ez piloto true (ou false) liga o piloto do jogo: ele mira no inimigo
 // mais perto e atira sozinho, pra testar a etapa Game sem mãos (os controles de toque saem pelo `adb shell input`). --es mapa <id>
 // (floresta, fornalha, cidade, geleira ou deserto) escolhe o mapa dos testes com Game no lugar do ajuste "Game map", sem mexer nele; some
-// como o piloto, e um id que não existe é ignorado (com um aviso no log).
+// como o piloto, e um id que não existe é ignorado (com um aviso no log). Piloto, mapa e --ez tocar true podem vir no mesmo broadcast.
 package com.implacavel.alarme
 
 import android.content.BroadcastReceiver
@@ -22,27 +22,28 @@ import com.implacavel.alarme.jogo.Mapa
 class BalancoPeloCabo : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.getBooleanExtra("stop", false)) return AlarmeService.silenciar(ctx)
+        val tocar = intent.getBooleanExtra("tocar", false)
         if (intent.hasExtra("piloto")) {
             pilotoDeTeste = intent.getBooleanExtra("piloto", false)
             principal.reagendar(fimDoPiloto, MUDO_MAX_MS) // o piloto não pode sobrar até um alarme de verdade
             Log.w(TAG, "Pelo cabo: piloto do jogo ${if (pilotoDeTeste) "ligado" else "desligado"}")
-            return
         }
         if (intent.hasExtra("mapa")) {
             val id = intent.getStringExtra("mapa")
             if (id in Mapa.ids) {
                 mapaPeloCabo = id
                 principal.reagendar(fimDoMapa, MUDO_MAX_MS)
+                Log.w(TAG, "Pelo cabo: mapa $id no próximo teste")
             } else {
                 Log.w(TAG, "Pelo cabo: o mapa '$id' não existe, ignorado (os de verdade: ${Mapa.ids.joinToString()})")
             }
-            return
         }
-        if (intent.getBooleanExtra("tocar", false)) {
+        if (tocar) {
             mudoPeloCabo = intent.getBooleanExtra("mudo", false)
             principal.reagendar(fimDoMudo, MUDO_MAX_MS)
             return Agendador.agendarTeste(ctx, 5)
         }
+        if (intent.hasExtra("piloto") || intent.hasExtra("mapa")) return
         balancoDeTeste = intent.getFloatExtra("amplitude", 0f)
         val segundos = intent.getIntExtra("segundos", 10).coerceIn(1, 60)
         Log.w(TAG, "Pelo cabo: balanço de mentira de $balancoDeTeste m/s² por $segundos s")
