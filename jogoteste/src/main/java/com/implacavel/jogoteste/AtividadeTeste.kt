@@ -13,6 +13,10 @@ import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.RASTEJO
 import com.implacavel.alarme.jogo.Fase
+import com.implacavel.alarme.jogo.Item
+import com.implacavel.alarme.jogo.Jogador
+import com.implacavel.alarme.jogo.TipoDeItem
+import com.implacavel.alarme.jogo.objetoDe
 import com.implacavel.alarme.jogo.TEMAS
 import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
 import kotlin.math.cos
@@ -57,6 +61,9 @@ class AtividadeTeste : Activity() {
                 if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs) congelado = true
                 e.copy(atirar = e.atirar || atirar)
             }
+            intent.getIntExtra("barris", 0).takeIf { it > 0 }?.let { n -> pedir { fileiraDeBarris(it, n) } }
+            if (intent.getBooleanExtra("itens", false)) pedir { it.itens += listOf(TipoDeItem.VIDA, TipoDeItem.MUNICAO).mapIndexed { i, t -> aFrente(it.jogador, 3.0, (i - 0.5) * 1.5).let { (x, y) -> Item(x, y, t) } } }
+            if (intent.hasExtra("lento")) pedir { it.cameraLenta(60.0, intent.getFloatExtra("lento", 1f).toDouble()) }
             if (intent.hasExtra("vida")) avariarVeiculos(intent.getFloatExtra("vida", 1f).toDouble())
         }
         intent.getStringExtra("bicho")?.let { id ->
@@ -123,6 +130,16 @@ class AtividadeTeste : Activity() {
         "impacto" -> p.desdeOTiro > 0.06 // as lascas no ar
         "flash" -> p.desdeOTiro < 0.02 // o quadro do tiro
         else -> true
+    }
+
+    /** O ponto a [d] células à frente do jogador, na direção do olhar, e [lado] células para o lado (y da tela para baixo). */
+    private fun aFrente(j: Jogador, d: Double, lado: Double) =
+        (j.x + cos(j.angulo) * d - sin(j.angulo) * lado) to (j.y + sin(j.angulo) * d + cos(j.angulo) * lado)
+
+    /** Uma fileira de [n] barris de lado a lado, a 5 células à frente do jogador (de 1,2 em 1,2), para ver a explosão em cadeia. */
+    private fun fileiraDeBarris(p: Partida, n: Int) {
+        val j = p.jogador
+        repeat(n) { aFrente(j, 5.0, (it - (n - 1) / 2.0) * 1.2).let { (x, y) -> p.acrescentar(objetoDe("barril")!!, x, y) } }
     }
 
     /** Quatro bichos parados à frente e vida sem fim, para ver o leque, a fila furada e o salto do raio. */

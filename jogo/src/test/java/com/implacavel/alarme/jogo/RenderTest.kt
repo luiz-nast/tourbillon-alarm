@@ -183,6 +183,16 @@ class RenderTest {
         assertTrue("sem teto, céu azul: b > r", b(topoSem) > r(topoSem))
     }
 
+    @Test fun bichoFicaForaDoCorteDeSpritesMesmoComMuitosObjetos() {
+        val legenda = ".: piso=grama\nB: piso=grama objeto=barril"
+        val grade = Array(40) { y -> if (y == 0) ".".repeat(60) else "B".repeat(60) }
+        val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
+        assertTrue("a cena tem de passar do corte", p.objetos.size > Render.MAX_SPRITES)
+        val vazio = quadro(p, 30.0, 0.5, PI / 2)
+        p.bichos += Bicho(RASTEJO, 30.0, 4.0)
+        assertTrue("o bicho tem de aparecer", diferentes(vazio, quadro(p, 30.0, 0.5, PI / 2)) > 30)
+    }
+
     @Test fun janelaDeixaVerOBichoAtrasETingeODeAzul() {
         val legenda = ".: piso=grama\nW: piso=grama parede=tijolo janela"
         val grade = arrayOf(".......", ".......", "...W...", ".......", ".......")

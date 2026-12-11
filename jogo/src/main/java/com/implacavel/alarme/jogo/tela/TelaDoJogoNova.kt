@@ -77,7 +77,6 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     @Volatile private var andarX = 0.0
     @Volatile private var andarY = 0.0
     @Volatile private var atirando = 0 // quantos dedos nos botões de tiro
-    @Volatile private var virando = false // um dedo arrastando a metade da direita
     private val escolhida = AtomicInteger(-1) // a carta do altar tocada, até a thread do jogo gastar
     private val dirigir = AtomicBoolean(false)
     private val giro = DoubleAdder() // o arrastar da direita, em radianos, até a thread do jogo gastar
@@ -92,7 +91,10 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private var armaDaLista: Arma? = null
     private var totalDeArmas = 0
     private val toque = Toque()
+    @Volatile private var jaAndou = false // o primeiro toque na metade esquerda apaga a dica do direcional
+    @Volatile private var jaVirou = false // e o da direita, a do virar
 
+    private val tela = Rect()
     private val semFiltro = Paint().apply { isFilterBitmap = false }
     private val hud = Hud(ctx)
     private val gesto = GestoDaArma()
@@ -223,10 +225,14 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
     private fun desenhar(bitmap: Bitmap, e: Estado) {
         val c = holder.lockHardwareCanvas() ?: return
         try {
-            c.drawBitmap(bitmap, null, Rect(0, 0, c.width, c.height), semFiltro)
+            tela.set(0, 0, c.width, c.height)
+            c.drawBitmap(bitmap, null, tela, semFiltro)
+            toque.dicaDeVirar = !jaVirou
+            hud.dicaDeVirar(c, layout, toque)
             if (partida.dirigindo == null) armaNaTela.desenhar(c, c.width.toFloat(), c.height.toFloat(), partida) // dentro do veículo, o capô (no render) toma o lugar da arma
             toque.andarAtivo = andarAtivo; toque.centroX = centroX; toque.centroY = centroY; toque.andarX = andarX; toque.andarY = andarY
-            toque.atirando = atirando > 0; toque.virando = virando; toque.fileiraAberta = gesto.aberta
+            toque.atirando = atirando > 0; toque.fileiraAberta = gesto.aberta
+            toque.dicaDeAndar = !jaAndou
             hud.desenhar(c, layout, partida, e, toque, outras)
         } finally {
             val t = System.nanoTime()
@@ -268,12 +274,11 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                         when {
                             l.tiroD.contem(x, y, l.alcanceDoTiro - l.tiroD.r) || l.tiroE.contem(x, y, l.alcanceDoTiro - l.tiroE.r) -> { papeis[id] = Papel.ATIRAR; atirando++ } // antes da faixa: o Fire de cima chega a ela
                             l.dificuldade.contem(x, y) -> trocarDificuldade()
-                            x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true }
-                            else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x }
+                            x < width * 0.45f -> { papeis[id] = Papel.ANDAR; centroX = x; centroY = y; andarAtivo = true; jaAndou = true }
+                            else -> { papeis[id] = Papel.VIRAR; ultimoX[id] = x; jaVirou = true }
                         }
                     }
                 }
-                virando = papeis.containsValue(Papel.VIRAR)
             }
             MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
                 val id = e.getPointerId(i)
@@ -308,7 +313,6 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String, private v
                 }
                 ultimoX.remove(id)
                 if (e.actionMasked == MotionEvent.ACTION_CANCEL) { papeis.clear(); cartaDoDedo.clear(); atirando = 0; andarX = 0.0; andarY = 0.0; andarAtivo = false; gesto.cancelar() }
-                virando = papeis.containsValue(Papel.VIRAR)
             }
         }
         return true

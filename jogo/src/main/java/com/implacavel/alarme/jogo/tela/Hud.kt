@@ -37,8 +37,10 @@ class Toque {
     var andarX = 0.0
     var andarY = 0.0
     var atirando = false
-    var virando = false
     var fileiraAberta = false
+    /** Ainda ninguém tocou a metade esquerda (anda) ou a direita (vira): a dica discreta do gesto segue na tela até o primeiro toque. */
+    var dicaDeAndar = true
+    var dicaDeVirar = true
 }
 
 /** Uma string refeita só quando a [chave] (o valor que a define) muda: o desenho não aloca a cada quadro. */
@@ -195,13 +197,16 @@ class Hud(ctx: Context) {
 
     private fun faixa(c: Canvas, l: Layout, p: Partida, e: Estado) {
         val dp = l.dp
-        preencher(c, CoresDoHud.com(CoresDoHud.HUD, 0.94f), l.faixa)
+        // Sem barra de lado a lado: cada bloco tem a sua pastilha game-hud a 85%, e a cena aparece inteira entre elas
+        pastilha(c, dp, l.margemE - 14 * dp, l.topo + 8 * dp, l.margemE + 140 * dp, l.topo + 64 * dp)
         escrever(c, "Kills", l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
         escrever(c, textoDasMortes.obter(e.mortes.toLong() shl 32 or p.meta.toLong()) { "${e.mortes} of ${p.meta}" }, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
+        if (destino != null) pastilha(c, dp, l.bussola.e - 4 * dp, l.topo + 8 * dp, l.bussola.d + 4 * dp, l.topo + 64 * dp)
         bussola(c, l, p)
         val v = l.vida
+        pastilha(c, dp, v.e - 8 * dp, l.topo + 8 * dp, v.d + 12 * dp, l.topo + 64 * dp)
         escrever(c, "Health", v.e, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, dp = dp)
-        escrever(c, numero(e.vida), v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
+        escrever(c, if (cabeNoTexto(e.vida)) numero(e.vida) else "∞", v.d, l.topo + 34 * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.RIGHT, dp = dp)
         retf.set(v.e, l.topo + 44 * dp, v.d, l.topo + 52 * dp)
         tinta.style = Paint.Style.FILL
         tinta.color = CoresDoHud.TRILHO
@@ -210,6 +215,7 @@ class Hud(ctx: Context) {
         retf.right = v.e + v.larg * (e.vida.toFloat() / e.vidaMax).coerceIn(0f, 1f)
         c.drawRoundRect(retf, 4 * dp, 4 * dp, tinta)
         val d = l.dificuldade
+        pastilha(c, dp, d.e, d.t, d.d, d.b, 24 * dp)
         tinta.style = Paint.Style.STROKE
         tinta.strokeWidth = 2 * dp
         tinta.color = CoresDoHud.CONTORNO
@@ -218,10 +224,12 @@ class Hud(ctx: Context) {
         escrever(c, nomesDaDificuldade[p.dificuldade.ordinal], d.cx, d.cy + 5.5f * dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
-    private fun preencher(c: Canvas, cor: Int, r: Ret) {
+    /** O fundo translúcido (game-hud a 85%) só atrás de um bloco de texto do topo. */
+    private fun pastilha(c: Canvas, dp: Float, e: Float, t: Float, d: Float, b: Float, raio: Float = 16 * dp) {
+        retf.set(e, t, d, b)
         tinta.style = Paint.Style.FILL
-        tinta.color = cor
-        c.drawRect(r.e, r.t, r.d, r.b, tinta)
+        tinta.color = FUNDO_DA_PASTILHA
+        c.drawRoundRect(retf, raio, raio, tinta)
     }
 
     /** A fita: marcas a cada 15 graus em volta do rumo do jogador (a do meio é o rumo) e um losango no destino; embaixo, o nome e a distância. */
@@ -294,24 +302,33 @@ class Hud(ctx: Context) {
 
     // ---- os controles
 
+    /** A dica do arrastar que vira, até o primeiro toque. A tela a desenha antes da arma na mão, para a arma ficar por cima e a primeira imagem do jogo sair limpa. */
+    fun dicaDeVirar(c: Canvas, l: Layout, t: Toque) {
+        if (!t.dicaDeVirar) return
+        val dp = l.dp
+        val v = l.virar
+        circulo(c, dp, v.x, v.y, v.r, false, FUNDO_DO_BOTAO, DICA)
+        seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f, DICA)
+        seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f, DICA)
+    }
+
     private fun controles(c: Canvas, l: Layout, p: Partida, e: Estado, t: Toque) {
         val dp = l.dp
         val ativo = t.andarAtivo
         val dir = l.direcional
-        val cx = if (ativo) t.centroX else dir.x
-        val cy = if (ativo) t.centroY else dir.y
-        circulo(c, dp, cx, cy, dir.r, ativo, FUNDO_DO_DIRECIONAL)
-        val px = cx + (if (ativo) t.andarX else 0.0).toFloat() * dir.r
-        val py = cy - (if (ativo) t.andarY else 0.0).toFloat() * dir.r
-        circulo(c, dp, px, py, 28 * dp, ativo, FUNDO_DO_BOTAO)
-        seta(c, px, py - 6 * dp, dp, 0f, -1f)
-        seta(c, px, py + 6 * dp, dp, 0f, 1f)
-        if (!ativo) rotulo(c, l, "Walk", cx, cy + dir.r)
-        val v = l.virar
-        circulo(c, dp, v.x, v.y, v.r, t.virando, FUNDO_DO_BOTAO)
-        seta(c, v.x - 7 * dp, v.y, dp, -1f, 0f)
-        seta(c, v.x + 7 * dp, v.y, dp, 1f, 0f)
-        rotulo(c, l, "Turn", v.x, v.y + l.tiroD.r) // na linha do Fire, que é maior
+        // O direcional nasce onde o dedo toca: parado, só resta uma dica apagada, até o primeiro toque. O de virar é a mesma dica, na metade da direita.
+        if (ativo || t.dicaDeAndar) {
+            val cx = if (ativo) t.centroX else dir.x
+            val cy = if (ativo) t.centroY else dir.y
+            val alfa = if (ativo) 1f else DICA
+            circulo(c, dp, cx, cy, dir.r, ativo, FUNDO_DO_DIRECIONAL, alfa)
+            val px = cx + (if (ativo) t.andarX else 0.0).toFloat() * dir.r
+            val py = cy - (if (ativo) t.andarY else 0.0).toFloat() * dir.r
+            circulo(c, dp, px, py, 28 * dp, ativo, FUNDO_DO_BOTAO, alfa)
+            seta(c, px, py - 6 * dp, dp, 0f, -1f, alfa)
+            seta(c, px, py + 6 * dp, dp, 0f, 1f, alfa)
+            if (!ativo) rotulo(c, l, "Walk", cx, cy + dir.r, DICA)
+        }
         botaoDeTiro(c, l, l.tiroD, t)
         botaoDeTiro(c, l, l.tiroE, t)
         caixaDaArma(c, l, l.icone, p.jogador.arma, p, naMao = true)
@@ -330,23 +347,23 @@ class Hud(ctx: Context) {
     }
 
     /** Um círculo translúcido game-hud de borda 2 dp: game-outline, e game-text enquanto [aceso] (um dedo nele). */
-    private fun circulo(c: Canvas, dp: Float, x: Float, y: Float, raio: Float, aceso: Boolean, fundo: Int) {
+    private fun circulo(c: Canvas, dp: Float, x: Float, y: Float, raio: Float, aceso: Boolean, fundo: Int, alfa: Float = 1f) {
         tinta.style = Paint.Style.FILL
-        tinta.color = fundo
+        tinta.color = CoresDoHud.com(fundo, alfa * (fundo ushr 24) / 255f)
         c.drawCircle(x, y, raio, tinta)
         tinta.style = Paint.Style.STROKE
         tinta.strokeWidth = 2 * dp
-        tinta.color = if (aceso) CoresDoHud.TEXTO else CoresDoHud.CONTORNO
+        tinta.color = CoresDoHud.com(if (aceso) CoresDoHud.TEXTO else CoresDoHud.CONTORNO, alfa)
         c.drawCircle(x, y, raio - dp, tinta)
     }
 
     /** Uma ponta de seta (>) de 5 dp apontando para ([dx], [dy]), centrada em ([x], [y]). */
-    private fun seta(c: Canvas, x: Float, y: Float, dp: Float, dx: Float, dy: Float) {
+    private fun seta(c: Canvas, x: Float, y: Float, dp: Float, dx: Float, dy: Float, alfa: Float = 1f) {
         tinta.style = Paint.Style.STROKE
         tinta.strokeWidth = 2.2f * dp
         tinta.strokeCap = Paint.Cap.ROUND
         tinta.strokeJoin = Paint.Join.ROUND
-        tinta.color = CoresDoHud.TEXTO
+        tinta.color = CoresDoHud.com(CoresDoHud.TEXTO, alfa)
         val a = 5 * dp
         caminho.rewind()
         caminho.moveTo(x - dx * a / 2 - dy * a * 0.8f, y - dy * a / 2 + dx * a * 0.8f)
@@ -384,8 +401,8 @@ class Hud(ctx: Context) {
     }
 
     /** O nome do controle, 8 dp abaixo da borda de [baixo]. */
-    private fun rotulo(c: Canvas, l: Layout, nome: String, x: Float, baixo: Float) =
-        escrever(c, nome, x, baixo + 19 * l.dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = l.dp)
+    private fun rotulo(c: Canvas, l: Layout, nome: String, x: Float, baixo: Float, alfa: Float = 1f) =
+        escrever(c, nome, x, baixo + 19 * l.dp, 14f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, sombra = true, dp = l.dp, alfa = alfa)
 
     // ---- a arma na mão
 
@@ -529,6 +546,9 @@ class Hud(ctx: Context) {
         const val FADE_DO_NOME = 1.5
         /** Meio campo de visão do render (atan 0,75): fora dele o destino ganha a seta na borda. */
         const val CAMPO = 0.64
+        const val FUNDO_DA_PASTILHA = 0xD917110F.toInt() // game-hud a 85%
+        /** A opacidade da dica do direcional e do virar, antes do primeiro toque. */
+        const val DICA = 0.4f
         const val FUNDO_DO_DIRECIONAL = 0x8C17110F.toInt() // game-hud a 55%
         const val FUNDO_DO_BOTAO = 0xCC17110F.toInt() // game-hud a 80%, sobre o direcional
     }

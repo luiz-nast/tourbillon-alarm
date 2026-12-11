@@ -11,7 +11,7 @@ data class Ponto(val x: Double, val y: Double)
  * (a porta abre quando alguém chega perto). [esconde], [danoPorSegundo], [escorrega] e [prende] são lidos pelas [RegraDoTema];
  * [quebravel] pela fatia dos objetos; [objeto] nasce no centro da célula (ver [OBJETOS] e [VEICULOS]). [teto] é a textura do teto
  * sobre a célula (um nome de [Pisos]; sem ele, céu). [telhado] pinta o topo da parede, visto de fora (um nome de [Paredes]).
- * [janela] é uma parede com uma faixa de vidro no meio: dá para ver e atirar através, e o tiro a quebra (vira [quebravel]).
+ * [janela] é uma parede com uma faixa de vidro no meio: dá para ver e atirar através, e o tiro quebra o vidro (`vidroQuebrado`) e o corpo segue barrado.
  */
 data class Celula(
     val piso: String = "terra",
@@ -125,7 +125,7 @@ class Mapa private constructor(
                 escorrega = "escorrega" in kv,
                 prende = "prende" in kv,
                 porta = "porta" in kv,
-                quebravel = "quebravel" in kv || "janela" in kv,
+                quebravel = "quebravel" in kv,
                 objeto = kv["objeto"],
                 teto = kv["teto"],
                 telhado = kv["telhado"],

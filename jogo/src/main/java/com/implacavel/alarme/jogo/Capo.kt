@@ -105,15 +105,36 @@ object Capo {
         val estado = v.vida / v.tipo.vida
         if (estado > 0.4) return
         val fogo = estado < 0.2
-        for (k in 0 until 7) {
+        for (k in 0 until 9) {
             val idade = ((v.tempo * 0.9 + k * 0.143) % 1.0)
             val cx = w / 2 + sin(v.tempo * 1.7 + k * 2.3) * w * 0.07 * (0.4 + idade)
             val cy = topo - idade * h * 0.28
             val r = h * (0.04 + 0.1 * idade)
-            val cor = if (fogo && idade < 0.45) 0xFF8A1E else 0x5A5A60
             for (y in (cy - r).toInt()..(cy + r).toInt()) for (x in (cx - r).toInt()..(cx + r).toInt()) {
                 val d = hypot(x - cx, y - cy) / r
-                if (d < 1) misturar(buf, w, h, x, y, cor, (1 - d.pow(2)) * (1 - idade * 0.6))
+                if (d < 1) misturar(buf, w, h, x, y, 0x4A4A50, (1 - d.pow(2)) * (1 - idade * 0.5) * 0.9)
+            }
+        }
+        if (fogo) for (k in 0 until 5) {
+            val f = k / 4.0 - 0.5
+            val alt = h * (0.15 + 0.07 * sin(v.tempo * 9 + k * 2.1)) * (1 - abs(f) * 0.7)
+            lingua(buf, w, h, w / 2 + f * w * 0.2 + sin(v.tempo * 6 + k) * w * 0.006, topo + h * 0.015, alt, h * 0.05 * (1 - abs(f) * 0.6))
+        }
+    }
+
+    /** Uma labareda de pé em ([cx], [base]): contorno escuro, corpo laranja e núcleo amarelo, larga embaixo e fina e torta na ponta. */
+    private fun lingua(buf: IntArray, w: Int, h: Int, cx: Double, base: Double, alt: Double, larg: Double) {
+        for (y in (base - alt).toInt()..base.toInt()) {
+            val t = (base - y) / alt
+            val meia = larg * (1 - t).pow(0.8)
+            val c = cx + sin(t * 5) * larg * 0.5 * t
+            for (x in (c - meia - 2).toInt()..(c + meia + 2).toInt()) {
+                val d = abs(x - c)
+                when {
+                    d <= meia * 0.45 && t < 0.65 -> misturar(buf, w, h, x, y, 0xFFE070, 1.0)
+                    d <= meia -> misturar(buf, w, h, x, y, 0xFF7A14, 1.0)
+                    d <= meia + 2 -> misturar(buf, w, h, x, y, 0x3A1008, 1.0)
+                }
             }
         }
     }

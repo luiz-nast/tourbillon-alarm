@@ -11,6 +11,9 @@ class Ret(val e: Float, val t: Float, val d: Float, val b: Float) {
     fun contem(x: Float, y: Float) = x in e..d && y in t..b
 }
 
+/** Até 3 dígitos de vida cabem no texto do HUD; mais que isso (o gancho de teste dá um bilhão) aparece como "∞", para não passar da caixa. */
+internal fun cabeNoTexto(vida: Int) = vida in 0..999
+
 class Circulo(val x: Float, val y: Float, val r: Float) {
     fun contem(px: Float, py: Float, folga: Float = 0f) = hypot(px - x, py - y) <= r + folga
 }
@@ -43,10 +46,10 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     val tiroE = Circulo(seguraE + 72 * dp, maxOf(h * 0.32f, faixa.b + 52 * dp), 32 * dp)
     val alcanceDoTiro = 52 * dp
 
-    /** A marca do arrastar que vira, ao lado do tiro. */
-    val virar = Circulo(tiroD.x - 84 * dp, tiroD.y, 28 * dp)
+    /** A marca do arrastar que vira: só uma dica até o primeiro toque, acima da arma na mão (que ocupa o canto de baixo) e abaixo da faixa. */
+    val virar = Circulo(tiroD.x - 84 * dp, tiroD.y - 160 * dp, 28 * dp)
 
-    /** O botão DRIVE, em diagonal acima do "virar", longe do tiro. */
+    /** O botão DRIVE, logo abaixo da dica de virar, longe do tiro. */
     val dirigir = Circulo(tiroD.x - 84 * dp, tiroD.y - 96 * dp, 32 * dp)
 
     /** O ícone da arma na mão (sprite, nome e munição), acima do tiro da direita. */

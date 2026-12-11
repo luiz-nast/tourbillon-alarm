@@ -208,6 +208,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private val campo = IntArray(mapa.largura * mapa.altura)
     private var campoCelula = -1
 
+    /** Põe um objeto vivo em (x, y), já como alvo e como toque se o tipo for. */
+    fun acrescentar(tipo: Objeto, x: Double, y: Double) {
+        val o = ObjetoVivo(tipo, x, y)
+        objetos += o
+        if (tipo.vida > 0) quebraveis += o
+        if (tipo.toca) tocaveis += o
+    }
+
     init {
         for (cy in 0 until mapa.altura) for (cx in 0 until mapa.largura) {
             val nome = mapa.celula(cx, cy).objeto ?: continue
@@ -215,10 +223,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             val y = cy + 0.5
             val tipo = objetoDe(nome)
             if (tipo == null) { veiculos += frota.vaga(VEICULOS.first { it.id == nome }, cx, cy); continue }
-            val o = ObjetoVivo(tipo, x, y)
-            objetos += o
-            if (tipo.vida > 0) quebraveis += o
-            if (tipo.toca) tocaveis += o
+            acrescentar(tipo, x, y)
             ocupada[cy * mapa.largura + cx] = tipo.barra
         }
         achar(mapa.trilha.size)
@@ -737,7 +742,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         return Projetil(p.x, p.y, cos(a) * VOO_DO_ESTILHACO, sin(a) * VOO_DO_ESTILHACO, maxOf(1, p.dano / 2), 1.0, p.autor, voo = 2.5, figura = SpritesDeArmas.efeitos.getValue("traco").first())
     }
 
-    /** Tiro que bateu na célula (cx, cy): solta lascas da cor dela e, se é `quebravel`, abre (a janela vira cacos). */
+    /** Tiro que bateu na célula (cx, cy): solta lascas da cor dela e, se é `quebravel`, abre; a janela só perde o vidro (`quebrarVidro`). */
     private fun bater(cx: Int, cy: Int) {
         val c = mapa.celula(cx, cy)
         if (!bloqueia(cx, cy)) return
