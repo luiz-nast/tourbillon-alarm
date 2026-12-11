@@ -118,5 +118,5 @@ object Pisos {
         "assoalho" to textura(::assoalho),
         "azulejo" to textura(::azulejo),
         "forro" to textura(::forro),
-    ) + Predios.pisos + TexturasDeFloresta.pisos
+    ) + Predios.pisos + TexturasDeFloresta.pisos + TexturasDeFornalha.pisos
 }

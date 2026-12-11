@@ -155,7 +155,7 @@ open class TipoDeBicho(
     /** Um tiro lento do bicho no jogador, ou em [rumo] se vier (rad), a [vel] células por segundo vezes o `projetil` da dificuldade. */
     protected fun atirar(b: Bicho, p: Partida, sprite: String, vel: Double, rumo: Double = atan2(p.jogador.y - b.y, p.jogador.x - b.x)) {
         val v = vel * p.dificuldade.projetil
-        p.projeteis += Projetil(b.x, b.y, cos(rumo) * v, sin(rumo) * v, dano, 0.0, id, doBicho = true, sprite = sprite)
+        p.projeteis += Projetil(b.x, b.y, cos(rumo) * v, sin(rumo) * v, dano, 0.0, id, doBicho = true, sprite = p.tema.peles[sprite] ?: sprite)
     }
 
     companion object {

@@ -33,7 +33,7 @@ import kotlin.math.sin
  * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
- * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
+ * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente), `--ei recuar MS` (anda de costas por MS ms, para pisar na crosta que fica à frente) e `--ei parar MS` (congela o jogo MS ms depois do 1º quadro). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
     private lateinit var tela: TelaDoJogoNova
@@ -57,9 +57,14 @@ class AtividadeTeste : Activity() {
             if (intent.getBooleanExtra("alvos", false)) pedir { cercar(it) }
             val atirar = intent.getBooleanExtra("atirar", false)
             val congelarMs = intent.getIntExtra("congelarTiro", -1)
-            if (atirar || congelarMs >= 0) entradaDeTeste = { p, e ->
-                if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs) congelado = true
-                e.copy(atirar = e.atirar || atirar)
+            val recuarMs = intent.getIntExtra("recuar", 0)
+            val paraMs = intent.getIntExtra("parar", -1)
+            var inicio = 0L
+            if (atirar || congelarMs >= 0 || recuarMs > 0 || paraMs >= 0) entradaDeTeste = { p, e ->
+                if (inicio == 0L) inicio = System.nanoTime()
+                val ms = (System.nanoTime() - inicio) / 1_000_000
+                if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs || paraMs in 0..ms) congelado = true
+                e.copy(atirar = e.atirar || atirar, andarY = if (ms < recuarMs) -1.0 else e.andarY)
             }
             intent.getIntExtra("barris", 0).takeIf { it > 0 }?.let { n -> pedir { fileiraDeBarris(it, n) } }
             if (intent.getBooleanExtra("itens", false)) pedir { it.itens += listOf(TipoDeItem.VIDA, TipoDeItem.MUNICAO).mapIndexed { i, t -> aFrente(it.jogador, 3.0, (i - 0.5) * 1.5).let { (x, y) -> Item(x, y, t) } } }

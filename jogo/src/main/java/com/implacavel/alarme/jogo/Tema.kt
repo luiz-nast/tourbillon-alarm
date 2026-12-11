@@ -23,8 +23,10 @@ class RegraDaLava : RegraDoTema {
  * Tudo que muda de um mapa para outro além da grade: o céu (do [ceuTopo] ao [ceuHorizonte]), a [nevoa] (cor do fundo), a [luz]
  * (quanto escurece com a distância), o [som] de ambiente, os [bichos] que moram, o [chefe] e as [regras]. O [ceuProprio] troca o
  * degradê com nuvens por um céu do tema (aurora, vulcão, deserto): recebe (x, y) do panorama de [CEU_L] x [CEU_A] (y = 0 é o
- * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB. As [peles] trocam os sprites de um bicho neste tema: id do tipo -> id em
- * [SpritesDeBichos.todas] (o mesmo desenho com outra [Paleta]); o som e o resto seguem o tipo.
+ * zênite, o fim é o horizonte; x dá a volta) e devolve o ARGB. O [ceuAceso] é o mesmo panorama no auge de um brilho (o vulcão): o render
+ * mistura os dois no ritmo de um pulso. As [peles] trocam os sprites de um bicho neste tema: id do tipo -> id em
+ * [SpritesDeBichos.todas] (o mesmo desenho com outra [Paleta]); o som e o resto seguem o tipo. As chaves `cuspe` e `rajada` trocam o
+ * sprite das bolas do Cuspidor e do Chefe (id em [SpritesDeObjetos.todas]).
  */
 class Tema(
     val id: String,
@@ -37,6 +39,7 @@ class Tema(
     val chefe: TipoDeBicho,
     val regras: List<() -> RegraDoTema>,
     val ceuProprio: ((Int, Int) -> Int)? = null,
+    val ceuAceso: ((Int, Int) -> Int)? = null,
     val peles: Map<String, String> = emptyMap(),
 ) {
     /** Os quadros com que [t] aparece neste tema: a pele dele, se tem, senão a de sempre. */
@@ -54,6 +57,9 @@ class Tema(
         })
     }
 
+    /** O panorama aceso do [ceuAceso], ou null se o céu não pulsa. */
+    val ceuBrilho: IntArray? by lazy { ceuAceso?.let { gerar(CEU_L, CEU_A, it) } }
+
     companion object {
         const val CEU_L = 512
         const val CEU_A = 128
@@ -64,4 +70,10 @@ class Tema(
 val TEMAS = listOf(
     TEMA_DA_FLORESTA,
     Tema("exemplo", ceuTopo = 0x4682CD, ceuHorizonte = 0xB9CFC2, nevoa = 0xFFB9CFC2.toInt(), luz = 0.0035, som = "vento", bichos = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA), chefe = CHEFE_DO_EXEMPLO, regras = listOf(::RegraDaLava)),
+    Tema(
+        "fornalha", ceuTopo = 0x1A0A12, ceuHorizonte = 0xA03A14, nevoa = 0xFF3C1810.toInt(), luz = 0.012, som = "borbulhar",
+        bichos = listOf(RASTEJO, BOLHA, CUSPIDOR, CASCO), chefe = Chefe("chefe-fornalha"),
+        regras = listOf(::RegraDaFornalha), ceuProprio = TexturasDeFornalha::ceu, ceuAceso = TexturasDeFornalha::ceuAceso,
+        peles = mapOf("rastejo" to "rastejo-fornalha", "bolha" to "bolha-fornalha", "cuspidor" to "cuspidor-fornalha", "casco" to "casco-fornalha", "cuspe" to "cuspe-fornalha", "rajada" to "rajada-fornalha"),
+    ),
 )
