@@ -27,6 +27,7 @@ class RegraDaGeleira : RegraDoTema {
     override fun passo(p: Partida, dt: Double) {
         tempo += dt
         p.visibilidade = visibilidadeEm(tempo)
+        p.tempestade = (1 - p.visibilidade) / (1 - MINIMA) // o céu se cobre de névoa e riscos cruzam a tela, como no Deserto
         if (nevasca) soprar(p, dt)
         val j = p.jogador
         // O embalo é o quanto o jogador andou no passo anterior, com a ajuda do gelo e do que o jogador mandou; no veículo ou após um salto (voltar ao altar) não há.
@@ -49,7 +50,7 @@ class RegraDaGeleira : RegraDoTema {
         if (p.cabe(j.x, j.y + ey)) j.y += ey
     }
 
-    /** A neve que cai em volta do jogador: flocos pequenos que nascem no ar e o vento leva de lado, sorteados em volta de onde ele estará (nunca colados na câmera, que os faria blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
+    /** A neve que cai em volta do jogador: flocos pequenos que nascem no ar e o vento leva de lado, sorteados em volta de onde ele estará e um pouco contra o vento, para que ele não os leve até a câmera (colados nela virariam blocos); só ao ar livre (sem flocos dentro de sala, navio ou caverna). */
     private fun soprar(p: Partida, dt: Double) {
         val j = p.jogador
         if (p.mapa.celula(j.x.toInt(), j.y.toInt()).teto != null) return
@@ -62,8 +63,8 @@ class RegraDaGeleira : RegraDoTema {
             emitir--
             val a = flocos.nextDouble(0.0, 6.2832)
             val r = flocos.nextDouble(3.0, 8.0)
-            val x = j.x + vx * 0.8 + r * cos(a)
-            val y = j.y + vy * 0.8 + r * sin(a)
+            val x = j.x + (vx - VENTO_X * 0.75) * 0.8 + r * cos(a)
+            val y = j.y + (vy - VENTO_Y * 0.75) * 0.8 + r * sin(a)
             val c = p.mapa.celula(x.toInt(), y.toInt())
             if (c.teto == null && c.parede == null) p.particulas.floco(x, y, flocos.nextDouble(0.3, 1.8), VENTO_X, VENTO_Y)
         }
@@ -107,5 +108,5 @@ val GELEIRA = Tema(
     "geleira", ceuTopo = 0x0E1A44, ceuHorizonte = 0xC8DCEC, nevoa = 0xFFC8DCEC.toInt(), luz = 0.0012, som = "uivo",
     bichos = listOf(RASTEJO, CASCO, ESPREITA, CUSPIDOR),
     chefe = Chefe("chefe-gelo"), regras = listOf(::RegraDaGeleira), ceuProprio = TexturasDeGeleira::ceu,
-    peles = mapOf("rastejo" to "rastejo-gelo", "casco" to "casco-gelo", "espreita" to "espreita-gelo", "cuspidor" to "cuspidor-gelo", "cuspe" to "cuspe-gelo"),
+    peles = mapOf("rastejo" to "rastejo-gelo", "casco" to "casco-gelo", "espreita" to "espreita-gelo", "cuspidor" to "cuspidor-gelo", "cuspe" to "cuspe-gelo", "rajada" to "cuspe-gelo"),
 )
