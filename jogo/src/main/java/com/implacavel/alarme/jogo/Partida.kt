@@ -20,9 +20,9 @@ import kotlin.random.Random
  * [longeMax] células, e o [fluxo]: com poucos bichos vivos, a cada tantos segundos um bicho nasce bem adiante no circuito e vem até o
  * jogador (a rua nunca fica vazia). Passados 9 min o respiro e o fluxo caem pela metade e, passados 12, pela metade de novo.
  *
- * Os números saem da simulação (`EquilibrioTest` confere, `SimulacaoTest` imprime a tabela de cada mapa): o piloto, que joga como uma
- * pessoa boa, leva de 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes (em média ~1,3); no HARD cai 3 vezes ou mais em 90% das partidas
- * (em média ~5, uma por bando) e fecha entre 8 e 14 min; no EASY quase nunca cai. Em todas há bicho vivo em mais da metade do tempo.
+ * Os números saem da simulação (`EquilibrioTest` confere, `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela de cada mapa): o piloto, que joga como uma
+ * pessoa boa, leva de 8 a 10 min até 70 mortes no NORMAL e cai 1 ou 2 vezes (em média ~1,3, de 0,5 a 2,3 por mapa); no HARD cai 3 vezes ou mais em 90% das partidas (folga não aprovada: o GDD pede toda partida)
+ * (em média ~5, uma por bando) e fecha entre 8 e 14 min; no EASY quase nunca cai. Em todas há bicho vivo em média acima de 50% do tempo.
  * 70 mortes em 8 a 10 min são um bicho a cada ~7,7 s, e o piloto limpa um bando em 5 a 10 s: o tempo vem do respiro dos bandos e do
  * fluxo, não da luta.
  */
