@@ -139,7 +139,7 @@ class CidadeTest {
         fun campo(nome: String) = Render::class.java.getDeclaredField(nome).apply { isAccessible = true }.get(r)
         val desde = campo("tetoDesde") as DoubleArray
         val ate = campo("tetoAte") as DoubleArray
-        fun linha(d: Double) = (90 - (Render.ALTURA_DO_TETO - Render.OLHO) * 320 / (2 * Render.PLANO) / maxOf(d, 0.01)).toInt() // meio = h / 2, sem tremor
+        fun linha(d: Double) = (90 - (Render.ALTURA_DO_TETO - Render.OLHO) * 320 / (2 * Render.PLANO) / maxOf(d, 0.01) + 0.5).toInt() // meio = h / 2, sem tremor; o centro do pixel, como o Render
         val faixas = List(320) { if (ate[it] > 0) linha(desde[it]) until linha(ate[it]) else IntRange.EMPTY }
         return Triple(com.indices.filter { com[it] != sem[it] }, faixas, ate.count { it > 0 })
     }
