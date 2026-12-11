@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Slider
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.implacavel.alarme.jogo.Mapa
 import kotlin.math.roundToInt
 
 /** Os ajustes. [onSons], [onTeste] e [onIa] abrem as telas de sons, do teste da corrente e da IA. */
@@ -60,6 +63,8 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
     val volumeDaVoz by Ajustes.volumeDaVoz.collectAsStateWithLifecycle()
     val tempos by Ajustes.tempos.collectAsStateWithLifecycle()
     val tocarAntes by Ajustes.tocarAntes.collectAsStateWithLifecycle()
+    val mapaDoTeste by Ajustes.mapaDoTeste.collectAsStateWithLifecycle()
+    var escolhendoMapa by rememberSaveable { mutableStateOf(false) }
 
     // Permissões do alarme: relidas toda vez que a tela volta (do diálogo do sistema ou das Configurações)
     val poderes = lidoAoVoltar { Poder.entries.associateWith { it.liberado(ctx) } }
@@ -99,6 +104,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
         Toast.makeText(ctx, avisoDoTeste(tocarAntes, semLocalizacao), Toast.LENGTH_LONG).show()
     }
 
+    if (escolhendoMapa) EscolhaDoMapa(mapaDoTeste, { Ajustes.escolherMapaDoTeste(it); escolhendoMapa = false }, { escolhendoMapa = false })
     val rolagem = rememberScrollState()
     TipoSemCorte {
         Column(Modifier.fillMaxSize()) {
@@ -154,6 +160,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                                 color = if (destaque) Cores.destaque else Cores.tinta,
                             )
                         }
+                        if (atividade == Atividade.GAME) LinhaQueAbre("Game map", mapaDoTeste?.let(Mapa::nomeDe) ?: "Random", { escolhendoMapa = true }, divisor = true)
                     }
                     Text(
                         (if (tocarAntes) "Ring in 10 s. Say STOP, then the activity. " else "The activity starts right away. ") +
@@ -162,6 +169,22 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                         color = Cores.tinta2,
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
                     )
+                }
+            }
+        }
+    }
+}
+
+/** A escolha do "Game map": Random e os mapas do jogo (os nomes vêm do `:jogo`), um chip cada; o atual leva o visto. */
+@Composable
+private fun EscolhaDoMapa(atual: String?, onEscolher: (String?) -> Unit, onFechar: () -> Unit) {
+    val opcoes = listOf<String?>(null) + Mapa.sorteaveis
+    Dialogo("Game map", onFechar, confirmar = { BotaoDeTexto("Cancel", onFechar) }) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+            opcoes.chunked(2).forEach { par ->
+                Row(Modifier.padding(bottom = Espaco.conteudo), horizontalArrangement = Arrangement.spacedBy(Espaco.conteudo)) {
+                    par.forEach { id -> Chip(id?.let(Mapa::nomeDe) ?: "Random", { onEscolher(id) }, Modifier.weight(1f), ligado = id == atual) }
+                    repeat(2 - par.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
