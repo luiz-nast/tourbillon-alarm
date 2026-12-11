@@ -656,7 +656,7 @@ def main(destino):
         if teto: a.append(f'teto={teto}')
         if telhado: a.append(f'telhado={telhado}')
         return ' '.join(a)
-    cab = ['id: geleira', 'nome: Geleira', 'tema: geleira', f'nascer: {nascer[0]} {nascer[1]} {math.atan2(20.5 - nascer[1] - 0.5, 21.5 - nascer[0] - 0.5):.2f}', 'marco: 31 30',
+    cab = ['id: geleira', 'nome: Geleira', 'tema: geleira', f'nascer: {nascer[0]} {nascer[1]}', f'olhar: {math.degrees(math.atan2(20.5 - nascer[1] - 0.5, 21.5 - nascer[0] - 0.5)):.1f}', 'marco: 31 30',
            'circuito: ' + ' '.join(f'{x},{y}' for x, y in CIRCUITO)]
     cab += [f'lugar: {x} {y} {r} {nome}' for x, y, r, nome in lugares]
     cab += ['legenda:']
