@@ -36,10 +36,8 @@ class SorteioTest {
         assertEquals("um", Mapa.sortear("um", Random(1), listOf("um")))
     }
 
-    @Test fun oSorteioPadraoNaoDaOsMapasDeTeste() {
-        val reais = Mapa.ids.filter { it != "exemplo" && it != "vitrine" }
-        // enquanto o índice só tem o mapa de teste, o sorteio cai nele para o jogo nunca ficar sem mapa
-        assertEquals(reais.ifEmpty { Mapa.ids }, Mapa.sorteaveis)
-        repeat(100) { assertTrue(Mapa.sortear(null, Random(it)) in Mapa.sorteaveis) }
+    @Test fun oIndiceTemSoOsCincoMapasEOSorteioSaiDeles() {
+        assertEquals(setOf("floresta", "fornalha", "cidade", "geleira", "deserto"), Mapa.ids.toSet())
+        repeat(100) { assertTrue(Mapa.sortear(null, Random(it)) in Mapa.ids) }
     }
 }

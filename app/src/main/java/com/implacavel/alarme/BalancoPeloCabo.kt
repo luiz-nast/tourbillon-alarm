@@ -30,11 +30,11 @@ class BalancoPeloCabo : BroadcastReceiver() {
         }
         if (intent.hasExtra("mapa")) {
             val id = intent.getStringExtra("mapa")
-            if (id in Mapa.sorteaveis) {
+            if (id in Mapa.ids) {
                 mapaPeloCabo = id
                 principal.reagendar(fimDoMapa, MUDO_MAX_MS)
             } else {
-                Log.w(TAG, "Pelo cabo: o mapa '$id' não existe, ignorado (os de verdade: ${Mapa.sorteaveis.joinToString()})")
+                Log.w(TAG, "Pelo cabo: o mapa '$id' não existe, ignorado (os de verdade: ${Mapa.ids.joinToString()})")
             }
             return
         }

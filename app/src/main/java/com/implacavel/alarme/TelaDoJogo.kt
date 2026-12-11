@@ -26,7 +26,7 @@ import com.implacavel.alarme.jogo.tela.TelaDoJogoNova
  * [escolhaDeTeste] (cabo ou ajuste) pede; senão o [sortear]. Id que não existe é ignorado. Um alarme de verdade nunca chama [escolhaDeTeste].
  */
 fun mapaDaEtapa(salvo: String?, deTeste: Boolean, escolhaDeTeste: () -> String?, sortear: () -> String): String =
-    listOfNotNull(salvo, if (deTeste) escolhaDeTeste() else null).firstOrNull { it in Mapa.sorteaveis } ?: sortear()
+    listOfNotNull(salvo, if (deTeste) escolhaDeTeste() else null).firstOrNull { it in Mapa.ids } ?: sortear()
 
 /** A etapa Game: o jogo em tela cheia e em paisagem, com as barras do sistema escondidas; o que era antes volta ao sair. */
 @Composable

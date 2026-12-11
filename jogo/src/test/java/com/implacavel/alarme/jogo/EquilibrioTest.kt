@@ -7,7 +7,7 @@ import org.junit.Test
 /**
  * O equilíbrio medido pelo piloto (a meta é sempre 70): o NORMAL leva de 8 a 10 min e o piloto cai 1 ou 2 vezes, o HARD o derruba
  * 3 vezes ou mais em 90% das partidas e fecha entre 8 e 14 min, o EASY quase nunca o derruba, e em todas há bicho vivo em média acima de 50%
- * do tempo. Joga 6 sementes em cada mapa sorteável (`Mapa.sorteaveis`: o `exemplo` e a `vitrine` ficam fora do jogo) e confere mortes e tempo
+ * do tempo. Joga 6 sementes em cada mapa do jogo (`Mapa.ids`) e confere mortes e tempo
  * também por mapa; o bairro de 128 x 128 (`grande`) só entra nas conferências de andar, de preso e de rua vazia. Os mapas que forem
  * juntados entram aqui sozinhos, e o teste falha se algum sair da meta. A simulação é determinística. Se um número quebrar, a
  * `Dificuldade` ou o `Piloto` pedem retoque, não o teste. Folga AINDA NÃO APROVADA pelo dono: o GDD pede 'toda partida do HARD com 3 mortes ou mais', mas a fornalha
@@ -20,15 +20,14 @@ import org.junit.Test
  */
 class EquilibrioTest {
     private companion object {
-        val sorteaveis = Mapa.sorteaveis
-        val mapas = sorteaveis + "grande"
+        val mapas = Mapa.ids + "grande"
         val sementes = (1L..6L).toList()
         val partidas: Map<Dificuldade, List<Pair<String, Metricas>>> by lazy {
             Dificuldade.entries.associateWith { d -> mapas.flatMap { id -> sementes.map { id to Simulacao.rodar(Mapa.carregar(id), 70, d, it, limite = 1200.0) } } }
         }
     }
 
-    private fun ms(d: Dificuldade) = partidas.getValue(d).filter { it.first in sorteaveis }.map { it.second }
+    private fun ms(d: Dificuldade) = partidas.getValue(d).filter { it.first in Mapa.ids }.map { it.second }
     private fun doMapa(d: Dificuldade, id: String) = partidas.getValue(d).filter { it.first == id }.map { it.second }
     private fun media(d: Dificuldade, f: (Metricas) -> Double) = ms(d).map(f).average()
 
@@ -44,7 +43,7 @@ class EquilibrioTest {
         assertTrue("só $naFaixa de ${todas.size} partidas em 8 a 10 min: ${todas.map { "%.0f s/%d".format(it.ate, it.mortesDoJogador) }}", naFaixa >= todas.size * 2 / 3)
         assertTrue("tempo médio ${media(Dificuldade.NORMAL) { it.ate!! }} s", media(Dificuldade.NORMAL) { it.ate!! } in 480.0..600.0)
         assertTrue("alguma partida passou de 5 mortes", todas.all { it.mortesDoJogador <= 5 })
-        for (id in sorteaveis) {
+        for (id in Mapa.ids) {
             val tempos = doMapa(Dificuldade.NORMAL, id).map { it.ate!! }
             assertTrue("$id: tempo médio ${tempos.average()} s fora de 8 a 10 min ($tempos)", tempos.average() in 480.0..600.0)
             val mortes = doMapa(Dificuldade.NORMAL, id).map { it.mortesDoJogador }
@@ -57,7 +56,7 @@ class EquilibrioTest {
         println("HARD: mortes %s, tempos %s".format(todas.map { it.mortesDoJogador }, todas.map { it.ate!!.toInt() }))
         assertTrue("partidas do HARD com menos de 3 mortes demais: ${todas.map { it.mortesDoJogador }}", todas.count { it.mortesDoJogador >= 3 } >= todas.size * 0.9)
         assertTrue("o HARD derrubou o piloto só ${media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.HARD) { it.mortesDoJogador.toDouble() } >= 4.0)
-        for (id in sorteaveis) {
+        for (id in Mapa.ids) {
             val mortes = doMapa(Dificuldade.HARD, id).map { it.mortesDoJogador }
             assertTrue("$id: o HARD derruba o piloto só ${mortes.average()} vezes em média ($mortes)", mortes.average() >= 3.0)
         }

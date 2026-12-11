@@ -296,7 +296,7 @@ class FlorestaTest {
     }
 
     @Test fun osBichosNascemComAPeleDoTema() {
-        for (id in Mapa.ids - "vitrine") {
+        for (id in Mapa.ids) {
             val p = Partida(Mapa.carregar(id), 70, Dificuldade.NORMAL, 1)
             val vistos = HashSet<Bicho>()
             val piloto = Piloto()

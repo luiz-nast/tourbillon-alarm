@@ -1,5 +1,5 @@
 """Gera mapas/vitrine.txt: retângulos de piso e parede e móveis viram a grade e a legenda (uma linha por tipo de célula).
-Uso: python3 jogo/ferramentas/gera_vitrine.py jogo/src/main/resources/mapas/vitrine.txt
+Uso: python3 jogo/ferramentas/gera_vitrine.py jogo/src/test/resources/mapas/vitrine.txt
 Para um mapa de prédios novo, copie e troque os retângulos e móveis."""
 import sys
 W, H = 48, 61

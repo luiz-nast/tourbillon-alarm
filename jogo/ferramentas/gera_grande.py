@@ -1,7 +1,7 @@
 """Gera o mapa de teste do equilíbrio (jogo/src/test/resources/mapas/grande.txt, fora do índice): 128 x 128, anel de ruas, rio de lava com ponte,
 lago de lava, casa, mercado atravessável, escola, posto, parque, vila de prédios pequenos, estacionamento com carros e seis lugares com nome.
 As peças dos prédios vêm da vitrine (o mapa de catálogo): o script lê a vitrine e copia retângulos dela.
-Uso: python3 jogo/ferramentas/gera_grande.py jogo/src/main/resources/mapas/vitrine.txt jogo/src/test/resources/mapas/grande.txt"""
+Uso: python3 jogo/ferramentas/gera_grande.py jogo/src/test/resources/mapas/vitrine.txt jogo/src/test/resources/mapas/grande.txt"""
 import sys
 
 W = H = 128

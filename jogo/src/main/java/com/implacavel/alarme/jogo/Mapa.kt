@@ -114,17 +114,11 @@ class Mapa private constructor(
         /** O `nome:` do cabeçalho de [id] (em inglês), sem ler o mapa inteiro: é o que a interface mostra. */
         fun nomeDe(id: String): String = recurso(id).lineSequence().first { it.startsWith("nome:") }.substringAfter(':').trim()
 
-        /** Os mapas de teste, que o sorteio não toca (a vitrine nem está no índice). */
-        private val FORA_DO_SORTEIO = setOf("exemplo", "vitrine")
-
-        /** Os mapas que o sorteio escolhe: o índice sem os de teste (sem outro, o próprio índice, para o jogo nunca ficar sem mapa). */
-        val sorteaveis: List<String> get() = (ids - FORA_DO_SORTEIO).ifEmpty { ids }
-
         /**
          * O mapa de uma partida nova: um dos [entre], sorteado com [azar], nunca o [ultimo] (o da partida anterior, `null` na primeira);
          * quem guarda o último é a tela.
          */
-        fun sortear(ultimo: String?, azar: Random = Random.Default, entre: List<String> = sorteaveis): String {
+        fun sortear(ultimo: String?, azar: Random = Random.Default, entre: List<String> = ids): String {
             require(entre.isNotEmpty()) { "não há mapa para sortear" }
             return entre.filter { it != ultimo }.ifEmpty { entre }.random(azar)
         }

@@ -23,15 +23,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (sem ele, o sorteio da partida: um dos mapas, nunca o da vez anterior),
+ * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (um dos cinco do índice; sem ele, o sorteio da partida, nunca o da vez anterior),
  * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir false` (o bot não entra em veículo), `--ef vida F` (os veículos nascem com a fração F da vida), `--es em x,y,angulo`
  * (onde o jogador nasce, ângulo em radianos), `--ei segundos N` (fecha sozinho) e `--es cena vidro|flash|impacto|dano|gosma|parado|farol|emboscada|explosao|carro`: uma cena
  * parada no quadro certo, para o print (espera 0,8 s, atira ou leva dano e congela: `vidro` atira numa janela com um bicho 5 células atrás, e para com os cacos no ar;
  * `flash` atira num bicho 3 células à frente, no quadro do tiro; `impacto` atira na parede à frente; `dano` leva 20 de dano e para com o vermelho nas bordas;
  * `gosma` atira num bicho 3 células à frente até ele morrer e para com a gosma no ar;
  * `parado` só para depois de 0,8 s, para a foto de um lugar; `farol` para quando a torre da Cidade está acesa; `emboscada` espera a janela da Cidade se quebrar e o Cuspidor aparecer
- * (só ele fica vivo, e o jogador não morre); `explosao` atira até um carro de cenário explodir; `carro` entra no veículo parado ao alcance). O mapa `bairro` (de `jogoteste/.../resources/mapas`)
- * é uma vitrine do motor: casas com teto, telhado e janelas, rua com faixa e zebra.
+ * (só ele fica vivo, e o jogador não morre); `explosao` atira até um carro de cenário explodir; `carro` entra no veículo parado ao alcance).
  * `--es bicho <id>` (só nasce esse tipo, já com `--ei n N` na frente, padrão 3, o primeiro a `--ei dist N` células, padrão 7, e `--ei lado N` células de lado
  * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),

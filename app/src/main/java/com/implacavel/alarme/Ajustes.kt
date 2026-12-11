@@ -202,7 +202,7 @@ object Ajustes {
         _volumeDaVoz.value = prefs.getFloat("volumeDaVoz", VOLUME_DA_VOZ).coerceIn(VOLUME_DA_VOZ_MIN, 1f)
         _tempos.value = Tempos.deJson(JSONObject(prefs.all)) // as chaves das prefs são as do JSON dos Tempos
         _tocarAntes.value = prefs.getBoolean("tocarAntes", false)
-        _mapaDoTeste.value = prefs.getString("mapaDoTeste", null)?.takeIf { it in Mapa.sorteaveis }
+        _mapaDoTeste.value = prefs.getString("mapaDoTeste", null)?.takeIf { it in Mapa.ids }
         prefs.getString("correnteDoTeste", null)?.let { json -> runCatching { correnteDeJson(JSONArray(json)) }.onSuccess { _correnteDoTeste.value = it } }
         prefs.getString("avisosDeRemedio", null)?.let { json ->
             runCatching { JSONArray(json).let { a -> (0 until a.length()).map { AvisoDeRemedio.deJson(a.getJSONObject(it)) } } }.onSuccess { _avisosDeRemedio.value = it }

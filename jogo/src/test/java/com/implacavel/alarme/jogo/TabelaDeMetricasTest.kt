@@ -9,7 +9,7 @@ class TabelaDeMetricasTest {
     @Test fun geraATabela() {
         assumeTrue(System.getenv("METRICAS") != null)
         val linhas = StringBuilder("| mapa | dif | N | tempo até N | mortes do jogador | andando | maior parado | abates por arma |\n|---|---|---|---|---|---|---|---|\n")
-        for (id in Mapa.sorteaveis) for (d in Dificuldade.entries) for (n in listOf(10, 70)) {
+        for (id in Mapa.ids) for (d in Dificuldade.entries) for (n in listOf(10, 70)) {
             val ms = (1L..6L).map { Simulacao.rodar(Mapa.carregar(id), n, d, it, limite = 1200.0) }
             val tempos = ms.mapNotNull { it.ate }
             val armas = ms.flatMap { it.abatidosPorArma.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum().toDouble() / ms.size }

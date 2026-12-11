@@ -178,7 +178,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
 /** A escolha do "Game map": Random e os mapas do jogo (os nomes vêm do `:jogo`), um chip cada; o atual leva o visto. */
 @Composable
 private fun EscolhaDoMapa(atual: String?, onEscolher: (String?) -> Unit, onFechar: () -> Unit) {
-    val opcoes = listOf<String?>(null) + Mapa.sorteaveis
+    val opcoes = listOf<String?>(null) + Mapa.ids
     Dialogo("Game map", onFechar, confirmar = { BotaoDeTexto("Cancel", onFechar) }) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {
             opcoes.chunked(2).forEach { par ->

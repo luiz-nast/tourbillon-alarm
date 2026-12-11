@@ -7,9 +7,9 @@ import org.junit.Test
 
 /** Qual mapa a etapa Game usa: a retomada, o ajuste de teste e o sorteio. */
 class MapaDaEtapaTest {
-    private val a = Mapa.sorteaveis[0]
-    private val b = Mapa.sorteaveis[1]
-    private val c = Mapa.sorteaveis[2]
+    private val a = Mapa.ids[0]
+    private val b = Mapa.ids[1]
+    private val c = Mapa.ids[2]
     private val sorteio = { c }
 
     @Test fun semNadaOSorteioDecide() = assertEquals(c, mapaDaEtapa(null, false, { null }, sorteio))
@@ -34,7 +34,7 @@ class MapaDaEtapaTest {
     }
 
     @Test fun osNomesDaInterfaceSaoOsDoMapaEEmIngles() =
-        assertEquals(setOf("Forest", "Furnace", "City", "Glacier", "Desert"), Mapa.sorteaveis.map(Mapa::nomeDe).toSet())
+        assertEquals(setOf("Forest", "Furnace", "City", "Glacier", "Desert"), Mapa.ids.map(Mapa::nomeDe).toSet())
 
     @Test fun oProgressoLembraOMapaEUmaGravacaoVelhaLeSemMapa() {
         assertEquals(a, Progresso.deJson(Progresso(desde = 1, mapa = a).paraJson()).mapa)
