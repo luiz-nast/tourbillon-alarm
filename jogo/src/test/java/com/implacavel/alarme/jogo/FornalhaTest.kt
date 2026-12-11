@@ -40,7 +40,7 @@ class FornalhaTest {
         val p = arena("#####", "#.L.#", "#####")
         p.em(2.5)
         p.rodar(1.0)
-        assertEquals(1000.0 - 16, p.jogador.vida, 0.6)
+        assertEquals(1000.0 - 16 * p.dificuldade.dano, p.jogador.vida, 0.6)
         p.em(1.5)
         val antes = p.jogador.vida
         p.rodar(1.0)
