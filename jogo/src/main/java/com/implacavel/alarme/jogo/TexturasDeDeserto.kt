@@ -162,11 +162,11 @@ object TexturasDeDeserto {
         return tom(c, (estria * 14).toInt() - (if (y in 14..16 || y in 116..118) 24 else 0) + ruido(x, y, 6) + suave(x, y, 16, 8, 28))
     }
 
-    /** Lona de tenda em listras verticais de duas cores, com o tecido, a costura e a barra de baixo mais suja. */
+    /** Lona de tenda em listras verticais de duas cores, com o tecido, a costura e a barra mais suja no topo (a parede de 1,5 mostra a textura de cima para baixo: no pé a barra cairia na linha do olho). */
     private fun lonaDaTenda(x: Int, y: Int, a: Int, b: Int): Int {
         val listra = x / 16 % 2 == 0
         val costura = x % 16 == 0
-        val barra = y > 112
+        val barra = y < 14
         val trama = if ((x + y) % 4 == 0) -6 else 0
         return tom(if (listra) a else b, trama + ruido(x, y, 6) - (if (costura) 30 else 0) - (if (barra) 34 else 0) + suave(x, y, 32, 8, 29))
     }
