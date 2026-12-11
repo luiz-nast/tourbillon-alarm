@@ -28,4 +28,4 @@ class ObjetoVivo(val tipo: Objeto, override val x: Double, override val y: Doubl
 val BARRIL = Explosivo("barril", vida = 1, barra = false, raio = 2.5, dano = 40)
 
 /** Os objetos que a legenda do mapa pode pôr. Uma fatia nova acrescenta uma linha. */
-val OBJETOS = listOf(BARRIL) + OBJETOS_DA_FLORESTA + OBJETOS_DE_FORNALHA
+val OBJETOS = listOf(BARRIL) + OBJETOS_DA_FLORESTA + OBJETOS_DE_FORNALHA + OBJETOS_DA_CIDADE

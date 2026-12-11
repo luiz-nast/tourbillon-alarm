@@ -76,4 +76,5 @@ val TEMAS = listOf(
         regras = listOf(::RegraDaFornalha), ceuProprio = TexturasDeFornalha::ceu, ceuAceso = TexturasDeFornalha::ceuAceso,
         peles = mapOf("rastejo" to "rastejo-fornalha", "bolha" to "bolha-fornalha", "cuspidor" to "cuspidor-fornalha", "casco" to "casco-fornalha", "cuspe" to "cuspe-fornalha", "rajada" to "rajada-fornalha"),
     ),
+    CIDADE,
 )
