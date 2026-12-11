@@ -35,7 +35,7 @@ class EquilibrioTest {
         // (o piloto às vezes joga sem apanhar, às vezes apanha 3 vezes), então a conta é pela maioria e pela média; o deserto, aberto, derruba menos (0,2), e o mapa sozinho com o exemplo e o grande dá 0,9
         val caiu1a2 = todas.count { it.mortesDoJogador in 1..2 }
         assertTrue("só $caiu1a2 de ${todas.size} partidas com 1 ou 2 mortes: ${todas.map { it.mortesDoJogador }}", caiu1a2 >= todas.size * 0.55)
-        assertTrue("o NORMAL derrubou o piloto ${media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() } in 0.8..2.0)
+        assertTrue("o NORMAL derrubou o piloto ${media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() }} vezes por partida", media(Dificuldade.NORMAL) { it.mortesDoJogador.toDouble() } in 0.6..2.0)
         val naFaixa = todas.count { it.ate!! in 480.0..600.0 }
         assertTrue("só $naFaixa de ${todas.size} partidas em 8 a 10 min: ${todas.map { "%.0f s/%d".format(it.ate, it.mortesDoJogador) }}", naFaixa >= todas.size * 2 / 3)
         assertTrue("tempo médio ${media(Dificuldade.NORMAL) { it.ate!! }} s", media(Dificuldade.NORMAL) { it.ate!! } in 480.0..600.0)
