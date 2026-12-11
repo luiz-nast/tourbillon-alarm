@@ -253,7 +253,7 @@ class AlarmeTest {
     }
 
     @Test
-    fun achaveRingFirstDecideOTempoEOToast() {
+    fun oToastDoTesteSegueARingFirst() {
         assertTrue(avisoDoTeste(toca = true, semLocalizacao = false)!!.startsWith("Rings in 10 seconds."))
         assertNull(avisoDoTeste(toca = false, semLocalizacao = false)) // a atividade abrindo já é o retorno do toque
         // Sem a chave e sem localização, o teste só começa depois do pedido: o toast não diz que já começou
@@ -266,7 +266,7 @@ class AlarmeTest {
         assertTrue(Alarme.teste(CAMERA_E_FRASES, direto = true).pulaToque)
         // Alarme de verdade ignora a marca, mesmo que ela venha (gravação ou intent estranha)
         assertFalse(Alarme(5, 7, 0, direto = true).pulaToque)
-        // Volta do JSON da foto (crash no meio): continua direto; o alarme de verdade que toma o lugar dele, não
+        // O receiver entrega o alarme ao serviço pelo JSON de Ajustes.emAndamento: o direto vai junto; o alarme de verdade que toma o lugar dele, não
         val teste = EmAndamento(Alarme.teste(CAMERA_E_FRASES, direto = true), desde = 0, musica = null, volume = 3)
         assertTrue(EmAndamento.deJson(JSONObject(teste.paraJson().toString())).alarme.pulaToque)
         assertFalse(teste.juntar(Alarme(5, 7, 0), agora = 99).alarme.pulaToque)

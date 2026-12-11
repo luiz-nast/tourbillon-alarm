@@ -135,7 +135,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                     // A linha toda é a chave (um foco só para o leitor de tela); o Interruptor dentro dela só mostra o estado
                     Linha(Modifier.toggleable(tocarAntes, role = Role.Switch, onValueChange = Ajustes::escolherTocarAntes), fim = { Interruptor(tocarAntes, null, Modifier.padding(start = Espaco.conteudo)) }) {
                         Text("Ring first", style = MaterialTheme.typography.bodyLarge)
-                        Text("Ring in 10 s and say STOP first", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
+                        Text(if (tocarAntes) "Rings in 10 s. Say STOP first" else "The activity opens right away", style = MaterialTheme.typography.bodyMedium, color = Cores.tinta2)
                     }
                     LinhaQueAbre("Test a chain", "Run a chain with short times", onTeste, divisor = true)
                     val testes = listOf(Atividade.GAME) + (Atividade.entries - Atividade.GAME)
@@ -152,8 +152,7 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
                         }
                     }
                     Text(
-                        (if (tocarAntes) "Ring in 10 s. Say STOP, then the activity. " else "The activity starts right away. ") +
-                            "Test beeps are quiet. Back, Cancel test and Next move between the steps.",
+                        "Test beeps are quiet. Back, Cancel test and Next move between the steps.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Cores.tinta2,
                         modifier = Modifier.padding(start = Espaco.margem, end = Espaco.margem, top = Espaco.conteudo),
@@ -165,8 +164,8 @@ fun TelaDeAjustes(onSons: () -> Unit, onTeste: () -> Unit, onIa: () -> Unit, onV
 }
 
 /**
- * O toast dos botões de teste: segue o "Ring first" ([toca]); sem a localização, a caminhada avisa que não conta (e, sem a chave, o teste
- * só começa depois do pedido, então não diz "Starting now").
+ * O toast dos botões de teste: com o "Ring first" ([toca]), avisa os 10 s; desligado, nenhum (a atividade abrindo já é o retorno), só a
+ * dica quando falta a localização (aí o teste espera o pedido).
  */
 fun avisoDoTeste(toca: Boolean, semLocalizacao: Boolean): String? {
     val dica = if (semLocalizacao) "Allow location in the prompt: without it, the walk does not count." else "Lock the screen to see the full effect."
