@@ -24,7 +24,7 @@ import kotlin.random.Random
  * caem pela metade e, passados 12, pela metade de novo.
  *
  * Os números saem da simulação (`EquilibrioTest` confere o tempo e um piso de mortes por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela). O tempo
- * fecha: 8 a 10 min no NORMAL (menos o deserto, que fica em 472 s), até 14 no HARD, o EASY um pouco antes do NORMAL. A meta de mortes é o piloto cair 1 ou 2 vezes no NORMAL e 3 ou mais em toda
+ * fecha: 8 a 10 min no NORMAL, até 14 no HARD, o EASY um pouco antes do NORMAL. A meta de mortes é o piloto cair 1 ou 2 vezes no NORMAL e 3 ou mais em toda
  * partida do HARD, mas hoje ela não fecha (`METRICAS.md`).
  */
 enum class Dificuldade(
@@ -174,7 +174,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     var escondido = false
     var cobertura = 0.0
     var visibilidade = 1.0
-    /** [tempestade] (0..1): o céu se cobre de areia e riscos cruzam a tela (só o Deserto liga; a [visibilidade] sozinha é a névoa de quem a usa, como a moita e a rua escura). */
+    /** [tempestade] (0..1): o céu se cobre da cor da névoa e riscos claros cruzam a tela (o Deserto e a nevasca da Geleira ligam; a [visibilidade] sozinha é a névoa de quem a usa, como a moita e a rua escura). */
     var tempestade = 0.0
     var multChao = 1.0
     var afundo = 0.0
