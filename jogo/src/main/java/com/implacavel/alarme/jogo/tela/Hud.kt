@@ -17,6 +17,7 @@ import com.implacavel.alarme.jogo.Combo
 import com.implacavel.alarme.jogo.Destino
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Estado
+import com.implacavel.alarme.jogo.MELHORIAS_GERAIS
 import com.implacavel.alarme.jogo.Melhoria
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.R
@@ -54,8 +55,8 @@ private class TextoEmCache {
     }
 }
 
-/** As três linhas de uma carta do altar, já medidas: o nome, o que muda e o preço (só se a melhoria custa algo). */
-private class CartaPronta(val titulo: StaticLayout, val detalhe: StaticLayout, val preco: StaticLayout?)
+/** As linhas de uma carta do altar, já medidas: o nome, a que arma vale, o que muda e o preço (só se a melhoria custa algo). */
+private class CartaPronta(val titulo: StaticLayout, val contexto: StaticLayout, val detalhe: StaticLayout, val preco: StaticLayout?)
 
 /**
  * O HUD e os controles desenhados por cima do quadro do jogo, na linguagem do design do alarme (Roboto, game-hud, bordas de 2 dp,
@@ -135,7 +136,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             if (p.escondido) escrever(c, "Hidden", l.w / 2, l.h / 2 + 44 * l.dp, 16f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = l.dp, sombra = true)
         }
         faixa(c, l, p, e)
-        if (escolha != null) altar(c, l, escolha)
+        if (escolha != null) altar(c, l, escolha, p.jogador.arma.nome)
         else {
             nomeDoLugar(c, l, p.mapa.nome)
             controles(c, l, p, e, toque)
@@ -265,7 +266,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         val x = (b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade).coerceAtLeast(b.e + r).coerceAtMost(b.d - r) // na escala das marcas; trava dentro da fita, sem vazar da pastilha (num quadro em retrato a fita tem largura 0: coerceIn lançaria)
         losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
-        val cabe = b.larg + 8 * dp - 32 * dp // a pastilha, com 16 dp de borda
+        val cabe = b.larg + 8 * dp - 16 * dp // a pastilha, com 8 dp de borda (o nome comprido de um lugar, como "Bandstand Square", cabe inteiro)
         val texto = textoDoDestino.obter((d.nome.hashCode() * 31 + cabe.toInt()).toLong() shl 32 or metros.toLong()) { // um nome comprido se corta; a distância fica inteira (a chave leva o espaço: o 1º quadro em retrato não deixa o nome cortado no cache)
             t500.textSize = 12 * dp
             val fim = "  $metros m"
@@ -366,7 +367,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         }
         botaoDeTiro(c, l, l.tiroD, t)
         botaoDeTiro(c, l, l.tiroE, t)
-        caixaDaArma(c, l, l.icone, p.jogador.arma, p, naMao = true)
+        caixaDaArma(c, l, l.icone, p.jogador.arma, p)
         if (e.podeDirigir && !t.fileiraAberta) {
             val d = l.dirigir
             circulo(c, dp, d.x, d.y, d.r, false, FUNDO_DO_BOTAO)
@@ -442,11 +443,11 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     // ---- a arma na mão
 
     private fun fileira(c: Canvas, l: Layout, p: Partida, outras: List<Arma>) {
-        for (i in 0 until minOf(outras.size, l.fileira.size)) caixaDaArma(c, l, l.fileira[i], outras[i], p, naMao = false)
+        for (i in 0 until minOf(outras.size, l.fileira.size)) caixaDaArma(c, l, l.fileira[i], outras[i], p)
     }
 
-    /** A caixa de uma arma: o desenho dela, o nome e, embaixo, a munição ("∞" quando não gasta). Contorno claro na que está na mão. */
-    private fun caixaDaArma(c: Canvas, l: Layout, r: Ret, a: Arma, p: Partida, naMao: Boolean) {
+    /** A caixa de uma arma: o desenho dela, o nome e, embaixo, a munição ("∞" quando não gasta). Contorno game-outline em todas. */
+    private fun caixaDaArma(c: Canvas, l: Layout, r: Ret, a: Arma, p: Partida) {
         val dp = l.dp
         retf.set(r.e, r.t, r.d, r.b)
         tinta.style = Paint.Style.FILL
@@ -454,7 +455,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
         tinta.style = Paint.Style.STROKE
         tinta.strokeWidth = 2 * dp
-        tinta.color = if (naMao) CoresDoHud.TEXTO else CoresDoHud.CONTORNO
+        tinta.color = CoresDoHud.CONTORNO
         retf.inset(dp, dp)
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
         icones.getOrPut(a.id) { recortar(a.sprite) }?.let { b ->
@@ -467,8 +468,9 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         }
         t500.textSize = 11 * dp
         val folga = r.larg - 8 * dp
-        val tamanho = 11f * minOf(1f, folga / t500.measureText(a.nome)) // um nome comprido encolhe para caber na caixa
-        escrever(c, a.nome, r.cx, r.t + 46 * dp, tamanho, t500, CoresDoHud.APAGADO, Paint.Align.CENTER, dp = dp)
+        // O nome sempre em 11 sp: o que não cabe quebra em duas linhas, no espaço
+        val linhas = if (t500.measureText(a.nome) <= folga) listOf(a.nome) else a.nome.split(' ', limit = 2)
+        linhas.forEachIndexed { i, nome -> escrever(c, nome, r.cx, r.t + (if (linhas.size == 1) 46 else 39 + 10 * i) * dp, 11f, t500, CoresDoHud.APAGADO, Paint.Align.CENTER, dp = dp) }
         escrever(c, if (a.municao < 0) "∞" else numero(p.jogador.municao[a.id] ?: 0), r.cx, r.b - 6 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 
@@ -490,10 +492,10 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     // ---- o altar e a morte
 
     /** O título e as duas cartas do altar: o nome em cima, o que muda no meio e, embaixo, o preço (se custa algo). */
-    private fun altar(c: Canvas, l: Layout, escolha: List<Melhoria>) {
+    private fun altar(c: Canvas, l: Layout, escolha: List<Melhoria>, arma: String) {
         val dp = l.dp
         escrever(c, "Choose one", l.w / 2, l.faixa.b + 30 * dp, 22f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, sombra = true, dp = dp)
-        val prontas = cartasDoAltar(l, escolha)
+        val prontas = cartasDoAltar(l, escolha, arma)
         for (i in 0 until minOf(prontas.size, l.cartas.size)) {
             val r = l.cartas[i]
             val k = prontas[i]
@@ -506,13 +508,11 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             tinta.color = CoresDoHud.CONTORNO
             retf.inset(dp, dp)
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
-            val x = r.cx - k.titulo.width / 2f
-            val alto = k.titulo.height + 4 * dp + k.detalhe.height
-            // Com preço, ele fica no pé da carta, sob uma linha; o nome e o detalhe ficam no meio do que sobra acima dela
+            // A mesma grade nas duas cartas: tudo alinhado ao topo (16 dp) e à esquerda (24 dp); o preço no pé, sob uma linha
+            val x = r.e + 24 * dp
             val rodape = k.preco?.let { it.height + 16 * dp } ?: 0f
-            val y = r.t + (r.alt - rodape - alto) / 2
-            c.save(); c.translate(x, y); k.titulo.draw(c); c.restore()
-            c.save(); c.translate(x, y + k.titulo.height + 4 * dp); k.detalhe.draw(c); c.restore()
+            var y = r.t + 16 * dp
+            for (b in listOf(k.titulo, k.contexto, k.detalhe)) { c.save(); c.translate(x, y); b.draw(c); c.restore(); y += b.height + 4 * dp }
             if (k.preco != null) {
                 tinta.strokeWidth = dp
                 tinta.color = CoresDoHud.TRILHO
@@ -524,7 +524,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     }
 
     /** As cartas medidas, refeitas só quando a escolha (ou a tela) muda: medir texto a cada quadro seria o maior custo do HUD. */
-    private fun cartasDoAltar(l: Layout, escolha: List<Melhoria>): List<CartaPronta> {
+    private fun cartasDoAltar(l: Layout, escolha: List<Melhoria>, arma: String): List<CartaPronta> {
         if (escolha !== cartasDe || l !== layoutDasCartas) {
             cartasDe = escolha
             layoutDasCartas = l
@@ -533,6 +533,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             cartasProntas = escolha.map { m ->
                 CartaPronta(
                     bloco(m.nome.substringBefore(": "), t500, 20f * dp, CoresDoHud.TEXTO, largura),
+                    bloco(if (m in MELHORIAS_GERAIS) "All weapons" else arma, t400, 14f * dp, CoresDoHud.APAGADO, largura),
                     bloco(m.nome.substringAfter(": ", ""), t400, 16f * dp, CoresDoHud.APAGADO, largura),
                     m.custo?.let { bloco("Trade-off: $it", t400, 14f * dp, CoresDoHud.APAGADO, largura) },
                 )
