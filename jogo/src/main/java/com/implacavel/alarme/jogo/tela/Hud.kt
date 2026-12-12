@@ -262,7 +262,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         }
         tinta.strokeCap = Paint.Cap.BUTT
         val r = if (d.altar) 9 * dp else 7 * dp
-        val x = (b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade).coerceIn(b.e + r, b.d - r) // na escala das marcas; trava dentro da fita, sem vazar da pastilha
+        val x = (b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade).coerceAtLeast(b.e + r).coerceAtMost(b.d - r) // na escala das marcas; trava dentro da fita, sem vazar da pastilha (num quadro em retrato a fita tem largura 0: coerceIn lançaria)
         losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
         val cabe = b.larg + 8 * dp - 32 * dp // a pastilha, com 16 dp de borda
