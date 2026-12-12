@@ -59,10 +59,10 @@ fun EtapaJogo(partida: Partida, alarme: Alarme, noTeste: Boolean) {
         factory = { ctx ->
             // Uma falha do jogo (do mapa, do motor) nunca derruba o alarme: o serviço troca de mapa e, na segunda, a etapa vira Walk ([AlarmeService.jogoFalhou])
             runCatching {
-                TelaDoJogoNova(ctx, partida.mortes, partida.meta, partida.mapa, if (total > 1) "Step ${partida.etapa + 1} of $total" else null, pe, { AlarmeService.jogoFalhou(ctx, partida.etapa) }) { mortes, andando ->
+                TelaDoJogoNova(ctx, partida.mortes, partida.meta, partida.mapa, if (total > 1) "Step ${partida.etapa + 1} of $total" else null, pe, { AlarmeService.jogoFalhou(ctx, partida.etapa, partida.mapa) }) { mortes, andando ->
                     AlarmeService.jogou(ctx, partida.etapa, mortes, andando)
                 }.apply { piloto = pilotoDeTeste && deTeste; mudo = mudoPeloCabo && deTeste }
-            }.getOrElse { Log.e("EtapaJogo", "O jogo não abriu", it); AlarmeService.jogoFalhou(ctx, partida.etapa); View(ctx) }
+            }.getOrElse { Log.e("EtapaJogo", "O jogo não abriu", it); AlarmeService.jogoFalhou(ctx, partida.etapa, partida.mapa); View(ctx) }
         },
         modifier = Modifier.fillMaxSize(),
     )

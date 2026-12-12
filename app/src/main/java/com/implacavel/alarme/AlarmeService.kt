@@ -103,6 +103,7 @@ class AlarmeService : Service() {
         private const val EXTRA_LIGADAS = "ligadas"
         private const val EXTRA_ETAPA = "etapa"
         private const val EXTRA_MORTES = "mortes"
+        private const val EXTRA_MAPA = "mapa"
         private const val EXTRA_ANDANDO = "andando"
 
         /**
@@ -335,7 +336,7 @@ class AlarmeService : Service() {
         }
 
         /** A tela do jogo da [etapa] quebrou (o mapa não abriu, o motor lançou): outro mapa e, na segunda vez, a etapa vira Walk. */
-        fun jogoFalhou(ctx: Context, etapa: Int) { ctx.startService(comando(ctx, ACAO_JOGO_FALHOU).putExtra(EXTRA_ETAPA, etapa)) }
+        fun jogoFalhou(ctx: Context, etapa: Int, mapa: String) { ctx.startService(comando(ctx, ACAO_JOGO_FALHOU).putExtra(EXTRA_ETAPA, etapa).putExtra(EXTRA_MAPA, mapa)) }
 
         private fun comando(ctx: Context, acao: String) = Intent(ctx, AlarmeService::class.java).setAction(acao)
     }
@@ -605,7 +606,7 @@ class AlarmeService : Service() {
             acao == ACAO_DAR_TEMPO -> foraAte = SystemClock.elapsedRealtime() + TEMPO_FORA_MS
             acao == ACAO_ONDAS -> ondas(intent.getBooleanExtra(EXTRA_LIGADAS, true))
             acao == ACAO_TROCAR_CAMERA -> trocarParaCamera()
-            acao == ACAO_JOGO_FALHOU -> jogoFalhou(intent.getIntExtra(EXTRA_ETAPA, -1))
+            acao == ACAO_JOGO_FALHOU -> jogoFalhou(intent.getIntExtra(EXTRA_ETAPA, -1), intent.getStringExtra(EXTRA_MAPA))
             acao == ACAO_JOGAR -> jogou(intent.getIntExtra(EXTRA_ETAPA, -1), intent.getIntExtra(EXTRA_MORTES, 0), intent.getBooleanExtra(EXTRA_ANDANDO, false))
             // Os botões de etapa e de cancelar só existem na tela de um alarme de teste; um comando atrasado não mexe num alarme de verdade
             acao == ACAO_ETAPA -> if (alarme.deTeste) irPraEtapa(intent.getIntExtra(EXTRA_ETAPA, -1))
@@ -676,7 +677,8 @@ class AlarmeService : Service() {
         // Outro alarme tomou o lugar no meio ([EmAndamento.juntar]): a corrente dele começa do começo
         val trocou = jaTocava && _tocando.value?.id != alarme.id
         _tocando.value = alarme
-        if (!jaTocava) nasceuMuda = alarme.pulaToque
+        // Na retomada depois de uma queda a tela não está viva: a notificação leva a tela cheia
+        if (!jaTocava) nasceuMuda = alarme.pulaToque && Ajustes.progresso?.desde != em.desde
         if (trocou && atividade() == Atividade.TALK && talkComecou) anotarConversa() // a conversa da corrente velha não segue: as anotações saem agora
         if (!jaTocava || trocou) esquecerManha()
         mostrarNotificacao(alarme)
@@ -1772,8 +1774,8 @@ class AlarmeService : Service() {
      * A tela do jogo quebrou: o alarme segue. A primeira vez, a etapa muda de mapa (o sorteio, que não repete o que caiu), com as mortes que já tinha;
      * a segunda, vira uma Walk de tempo parecido (como a Talk sem IA). Nunca conta como cumprida.
      */
-    private fun jogoFalhou(etapa: Int) {
-        val partida = _partida.value?.takeIf { it.etapa == etapa } ?: return // o aviso atrasado da view anterior não conta
+    private fun jogoFalhou(etapa: Int, caiu: String?) {
+        val partida = _partida.value?.takeIf { it.etapa == etapa && it.mapa == caiu } ?: return // o aviso atrasado (de outra etapa ou do mapa que já caiu) não conta
         val outro = if (jogoJaCaiu) null else MapaSorteado.sortear(this)
         jogoJaCaiu = true
         Log.e(TAG, "Jogo: caiu no mapa ${partida.mapa}; ${outro?.let { "vai para $it" } ?: "a etapa vira Walk"}")
@@ -2067,15 +2069,15 @@ class AlarmeService : Service() {
         val k = _caminhada.value
         val relogio = SystemClock.elapsedRealtime()
         return when {
-            _liberado.value -> "$agora · ringing"
-            c != null -> "Talking with the AI · ${tempoAndado(c.conversadoMs)} of ${tempoAndado(c.metaMs)} · tap to come back"
-            k != null && relogio < k.prazoAte -> "Time to go out: ${tempoRestante(k.prazoAte - relogio)} · walked ${tempoAndado(k.andadoMs)} of ${tempoAndado(k.metaMs)}"
-            k != null -> "Walking · ${tempoAndado(k.andadoMs)} of ${tempoAndado(k.metaMs)} · tap to come back"
-            _verificacao.value != null -> "Repeat the phrases · tap to come back"
-            _silenciado.value && atividade() == Atividade.CAMERA -> "Look at the camera · ${tempoRestante(meta(_etapa.value!!.etapa, alarme.deTeste) - _olhado.value)} left · tap to come back"
-            _silenciado.value -> "Step ${posicao + 1} of ${alarme.corrente.size} · tap to come back"
-            alarme.corrente.isEmpty() -> "$agora · say STOP"
-            else -> "$agora · say STOP: ${alarme.corrente.size} step${if (alarme.corrente.size == 1) "" else "s"}"
+            _liberado.value -> "$agora, ringing"
+            c != null -> "Talking with the AI, ${tempoAndado(c.conversadoMs)} of ${tempoAndado(c.metaMs)}, tap to come back"
+            k != null && relogio < k.prazoAte -> "Time to go out: ${tempoRestante(k.prazoAte - relogio)}, walked ${tempoAndado(k.andadoMs)} of ${tempoAndado(k.metaMs)}"
+            k != null -> "Walking, ${tempoAndado(k.andadoMs)} of ${tempoAndado(k.metaMs)}, tap to come back"
+            _verificacao.value != null -> "Repeat the phrases, tap to come back"
+            _silenciado.value && atividade() == Atividade.CAMERA -> "Look at the camera, ${tempoRestante(meta(_etapa.value!!.etapa, alarme.deTeste) - _olhado.value)} left, tap to come back"
+            _silenciado.value -> "Step ${posicao + 1} of ${alarme.corrente.size}, tap to come back"
+            alarme.corrente.isEmpty() -> "$agora, say STOP"
+            else -> "$agora, say STOP: ${alarme.corrente.size} step${if (alarme.corrente.size == 1) "" else "s"}"
         }
     }
 
