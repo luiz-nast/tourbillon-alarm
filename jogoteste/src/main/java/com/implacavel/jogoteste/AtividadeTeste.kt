@@ -37,7 +37,7 @@ import kotlin.math.sin
  * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
  * `--ef tempo S` (adianta a partida S segundos antes do primeiro quadro, sem bichos e sem dano, e devolve a vida: a tempestade do Deserto, por exemplo, está no auge aos 43 a 53 s),
- * `--ez entrar true` (entra no veículo parado ao alcance, sem congelar), `--ez parado true` (os bichos ficam atordoados, para a foto), `--ei apos MS` (o `atirar` e o `recuar` só começam MS ms depois do 1º quadro, para os cartões do HUD já terem saído),
+ * `--ez entrar true` (entra no veículo parado ao alcance, sem congelar), `--ez parado true` (os bichos ficam atordoados e as bolhas deles somem, para a foto), `--ei apos MS` (o `atirar` e o `recuar` só começam MS ms depois do 1º quadro, para os cartões do HUD já terem saído),
  * `--ez altar true` (o pilar do altar 6 células à frente) e `--ez cartas true` (abre as cartas do altar para a arma na mão), `--ei pe DP` (o pé que o app cobre por cima, 128 no teste: as cartas ficam acima),
  * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente), `--ei recuar MS` (anda de costas por MS ms, para pisar na crosta que fica à frente), `--ei parar MS` (congela o jogo MS ms depois do 1º quadro), `--ez imortal true` (a vida volta ao máximo a cada quadro, para um print longo), `--ez limpo true` (limpa os bichos a cada quadro, para um cenário vazio) e `--ef paraEm S` (congela o jogo quando o tempo da partida chega a S segundos). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
@@ -86,7 +86,7 @@ class AtividadeTeste : Activity() {
             if (atirar || congelarMs >= 0 || recuarMs > 0 || paraMs >= 0 || imortal || limpo || parado || paraEm >= 0) entradaDeTeste = { p, e ->
                 if (imortal) p.jogador.vida = p.jogador.vidaMax.toDouble()
                 if (limpo) p.bichos.clear()
-                if (parado) p.bichos.forEach { p.estados.atordoar(it, 999.0) }
+                if (parado) { p.bichos.forEach { p.estados.atordoar(it, 999.0) }; p.projeteis.removeAll { it.doBicho } }
                 if (paraEm >= 0 && p.tempo >= paraEm) congelado = true
                 if (inicio == 0L) inicio = System.nanoTime()
                 val ms = (System.nanoTime() - inicio) / 1_000_000
