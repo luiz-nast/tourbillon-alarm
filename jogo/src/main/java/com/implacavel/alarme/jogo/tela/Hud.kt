@@ -266,7 +266,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         losango(c, x, l.topo + 20 * dp, r, d.altar)
         val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
         val cabe = b.larg + 8 * dp - 32 * dp // a pastilha, com 16 dp de borda
-        val texto = textoDoDestino.obter(d.nome.hashCode().toLong() shl 32 or metros.toLong()) { // um nome comprido se corta; a distância fica inteira
+        val texto = textoDoDestino.obter((d.nome.hashCode() * 31 + cabe.toInt()).toLong() shl 32 or metros.toLong()) { // um nome comprido se corta; a distância fica inteira (a chave leva o espaço: o 1º quadro em retrato não deixa o nome cortado no cache)
             t500.textSize = 12 * dp
             val fim = "  $metros m"
             TextUtils.ellipsize(d.nome, t500, cabe - t500.measureText(fim), TextUtils.TruncateAt.END).toString() + fim
