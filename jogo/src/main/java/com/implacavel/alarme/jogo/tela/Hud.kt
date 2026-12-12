@@ -467,10 +467,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             c.drawBitmap(b, null, retDoIcone, suave)
         }
         t500.textSize = 11 * dp
-        val folga = r.larg - 8 * dp
-        // O nome sempre em 11 sp: o que não cabe quebra em duas linhas, no espaço
-        val linhas = if (t500.measureText(a.nome) <= folga) listOf(a.nome) else a.nome.split(' ', limit = 2)
-        linhas.forEachIndexed { i, nome -> escrever(c, nome, r.cx, r.t + (if (linhas.size == 1) 46 else 39 + 10 * i) * dp, 11f, t500, CoresDoHud.APAGADO, Paint.Align.CENTER, dp = dp) }
+        escrever(c, a.nome, r.cx, r.t + 46 * dp, 11f, t500, CoresDoHud.APAGADO, Paint.Align.CENTER, dp = dp)
         escrever(c, if (a.municao < 0) "∞" else numero(p.jogador.municao[a.id] ?: 0), r.cx, r.b - 6 * dp, 14f, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
     }
 

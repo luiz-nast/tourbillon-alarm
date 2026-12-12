@@ -247,7 +247,7 @@ val ESCOPETA = Arma(
 )
 
 val METRALHA = Arma(
-    "metralha", "Machine gun", dano = 1, intervalo = 0.09, municao = 90, magnetismo = 0.09, tier = 1, coice = 0.35, papel = "Steady burst, mid range",
+    "metralha", "Minigun", dano = 1, intervalo = 0.09, municao = 90, magnetismo = 0.09, tier = 1, coice = 0.35, papel = "Steady burst, mid range",
     desvio = 0.035, alcance = 24.0, rastro = "traco",
     melhorias = listOf(
         melhoria("metralha", "frio", "Cooled barrel: faster fire", null, "cadencia" to 0.3),
