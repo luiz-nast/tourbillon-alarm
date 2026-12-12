@@ -35,6 +35,7 @@ import kotlin.math.sin
  * (fora da mira, para o auto-fire do EASY não os matar);
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
  * `--ef tempo S` (adianta a partida S segundos antes do primeiro quadro, sem bichos e sem dano, e devolve a vida: a tempestade do Deserto, por exemplo, está no auge aos 43 a 53 s),
+ * `--ez entrar true` (entra no veículo parado ao alcance, sem congelar), `--ez parado true` (os bichos ficam atordoados, para a foto), `--ei apos MS` (o `atirar` e o `recuar` só começam MS ms depois do 1º quadro, para os cartões do HUD já terem saído),
  * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente), `--ei recuar MS` (anda de costas por MS ms, para pisar na crosta que fica à frente), `--ei parar MS` (congela o jogo MS ms depois do 1º quadro), `--ez imortal true` (a vida volta ao máximo a cada quadro, para um print longo). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -66,6 +67,7 @@ class AtividadeTeste : Activity() {
                 }
             }
             if (intent.getBooleanExtra("alvos", false)) pedir { cercar(it) }
+            if (intent.getBooleanExtra("entrar", false)) pedir { it.dirigir() }
             val atirar = intent.getBooleanExtra("atirar", false)
             val congelarMs = intent.getIntExtra("congelarTiro", -1)
             val recuarMs = intent.getIntExtra("recuar", 0)
@@ -73,15 +75,18 @@ class AtividadeTeste : Activity() {
             var inicio = 0L
             val imortal = intent.getBooleanExtra("imortal", false)
             val limpo = intent.getBooleanExtra("limpo", false)
+            val parado = intent.getBooleanExtra("parado", false)
+            val aposMs = intent.getIntExtra("apos", 0)
             val paraEm = intent.getFloatExtra("paraEm", -1f)
-            if (atirar || congelarMs >= 0 || recuarMs > 0 || paraMs >= 0 || imortal || limpo || paraEm >= 0) entradaDeTeste = { p, e ->
+            if (atirar || congelarMs >= 0 || recuarMs > 0 || paraMs >= 0 || imortal || limpo || parado || paraEm >= 0) entradaDeTeste = { p, e ->
                 if (imortal) p.jogador.vida = p.jogador.vidaMax.toDouble()
                 if (limpo) p.bichos.clear()
+                if (parado) p.bichos.forEach { p.estados.atordoar(it, 999.0) }
                 if (paraEm >= 0 && p.tempo >= paraEm) congelado = true
                 if (inicio == 0L) inicio = System.nanoTime()
                 val ms = (System.nanoTime() - inicio) / 1_000_000
                 if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs || paraMs in 0..ms) congelado = true
-                e.copy(atirar = e.atirar || atirar, andarY = if (ms < recuarMs) -1.0 else e.andarY)
+                e.copy(atirar = e.atirar || atirar && ms >= aposMs, andarY = if (ms in aposMs until aposMs + recuarMs) -1.0 else e.andarY)
             }
             intent.getIntExtra("barris", 0).takeIf { it > 0 }?.let { n -> pedir { fileiraDeBarris(it, n) } }
             if (intent.getBooleanExtra("itens", false)) pedir { it.itens += listOf(TipoDeItem.VIDA, TipoDeItem.MUNICAO).mapIndexed { i, t -> aFrente(it.jogador, 3.0, (i - 0.5) * 1.5).let { (x, y) -> Item(x, y, t) } } }
@@ -93,14 +98,14 @@ class AtividadeTeste : Activity() {
             val n = intent.getIntExtra("n", 3)
             val dist = intent.getIntExtra("dist", 7)
             val lado = intent.getIntExtra("lado", 0)
-            with(tela.partida) {
+            tela.pedir { with(it) { // depois do `tempo`, que limpa os bichos
                 bichosDoTema = listOf(tipo)
                 repeat(n) {
                     val b = Bicho(tipo, jogador.x + dist + it * 2.5, jogador.y + lado + (it - (n - 1) / 2.0) * 1.6, elite = it == n - 1 && intent.getBooleanExtra("elite", false), quadros = tema.quadrosDe(tipo))
                     if (intent.getBooleanExtra("aviso", false)) b.fase = Fase.AVISO
                     bichos += b
                 }
-            }
+            } }
         }
         Log.i(TAG, "Partida montada em ${(System.nanoTime() - antes) / 1_000_000} ms")
         setContentView(tela)
