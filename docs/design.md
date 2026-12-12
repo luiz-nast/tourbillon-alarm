@@ -73,7 +73,7 @@ Shared ones live in `Componentes.kt`; the week ruler and the step pop-up belong 
 2. **Row** (`Linha`): 72 dp, divider 24..336, none after the last. Alarm: hour, label, chain, switch at x=336. Chiron: same
    geometry, second line the word "Chiron" ("Chiron, done" when done) in #245A87, no switch; a tap opens the Chiron. Permission: name and "Needed" (accent) or "Allowed" (ink-2).
    Chain: handle at x=336; open row has the number field and three text buttons ("Move up", "Move down", "Remove").
-3. **Chip** (`Chip`): 96 x 48, radius 28, surface with a 1 dp outline. On: 2 dp ink border and a check (and `selected` for the screen reader). Settings > Tests > "Game map" (`LinhaQueAbre`, below "Test game", value in ink-2) opens a `Dialogo` with Random and the five maps as chips, two per row, the current one on; "Cancel" in ink.
+3. **Chip** (`Chip`): 96 x 48, radius 28, surface with a 1 dp outline. On: 2 dp ink border and a check (and `selected` for the screen reader). Settings > Tests > "Game map" (`LinhaQueAbre`, below "Test game", value in ink-2, with the same arrow as the rows that open a screen, an accepted exception: the value on the line already says it is a choice) opens a `Dialogo` with Random and the five maps as chips, two per row, the current one on; "Cancel" in ink.
 4. **Buttons** (`BotaoCheio`, `BotaoDeTexto`): full 312 x 48 (56 on "Done"), accent, the only full button of the screen; text buttons of
    48 dp ("Cancel", "Got it", "Discard"). The editor's "Delete alarm" (with the trash can) is its own button in `TelaDoEditor`.
 5. **Switch** (`Interruptor`, Main and Settings › Ring first): on = ink track and a white thumb with a check; off = bg track with a 2 dp outline.
