@@ -321,7 +321,7 @@ object SpritesDeFloresta {
         salpicar(47)
     }
 
-    /** A torre de vigia: quatro pernas, cabana no alto com a luz acesa, teto de tábuas e uma bandeira vermelha. */
+    /** A torre de vigia: quatro pernas, cabana no alto com a luz acesa, teto de tábuas e uma bandeira vermelha; desenhada em 4,6 x 9 e posta em 2,6 x 5 células para o topo caber na tela a 15 a 20 células. */
     private val torre = mundo(4.6, 9.0, 128) {
         for ((pe, topo) in listOf(-1.7 to -1.05, 1.7 to 1.05)) {
             pintar(capsula(pe * 0.9, 8.9, topo * 0.95, 3.7, 0.11, 0.08), 0x5A3C26)
@@ -343,7 +343,7 @@ object SpritesDeFloresta {
         pintar(poligono(0.03, 0.12, 0.7, 0.24, 0.03, 0.4), 0xC0302A, liso = true)
         for (u in listOf(-1.6, -0.8, 0.8, 1.6)) pintar(capsula(u, 3.2, u, 3.58, 0.03), 0x5A3C26, liso = true)
         salpicar(48, 16)
-    }
+    }.let { Sprite(it.pixels, 2.6, 5.0) }
 
     /** As árvores em dois tamanhos cada, o marco e o resto, por id (o mesmo do [OBJETOS_DA_FLORESTA]). */
     val objetos: Map<String, Sprite> = mapOf(
