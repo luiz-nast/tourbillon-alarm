@@ -1787,7 +1787,7 @@ class AlarmeService : Service() {
         }
         val atual = _etapa.value ?: return
         pausarEtapa()
-        substituirEtapa(Etapa(Atividade.WALK, (meta(atual.etapa, deTeste()) * MS_POR_MORTE / 60_000).toInt().coerceAtLeast(1)))
+        substituirEtapa(Etapa(Atividade.WALK, (((meta(atual.etapa, deTeste()) - mortes).coerceAtLeast(1) * MS_POR_MORTE + 59_999) / 60_000).toInt()))
         comecarEtapa()
     }
 
