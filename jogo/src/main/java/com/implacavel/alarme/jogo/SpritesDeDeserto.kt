@@ -163,15 +163,16 @@ object SpritesDeDeserto {
             for (x in 12..48 step 9) risco(x.toDouble(), 18.0, x + 5.0, 18.0, 2.0, 0x4A5060)
             risco(6.0, 14.0, 12.0, 27.0, 1.5, 0x8A5A38)
         },
-        // O marco: a torre do farol que sai do alto da pirâmide quebrada. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa. Com 5 de altura (as paredes do núcleo têm 4), só a lanterna sobe acima delas e cai abaixo da faixa do HUD de 18 células para lá.
-        "farol" to desenhar(1.3, 5.0) {
-            pintar(poligono(18.0, 63.0, 46.0, 63.0, 40.0, 24.0, 24.0, 24.0), 0xE4D2A4)
-            for (y in listOf(28.0, 40.0, 52.0)) pintar(poligono(24.0 - (y - 28) / 12.0, y, 40.0 + (y - 28) / 12.0, y, 40.0 + (y - 20) / 12.0, y + 6.0, 24.0 - (y - 20) / 12.0, y + 6.0), 0x1AA6A0, liso = true)
-            pintar(poligono(20.0, 20.0, 44.0, 20.0, 44.0, 25.0, 20.0, 25.0), 0x6A4A32)
+        // O marco: a pirâmide quebrada (um triângulo largo e alto, que se lê como pirâmide de longe) com a torre do farol saindo do topo. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa. Com 6 de altura (as paredes do núcleo têm 4), o triângulo e a lanterna sobem acima delas e passam da faixa do HUD de 18 células para lá.
+        "farol" to desenhar(9.0, 6.0) {
+            pintar(poligono(1.0, 63.0, 63.0, 63.0, 38.0, 22.0, 26.0, 22.0), 0xE4D2A4)
+            pintar(poligono(32.0, 22.0, 38.0, 22.0, 63.0, 63.0, 32.0, 63.0), 0xC0A672) // a face na sombra
+            for (y in listOf(30.0, 38.0, 46.0, 54.0)) { val d = (y - 22) * 0.62; risco(26.0 - d, y, 38.0 + d, y, 1.0, 0x8C7248) } // os degraus
+            pintar(poligono(25.0, 22.0, 39.0, 22.0, 39.0, 26.0, 25.0, 26.0), 0x6A4A32)
             pintar(disco(32.0, 12.0, 11.0), 0xFFF3B8, liso = true)
-            pintar(poligono(26.0, 8.0, 38.0, 8.0, 38.0, 20.0, 26.0, 20.0), 0xFFFBE0, liso = true)
-            pintar(poligono(22.0, 8.0, 32.0, 0.0, 42.0, 8.0), 0x6A4A32)
-            for (x in listOf(26.0, 38.0)) risco(x, 8.0, x, 20.0, 0.8, 0x4A3A28)
+            pintar(poligono(28.0, 8.0, 36.0, 8.0, 36.0, 22.0, 28.0, 22.0), 0xFFFBE0, liso = true)
+            pintar(poligono(24.0, 8.0, 32.0, 0.0, 40.0, 8.0), 0x6A4A32)
+            for (x in listOf(28.0, 36.0)) risco(x, 8.0, x, 22.0, 0.8, 0x4A3A28)
             for (lado in listOf(-1.0, 1.0)) { // os raios da luz: um para o lado e dois na diagonal, de cada lado da lanterna
                 risco(32 + lado * 13, 12.0, 32 + lado * 24, 12.0, 1.2, 0xFFF3B8)
                 risco(32 + lado * 11, 5.0, 32 + lado * 19, 0.0, 1.2, 0xFFF3B8)

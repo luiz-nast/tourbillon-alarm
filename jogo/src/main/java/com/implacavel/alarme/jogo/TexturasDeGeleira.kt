@@ -148,7 +148,7 @@ object TexturasDeGeleira {
     }
 
     /** (centro, pé, escala) dos cachos do cristal: o grande primeiro, os pequenos por cima; o centro dá a volta em 128. */
-    private val CACHOS = listOf(Triple(38, 112, 2.0), Triple(106, 104, 1.1), Triple(92, 118, 0.8), Triple(10, 80, 0.7))
+    private val CACHOS = listOf(Triple(38, 112, 2.0), Triple(106, 104, 1.1), Triple(92, 118, 0.8), Triple(10, 80, 0.7), Triple(72, 44, 1.1), Triple(22, 20, 0.6))
 
     /**
      * O cristal: rocha escura com cachos de pontas de tamanhos muito diferentes (um grande e três pequenos por ladrilho de 128), cada ponta

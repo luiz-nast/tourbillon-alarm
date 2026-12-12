@@ -148,7 +148,7 @@ object SpritesDeGeleira {
         forma(doubleArrayOf(66.0, 1.0, 86.0, 38.0, 98.0, 127.0, 28.0, 127.0, 44.0, 44.0), 62.0, 0xA6D4F2, 0x5A96CC, 0xAFFFD8)
         forma(doubleArrayOf(48.0, 70.0, 68.0, 96.0, 78.0, 127.0, 32.0, 127.0), 54.0, 0xC8E8FA, 0x7EB6DE, 0xFFFFFF)
         forma(doubleArrayOf(80.0, 82.0, 96.0, 104.0, 100.0, 127.0, 70.0, 127.0), 82.0, 0xA6D4F2, 0x5A96CC, 0xFFFFFF)
-    }.sprite(3.0, 4.2)
+    }.sprite(5.5, 7.5) // marco: mais alto que as copas, para o pico aparecer sobre os pinheiros
 
     /** O farol (2 x 6 células, mais alto que o pinheiro: é o marco do lugar): torre afunilada de faixas vermelhas e brancas, galeria, e a lanterna acesa sob o telhado vermelho. */
     private fun farol() = Gigante().apply {

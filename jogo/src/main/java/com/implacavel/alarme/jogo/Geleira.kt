@@ -100,7 +100,7 @@ val OBJETOS_DE_GELEIRA = listOf(
     Objeto("pinheiro-neve", barra = true), Objeto("pinheiro-jovem", barra = true), Caixote("bloco-de-gelo", vida = 3, barra = true),
     Objeto("cristal-ciano", barra = true), Objeto("cristal-violeta", barra = true), Objeto("estalagmite", barra = true),
     Objeto("fogueira-gelo", barra = true), Objeto("treno", barra = true), Objeto("iglu-pequeno", barra = true), Objeto("iglu-cupula", barra = true), Objeto("mastro", barra = true), Objeto("antena", barra = true),
-    Objeto("maquina-lab", barra = true), Objeto("pico-de-gelo", barra = true), Objeto("farol-gelo", barra = true),
+    Objeto("maquina-lab", barra = true), Objeto("pico-de-gelo", barra = true, marco = true), Objeto("farol-gelo", barra = true),
 )
 
 /** O tema: crepúsculo polar com aurora, névoa azul pálida e uivo de vento; Rastejo, Casco, Espreita e Cuspidor de gelo, e o chefe da geleira. */
