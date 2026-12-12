@@ -21,7 +21,7 @@ const val LIMIAR_OLHO_ABERTO_CAMERA = 0.475f
 const val MS_POR_FRASE = 15_000L
 
 /** Estimativa da duração: um inimigo morto no jogo leva isto. */
-const val MS_POR_MORTE = 5_000L
+const val MS_POR_MORTE = 7_500L
 
 private const val CAMERA_TESTE_MS = 30_000L
 private const val FRASES_TESTE = 2L

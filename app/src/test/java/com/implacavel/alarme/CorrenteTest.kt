@@ -92,7 +92,7 @@ class CorrenteTest {
 
     @Test
     fun duracaoEstimada() {
-        assertEquals(60_000L + 15_000 * 2 + 5_000 * 3, duracaoEstimadaMs(listOf(Etapa(Atividade.CAMERA, 1), Etapa(Atividade.REPEAT, 2), Etapa(Atividade.GAME, 3))))
+        assertEquals(60_000L + 15_000 * 2 + MS_POR_MORTE * 3, duracaoEstimadaMs(listOf(Etapa(Atividade.CAMERA, 1), Etapa(Atividade.REPEAT, 2), Etapa(Atividade.GAME, 3))))
         assertEquals(2 * 60_000L + PRAZO_SAIR_MS, duracaoEstimadaMs(listOf(Etapa(Atividade.WALK, 2))))
     }
 
