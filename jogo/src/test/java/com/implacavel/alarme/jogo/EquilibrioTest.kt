@@ -87,7 +87,7 @@ class EquilibrioTest {
         exigirOuPular("tempo do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 }.average() }.filter { (_, t) -> t !in 480.0..600.0 })
     }
 
-    /** A meta do GDD para cada partida do NORMAL (7,5 a 10,5 min): exigida nos mapas que a cumprem; a fornalha e a cidade (uma partida de 6 com 1 e 2 mortes) a pulam, com os números do momento. */
+    /** A meta do GDD para cada partida do NORMAL (7,5 a 10,5 min): exigida nos mapas que a cumprem; o deserto (uma partida de 433 s) a pula, com os números do momento. */
     @Test fun normalCadaPartidaDe7e5a10e5Min() {
         exigirOuPular("partida do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 } }.filter { (_, t) -> t.any { it !in 450.0..630.0 } })
     }
