@@ -505,17 +505,17 @@ class Hud(ctx: Context, private val etapa: String? = null) {
             tinta.color = CoresDoHud.CONTORNO
             retf.inset(dp, dp)
             c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
-            // A mesma grade nas duas cartas: tudo alinhado ao topo (16 dp) e à esquerda (24 dp); o preço no pé, sob uma linha
+            // A mesma grade nas duas cartas: tudo alinhado ao topo (12 dp) e à esquerda (24 dp); o preço no pé, sob uma linha (cabe nos 112 dp que sobram com o pé de 128 dp do app)
             val x = r.e + 24 * dp
-            val rodape = k.preco?.let { it.height + 16 * dp } ?: 0f
-            var y = r.t + 16 * dp
-            for (b in listOf(k.titulo, k.contexto, k.detalhe)) { c.save(); c.translate(x, y); b.draw(c); c.restore(); y += b.height + 4 * dp }
+            val rodape = k.preco?.let { it.height + 12 * dp } ?: 0f
+            var y = r.t + 12 * dp
+            for (b in listOf(k.titulo, k.contexto, k.detalhe)) { c.save(); c.translate(x, y); b.draw(c); c.restore(); y += b.height + 2 * dp }
             if (k.preco != null) {
                 tinta.strokeWidth = dp
                 tinta.color = CoresDoHud.TRILHO
                 val linha = r.b - rodape
                 c.drawLine(r.e + 24 * dp, linha, r.d - 24 * dp, linha, tinta)
-                c.save(); c.translate(x, linha + 8 * dp); k.preco.draw(c); c.restore()
+                c.save(); c.translate(x, linha + 6 * dp); k.preco.draw(c); c.restore()
             }
         }
     }

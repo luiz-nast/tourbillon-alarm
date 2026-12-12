@@ -74,7 +74,7 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
         val e = maxOf(w * 0.1f, margemE)
         val d = minOf(w * 0.9f, w - margemD)
         val larg = (d - e - 24 * dp) / 2
-        Ret(e + i * (larg + 24 * dp), faixa.b + 48 * dp, e + i * (larg + 24 * dp) + larg, h - pe - 8 * dp)
+        Ret(e + i * (larg + 24 * dp), faixa.b + 40 * dp, e + i * (larg + 24 * dp) + larg, h - pe - 8 * dp)
     }
 
     companion object {

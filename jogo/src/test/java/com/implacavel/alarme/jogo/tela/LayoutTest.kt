@@ -78,6 +78,7 @@ class LayoutTest {
     @Test fun cartasDoAltarParamAcimaDoPeReservadoDoApp() {
         for (pe in listOf(128f, 72f)) for (l in listOf(Layout(2340f, 1080f, 3f, pe = pe * 3f), Layout(2340f, 1080f, dp, seguraE = 110f, pe = pe * dp))) {
             assertTrue(l.cartas.all { it.b <= l.h - l.pe })
+            if (pe == 128f) assertTrue(l.cartas.all { it.alt >= 111.9f * l.dp }) // nome, contexto, detalhe e preço sem se sobrepor
         }
     }
 
