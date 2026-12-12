@@ -534,7 +534,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
                 CartaPronta(
                     bloco(m.nome.substringBefore(": "), t500, 20f * dp, CoresDoHud.TEXTO, largura),
                     bloco(if (m in MELHORIAS_GERAIS) "All weapons" else arma, t400, 14f * dp, CoresDoHud.APAGADO, largura),
-                    bloco(m.nome.substringAfter(": ", ""), t400, 16f * dp, CoresDoHud.APAGADO, largura),
+                    bloco(m.nome.substringAfter(": ", "").replaceFirstChar { it.uppercase() }, t400, 16f * dp, CoresDoHud.APAGADO, largura),
                     m.custo?.let { bloco("Trade-off: $it", t400, 14f * dp, CoresDoHud.APAGADO, largura) },
                 )
             }

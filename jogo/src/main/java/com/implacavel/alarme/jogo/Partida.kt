@@ -211,7 +211,6 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private val bussola = Bussola(this)
     val destino: Destino? get() = bussola.destino()
 
-    private var armaVista = jogador.arma
     private var anterior: Arma? = null
     private val sorteio = Random(semente)
     /** O sorteio do jogo: as armas o usam para o erro de pontaria. */
@@ -682,8 +681,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (!doFluxo) mortesForaDoFluxo++
             combo.matou()
             abatidos.merge(autor, 1, Int::plus)
-            // O elite sempre solta vida e munição em dobro.
-            if (b.elite || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
+            // O elite solta munição em dobro e, fora do HARD (onde a vida é rara), sempre solta vida.
+            if ((b.elite && dificuldade != Dificuldade.HARD) || sorteio.nextDouble() < dificuldade.chanceDeVida) itens += Item(b.x, b.y, TipoDeItem.VIDA)
             armaDaMunicao()?.let { repeat(if (b.elite) 2 else 1) { n -> itens += Item(b.x, b.y, TipoDeItem.MUNICAO, it.id) } }
             jogador.curaPorMorte.takeIf { it > 0 }?.let { jogador.vida = minOf(jogador.vidaMax.toDouble(), jogador.vida + it) }
         }

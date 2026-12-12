@@ -232,7 +232,7 @@ class TelaDoJogoNova(ctx: Context, base: Int, meta: Int, mapa: String? = null, e
             tela.set(0, 0, c.width, c.height)
             c.drawBitmap(bitmap, null, tela, semFiltro)
             toque.dicaDeVirar = !jaVirou
-            hud.dicaDeVirar(c, layout, toque)
+            if (e.escolha == null) hud.dicaDeVirar(c, layout, toque)
             if (partida.dirigindo == null) armaNaTela.desenhar(c, c.width.toFloat(), c.height.toFloat(), partida) // dentro do veículo, o capô (no render) toma o lugar da arma
             toque.andarAtivo = andarAtivo; toque.centroX = centroX; toque.centroY = centroY; toque.andarX = andarX; toque.andarY = andarY
             toque.atirando = atirando > 0; toque.fileiraAberta = gesto.aberta

@@ -146,6 +146,18 @@ class DificuldadeTest {
         }
     }
 
+    /** A fração das mortes de elite que soltam vida, com a mesma semente. */
+    private fun vidaDoElite(d: Dificuldade): Double {
+        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+        repeat(2000) { p.matar(Bicho(RASTEJO, p.jogador.x, p.jogador.y, elite = true)) }
+        return p.itens.count { it.tipo == TipoDeItem.VIDA } / 2000.0
+    }
+
+    @Test fun oEliteDoHardNaoAnulaARaridadeDaVida() {
+        assertEquals(1.0, vidaDoElite(Dificuldade.NORMAL), 1e-9)
+        assertEquals(Dificuldade.HARD.chanceDeVida, vidaDoElite(Dificuldade.HARD), 0.02)
+    }
+
     @Test fun osNumerosDoHardSaoDeVerdade() {
         val h = Dificuldade.HARD
         val n = Dificuldade.NORMAL
