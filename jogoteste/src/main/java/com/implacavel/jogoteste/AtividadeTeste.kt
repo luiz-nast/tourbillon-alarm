@@ -7,7 +7,9 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import com.implacavel.alarme.jogo.ARMAS
+import com.implacavel.alarme.jogo.Altar
 import com.implacavel.alarme.jogo.Bicho
+import com.implacavel.alarme.jogo.Progressao
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Entrada
 import com.implacavel.alarme.jogo.Partida
@@ -36,6 +38,7 @@ import kotlin.math.sin
  * `--ez elite true` faz o último elite, `--ez aviso true` já os põe em aviso e `--ef congelar S` para o jogo quando o primeiro bicho chega a S segundos de idade, para a foto),
  * `--ef tempo S` (adianta a partida S segundos antes do primeiro quadro, sem bichos e sem dano, e devolve a vida: a tempestade do Deserto, por exemplo, está no auge aos 43 a 53 s),
  * `--ez entrar true` (entra no veículo parado ao alcance, sem congelar), `--ez parado true` (os bichos ficam atordoados, para a foto), `--ei apos MS` (o `atirar` e o `recuar` só começam MS ms depois do 1º quadro, para os cartões do HUD já terem saído),
+ * `--ez altar true` (o pilar do altar 6 células à frente) e `--ez cartas true` (abre as cartas do altar para a arma na mão),
  * `--es arma <id>` (começa com ela na mão), `--ez atirar true` (segura o tiro), `--ei congelarTiro MS` (congela o jogo MS depois do 1º tiro, para o print pegar o clarão) e `--ez alvos true` (4 bichos parados à frente), `--ei recuar MS` (anda de costas por MS ms, para pisar na crosta que fica à frente), `--ei parar MS` (congela o jogo MS ms depois do 1º quadro), `--ez imortal true` (a vida volta ao máximo a cada quadro, para um print longo). Loga em `JogoTeste` os quadros por segundo a cada 5 s e, ao fechar, as métricas da partida.
  */
 class AtividadeTeste : Activity() {
@@ -67,6 +70,8 @@ class AtividadeTeste : Activity() {
                 }
             }
             if (intent.getBooleanExtra("alvos", false)) pedir { cercar(it) }
+            if (intent.getBooleanExtra("altar", false)) pedir { p -> aFrente(p.jogador, 6.0, 0.0).let { (x, y) -> p.altar = Altar(x, y, 0) } }
+            if (intent.getBooleanExtra("cartas", false)) pedir { it.escolha = Progressao.cartas(it.jogador, kotlin.random.Random(3)) }
             if (intent.getBooleanExtra("entrar", false)) pedir { it.dirigir() }
             val atirar = intent.getBooleanExtra("atirar", false)
             val congelarMs = intent.getIntExtra("congelarTiro", -1)

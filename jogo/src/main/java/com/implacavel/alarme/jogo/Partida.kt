@@ -145,8 +145,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     val pisos = Array(mapa.largura * mapa.altura) { Pisos.todas.getValue(mapa.celula(it % mapa.largura, it / mapa.largura).piso) }
     /** A janela que já perdeu o vidro (mesmo índice): a moldura fica, o corpo segue barrado, o projétil e a vista passam sem tinta. */
     val vidroQuebrado = BooleanArray(mapa.largura * mapa.altura)
-    var altar: Altar? = null
-        private set
+    var altar: Altar? = null // sem `private set`: o :jogoteste monta a cena do print
     var mortes = mortesIniciais
         private set
     var mortesDoJogador = 0
@@ -154,7 +153,6 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Mortes de bichos por id da arma ("ambiente" para o que não foi tiro, como o barril sozinho). */
     val abatidos = mutableMapOf<String, Int>()
     var escolha: List<Melhoria>? = null
-        private set
     var voltandoEm = 0.0
         private set
     /** Segundos jogados (em tempo real: a câmera lenta não conta), para quem decide por tempo, como o [Piloto]. */
@@ -738,6 +736,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     fun explodir(x: Double, y: Double, raio: Double, dano: Int, doJogador: Boolean = true) {
         evento(TipoDeEvento.EXPLOSAO, "", x, y)
         particulas.fogo(x, y, raio)
+        Efeitos.explosao(this, x, y, raio)
         tremer(1.2 - hypot(jogador.x - x, jogador.y - y) / 8)
         alvos().filter { hypot(it.x - x, it.y - y) < raio + it.raio }.forEach { it.levar(dano, this, area = true) }
         if (doJogador && perto(x, y, raio)) ferir(dano.toDouble())

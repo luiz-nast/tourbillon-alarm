@@ -176,6 +176,16 @@ object Efeitos {
             val v = alcance / 0.4 * acaso.nextDouble(0.6, 1.0)
             p.efeitos.soltar("chama", j.x + cos(j.angulo) * 1.2, j.y + sin(j.angulo) * 1.2, 0.14, cos(a) * v, sin(a) * v, acaso.nextDouble(0.0, 0.25), 0.4)
         }
+        p.efeitos.soltar("fumaca", j.x + cos(j.angulo) * 1.2, j.y + sin(j.angulo) * 1.2, 0.2, cos(j.angulo) * alcance * 1.4, sin(j.angulo) * alcance * 1.4, 0.5, 1.1) // a fumaça fica no ar depois da chama
+    }
+
+    /** A explosão de [raio] células, no estilo do lança-chamas: bolas de fogo para todo lado e fumaça subindo. */
+    fun explosao(p: Partida, x: Double, y: Double, raio: Double) {
+        repeat(10) {
+            val a = 2 * Math.PI * it / 10
+            p.efeitos.soltar("chama", x, y, 0.2, cos(a) * raio * 1.6, sin(a) * raio * 1.6, acaso.nextDouble(0.3, 1.0), 0.45)
+        }
+        repeat(5) { p.efeitos.soltar("fumaca", x + acaso.nextDouble(-0.3, 0.3), y + acaso.nextDouble(-0.3, 0.3), 0.3, 0.0, 0.0, 0.9, 1.2) }
     }
 
     /** Chama pequena num bicho que queima. */
