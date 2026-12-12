@@ -90,7 +90,7 @@ class AtividadeTeste : Activity() {
                 if (paraEm >= 0 && p.tempo >= paraEm) congelado = true
                 if (inicio == 0L) inicio = System.nanoTime()
                 val ms = (System.nanoTime() - inicio) / 1_000_000
-                if (congelarMs >= 0 && p.desdeOTiro < 1.0 && p.desdeOTiro * 1000 >= congelarMs || paraMs in 0..ms) congelado = true
+                if (congelarMs >= 0 && p.desdeOTiro < 3.0 && p.desdeOTiro * 1000 >= congelarMs || paraMs in 0..ms) congelado = true
                 e.copy(atirar = e.atirar || atirar && ms >= aposMs, andarY = if (ms in aposMs until aposMs + recuarMs) -1.0 else e.andarY)
             }
             intent.getIntExtra("barris", 0).takeIf { it > 0 }?.let { n -> pedir { fileiraDeBarris(it, n) } }

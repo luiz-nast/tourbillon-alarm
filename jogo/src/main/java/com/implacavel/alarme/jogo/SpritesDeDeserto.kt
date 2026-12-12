@@ -163,8 +163,8 @@ object SpritesDeDeserto {
             for (x in 12..48 step 9) risco(x.toDouble(), 18.0, x + 5.0, 18.0, 2.0, 0x4A5060)
             risco(6.0, 14.0, 12.0, 27.0, 1.5, 0x8A5A38)
         },
-        // O marco: a pirâmide quebrada (um triângulo largo e alto, que se lê como pirâmide de longe) com a torre do farol saindo do topo. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa. Com 6 de altura (as paredes do núcleo têm 4), o triângulo e a lanterna sobem acima delas e passam da faixa do HUD de 18 células para lá.
-        "farol" to desenhar(9.0, 6.0) {
+        // O marco: a pirâmide quebrada (um triângulo largo e alto, que se lê como pirâmide de longe) com a torre do farol saindo do topo. A luz acesa lê-se de longe; a lanterna é o ponto mais claro do mapa. Com 8 de altura (as paredes do núcleo têm 4), o triângulo e a lanterna sobem acima delas e da faixa do HUD a 40 células.
+        "farol" to desenhar(11.0, 8.0) {
             pintar(poligono(1.0, 63.0, 63.0, 63.0, 38.0, 22.0, 26.0, 22.0), 0xE4D2A4)
             pintar(poligono(32.0, 22.0, 38.0, 22.0, 63.0, 63.0, 32.0, 63.0), 0xC0A672) // a face na sombra
             for (y in listOf(30.0, 38.0, 46.0, 54.0)) { val d = (y - 22) * 0.62; risco(26.0 - d, y, 38.0 + d, y, 1.0, 0x8C7248) } // os degraus
