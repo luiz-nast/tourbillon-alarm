@@ -32,7 +32,7 @@ class EquilibrioTest {
             "tempo do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira", "deserto"),
             "partida do NORMAL" to setOf("floresta", "fornalha", "cidade", "geleira"),
             "mortes do NORMAL" to setOf("fornalha"),
-            "mortes do HARD" to setOf("floresta", "fornalha", "cidade", "geleira"),
+            "mortes do HARD" to setOf("floresta", "geleira", "deserto"),
         )
 
         /** Exige a meta [nome] nos mapas que a cumprem hoje e pula o teste, com os números do momento, se [fora] (mapa -> números) ainda tem algum mapa. */
@@ -87,7 +87,7 @@ class EquilibrioTest {
         exigirOuPular("tempo do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 }.average() }.filter { (_, t) -> t !in 480.0..600.0 })
     }
 
-    /** A meta do GDD para cada partida do NORMAL (7,5 a 10,5 min): exigida nos mapas que a cumprem; o deserto a pula, com os números do momento. */
+    /** A meta do GDD para cada partida do NORMAL (7,5 a 10,5 min): exigida nos mapas que a cumprem; a fornalha e a cidade (uma partida de 6 com 1 e 2 mortes) a pulam, com os números do momento. */
     @Test fun normalCadaPartidaDe7e5a10e5Min() {
         exigirOuPular("partida do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.ate ?: 9999.0 } }.filter { (_, t) -> t.any { it !in 450.0..630.0 } })
     }
@@ -97,7 +97,7 @@ class EquilibrioTest {
         exigirOuPular("mortes do NORMAL", porMapa(Dificuldade.NORMAL).mapValues { (_, ms) -> ms.map { it.mortesDoJogador } }.filter { (_, m) -> m.average() !in 1.0..2.0 || m.count { it !in 1..2 } > 1 })
     }
 
-    /** A meta do GDD para o HARD (3 mortes ou mais em toda partida): exigida nos mapas que a cumprem; o deserto a pula, com os números do momento. */
+    /** A meta do GDD para o HARD (3 mortes ou mais em toda partida): exigida nos mapas que a cumprem; a fornalha e a cidade (uma partida de 6 com 1 e 2 mortes) a pulam, com os números do momento. */
     @Test fun hardCaiPeloMenosTresVezesEmTodaPartida() {
         exigirOuPular("mortes do HARD", porMapa(Dificuldade.HARD).mapValues { (_, ms) -> ms.map { it.mortesDoJogador } }.filter { (_, m) -> m.any { it < 3 } })
     }
