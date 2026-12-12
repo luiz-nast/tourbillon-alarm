@@ -74,6 +74,13 @@ class LayoutTest {
         }
     }
 
+    /** O design.md: as cartas do altar param acima do pé reservado do app (o popup, a pílula do teste e o 32 dp do pé: 128 dp; 72 dp com a pílula sozinha). */
+    @Test fun cartasDoAltarParamAcimaDoPeReservadoDoApp() {
+        for (pe in listOf(128f, 72f)) for (l in listOf(Layout(2340f, 1080f, 3f, pe = pe * 3f), Layout(2340f, 1080f, dp, seguraE = 110f, pe = pe * dp))) {
+            assertTrue(l.cartas.all { it.b <= l.h - l.pe })
+        }
+    }
+
     @Test fun aDicaDeVirarFicaAbaixoDaFaixaEAcimaDoCantoDaArma() {
         for (l in telas) {
             assertTrue(l.virar.ret.t >= l.faixa.b)
