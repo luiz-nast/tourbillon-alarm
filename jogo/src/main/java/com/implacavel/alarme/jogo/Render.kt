@@ -488,8 +488,9 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         if (nSprites == MAX_SPRITES) return
         val sx = x - px
         val sy = y - py
+        if (tetoDe.getOrNull(py.toInt() * mw + px.toInt()) != null && sx * sx + sy * sy < s.larg * s.larg / 4) return // dentro de uma célula com teto, o sprite de fora (a armação da torre) não se pinta por cima do teto
         val prof = inversa * (-planoY * sx + planoX * sy)
-        if (prof < 0.2 || prof > (if (marco) ALCANCE_DO_MARCO else alcance)) return
+        if (prof < SPRITE_PERTO || prof > (if (marco) ALCANCE_DO_MARCO else alcance)) return // colado na câmera vira um borrão de pixels gigantes
         val lateral = inversa * (dirY * sx - dirX * sy)
         val linhaAlta = foco / if (marco && prof > ALCANCE) ALCANCE + (prof - ALCANCE) * ENCOLHE_DO_MARCO else prof // o marco de longe encolhe devagar: quem sai da abertura o acha olhando
         val larg = (linhaAlta * s.larg).toInt()
@@ -730,6 +731,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
 
         /** Com o jogador dentro de uma moita, a moita a menos disto (em células) dele não se desenha. */
         const val PERTO_DEMAIS = 2.2
+        const val SPRITE_PERTO = 0.35 // abaixo disto (em células) o sprite não se desenha
 
         /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
         const val ALCANCE_DO_MARCO = 260.0
