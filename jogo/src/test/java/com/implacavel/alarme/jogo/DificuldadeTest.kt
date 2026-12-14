@@ -1,22 +1,24 @@
 package com.implacavel.alarme.jogo
 
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** O que a dificuldade muda nos encontros: o respiro, o cerco em grupos, o tamanho do bando e a volta de uma morte. */
+/** O que a dificuldade muda nos encontros (e o respiro, igual nas três): de onde o bando nasce, o tamanho do bando e a volta de uma morte. */
 class DificuldadeTest {
     private val dt = 1.0 / 30
 
     /** Os instantes (s) em que um encontro nasce, com o jogador parado e os bichos sumindo a cada passo. */
-    private fun encontros(d: Dificuldade, ate: Double, morreEm: Double? = null, aCada: (Partida) -> Unit = {}): List<Double> {
-        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+    private fun encontros(d: Dificuldade, ate: Double, mapa: String = "grande", aCada: (Partida) -> Unit = {}): List<Double> {
+        val p = Partida(Mapa.carregar(mapa), 70, d, 1)
         p.jogador.vida = 1e9
         val instantes = mutableListOf<Double>()
         var t = 0.0
         while (t < ate) {
-            if (morreEm != null && t >= morreEm && t < morreEm + dt) p.jogador.vida = 0.0
             val e = p.passo(dt, Entrada())
             if (e.eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) { instantes += t; aCada(p) }
             p.bichos.clear()
@@ -25,20 +27,20 @@ class DificuldadeTest {
         return instantes
     }
 
-    @Test fun oProximoEncontroVemDepoisDoRespiroDaDificuldade() {
+    @Test fun oProximoEncontroVemDepoisDoRespiro() {
         for (d in Dificuldade.entries) {
-            val nasceu = encontros(d, d.respiro * 2.5)
+            val nasceu = encontros(d, 3 + Partida.RESPIRO * 2.5)
             assertEquals("$d: o primeiro encontro vem logo", 3.0, nasceu[0], 0.1)
-            assertEquals("$d: o segundo vem depois do respiro", d.respiro, nasceu[1] - nasceu[0], 0.1)
-            assertEquals("$d: o terceiro também", d.respiro, nasceu[2] - nasceu[1], 0.1)
+            assertEquals("$d: o segundo vem depois do respiro", Partida.RESPIRO, nasceu[1] - nasceu[0], 0.1)
+            assertEquals("$d: o terceiro também", Partida.RESPIRO, nasceu[2] - nasceu[1], 0.1)
         }
     }
 
     @Test fun oEncontroTemOTamanhoDaDificuldadeEHardEhMaiorQueNormal() {
         for (d in Dificuldade.entries) {
             val tamanhos = mutableListOf<Int>()
-            encontros(d, d.respiro * 12) { tamanhos += it.bichos.size }
-            tamanhos.removeAt(0) // o primeiro encontro é o aquecimento de 5 bichos
+            encontros(d, 60.0) { tamanhos += it.bichos.size }
+            tamanhos.removeAt(0) // o primeiro encontro é o aquecimento de 4 bichos
             assertTrue("$d: ${tamanhos.min()} a ${tamanhos.max()} bichos", tamanhos.all { it in d.minEncontro..d.maxEncontro })
             assertTrue("$d: o tamanho varia", tamanhos.toSet().size > 1)
         }
@@ -46,46 +48,171 @@ class DificuldadeTest {
         assertTrue(Dificuldade.NORMAL.minEncontro > Dificuldade.EASY.maxEncontro)
     }
 
-    @Test fun oBandoCercaEmGruposAtrasEAdiante() {
-        fun lados(d: Dificuldade): Pair<Int, Int> {
-            var atras = 0
-            var adiante = 0
-            encontros(d, d.respiro * 12) { p ->
-                val n = p.mapa.trilha.size
+    /** O bando nasce de onde o jogador está: nenhum bicho atrás e a menos de 14 células em dificuldade alguma; só o HARD cerca por trás, de longe. Parado no nascer do `grande` e da fornalha, o EASY e o NORMAL vêm só da frente e dos lados (sem ponto à frente, de cara para uma parede, o bando espera: não vem de trás). */
+    @Test fun oBandoNaoNasceAtrasEPertoEOHardCercaPorTrasDeLonge() {
+        for (mapa in listOf("grande", "fornalha")) for (d in Dificuldade.entries) {
+            val atras = mutableListOf<Double>()
+            var todos = 0
+            encontros(d, 120.0, mapa) { p ->
                 for (b in p.bichos) {
-                    val i = p.mapa.trilha.indices.minBy { hypot(p.mapa.trilha[it].x - b.x, p.mapa.trilha[it].y - b.y) }
-                    val desloca = (i - p.progresso + n / 2).mod(n) - n / 2
-                    if (desloca < 0) atras++ else adiante++
+                    todos++
+                    if ((b.x - p.jogador.x) * cos(p.jogador.angulo) + (b.y - p.jogador.y) * sin(p.jogador.angulo) < 0) atras += hypot(b.x - p.jogador.x, b.y - p.jogador.y)
+                    assertTrue("$d: bicho nasceu atrás e perto", !p.atrasEPerto(b.x, b.y))
                 }
             }
-            return atras to adiante
+            assertTrue("$mapa $d: poucos bichos ($todos)", todos > 30)
+            if (d == Dificuldade.HARD) assertTrue("$mapa: o HARD cerca por trás só de longe: $atras", atras.all { it >= Partida.LONGE_DE_TRAS } && (mapa != "grande" || atras.isNotEmpty()))
+            else assertTrue("$mapa $d: o bando vem só da frente e dos lados ($atras)", atras.isEmpty())
         }
-        assertEquals("o EASY vem só pela frente", 0, lados(Dificuldade.EASY).first)
-        assertTrue("o NORMAL corta a volta por trás", lados(Dificuldade.NORMAL).first > 0)
-        val (atras, adiante) = lados(Dificuldade.HARD)
-        assertTrue("o HARD cerca dos dois lados: $atras atrás, $adiante adiante", atras > 0 && adiante > 0)
     }
 
-    @Test fun morrerNaoEncurtaORespiro() {
-        for (d in listOf(Dificuldade.NORMAL, Dificuldade.HARD)) {
-            val nasceu = encontros(d, d.respiro * 2.5, morreEm = 10.0)
-            assertTrue("$d: o segundo encontro veio ${nasceu[1] - nasceu[0]} s depois do primeiro, antes do respiro de ${d.respiro} s", nasceu[1] - nasceu[0] >= d.respiro - 0.1)
+    /** O bando nasce com caminho até o jogador (-1 é sem caminho ou além do [Partida.LIMITE_DO_CAMINHO]: longe demais), e nunca colado nele. */
+    @Test fun oBandoNasceNaDistanciaCertaComCaminho() {
+        for (d in Dificuldade.entries) {
+            val distancias = mutableListOf<Double>()
+            encontros(d, 60.0) { p -> p.bichos.forEach { distancias += p.caminhoAte(it.x, it.y) } }
+            assertTrue("$d: um bicho nasceu sem caminho até o jogador ou longe demais (${distancias.min()})", distancias.all { it >= 0 })
+            assertTrue("$d: um bicho nasceu a ${distancias.min()} células de caminho, perto demais", distancias.all { it >= 4 })
         }
+    }
+
+    /** Quem morre volta sem bicho e a um mapa quieto: o bando seguinte só nasce depois da calma de [Partida.CALMA_AO_VOLTAR] s (com o altar perto a espera dele não se soma a ela, a maior das duas vale) e é o pequeno do aquecimento, de 4 bichos (3 no HARD; depois cresce, ver [depoisDeVoltarOBandoCresceAoCheio]): o bando cheio do HARD derrubava de novo, em laço. */
+    @Test fun quemMorreVoltaACalma() {
+        for (d in Dificuldade.entries) for (comAltar in listOf(false, true)) {
+            val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+            p.jogador.vida = 1e9
+            var nasceu = -1.0
+            var voltou = -1.0
+            var seguinte = -1.0
+            var tamanho = 0
+            var t = 0.0
+            while (t < 40 && seguinte < 0) {
+                if (nasceu >= 0 && voltou < 0 && t >= nasceu + 1) p.jogador.vida = 0.0
+                val tipos = p.passo(dt, Entrada()).eventos.map { it.tipo }
+                if (TipoDeEvento.NASCEU_ENCONTRO in tipos) { if (nasceu < 0) nasceu = t else { seguinte = t; tamanho = p.bichos.size } }
+                if (TipoDeEvento.VOLTOU in tipos) { voltou = t; p.jogador.vida = 1e9; if (comAltar) p.altar = Altar(p.jogador.x + 5, p.jogador.y, 0) }
+                if (seguinte < 0) p.bichos.clear()
+                t += dt
+            }
+            assertTrue("$d: não voltou", voltou > 0 && seguinte > 0)
+            val espera = if (comAltar) maxOf(Partida.CALMA_AO_VOLTAR, Partida.ESPERA_COM_ALTAR) else Partida.CALMA_AO_VOLTAR
+            assertEquals("$d (altar perto: $comAltar): o bando seguinte veio ${seguinte - voltou} s depois de voltar", espera, seguinte - voltou, 0.2)
+            assertEquals("$d: o bando depois de voltar", if (d == Dificuldade.HARD) 3 else 4, tamanho)
+        }
+    }
+
+    /** Depois de voltar da morte o bando cresce do aquecimento (3 no HARD) ao cheio em 120 s, e só depois disso vale o tamanho da dificuldade. */
+    @Test fun depoisDeVoltarOBandoCresceAoCheio() {
+        val d = Dificuldade.HARD
+        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+        p.jogador.vida = 1e9
+        val tamanhos = mutableListOf<Pair<Double, Int>>()
+        var voltou = -1.0
+        var t = 0.0
+        while (t < 200 && (voltou < 0 || t - voltou < 130)) {
+            if (voltou < 0 && t > 4) p.jogador.vida = 0.0
+            val tipos = p.passo(dt, Entrada()).eventos.map { it.tipo }
+            if (TipoDeEvento.VOLTOU in tipos) { voltou = t; p.jogador.vida = 1e9 }
+            if (voltou >= 0 && TipoDeEvento.NASCEU_ENCONTRO in tipos) tamanhos += t - voltou to p.bichos.size
+            p.bichos.clear()
+            t += dt
+        }
+        assertTrue("não voltou da morte", voltou >= 0)
+        assertEquals("o primeiro bando depois de voltar", 3, tamanhos.first().second)
+        assertTrue("em 40 s o bando ainda é menos que a metade do caminho até o cheio: $tamanhos", tamanhos.filter { it.first < 40 }.all { it.second <= 3 + (d.maxEncontro - 3) / 3 })
+        assertTrue("em 125 s o bando é o cheio: $tamanhos", tamanhos.filter { it.first > 125 }.all { it.second in d.minEncontro..d.maxEncontro })
     }
 
     @Test fun oProximoEncontroEsperaOBandoCairMasNaoParaSempre() {
         val d = Dificuldade.NORMAL
-        val vivos = { p: Partida -> while (p.bichos.size < 4) p.bichos += Bicho(RASTEJO, p.jogador.x + 20, p.jogador.y) } // um bando que não cai e não chega
+        val vivos = { p: Partida -> while (p.bichos.size < 4) p.bichos += Bicho(RASTEJO, p.jogador.x + 5, p.jogador.y) } // um bando que não cai e está na luta
         val p = Partida(Mapa.carregar("grande"), 70, d, 1)
         p.jogador.vida = 1e9
         val nasceu = mutableListOf<Double>()
         var t = 0.0
-        while (t < d.respiro + 40) {
+        while (t < 50) {
             if (nasceu.isNotEmpty()) vivos(p)
             if (p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) { nasceu += t; p.bichos.clear() }
             t += dt
         }
-        assertTrue("o encontro seguinte nasceu em ${nasceu.getOrNull(1)} s com o bando de pé", nasceu.size == 2 && nasceu[1] - nasceu[0] > d.respiro + 20)
+        assertTrue("o encontro seguinte nasceu em ${nasceu.getOrNull(1)} s com o bando de pé", nasceu.size == 2 && nasceu[1] - nasceu[0] in 29.0..32.0)
+    }
+
+    /** Uma partida do "grande" com o aquecimento já nascido e sem bichos: o relógio do primeiro encontro não conta mais. */
+    private fun depoisDoAquecimento(): Partida {
+        val p = Partida(Mapa.carregar("grande"), 70, Dificuldade.NORMAL, 1)
+        p.jogador.vida = 1e9
+        checkNotNull(ateOProximo(p, 10.0)) { "o aquecimento não nasceu em 10 s" }
+        p.bichos.clear()
+        return p
+    }
+
+    /** Os segundos até nascer o próximo encontro (null se não nasce em [ate]), com os bichos de [p] intactos. */
+    private fun ateOProximo(p: Partida, ate: Double): Double? {
+        var t = 0.0
+        while (t < ate) { if (p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) return t; t += dt }
+        return null
+    }
+
+    /** Um bando velho a 20 células à frente dele, mais longe que [Partida.PERTO_DO_BANDO], não segura o seguinte (o recém-nascido, que ainda vem, segura: ver [oRecemNascidoSegurarOSeguinte]). */
+    @Test fun oBandoLongeDaLutaNaoSeguraOSeguinte() {
+        val p = depoisDoAquecimento()
+        repeat(4) { p.bichos += Bicho(RASTEJO, p.jogador.x + 20, p.jogador.y).also { it.idade = 9.0 } }
+        assertEquals(Partida.RESPIRO, ateOProximo(p, 5.0)!!, 0.1)
+    }
+
+    /** Com a vista girando mais de 1 rad/s o bando espera: nasceria no rumo de um olhar de passagem. Firmada a vista, nasce. */
+    @Test fun oBandoEsperaAVistaFirmar() {
+        val p = depoisDoAquecimento()
+        var t = 0.0
+        while (t < 5.0) {
+            p.jogador.angulo += 2.0 * dt
+            assertTrue("nasceu bando com a vista girando, em $t s", p.passo(dt, Entrada()).eventos.none { it.tipo == TipoDeEvento.NASCEU_ENCONTRO })
+            t += dt
+        }
+        assertTrue("a vista firmou e o bando não nasceu", ateOProximo(p, 0.2) != null)
+    }
+
+    /** Quem gira o olhar sem parar não fica sem bando: o forçado (ESPERA_MAXIMA, 30 s) não espera a vista firmar. */
+    @Test fun quemGiraSemPararRecebeOBandoForcado() {
+        val p = depoisDoAquecimento()
+        var t = 0.0
+        while (t < 31.0 && p.passo(dt, Entrada()).eventos.none { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) { p.jogador.angulo += 2.0 * dt; t += dt }
+        assertTrue("girando sem parar, o bando não nasceu em 31 s", t < 31.0)
+    }
+
+    /** Com o altar a menos de 15 células o bando seguinte espera [Partida.ESPERA_COM_ALTAR]; com o altar longe (quem caça fora da trilha), só o [Partida.RESPIRO]. */
+    @Test fun soOAltarPertoSeguraOBando() {
+        val perto = depoisDoAquecimento().also { it.altar = Altar(it.jogador.x + 5, it.jogador.y, 0) }
+        assertEquals(Partida.ESPERA_COM_ALTAR, ateOProximo(perto, 12.0)!!, 0.1)
+        val longe = depoisDoAquecimento().also { it.altar = Altar(it.jogador.x + 40, it.jogador.y, 0) }
+        assertEquals(Partida.RESPIRO, ateOProximo(longe, 12.0)!!, 0.1)
+    }
+
+    /** O bando recém-nascido (menos de 5 s), ainda longe, conta como na luta: o bando seguinte não nasce em cima dele. */
+    @Test fun oRecemNascidoSegurarOSeguinte() {
+        val p = depoisDoAquecimento()
+        repeat(4) { p.bichos += Bicho(RASTEJO, p.jogador.x + 20, p.jogador.y) }
+        assertNull("o bando seguinte não nasce com o recém-nascido ainda com menos de 5 s", ateOProximo(p, 4.5))
+    }
+
+    /** O bando que ficou para trás, longe e velho, só some quando o seguinte não cabe no teto de vivos (o mais longe primeiro); com vaga, fica (quem ainda vem a esta hora volta à luta). */
+    @Test fun oBandoQueFicouParaTrasSomeSoSeOSeguinteNaoCabe() {
+        val p = depoisDoAquecimento()
+        p.jogador.x += 40
+        p.jogador.angulo = 0.0
+        val minimo = Dificuldade.NORMAL.minEncontro
+        val longe = List(Partida.MAX_VIVOS - minimo) { Bicho(RASTEJO, p.jogador.x - 20, p.jogador.y).also { it.idade = 7.0; it.foraDaTela = 3.0 } }.also { p.bichos += it }
+        p.passo(dt, Entrada())
+        assertEquals("com vaga para o bando seguinte ninguém some", Partida.MAX_VIVOS - minimo, p.bichos.size)
+        val maisPerto = List(2) { Bicho(RASTEJO, p.jogador.x - 14, p.jogador.y).also { it.idade = 7.0; it.foraDaTela = 3.0 } }.also { p.bichos += it }
+        val recem = Bicho(RASTEJO, p.jogador.x - 20, p.jogador.y).also { p.bichos += it }
+        val visto = Bicho(RASTEJO, p.jogador.x - 22, p.jogador.y).also { it.idade = 7.0; it.foraDaTela = 1.0; p.bichos += it } // saiu da tela há 1 s, e o mais longe: sem a regra seria o primeiro a sumir
+        p.passo(dt, Entrada())
+        assertEquals("sem vaga, os 4 mais longe (a 20 células) somem", Partida.MAX_VIVOS - minimo, p.bichos.size)
+        assertEquals("os que somem são os de 20 células, não os de 14", 4, longe.count { it !in p.bichos })
+        assertTrue("os de 14 células e o recém-nascido ficam", recem in p.bichos && p.bichos.containsAll(maisPerto))
+        assertTrue("quem saiu da tela há menos de 2 s fica", visto in p.bichos)
     }
 
     @Test fun osProjeteisDoBichoSeguemADificuldade() {
@@ -104,30 +231,30 @@ class DificuldadeTest {
         assertTrue(Dificuldade.HARD.projetil > Dificuldade.NORMAL.projetil && Dificuldade.NORMAL.projetil > Dificuldade.EASY.projetil)
     }
 
-    /** Sem bicho vivo, a rua não fica vazia por mais que o `fluxo` da dificuldade: um bicho sai da vista. */
-    @Test fun aRuaNuncaFicaVaziaPorMaisQueOFluxo() {
+    /** Sem bicho perto, a rua não fica vazia por mais que o respiro (depois do primeiro bando): o bando seguinte nasce dentro dele. */
+    @Test fun aRuaNuncaFicaVaziaPorMaisQueORespiro() {
         for (d in Dificuldade.entries) {
             val p = Partida(Mapa.carregar("grande"), 70, d, 1)
             p.jogador.vida = 1e9
             var t = 0.0
-            var ultimo = 0.0
+            var ultimo = -1.0
             var maior = 0.0
             while (t < 400) {
                 p.passo(dt, Entrada())
                 t += dt
-                if (p.bichos.isNotEmpty()) { maior = maxOf(maior, t - ultimo); ultimo = t; p.bichos.clear() }
+                if (p.bichos.isNotEmpty()) { if (ultimo >= 0) maior = maxOf(maior, t - ultimo); ultimo = t; p.bichos.clear() }
             }
-            assertTrue("$d: ficou $maior s sem bicho vivo, mais que o fluxo de ${d.fluxo} s", maior <= d.fluxo + 0.2)
+            assertTrue("$d: ficou $maior s sem bicho vivo, mais que o respiro de ${Partida.RESPIRO} s", maior <= Partida.RESPIRO + 0.2)
         }
     }
 
-    /** Parado, o jogador leva o encontro para perto, mas o bando nunca nasce a menos de 3 células dele (a punição é devagar e tem piso). */
+    /** Parado (60 s, a escada de bipes é quem cobra), o bando nasce no mesmo anel de 14 a 16 células (o centro) e espalhado em 1,5: nenhum bicho a menos de 12 células do jogador. */
     @Test fun ficarParadoNaoColaOBandoNoJogador() {
         for (d in Dificuldade.entries) {
             val distancias = mutableListOf<Double>()
-            encontros(d, d.respiro * 3.5) { p -> distancias += p.bichos.minOf { hypot(it.x - p.jogador.x, it.y - p.jogador.y) } }
+            encontros(d, 60.0) { p -> distancias += p.bichos.minOf { hypot(it.x - p.jogador.x, it.y - p.jogador.y) } }
             assertTrue("$d: só ${distancias.size} encontros", distancias.size >= 3)
-            assertTrue("$d: um bicho nasceu a ${distancias.min()} células do jogador parado", distancias.all { it >= 3.0 })
+            assertTrue("$d: um bicho nasceu a ${distancias.min()} células do jogador parado", distancias.all { it >= 12.0 })
         }
     }
 
@@ -148,9 +275,18 @@ class DificuldadeTest {
 
     /** A fração das mortes de elite que soltam vida, com a mesma semente. */
     private fun vidaDoElite(d: Dificuldade): Double {
-        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
+        val p = Partida(Mapa.carregar("grande"), 70, d, 1).apply { andarUmPouco() } // parado, a morte do ambiente não conta
         repeat(2000) { p.matar(Bicho(RASTEJO, p.jogador.x, p.jogador.y, elite = true)) }
         return p.itens.count { it.tipo == TipoDeItem.VIDA } / 2000.0
+    }
+
+    /** D6: parado e sem tocar, nenhuma dificuldade fecha a etapa, nem pelo estouro da Bolha e do barril (a morte do ambiente só conta com o jogador andando). */
+    @Test fun paradoSemTocarNinguemFechaAEtapa() {
+        for (id in listOf("floresta", "fornalha", "deserto")) for (d in Dificuldade.entries) {
+            val p = Partida(Mapa.carregar(id), 70, d, 3).also { it.jogador.vida = 1e9 }
+            repeat(30 * 60 * 20) { p.passo(dt, Entrada()); p.jogador.vida = 1e9 }
+            assertEquals("$id $d: 20 min parado", 0, p.mortes)
+        }
     }
 
     @Test fun oEliteDoHardNaoAnulaARaridadeDaVida() {
@@ -191,27 +327,12 @@ class DificuldadeTest {
         p.jogador.vida = 1e9
         var maior = 0
         var t = 0.0
-        while (t < Dificuldade.HARD.respiro + 60) {
+        while (t < 60.0) {
             while (p.bichos.size < Partida.MAX_VIVOS - 1) p.bichos += Bicho(RASTEJO, p.jogador.x + 20, p.jogador.y)
             p.passo(dt, Entrada())
             maior = maxOf(maior, p.bichos.size)
             t += dt
         }
         assertTrue("chegou a $maior bichos vivos", maior <= Partida.MAX_VIVOS)
-    }
-
-    /** Quem já matou em bando mais que o relógio da dificuldade pede espera o encontro: a partida dura o mesmo para quem mata depressa. */
-    @Test fun quemMataAdiantadoEsperaOProximoEncontro() {
-        val d = Dificuldade.NORMAL
-        val p = Partida(Mapa.carregar("grande"), 70, d, 1)
-        p.jogador.vida = 1e9
-        val nasceu = mutableListOf<Double>()
-        var t = 0.0
-        while (t < 150) {
-            if (p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) nasceu += t
-            p.bichos.toList().forEach { it.levar(1000, p) } // mata tudo na hora
-            t += dt
-        }
-        assertTrue("o segundo encontro veio ${nasceu[1] - nasceu[0]} s depois do primeiro: devia esperar além do respiro de ${d.respiro} s", nasceu[1] - nasceu[0] > d.respiro + 5)
     }
 }

@@ -26,7 +26,7 @@ import kotlin.math.sin
 
 /**
  * Abre direto um mapa do `:jogo` em tela cheia e em paisagem. Extras do `am start`: `--es mapa <id>` (um dos cinco do índice; sem ele, o sorteio da partida, nunca o da vez anterior),
- * `--ei meta N` (padrão 70), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir false` (o bot não entra em veículo), `--ef vida F` (os veículos nascem com a fração F da vida), `--es em x,y,angulo`
+ * `--ei meta N` (padrão 250), `--es dificuldade EASY|NORMAL|HARD`, `--ez piloto true` (o bot joga), `--ez dirigir false` (o bot não entra em veículo), `--ef vida F` (os veículos nascem com a fração F da vida), `--es em x,y,angulo`
  * (onde o jogador nasce, ângulo em radianos), `--ei segundos N` (fecha sozinho) e `--es cena vidro|flash|impacto|dano|gosma|parado|farol|emboscada|explosao|carro`: uma cena
  * parada no quadro certo, para o print (espera 0,8 s, atira ou leva dano e congela: `vidro` atira numa janela com um bicho 5 células atrás, e para com os cacos no ar;
  * `flash` atira num bicho 3 células à frente, no quadro do tiro; `impacto` atira na parede à frente; `dano` leva 20 de dano e para com o vermelho nas bordas;
@@ -52,7 +52,7 @@ class AtividadeTeste : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         val antes = System.nanoTime()
-        tela = TelaDoJogoNova(this, 0, intent.getIntExtra("meta", 70), intent.getStringExtra("mapa"), null, intent.getIntExtra("pe", 0)) { _, _ -> }.apply {
+        tela = TelaDoJogoNova(this, 0, intent.getIntExtra("meta", 250), intent.getStringExtra("mapa"), null, intent.getIntExtra("pe", 0)) { _, _ -> }.apply {
             tag = TAG
             piloto = intent.getBooleanExtra("piloto", false)
             pilotoDirige = intent.getBooleanExtra("dirigir", true)

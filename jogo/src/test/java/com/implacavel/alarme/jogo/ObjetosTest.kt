@@ -68,6 +68,18 @@ class ObjetosTest {
         assertTrue("EASY: ${easy.size} de 400", easy.size in 110..170) // 35%
     }
 
+    /** Uma partida longa não enche o chão: passado o teto, o item mais antigo sai e o novo fica (o `soltar` e o `matar` não têm teto: só o passo). */
+    @Test fun osItensNoChaoTemTetoEOMaisAntigoSai() {
+        val p = partida("####################", "#..................#", "####################")
+        p.jogador.x = 18.5; p.jogador.y = 1.5
+        val primeiro = Item(1.5, 1.5, TipoDeItem.VIDA).also { p.itens += it }
+        repeat(Partida.MAX_ITENS + 20) { p.itens += Item(2.5, 1.5, TipoDeItem.VIDA) }
+        val ultimo = p.itens.last()
+        p.passo(dt, Entrada())
+        assertEquals(Partida.MAX_ITENS, p.itens.size)
+        assertTrue(primeiro !in p.itens && ultimo in p.itens)
+    }
+
     @Test fun mesaBarraOCorpoEOTiroLentoMasNaoAVistaNemOTiroInstantaneo() {
         val p = partida("########", "#..M...#", "########")
         val bicho = Bicho(RASTEJO, 6.5, 1.5).also { p.bichos += it }
@@ -145,9 +157,9 @@ class ObjetosTest {
     @Test fun autoFireDoFacilNaoAtiraEmCarroNemExplodeCenario() {
         val p = Partida(mapa("##########", "#........#", "#...R....#", "##########"), 10, Dificuldade.EASY, 1).also { it.jogador.angulo = 0.0 }
         p.jogador.x = 1.5; p.jogador.y = 2.5
-        repeat(60) { p.passo(dt, Entrada()) }
+        repeat(8) { p.andarUmPouco() } // andando: o autoFire do EASY vale
         assertEquals(1, p.objetos.size) // o carro na linha da mira fica de pé
-        p.bichos += Bicho(RASTEJO, 2.5, 2.5)
+        p.bichos += Bicho(RASTEJO, 2.5, 2.5).apply { idade = Render.SURGIR }
         assertTrue("o bicho na mira ainda dispara o autoFire", p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO })
     }
 

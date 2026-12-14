@@ -9,6 +9,9 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Vai e volta 1,1 célula quatro vezes: o [DetectorDeMovimento] vê o jogador andando (o auto-fire do EASY só vale assim) e ele acaba onde estava. */
+internal fun Partida.andarUmPouco() = repeat(4) { jogador.x += 1.1; passo(1.0 / 30, Entrada()); jogador.x -= 1.1; passo(1.0 / 30, Entrada()) }
+
 /** O jeito de atirar de cada arma, a munição, a troca e a ordem dos altares. */
 class ArmasTest {
     private val dt = 1.0 / 30
@@ -351,6 +354,8 @@ class ArmasTest {
             val vistos = mutableListOf<Int>()
             var armas = 1
             for (n in 1..meta) {
+                p.andarUmPouco()
+                p.bichos.clear() // os bandos que nascem em volta não derrubam o jogador (uma explosão em cadeia o mataria e pausaria os altares)
                 p.matar(Bicho(RASTEJO, 0.0, 0.0))
                 p.jogador.vida = 1e9 // depois do abate (a cura por morte o devolveria à vida máxima); morrer (e renascer com a vida normal) pausa os altares
                 p.passo(dt, Entrada())
@@ -377,6 +382,7 @@ class ArmasTest {
     @Test fun naPartidaDeSetentaASegundaArmaChegaNaMorteDez() {
         val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 3)
         p.jogador.vida = 1e9
+        p.andarUmPouco()
         repeat(9) { p.matar(Bicho(RASTEJO, 0.0, 0.0)) }
         p.passo(dt, Entrada())
         assertNull(p.altar)
@@ -442,7 +448,7 @@ class ArmasTest {
             val p = Partida(Mapa.carregar("exemplo"), 1000, Dificuldade.NORMAL, 5)
             p.receber(arma)
             val piloto = Piloto()
-            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o respiro entre encontros é de 96 s no NORMAL (e há bicho solto a cada 16 s sem bicho)
+            repeat(30 * 300) { p.passo(dt, piloto.entrada(p)) } // o bando seguinte nasce 1,5 s depois de o atual cair (8 s com o jogador perto do altar)
             assertTrue("${arma.id}: o piloto devia matar com ela (${p.abatidos})", (p.abatidos[arma.id] ?: 0) >= 3)
         }
     }
@@ -494,14 +500,26 @@ class ArmasTest {
     }
 
     @Test fun autoFireSoAtiraDentroDoAlcance() {
-        val p = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS)
-        p.bicho(20.0, vida = 99)
+        val p = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS).apply { andarUmPouco() }
+        p.bicho(20.0, vida = 99).idade = Render.SURGIR
         repeat(10) { p.passo(dt, Entrada()) }
         assertEquals("fora do alcance de 4 células, não gasta combustível", LANCA_CHAMAS.municao, p.jogador.municao["lanca-chamas"])
-        val perto = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS)
-        perto.bicho(3.0, vida = 99)
+        val perto = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS).apply { andarUmPouco() }
+        perto.bicho(3.0, vida = 99).idade = Render.SURGIR
         repeat(3) { perto.passo(dt, Entrada()) }
         assertTrue(perto.jogador.municao.getValue("lanca-chamas") < LANCA_CHAMAS.municao)
+        val parado = partida(d = Dificuldade.EASY).com(LANCA_CHAMAS)
+        parado.bicho(3.0, vida = 99).idade = Render.SURGIR
+        repeat(3) { parado.passo(dt, Entrada()) }
+        assertEquals("parado, o auto-fire não atira", LANCA_CHAMAS.municao, parado.jogador.municao["lanca-chamas"])
+    }
+
+    @Test fun autoFireNaoMiraOBichoQueAindaSurge() {
+        val p = partida(d = Dificuldade.EASY).com(PISTOLA).apply { andarUmPouco() }
+        val b = p.bicho(3.0)
+        repeat(3) { assertFalse("atirou no bicho recém-nascido", p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO }) }
+        b.idade = Render.SURGIR
+        assertTrue("o bicho que já surgiu não foi atingido", (0 until 10).any { p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO } })
     }
 
     @Test fun atordoamentoTemImunidadeDepoisEOChefeNaoPara() {

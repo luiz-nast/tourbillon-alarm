@@ -1,5 +1,6 @@
 package com.implacavel.alarme.jogo
 
+import kotlin.math.atan
 import kotlin.math.hypot
 
 /**
@@ -11,7 +12,7 @@ import kotlin.math.hypot
  */
 class RegraDaMoita : RegraDoTema {
     private var dentro = 0.0
-    /** Por Espreita emboscado: x e y do centro da moita e quanto já esperou (s). */
+    /** Por Espreita emboscado: x e y do centro da moita e quanto já esperou (s; [SOLTO] já foi solto). */
     private val emboscados = HashMap<Bicho, DoubleArray>()
 
     override fun passo(p: Partida, dt: Double) {
@@ -27,11 +28,13 @@ class RegraDaMoita : RegraDoTema {
 
     /**
      * Leva o Espreita que acabou de nascer para o centro da moita mais perto dele que outro Espreita ainda não ocupa (sem moita livre,
-     * fica onde nasceu) e o devolve ao centro a cada passo enquanto o jogador está a mais de [ALCANCE_DO_BOTE_DA_MOITA] células, até
-     * [ESPERA_MAXIMA] s: a emboscada espera. Perto do jogador (ou vencida a espera) ele é solto e anda.
+     * fica onde nasceu) e o devolve ao centro a cada passo enquanto o jogador não está a até [ALCANCE_DO_BOTE_DA_MOITA] células com a moita na tela:
+     * a emboscada espera. Solto assim, ele anda; solto longe e fora da tela (o teto de 10 s de antes) ele chegava por trás do dono, sem nunca ter sido visto (8 vezes mais sustos na floresta).
+     * Passados [ESPERA_MAXIMA] s sem o jogador chegar, o bicho some (nunca foi visto) em vez de ficar preso.
      */
     private fun emboscar(p: Partida, dt: Double) {
         emboscados.keys.retainAll(p.bichos) // no máximo 16 bichos: a busca na lista não vale um conjunto novo por passo
+        val esgotados = ArrayList<Bicho>()
         for (b in p.bichos) {
             if (b.tipo !== ESPREITA) continue
             val espera = emboscados[b]
@@ -39,18 +42,19 @@ class RegraDaMoita : RegraDoTema {
                 val x0 = b.x.toInt()
                 val y0 = b.y.toInt()
                 val moita = (-ALCANCE_DA_EMBOSCADA..ALCANCE_DA_EMBOSCADA).flatMap { dy -> (-ALCANCE_DA_EMBOSCADA..ALCANCE_DA_EMBOSCADA).map { dx -> x0 + dx to y0 + dy } }
-                    .filter { (x, y) -> p.mapa.celula(x, y).esconde && !p.bloqueia(x, y) && p.bichos.none { o -> o !== b && o.tipo === ESPREITA && o.x.toInt() == x && o.y.toInt() == y } }
+                    .filter { (x, y) -> p.mapa.celula(x, y).esconde && !p.bloqueia(x, y) && !p.atrasEPerto(x + 0.5, y + 0.5) && p.bichos.none { o -> o !== b && o.tipo === ESPREITA && o.x.toInt() == x && o.y.toInt() == y } }
                     .minByOrNull { (x, y) -> hypot(x + 0.5 - b.x, y + 0.5 - b.y) }
                 if (moita != null && hypot(moita.first + 0.5 - b.x, moita.second + 0.5 - b.y) <= ALCANCE_DA_EMBOSCADA) {
                     b.x = moita.first + 0.5; b.y = moita.second + 0.5
                     emboscados[b] = doubleArrayOf(b.x, b.y, 0.0)
-                } else emboscados[b] = doubleArrayOf(b.x, b.y, ESPERA_MAXIMA)
-            } else if (espera[2] < ESPERA_MAXIMA) {
-                // solto de vez: o jogador chegou perto ou o bicho já saiu de ANDAR (não volta mais para a moita)
-                if (b.fase != Fase.ANDAR || hypot(p.jogador.x - espera[0], p.jogador.y - espera[1]) <= ALCANCE_DO_BOTE_DA_MOITA) espera[2] = ESPERA_MAXIMA
-                else { espera[2] += dt; b.x = espera[0]; b.y = espera[1] }
+                } else emboscados[b] = doubleArrayOf(b.x, b.y, SOLTO)
+            } else if (espera[2] < SOLTO) {
+                // solto de vez: o jogador chegou perto e vê a moita, ou o bicho já saiu de ANDAR (não volta mais para a moita)
+                if (b.fase != Fase.ANDAR || hypot(p.jogador.x - espera[0], p.jogador.y - espera[1]) <= ALCANCE_DO_BOTE_DA_MOITA && p.visivel(espera[0], espera[1], atan(Render.PLANO))) espera[2] = SOLTO
+                else { espera[2] += dt; b.x = espera[0]; b.y = espera[1]; if (espera[2] >= ESPERA_MAXIMA) esgotados += b }
             }
         }
+        esgotados.forEach { p.bichos -= it; p.estados.esquecer(it) }
     }
 
     companion object {
@@ -59,7 +63,8 @@ class RegraDaMoita : RegraDoTema {
         const val ALCANCE_DO_OLFATO = 2.0
         const val ALCANCE_DA_EMBOSCADA = 4
         const val ALCANCE_DO_BOTE_DA_MOITA = 6.0
-        const val ESPERA_MAXIMA = 10.0
+        const val ESPERA_MAXIMA = 40.0
+        private const val SOLTO = 1e9
         const val COBERTURA_NA_MOITA = 0.55
         const val MULT_NA_MOITA = 0.6
         const val VISIBILIDADE_NA_MOITA = 0.8

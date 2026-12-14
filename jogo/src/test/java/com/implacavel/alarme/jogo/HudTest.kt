@@ -31,7 +31,7 @@ class HudTest {
     }
 
     @Test fun bussolaPrefereOAltarEVoltaAoLugar() {
-        val p = Partida(Mapa.carregar("exemplo"), 5, Dificuldade.NORMAL, 1)
+        val p = Partida(Mapa.carregar("exemplo"), 5, Dificuldade.NORMAL, 1).apply { andarUmPouco() }
         p.bichos += Bicho(RASTEJO, 30.5, 20.5).also { it.levar(99, p) } // a 1ª morte (20% de 5) faz nascer o altar
         p.passo(dt, Entrada())
         val d = p.destino!!
@@ -158,12 +158,16 @@ class HudTest {
         assertEquals(1.0, p.atrito, 1e-9)
         p.bichos += Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y)
         p.passo(dt, Entrada())
+        assertEquals("o bicho que ainda surge não acende a mira", 1.0, p.atrito, 1e-9)
+        p.bichos.forEach { it.idade = Render.SURGIR }
+        p.passo(dt, Entrada())
         assertTrue(p.atrito < 1.0)
     }
 
     @Test fun barrilNaMiraNaoPrendeACameraNemLigaOAutoFire() {
         for (d in listOf(Dificuldade.NORMAL, Dificuldade.EASY)) {
             val p = partida(d)
+            p.andarUmPouco()
             p.objetos += ObjetoVivo(BARRIL, p.jogador.x + 3, p.jogador.y)
             val atirou = p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO }
             assertFalse("$d: barril não é bicho", atirou || p.bichoNaMira)
@@ -190,7 +194,8 @@ class HudTest {
     @Test fun autoFireSoNoEasy() {
         for (d in Dificuldade.entries) {
             val p = partida(d)
-            p.bichos += Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y)
+            p.andarUmPouco()
+            p.bichos += Bicho(RASTEJO, p.jogador.x + 3, p.jogador.y).apply { idade = Render.SURGIR }
             val atirou = p.passo(dt, Entrada()).eventos.any { it.tipo == TipoDeEvento.TIRO }
             assertEquals("$d", d == Dificuldade.EASY, atirou)
         }

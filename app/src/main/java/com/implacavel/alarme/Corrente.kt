@@ -20,8 +20,8 @@ const val LIMIAR_OLHO_ABERTO_CAMERA = 0.475f
 /** Estimativa da duração: uma frase dita leva isto. */
 const val MS_POR_FRASE = 15_000L
 
-/** Estimativa da duração: um inimigo morto no jogo leva isto. */
-const val MS_POR_MORTE = 7_500L
+/** Estimativa da duração: um inimigo morto no jogo leva isto (o humano simulado no NORMAL, que só vê o bicho a meio surgir, fecha as 250 mortes em 5,5 min na média dos mapas, 1,3 s por morte; o piloto lento, 5,4 min; o dono, mais devagar, pode levar o dobro). */
+const val MS_POR_MORTE = 1_300L
 
 private const val CAMERA_TESTE_MS = 30_000L
 private const val FRASES_TESTE = 2L
@@ -35,7 +35,7 @@ enum class Atividade(val padrao: Int, val rotulo: String, val unidade: String) {
     REPEAT(10, "Repeat", "phrases"),
     TALK(8, "Talk", "min"),
     WALK(8, "Walk", "min"),
-    GAME(70, "Game", "kills"),
+    GAME(250, "Game", "kills"),
 }
 
 /** A faixa do valor de qualquer etapa: sem teto baixo, 1000 frases vale. */

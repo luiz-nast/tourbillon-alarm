@@ -41,7 +41,7 @@ class SimulacaoTest {
             val m = p.mapa
             val campo = p.distancias(m.nascer.x.toInt(), m.nascer.y.toInt())
             fun alcanca(x: Double, y: Double) = campo[y.toInt() * m.largura + x.toInt()] >= 0
-            assertTrue("$id: o chefe nasce onde não chega", alcanca(m.marco.x, m.marco.y))
+            assertTrue("$id: o marco do mapa se alcança", alcanca(m.marco.x, m.marco.y))
             m.trilha.forEach { assertTrue("$id: a trilha tem $it inalcançável", alcanca(it.x, it.y)) }
             // cada encontro nasce em ponto que o jogador alcança (a Partida o joga sozinha, parada, 7 encontros de cada vez)
             p.jogador.vida = 1e9

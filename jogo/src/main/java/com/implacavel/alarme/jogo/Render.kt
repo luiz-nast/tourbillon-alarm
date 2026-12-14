@@ -119,6 +119,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     private val sSombra = BooleanArray(MAX_SPRITES)
     private val sMarco = BooleanArray(MAX_SPRITES)
     private val sAlto = BooleanArray(MAX_SPRITES)
+    /** A transparência do sprite (0 a 256, 256 = sumido): o bicho recém-nascido nasce transparente e se firma em [SURGIR] s, em vez de aparecer inteiro. */
+    private val sTransparencia = IntArray(MAX_SPRITES)
     /** A profundidade (os bits do double, que ordenam como número) com o índice do sprite nos 10 bits de baixo: um sort de longs ordena sem alocar. */
     private val chaves = LongArray(MAX_SPRITES)
     private var nSprites = 0
@@ -484,7 +486,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
 
     // ---- sprites e partículas
 
-    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0, marco: Boolean = false) {
+    private fun projetar(x: Double, y: Double, s: Sprite, sombra: Boolean, inversa: Double, elev: Double = 0.0, marco: Boolean = false, transparencia: Int = 0) {
         if (nSprites == MAX_SPRITES) return
         val sx = x - px
         val sy = y - py
@@ -497,7 +499,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         val centro = (largura / 2.0 * (1 + lateral / prof)).toInt()
         if (centro + larg / 2 < 0 || centro - larg / 2 >= largura) return
         val i = nSprites++
-        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra; sMarco[i] = marco; sAlto[i] = marco || s.alt >= ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE
+        sProf[i] = prof; sCentro[i] = centro; sLarg[i] = larg; sAlt[i] = (linhaAlta * s.alt).toInt(); sLado[i] = s.lado; sSombra[i] = sombra; sMarco[i] = marco; sAlto[i] = marco || s.alt >= ALTURA_QUE_SE_VE_ACIMA_DA_PAREDE; sTransparencia[i] = transparencia
         sTopo[i] = (meio + olho * linhaAlta - linhaAlta * (s.alt + elev)).toInt(); sTex[i] = s.pixels
         chaves[i] = (java.lang.Double.doubleToRawLongBits(prof) and INDICE.inv()) or i.toLong()
     }
@@ -506,10 +508,10 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         nSprites = 0
         val p = partida
         val inversa = 1.0 / (planoX * dirY - dirX * planoY)
-        for (i in 0 until p.bichos.size) p.bichos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
+        for (i in 0 until p.bichos.size) p.bichos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa, transparencia = ((1 - it.idade / SURGIR).coerceIn(0.0, 1.0) * 256).toInt()) }
         for (i in 0 until p.projeteis.size) p.projeteis[i].let { projetar(it.x, it.y, it.figura ?: SpritesDeObjetos.todas.getValue(it.sprite), false, inversa, it.elevacao) }
         p.altar?.let { projetar(it.x, it.y, SpritesDeObjetos.todas.getValue("altar"), true, inversa) }
-        for (i in 0 until p.mortos.size) p.mortos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa) }
+        for (i in 0 until p.mortos.size) p.mortos[i].let { projetar(it.x, it.y, it.tipo.sprite(it), true, inversa, transparencia = ((1 - it.idade / SURGIR).coerceIn(0.0, 1.0) * 256).toInt()) }
         for (i in 0 until p.veiculos.size) p.veiculos[i].let { projetar(it.x, it.y, it.sprite(px, py), true, inversa) }
         // Com o jogador dentro da moita, a da própria célula e as vizinhas não se desenham: de perto viram um paredão de pixels (a moldura de folhas as substitui)
         val dentro = p.cobertura > 0
@@ -561,6 +563,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
             // O marco além do alcance só encontra as paredes que o raio viu (e só até o topo delas), e a névoa nunca o apaga de todo
             val pz = if (sMarco[s]) minOf(prof, alcance + 0.5) else prof
             val nv = if (sMarco[s] || naFrenteDoMarco) minOf(nevoa(prof), NEVOA_DO_MARCO) else nevoa(prof)
+            val alfa = 256 - sTransparencia[s]
             val m = maxOf(luz(prof), if (sMarco[s] || naFrenteDoMarco) LUZ_MINIMA_DO_MARCO else 110) * (256 - nv) shr 8
             val soma = somaDaNevoa(nv)
             val tex = sTex[s]!!
@@ -568,7 +571,7 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
             val ys = sTopo[s]
             val h = sAlt[s].coerceAtLeast(1)
             val w = sLarg[s].coerceAtLeast(1)
-            if (sSombra[s] && prof < ALCANCE_DA_SOMBRA) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
+            if (sSombra[s] && alfa == 256 && prof < ALCANCE_DA_SOMBRA) sombraNoChao(x0, x1, sCentro[s], ys + sAlt[s], sLarg[s] * 9 / 20, prof)
             val inc = lado * 65536 / h
             val colunasQueSomem = if (sMarco[s]) 0 else ((prof - (ALCANCE_DA_COPA - FAIXA_DA_COPA)) / FAIXA_DA_COPA * 4).toInt().coerceIn(0, 4) // de 0 a 4 colunas em cada 4
             for (x in maxOf(x0, xs) until minOf(x1, xs + w)) {
@@ -582,13 +585,13 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
                 if (tetoAte[x] in 0.01..prof) { // o forro na frente cobre a faixa entre a borda de cá e a de lá dele; acima dela é céu
                     val a = linhaDoForro(tetoDesde[x])
                     val b = linhaDoForro(tetoAte[x])
-                    colunaDeSprite(x, y0, minOf(y1, a), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
+                    colunaDeSprite(x, y0, minOf(y1, a), tex, lado, u, (y0 - ys) * inc, inc, m, soma, false, alfa)
                     val y2 = maxOf(y0, b)
-                    colunaDeSprite(x, y2, y1, tex, lado, u, (y2 - ys) * inc, inc, m, soma, false)
-                } else colunaDeSprite(x, y0, y1, tex, lado, u, (y0 - ys) * inc, inc, m, soma, false)
+                    colunaDeSprite(x, y2, y1, tex, lado, u, (y2 - ys) * inc, inc, m, soma, false, alfa)
+                } else colunaDeSprite(x, y0, y1, tex, lado, u, (y0 - ys) * inc, inc, m, soma, false, alfa)
                 if (atrasDaJanela && !atras && vidroAte[x] > vidroDe[x]) { // atrás de uma janela: só pelo vidro, tingido se ele está inteiro
                     val g0 = maxOf(y0, vidroDe[x])
-                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x])
+                    colunaDeSprite(x, g0, minOf(ys + h, vidroAte[x]), tex, lado, u, (g0 - ys) * inc, inc, m, soma, !vidroLimpo[x], alfa)
                 }
             }
         }
@@ -606,12 +609,12 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
     }
 
     /** Uma coluna de sprite, das linhas [y0] a [y1], com [v] (16 bits de fração) na linha [y0]; [vidro] tinge o que se vê através da janela. */
-    private fun colunaDeSprite(x: Int, y0: Int, y1: Int, tex: IntArray, lado: Int, u: Int, v0: Int, inc: Int, m: Int, soma: Int, vidro: Boolean) {
+    private fun colunaDeSprite(x: Int, y0: Int, y1: Int, tex: IntArray, lado: Int, u: Int, v0: Int, inc: Int, m: Int, soma: Int, vidro: Boolean, alfa: Int) {
         var v = v0
         for (y in y0 until y1) {
             val c = tex[(v shr 16) * lado + u]
             if (c ushr 24 != 0) {
-                val pintado = sombra(c, m, soma)
+                val pintado = sombra(c, m, soma).let { if (alfa < 256) mistura(buf[y * largura + x], it, alfa) else it }
                 buf[y * largura + x] = if (vidro) ((pintado and 0xFF00FF) * VIDRO_M ushr 8 and 0xFF00FF or ((pintado and 0xFF00) * VIDRO_M ushr 8 and 0xFF00)) + VIDRO_SOMA or OPACO else pintado
             }
             v += inc
@@ -736,6 +739,8 @@ class Render(private val executor: ExecutorService, private val faixas: Int = 1,
         /** Até onde se projeta o marco de um mapa e quanta névoa (0..256) ainda o deixa ver. */
         const val ALCANCE_DO_MARCO = 260.0
         const val NEVOA_DO_MARCO = 40
+        /** Segundos que o bicho recém-nascido leva para surgir do fundo (transparente a opaco): o bando nasce na tela, longe, e não pode brotar inteiro. */
+        internal const val SURGIR = 1.5
         /** Além do [ALCANCE] o tamanho do marco na tela segue a distância só por esta fração dela: a 90 células ele tem o tamanho de um a 45. */
         const val ENCOLHE_DO_MARCO = 0.3
         const val LUZ_MINIMA_DO_MARCO = 215

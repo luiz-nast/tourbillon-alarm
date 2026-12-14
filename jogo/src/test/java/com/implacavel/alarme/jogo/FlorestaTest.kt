@@ -2,6 +2,7 @@ package com.implacavel.alarme.jogo
 
 import java.util.concurrent.Executors
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -109,6 +110,16 @@ class FlorestaTest {
                 listOf(topo, linha, linha, linha, topo).joinToString("\n"),
         )
         return Partida(m, 70, Dificuldade.NORMAL, 1).also { it.jogador.angulo = 0.0; it.jogador.x = 10.5; it.jogador.y = 2.5 }
+    }
+
+    /** Nada nasce atrás e perto: a Espreita não salta para a moita colada nas costas do jogador (a 2 células, atrás); com a moita à frente, salta. */
+    @Test fun aEspreitaNaoSaltaParaAMoitaNasCostasDoJogador() {
+        for ((angulo, salta) in listOf(0.0 to false, PI to true)) {
+            val p = partidaDaMoita().also { it.jogador.x = 16.5; it.jogador.angulo = angulo }
+            val e = Bicho(ESPREITA, 18.5, 2.5, quadros = p.tema.quadrosDe(ESPREITA)).also { p.bichos += it }
+            p.passo(dt, Entrada())
+            assertEquals("olhando a ${angulo / PI} PI, a Espreita em ${e.x}", salta, e.x < 15.0)
+        }
     }
 
     @Test fun aMoitaEscondeDepoisDeDoisSegundosESairDevolveAVista() {
@@ -224,24 +235,37 @@ class FlorestaTest {
         val (jx, jy) = (-3..3).flatMap { dy -> (-3..3).map { dx -> e.x + dx to e.y + dy } }
             .first { (x, y) -> hypot(x - e.x, y - e.y) in 2.0..3.0 && !mapa.celula(x.toInt(), y.toInt()).esconde && !p.bloqueia(x.toInt(), y.toInt()) && p.linhaLivre(x, y, e.x, e.y) }
         p.jogador.x = jx; p.jogador.y = jy
+        p.jogador.angulo = atan2(e.y - jy, e.x - jx)
         repeat(3) { p.passo(dt, Entrada()) }
         assertEquals("ao ver o jogador ele avisa", Fase.AVISO, e.fase)
         assertFalse("e aparece", e.oculto)
     }
 
-    /** Longe do jogador a emboscada espera: não anda até ele, mas a espera tem teto (ESPERA_MAXIMA), para não virar bicho preso. */
-    @Test fun oEspreitaLongeFicaNaMoitaAteOTetoDeEspera() {
+    /** Longe, ou perto mas de costas para a moita, a emboscada espera sem teto de tempo: solta onde o dono não vê, o Espreita chegava por trás. */
+    @Test fun oEspreitaSoSaiDaMoitaComAMoitaNaTela() {
         val moitas = (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { x -> x to y } }.filter { (x, y) -> mapa.celula(x, y).esconde }
         val ponto = mapa.trilha.first { t -> moitas.any { (x, y) -> hypot(x + 0.5 - t.x, y + 0.5 - t.y) in 2.0..3.5 } && !mapa.celula(t.x.toInt(), t.y.toInt()).esconde }
         val p = Partida(mapa, 70, Dificuldade.NORMAL, 1).also { it.jogador.vida = 1e9 }
         val e = Bicho(ESPREITA, ponto.x, ponto.y, quadros = p.tema.quadrosDe(ESPREITA)).also { p.bichos += it }
-        p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y // longe; fora da moita
+        p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y // longe; fora da moita; de frente para ela
+        p.jogador.angulo = PI
         p.passo(dt, Entrada())
         val (x, y) = e.x to e.y
-        repeat(30 * 8) { p.passo(dt, Entrada()); p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y }
-        assertEquals("a 8 s ele ainda espera na moita", 0.0, hypot(e.x - x, e.y - y), 0.1)
-        repeat(30 * 6) { p.passo(dt, Entrada()); p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y }
-        assertTrue("passado o teto de ${RegraDaMoita.ESPERA_MAXIMA} s ele anda", hypot(e.x - x, e.y - y) > 0.5)
+        repeat(30 * 30) { p.passo(dt, Entrada()); p.jogador.x = (ponto.x + 12).coerceAtMost(mapa.largura - 2.0); p.jogador.y = ponto.y }
+        assertEquals("a 30 s, longe, ele ainda espera na moita", 0.0, hypot(e.x - x, e.y - y), 0.1)
+        p.jogador.x = x + 4.0; p.jogador.y = y; p.jogador.angulo = 0.0 // perto, de costas para a moita
+        repeat(30 * 3) { p.passo(dt, Entrada()); p.jogador.x = x + 4.0; p.jogador.y = y }
+        assertEquals("de costas ele espera", 0.0, hypot(e.x - x, e.y - y), 0.1)
+        p.jogador.angulo = PI // vira para a moita
+        repeat(30 * 3) { p.passo(dt, Entrada()); p.jogador.x = x + 4.0; p.jogador.y = y }
+        assertTrue("com a moita na tela ele é solto e anda", e.fase != Fase.ANDAR || hypot(e.x - x, e.y - y) > 0.5)
+        val preso = Bicho(ESPREITA, ponto.x, ponto.y, quadros = p.tema.quadrosDe(ESPREITA)).also { p.bichos += it }
+        p.jogador.x = ponto.x + 30; p.jogador.angulo = PI // longe e de frente para a moita: fora da vaga de trás, o único que o tira é a espera máxima
+        fun esperar(s: Int) = repeat(30 * s) { p.bichos.retainAll { it === preso }; p.passo(dt, Entrada()); p.jogador.x = ponto.x + 30 }
+        esperar(RegraDaMoita.ESPERA_MAXIMA.toInt() - 1)
+        assertTrue("antes da espera máxima ele segue na moita", preso in p.bichos)
+        esperar(2)
+        assertFalse("passada a espera máxima, quem nunca foi visto some em vez de ficar preso", preso in p.bichos)
     }
 
     /** Solto uma vez (o jogador chegou a 6 células), o Espreita não volta à moita quando o jogador se afasta de novo. */
@@ -253,7 +277,7 @@ class FlorestaTest {
         p.jogador.x = ponto.x + 12; p.jogador.y = ponto.y
         p.passo(dt, Entrada())
         val (cx, cy) = e.x to e.y // o centro da moita
-        p.jogador.x = cx + 5.0; p.jogador.y = cy // perto: solta
+        p.jogador.x = cx + 5.0; p.jogador.y = cy; p.jogador.angulo = PI // perto e de frente: solta
         p.passo(dt, Entrada())
         e.x = cx + 2.0 // já fora da moita
         p.jogador.x = cx + 10.0

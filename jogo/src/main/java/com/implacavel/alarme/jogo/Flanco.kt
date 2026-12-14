@@ -11,14 +11,18 @@ import kotlin.math.sin
 
 /**
  * A IA de flanco: um encontro cerca o jogador em vez de vir em fila. Cada bicho escolhe um lado de chegada (frente, esquerda,
- * direita, atrás, em relação para onde o jogador olhava) pelo que está menos usado e mais perto de onde ele já está, e, dentro
+ * direita, atrás, só no HARD; no NORMAL os lados ficam dentro da tela, em relação para onde o jogador olhava) pelo que está menos usado e mais perto de onde ele já está, e, dentro
  * da [ZONA], dá a volta em arco a partir de [ORBITA] células, pelo caminho da grade, até ficar no ângulo dele; aí fecha em
  * linha. Ninguém trapaceia: o caminho é o da grade (parede barra) e quem ataca de longe só atira com linha de visão.
  */
 object Flanco {
     /** Os lados de chegada, em radianos a partir da frente do jogador: frente, esquerda, direita, atrás. */
     val LADOS = doubleArrayOf(0.0, PI / 2, -PI / 2, PI)
+    /** No NORMAL os lados são só o bastante para ficar dentro da tela (±0,64 rad): o bando que vem de ±90° chega por fora dela. */
+    private val LADOS_NO_NORMAL = doubleArrayOf(0.0, 0.45, -0.45, PI)
     const val DIRETO = 4
+    /** O lado de trás (índice em [LADOS]): só o HARD cerca por trás; no EASY e no NORMAL o bando vem da frente e dos lados. */
+    private const val ATRAS = 3
     /** Segundos que cada bicho pode gastar contornando antes de desistir e vir em linha. */
     const val FOLEGO = 10.0
 
@@ -76,14 +80,15 @@ object Flanco {
     private fun escolher(b: Bicho, p: Partida, atual: Double) {
         val j = p.jogador
         if (sorte(b.x, b.y) >= fracao(p.dificuldade)) { b.lado = DIRETO; return }
+        val lados = if (p.dificuldade == Dificuldade.NORMAL) LADOS_NO_NORMAL else LADOS
         val pesoDoUso = if (p.dificuldade == Dificuldade.HARD) 5.0 else 4.0
-        val melhor = LADOS.indices.filter { i ->
-            val a = j.angulo + LADOS[i]
-            p.mapa.celula((j.x + cos(a) * ORBITA).toInt(), (j.y + sin(a) * ORBITA).toInt()).passavel
+        val melhor = lados.indices.filter { i ->
+            val a = j.angulo + lados[i]
+            (i != ATRAS || p.dificuldade == Dificuldade.HARD) && p.mapa.celula((j.x + cos(a) * ORBITA).toInt(), (j.y + sin(a) * ORBITA).toInt()).passavel
         }.minByOrNull { i ->
-            abs((j.angulo + LADOS[i] - atual + PI).mod(2 * PI) - PI) * 2 + p.bichos.count { it.lado == i } * pesoDoUso
+            abs((j.angulo + lados[i] - atual + PI).mod(2 * PI) - PI) * 2 + p.bichos.count { it.lado == i } * pesoDoUso
         }
-        if (melhor == null) b.lado = DIRETO else { b.lado = melhor; b.anguloDeChegada = j.angulo + LADOS[melhor] }
+        if (melhor == null) b.lado = DIRETO else { b.lado = melhor; b.anguloDeChegada = j.angulo + lados[melhor] }
     }
 
     /** Afasta [passo] do jogador pela célula vizinha mais longe dele; false se está encurralado. */

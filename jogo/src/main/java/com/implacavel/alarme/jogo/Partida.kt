@@ -14,18 +14,15 @@ import kotlin.random.Random
 /**
  * O que muda com a dificuldade (a meta de mortes nunca muda; a vida dos bichos também não: nada de esponja de bala):
  * bichos por encontro, velocidade dos bichos, velocidade dos projéteis deles, tempo do aviso do golpe (1 = normal), dano
- * recebido (o HARD é no máximo o dobro do NORMAL; as mortes do HARD vêm dos bichos, do elite, dos projéteis, do flanco e do ritmo, não do dano),
- * chance de vida por morte, auto-fire ao mirar, escuridão da luz do tema, o [respiro] (segundos mínimos entre o nascer de um
- * encontro e o seguinte; ele só vem depois que o bando caiu para poucos, e a morte do jogador não o encurta), os [grupos] em que o
- * encontro se divide (à frente, atrás e mais adiante, para o bando cercar), a distância em que nascem à frente, de [longeMin] a
- * [longeMax] células, o [fluxo]: com poucos bichos vivos, a cada tantos segundos um bicho nasce bem adiante no circuito e vem até o
- * jogador (a rua nunca fica vazia), e a [duracao] (s): o relógio do ritmo, o tempo de 70 mortes no passo certo (por morte, qualquer que seja a meta);
- * quem mata em bando mais depressa que ele espera o encontro seguinte (o bicho solto do fluxo não entra na conta, para o fluxo não afastar o bando), e quem apanha o recebe a cada [respiro]. Passados 9 min o respiro e o fluxo
- * caem pela metade e, passados 12, pela metade de novo.
+ * recebido (o HARD é no máximo o dobro do NORMAL; as mortes do HARD vêm dos bichos, do elite, dos projéteis e do flanco, não do dano),
+ * chance de vida por morte, auto-fire ao mirar (só com o jogador andando: parado e sem tocar, nenhuma dificuldade fecha a etapa), escuridão da luz do tema, os [grupos] em que o encontro se divide
+ * (o EASY, um, e o NORMAL, dois, nascem pela frente; o HARD, três, e o terceiro vem de trás e longe) (a distância em que nascem é a mesma nas três: [LONGE_DO_BANDO] células de raio, com caminho até 1,5 vez isso).
+ * O bando nasce de onde o jogador está, não da trilha, no arco da tela à frente dele, a 14 a 16 células (na tela, onde a névoa cobre só 20 a 30%: o Render mistura o recém-nascido ao fundo, transparente a opaco em 1,5 s), e nunca no semicírculo de trás a menos de 14 células.
+ * Quem morre volta a um mapa quieto por [CALMA_AO_VOLTAR] s, e o bando cresce de [PRIMEIRO_BANDO] ao cheio em [RAMPA] s: o HARD, sem isso, derrubava de novo logo depois de voltar.
+ * Não há relógio do ritmo: o tempo da partida vem de a luta ser contínua (o bando seguinte nasce quando o atual cai) e do tamanho do bando.
  *
- * Os números saem da simulação (`EquilibrioTest` confere o tempo e um piso de mortes por mapa; `TabelaDeMetricasTest`, com `METRICAS=1`, gera a tabela). O tempo
- * fecha: 8 a 10 min no NORMAL, até 14 no HARD, o EASY um pouco antes do NORMAL. A meta de mortes é o piloto cair 1 ou 2 vezes no NORMAL e 3 ou mais em toda
- * partida do HARD, mas hoje ela não fecha (`METRICAS.md`).
+ * Os números saem da simulação (`EquilibrioTest` confere o tempo, o vazio e um piso de mortes por mapa, com a trilha e o andarilho, e o que o dono vê com o humano; `TabelaDeMetricasTest`, com `METRICAS=1`,
+ * gera a tabela). As metas estão em `METRICAS.md`.
  */
 enum class Dificuldade(
     val minEncontro: Int,
@@ -37,16 +34,11 @@ enum class Dificuldade(
     val chanceDeVida: Double,
     val autoFire: Boolean,
     val escuridao: Double,
-    val respiro: Double,
     val grupos: Int,
-    val longeMin: Int,
-    val longeMax: Int,
-    val fluxo: Double,
-    val duracao: Double,
 ) {
-    EASY(4, 6, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 60.0, 1, 10, 16, 12.0, 480.0),
-    NORMAL(7, 10, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 60.0, 2, 6, 10, 13.0, 1000.0),
-    HARD(11, 16, 1.8, 1.56, 0.45, 4.2, 0.08, false, 1.4, 60.0, 3, 5, 9, 12.0, 620.0),
+    EASY(6, 7, 0.8, 0.8, 1.5, 0.6, 0.35, true, 0.7, 1),
+    NORMAL(8, 12, 1.4, 1.2, 0.8, 2.3, 0.1, false, 1.0, 2),
+    HARD(11, 16, 1.6, 1.56, 0.45, 4.2, 0.08, false, 1.4, 3),
 }
 
 /**
@@ -114,8 +106,8 @@ class Item(var x: Double, var y: Double, val tipo: TipoDeItem, val arma: String 
 /**
  * O jogo inteiro, sem Android: jogador, bichos, tiros, encontros, altares e contagem. A tela chama [passo] a cada quadro e
  * o [Render] desenha. [mortes] (de bichos) só sobe: morrer não tira nada. Posições em células; ângulo em radianos.
- * Os encontros nascem à frente no circuito; nos marcos de 20/40/60/80% da [meta] aparece um altar; em 90%, o chefe do tema.
- * [mortesIniciais] são as mortes que a corrente já tinha: [mortes] e os marcos contam o total, e os altares já passados não nascem.
+ * Os encontros nascem à frente de onde o jogador está; nos marcos de 20/40/60/80% da [meta] aparece um altar; em 90% (com meta pequena, 12 mortes antes do fim), o chefe do tema.
+ * [mortesIniciais] são as mortes que a corrente já tinha: [mortes] e os marcos contam o total, e os altares já passados não nascem, mas dão as armas.
  */
 class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semente: Long, mortesIniciais: Int = 0) {
     val tema = TEMAS.first { it.id == mapa.tema }
@@ -219,12 +211,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private val frota = Frota(mapa, sorteio)
     private val detector = DetectorDeMovimento()
     private val limiares = Progressao.limiares(meta)
-    private val limiarDoChefe = ceil(meta * 0.9).toInt()
+    private val limiarDoChefe = minOf(ceil(meta * 0.9).toInt(), maxOf(meta - 12, limiares.last() + 1)) // com meta pequena, 12 mortes de luta antes do fim (nunca antes do último altar), não 7 em segundos
     private var eventos = mutableListOf<Evento>()
     private var autor = AMBIENTE
     private var recarga = 0.0
-    private var tempoEncontro = PRIMEIRO_ENCONTRO
-    private var parado = 0.0
     private var golpeDoVeiculo = 0.0
     private var proximoAltar = limiares.count { it <= mortesIniciais }
     private var chefeNasceu = false
@@ -255,12 +245,12 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         achar(mapa.trilha.size)
         // O Chefe chama Rastejos, mesmo num tema que não os tem.
         (tema.bichos + tema.chefe + RASTEJO).distinct().forEach { tema.quadrosDe(it).preparar() }
+        repeat(proximoAltar) { i -> Progressao.arma(jogador, i, sorteio)?.let(::receber) } // a partida retomada leva as armas dos altares que a corrente já passou
     }
 
     fun passo(dt: Double, entrada: Entrada): Estado {
         eventos = mutableListOf()
         tempo += dt
-        ritmo += dt * META_DO_RITMO / dificuldade.duracao
         if (lentoRestante > 0) { lentoRestante -= dt; if (lentoRestante <= 0) escalaDeTempo = 1.0 }
         tremor = maxOf(0.0, tremor - dt * DECAIMENTO_DO_TREMOR)
         dor = maxOf(0.0, dor - dt * DECAIMENTO_DA_DOR)
@@ -286,6 +276,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             bichos.toList().forEach { if (!estados.atordoado(it)) it.tipo.passo(it, this, t) }
             mortos.removeAll { it.tempo += t; it.tempo > TipoDeBicho.DURACAO_DA_MORTE }
             itens.toList().forEach { item(it, t) }
+            if (itens.size > MAX_ITENS) itens.subList(0, itens.size - MAX_ITENS).clear() // o mais antigo some: uma partida longa não enche o chão
             portas(t)
             cenario(t)
             frota.reaparecer(t, jogador.x, jogador.y, veiculos)
@@ -295,9 +286,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
             if (jogador.vida <= 0) morrer()
         }
         desdeATroca += dt
-        bichoNaMira = voltandoEm <= 0 && alvoNaMira(jogador.arma, soBichos = true) != null
+        bichoNaMira = voltandoEm <= 0 && alvoNaMira(jogador.arma, soBichos = true)?.let { it is Bicho && it.idade >= Render.SURGIR } == true
         val andando = detector.passo(dt, jogador.x, jogador.y, if (dirigindo != null) ESCALA_DE_VEICULO else 1.0)
-        parado = if (andando) 0.0 else parado + dt
         return Estado(
             ceil(jogador.vida).toInt(), jogador.vidaMax, mortes, voltandoEm > 0, voltandoEm, andando, dirigindo != null, podeDirigir, escolha, eventos,
         )
@@ -487,7 +477,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         desdeOTiro += dt
         recarga -= dt
         if (recarga > 0) return
-        if (!e.atirar && !(dificuldade.autoFire && alvoAlcancavel(a))) return
+        if (!e.atirar && !(dificuldade.autoFire && detector.fazendo && alvoAlcancavel(a))) return
         if (a.municao >= 0) {
             val resta = j.municao[a.id] ?: 0
             if (resta <= 0) { naMao(j.armas.first()); return }
@@ -507,10 +497,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (a.municao >= 0 && j.municao[a.id] == 0) naMao(j.armas.first()) // acabou: volta à Pistola
     }
 
-    /** O alvo mais perto na mira é um bicho dentro do alcance da arma? O auto-fire só atira nesse caso (nunca num barril ou móvel). */
+    /** O alvo mais perto na mira é um bicho dentro do alcance da arma? O auto-fire só atira nesse caso (nunca num barril ou móvel) e só no bicho que já surgiu do fundo ([Render.SURGIR]): o recém-nascido ainda é quase invisível. */
     private fun alvoAlcancavel(a: Arma): Boolean {
         val alcance = a.alcanceCom(jogador)
-        return alvoNaMira(a)?.let { it is Bicho && hypot(it.x - jogador.x, it.y - jogador.y) <= alcance } == true
+        return alvoNaMira(a)?.let { it is Bicho && it.idade >= Render.SURGIR && hypot(it.x - jogador.x, it.y - jogador.y) <= alcance } == true
     }
 
     /**
@@ -607,11 +597,15 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Volta no último altar, de vida cheia, com armas e melhorias; os bichos somem: ponto seguro de verdade. */
     private fun renascer() {
+        if (bichos.any { it.tipo === tema.chefe }) chefeNasceu = false // o chefe apagado volta pelo centro do grupo
         jogador.x = ultimoAltar.x
         jogador.y = ultimoAltar.y
         jogador.vida = jogador.vidaMax.toDouble()
         bichos.clear()
-        soltos.clear()
+        rarefeito = 0.0
+        desdeOBando = 0.0
+        calma = CALMA_AO_VOLTAR
+        desdeAVolta = 0.0
         mortos.clear()
         estados.limpar()
         projeteis.clear()
@@ -665,7 +659,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (i >= 0) mover(b, i % mapa.largura + 0.5, i / mapa.largura + 0.5, passo)
     }
 
-    /** O bicho cai. Com [contar] falso (a Bolha que estoura sozinha) não vai para a meta, os abatidos nem solta loot. */
+    /** O bicho cai. Com [contar] falso (a Bolha que estoura sozinha) não vai para a meta, os abatidos nem solta loot; o estouro do ambiente (Bolha, barril solto) também só conta com o jogador andando (D6). */
     internal fun matar(b: Bicho, contar: Boolean = true) {
         bichos -= b
         b.fase = Fase.MORRENDO
@@ -675,10 +669,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         evento(TipoDeEvento.BICHO_MORREU, b.tipo.id, b.x, b.y)
         particulas.gosma(b.x, b.y, 0.45, Particulas.corDoBicho(b.quadros), 18)
         if (b.tipo === tema.chefe) cameraLenta(0.5, 0.3)
-        val doFluxo = soltos.remove(b)
-        if (contar) {
+        if (contar && (autor != AMBIENTE || detector.fazendo)) {
             mortes++
-            if (!doFluxo) mortesForaDoFluxo++
             combo.matou()
             abatidos.merge(autor, 1, Int::plus)
             // O elite solta munição em dobro e, fora do HARD (onde a vida é rara), sempre solta vida.
@@ -853,60 +845,76 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     // ---- encontros, altares e chefe
 
+    /** Os caminhos do jogador até onde está o bicho (o mesmo campo de custos do [Piloto]). */
+    private val caminhos by lazy { Rota(this) }
+
+    /** O custo de caminho (a `Rota` pesa lava, areia, moita e a vizinha de perigo: só no chão comum é em células) do jogador a (x, y), -1 se não chega ou se passa de [LIMITE_DO_CAMINHO] (o campo só vai até lá). */
+    internal fun caminhoAte(x: Double, y: Double): Double {
+        caminhos.ate(jogador.x.toInt(), jogador.y.toInt(), LIMITE_DO_CAMINHO)
+        return caminhos.custoEm(x.toInt(), y.toInt()).let { if (it !in 0..LIMITE_DO_CAMINHO) -1.0 else it / 10.0 }
+    }
+
+    /** (x, y) fica dentro da grade, a uma célula da borda (onde o corpo e a vista ainda cabem). */
+    internal fun noMapa(x: Double, y: Double) = x in 1.0..mapa.largura - 1.0 && y in 1.0..mapa.altura - 1.0
+
+    /** (x, y) fica no semicírculo de trás do jogador, a menos de [LONGE_DE_TRAS] células: onde um bicho nascer assusta e não deixa ver o bando chegar. */
+    internal fun atrasEPerto(x: Double, y: Double) = hypot(x - jogador.x, y - jogador.y) < LONGE_DE_TRAS && adiante(x, y) < 0
+
     /** Acha na trilha o ponto mais perto do jogador, a até [janela] pontos do atual (a trilha é um anel). */
     private fun achar(janela: Int) {
         val t = mapa.trilha
         progresso = (-janela..janela).map { (progresso + it).mod(t.size) }.minBy { hypot(t[it].x - jogador.x, t[it].y - jogador.y) }
     }
 
-    private fun visivel(x: Double, y: Double): Boolean {
-        val j = jogador
-        val erro = (atan2(y - j.y, x - j.x) - j.angulo + PI).mod(2 * PI) - PI
-        return abs(erro) < CAMPO_DE_VISAO && linhaLivre(j.x, j.y, x, y)
-    }
+    /** O ângulo, em radianos de 0 a PI, entre o olhar do jogador e (x, y). */
+    private fun desvio(x: Double, y: Double) = abs((atan2(y - jogador.y, x - jogador.x) - jogador.angulo + PI).mod(2 * PI) - PI)
 
-    /** Há quantos segundos há poucos bichos vivos (o fluxo conta só este tempo). */
+    internal fun visivel(x: Double, y: Double, campo: Double = CAMPO_DE_VISAO) = desvio(x, y) < campo && linhaLivre(jogador.x, jogador.y, x, y)
+
+    /** Há quantos segundos há poucos bichos na luta (o bando caiu), e há quantos o último bando nasceu. */
     private var rarefeito = 0.0
+    private var desdeOBando = 0.0
+    private var olharAntes = jogador.angulo
+    /** Segundos que faltam de calma depois de renascer: nenhum bando nasce antes (junto com a espera do altar, a maior das duas vale, não a soma). */
+    private var calma = 0.0
     private var primeiroEncontro = true
-
-    /** Os bichos soltos do fluxo ainda vivos, e as mortes que não vieram deles: só estas fazem o relógio do ritmo esperar (o fluxo não segura o bando seguinte). */
-    private val soltos = HashSet<Bicho>()
-    private var mortesForaDoFluxo = 0
-    /** O relógio do ritmo: soma [Dificuldade.duracao] a cada passo, para trocar a dificuldade no meio mudar o ritmo daí em diante, não desde o tempo 0. */
-    private var ritmo = 0.0
+    /** Segundos desde que voltou da morte: o bando cresce de [PRIMEIRO_BANDO] ao cheio em [RAMPA] s (um bando cheio do HARD logo depois da calma derrubava de novo: laço de morte). Sem morte, já é o cheio. */
+    private var desdeAVolta = RAMPA
 
     private fun encontros(dt: Double) {
         achar(JANELA_DA_TRILHA)
+        desdeAVolta += dt
         if (!chefeNasceu && mortes >= limiarDoChefe) nascerChefe()
-        tempoEncontro -= dt
-        rarefeito = if (bichos.size <= POUCOS_BICHOS) rarefeito + dt else 0.0
-        // Passados 9 min a partida aperta (respiro e fluxo pela metade) e, passados 12, de novo: quem morre muito não leva o alarme além do teto.
-        val aperto = if (tempo > APERTAR_DEPOIS) (if (tempo > APERTAR_DE_NOVO) 0.25 else 0.5) else 1.0
-        // O ritmo: [Dificuldade.duracao] é o tempo de 70 mortes, qualquer que seja a meta; quem já matou em bando mais que o relógio pede o encontro seguinte, e o bicho solto do fluxo não conta (a partida retomada anda no mesmo passo).
-        val adiantado = mortesForaDoFluxo > ritmo
-        // O encontro seguinte nasce quando o bando atual caiu para poucos (luta contínua), depois do respiro, ou à força se o bando não cai.
-        if (tempoEncontro > 0 || adiantado || bichos.size >= MAX_VIVOS || (bichos.size > POUCOS_BICHOS && tempoEncontro > -ESPERA_MAXIMA)) {
-            // O fluxo: com poucos bichos vivos, a cada [Dificuldade.fluxo] s sai um, bem adiante no circuito, e vem até o jogador (a rua nunca fica vazia).
-            if (rarefeito >= dificuldade.fluxo * aperto) {
-                rarefeito = 0.0
-                val c = centroDoGrupo(FLUXO, 0)
-                val tipo = sortearTipos().random(sorteio)
-                soltos += Bicho(tipo, c.x, c.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo)).also { bichos += it }
-            }
-            return
-        }
-        tempoEncontro = dificuldade.respiro * aperto
-        // Quem fica parado leva o encontro mais perto, devagar (no máximo 6 células a menos, e nunca a menos de DISTANCIA_SEGURA).
-        val aproximar = minOf(6.0, parado / 5).toInt()
-        val centros = (0 until dificuldade.grupos).map { centroDoGrupo(it, aproximar) }
+        // A cada quadro com mais de MAX_VIVOS - minEncontro vivos (o bando seguinte não caberia), quem ficou para trás, longe e fora da tela, abre a vaga (o mais longe primeiro): no HARD, o grupo de trás some aos 5 s se ainda está a mais de 12 células.
+        bichos.forEach { it.foraDaTela = if (desvio(it.x, it.y) < CAMPO_DE_VISAO) 0.0 else it.foraDaTela + dt }
+        val vaga = bichos.size + dificuldade.minEncontro - MAX_VIVOS
+        if (vaga > 0) bichos.filter { it.tipo !== tema.chefe && it.idade > RECEM_NASCIDO && it.foraDaTela > SUMICO_FORA_DA_TELA && desvio(it.x, it.y) > PI / 2 && hypot(it.x - jogador.x, it.y - jogador.y) > PERTO_DO_BANDO }
+            .sortedByDescending { hypot(it.x - jogador.x, it.y - jogador.y) }.take(vaga).forEach { bichos -= it; estados.esquecer(it) }
+        // só conta quem está na luta: à frente, ou colado, ou recém-nascido (o bando que acabou de nascer, longe, ainda vem); o bando que o jogador passou e segue de longe, atrás, não segura o seguinte
+        rarefeito = if (bichos.count { it.idade < RECEM_NASCIDO || hypot(it.x - jogador.x, it.y - jogador.y).let { d -> d < PERTO_DO_BANDO && (adiante(it.x, it.y) >= 0 || d < COLADO) } } <= POUCOS_BICHOS) rarefeito + dt else 0.0
+        desdeOBando += dt
+        calma = maxOf(0.0, calma - dt)
+        // Luta contínua: o encontro seguinte nasce quando o bando atual caiu para poucos, depois de um respiro curto (longo só com o jogador perto do altar), ou à força se o bando não cai.
+        val hora = if (primeiroEncontro) desdeOBando >= PRIMEIRO_ENCONTRO else rarefeito >= (if (altar?.let { hypot(it.x - jogador.x, it.y - jogador.y) < ALTAR_PERTO } == true) ESPERA_COM_ALTAR else RESPIRO) || desdeOBando >= ESPERA_MAXIMA
+        // O bando nasce no rumo do olhar: com a vista girando (mais de GIRO_RAPIDO rad/s) ele nasceria de lado e chegaria pelas costas; espera a vista firmar (o bando forçado não espera).
+        val girando = abs((jogador.angulo - olharAntes + PI).mod(2 * PI) - PI) > dt * GIRO_RAPIDO
+        olharAntes = jogador.angulo
+        if (!hora || calma > 0 || girando && desdeOBando < ESPERA_MAXIMA || bichos.size >= MAX_VIVOS) return
+        val centros = (0 until dificuldade.grupos).mapNotNull { centroDoGrupo(it) }
+        if (centros.isEmpty()) return // nenhum ponto com caminho que não seja atrás e perto: o bando espera o quadro seguinte
+        rarefeito = 0.0
+        desdeOBando = 0.0
         val tipos = sortearTipos()
         // O primeiro encontro é um aquecimento (a partida não acaba numa cadeia de barris nem num atropelo); nenhum passa do teto de bichos vivos.
-        val tamanho = if (primeiroEncontro) PRIMEIRO_BANDO else sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
+        val cheio = sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
+        val primeiro = if (dificuldade == Dificuldade.HARD) PRIMEIRO_BANDO_DO_HARD else PRIMEIRO_BANDO
+        val tamanho = if (primeiroEncontro) PRIMEIRO_BANDO else primeiro + ((cheio - primeiro) * minOf(1.0, desdeAVolta / RAMPA)).toInt()
         primeiroEncontro = false
         repeat(minOf(tamanho, MAX_VIVOS - bichos.size)) { i ->
             val centro = centros[i % centros.size]
-            // longe de barril: um bando colado nele cai todo numa explosão em cadeia
-            val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { !bloqueia(it.x.toInt(), it.y.toInt()) }
+            val aVista = visivel(centro.x, centro.y) // o centro à vista (campo aberto) leva o grupo à vista, espalhado: escondido, todo ponto à vista é recusado
+            // longe de barril: um bando colado nele cai todo numa explosão em cadeia; nenhum bicho do espalhado nasce atrás e perto, nem à vista se o centro está escondido
+            val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { noMapa(it.x, it.y) && !bloqueia(it.x.toInt(), it.y.toInt()) && !atrasEPerto(it.x, it.y) && (aVista || !visivel(it.x, it.y)) && caminhoAte(it.x, it.y) >= 0 }
             val ponto = pontos.firstOrNull { p -> quebraveis.none { it.tipo is Explosivo && hypot(it.x - p.x, it.y - p.y) < LONGE_DO_BARRIL } } ?: pontos.firstOrNull() ?: centro
             val tipo = tipos.random(sorteio)
             bichos += Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
@@ -914,23 +922,35 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         evento(TipoDeEvento.NASCEU_ENCONTRO, "", centros[0].x, centros[0].y)
     }
 
-    /**
-     * Onde nasce o grupo [k] do encontro, fora da vista, nunca a menos de [DISTANCIA_SEGURA] células do jogador (a punição de
-     * [aproximar] só desconta até esse piso): o 0 à frente no circuito (de [Dificuldade.longeMin] a [Dificuldade.longeMax]), o 1 atrás,
-     * cortando a volta (2 a menos), e o 2, para o HARD, mais adiante (2 a 8 além do máximo), para o bando chegar de todos os lados.
-     */
-    private fun centroDoGrupo(k: Int, aproximar: Int): Ponto {
-        val candidatos = (1..8).map {
-            val passos = when (k) {
-                0 -> maxOf(sorteio.nextInt(dificuldade.longeMin, dificuldade.longeMax + 1) - aproximar, DISTANCIA_SEGURA)
-                1 -> -maxOf(sorteio.nextInt(dificuldade.longeMin - 2, dificuldade.longeMax - 1), DISTANCIA_SEGURA)
-                FLUXO -> sorteio.nextInt(FLUXO_MIN, FLUXO_MAX + 1)
-                else -> sorteio.nextInt(dificuldade.longeMax + 2, dificuldade.longeMax + 9)
+    /** Até [TENTATIVAS] pontos sorteados a [LONGE_DO_BANDO] a [LONGE_DO_BANDO] + [LARGURA_DO_RAIO] células de raio, com caminho até 1,5 vez isso: à frente (até [ARCO_DA_FRENTE] rad do olhar), ou de trás a [LONGE_DE_TRAS] ou mais; nenhum atrás e perto nem sem caminho até o jogador. */
+    private fun candidatos(deTras: Boolean): List<Ponto> {
+        val j = jogador
+        val minimo = if (deTras) LONGE_DE_TRAS else LONGE_DO_BANDO.toDouble()
+        val maximo = minimo + LARGURA_DO_RAIO
+        return (1..TENTATIVAS).mapNotNull {
+            val desvio = (if (deTras) sorteio.nextDouble(PI / 2, PI) else sorteio.nextDouble(0.0, ARCO_DA_FRENTE)) * if (sorteio.nextBoolean()) 1 else -1
+            val raio = sorteio.nextDouble(minimo, maximo)
+            Ponto(j.x + raio * cos(j.angulo + desvio), j.y + raio * sin(j.angulo + desvio)).takeIf {
+                noMapa(it.x, it.y) && cabe(it.x, it.y) && !atrasEPerto(it.x, it.y) && caminhoAte(it.x, it.y) in 0.0..maximo * 1.5 && campoDoJogador()[it.y.toInt() * mapa.largura + it.x.toInt()] >= 0
             }
-            mapa.trilha[(progresso + passos).mod(mapa.trilha.size)]
         }
-        return candidatos.firstOrNull { !visivel(it.x, it.y) } ?: candidatos.last()
     }
+
+    /**
+     * Onde nasce o grupo [k] do encontro, a partir de onde o jogador está: o grupo [ATRAS], do HARD, vem de trás, mas só a [LONGE_DE_TRAS] células ou mais; os outros vêm pela frente de quem anda, a [LONGE_DO_BANDO] células,
+     * no arco da tela ([ARCO_DA_FRENTE]), com caminho até eles e o mais adiantado no rumo do olhar, à vista de preferência (sem nenhum à vista, só o escondido com caminho de até [CAMINHO_ESCONDIDO] vez a distância reta): a 14 a 16 células a névoa cobre pouco, então o bando nasce na tela e o Render o faz surgir do fundo (transparente a opaco em 1,5 s); parado ou andando, o raio é o mesmo.
+     * Um bicho escondido atrás de parede, perto, é passado por quem anda (os bichos são mais lentos) e chega por trás sem ser visto: medido, o escondido triplicava o contato sem ver por minuto.
+     * Sem ponto à frente (de cara para uma parede) só o HARD recebe o grupo de trás, longe. Nulo se não achou nenhum: nasce assim que há ponto; na lava ou na areia que prende, espera o jogador sair.
+     */
+    private fun centroDoGrupo(k: Int): Ponto? {
+        val tras = { candidatos(true).randomOrNull(sorteio) }
+        if (k == ATRAS) return tras()
+        val frente = candidatos(false)
+        return (frente.filter { visivel(it.x, it.y) }.ifEmpty { frente.filter { caminhoAte(it.x, it.y) <= CAMINHO_ESCONDIDO * hypot(it.x - jogador.x, it.y - jogador.y) } }).maxByOrNull { adiante(it.x, it.y) } ?: if (dificuldade == Dificuldade.HARD) tras() else null
+    }
+
+    /** Quantas células (x, y) está adiante do jogador, no rumo do olhar (negativo, atrás). */
+    private fun adiante(x: Double, y: Double) = (x - jogador.x) * cos(jogador.angulo) + (y - jogador.y) * sin(jogador.angulo)
 
     /** Os tipos de um encontro: no máximo dois, e um tipo que o jogador ainda não viu vem sozinho. */
     private fun sortearTipos(): List<TipoDeBicho> {
@@ -940,9 +960,11 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     }
 
     private fun nascerChefe() {
+        if (calma > 0) return
+        val c = centroDoGrupo(0) ?: return
         chefeNasceu = true
-        bichos += Bicho(tema.chefe, mapa.marco.x, mapa.marco.y, quadros = tema.quadrosDe(tema.chefe))
-        evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id, mapa.marco.x, mapa.marco.y)
+        bichos += Bicho(tema.chefe, c.x, c.y, quadros = tema.quadrosDe(tema.chefe))
+        evento(TipoDeEvento.NASCEU_ENCONTRO, tema.chefe.id, c.x, c.y)
     }
 
     private fun altares() {
@@ -1020,24 +1042,49 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val GOLPE_MAXIMO = 60.0
         private const val COLETA = 0.4
         private const val VOO_DO_ITEM = 8.0
+        /** O teto de itens soltos no chão (vida e munição que ninguém pegou): o mais antigo sai primeiro. */
+        internal const val MAX_ITENS = 64
         private const val VOO_DO_ESTILHACO = 7.0
         private const val VIDA_DO_ITEM = 25.0
         private const val PRIMEIRO_ENCONTRO = 3.0
-        private const val PRIMEIRO_BANDO = 5
-        private const val META_DO_RITMO = 70
+        private const val PRIMEIRO_BANDO = 4
+        private const val PRIMEIRO_BANDO_DO_HARD = 3
+        /** Segundos para o bando voltar ao tamanho cheio depois de voltar da morte. */
+        private const val RAMPA = 120.0
+        /** O bicho com menos disto (s) de vida ainda vem: conta como na luta e, atrás, não dá a vaga ao bando seguinte. */
+        private const val RECEM_NASCIDO = 5.0
+        /** Segundos fora da tela para a vaga poder tirar o bicho: quem acabou de sair do campo de visão não some. */
+        private const val SUMICO_FORA_DA_TELA = 2.0
+        /** Bicho atrás, a menos disto (células), ainda conta para o bando não ter caído. */
+        private const val COLADO = 3.0
         private const val LONGE_DO_BARRIL = 4.5
-        private const val APERTAR_DEPOIS = 540.0
-        private const val APERTAR_DE_NOVO = 720.0
-        /** Passos da trilha entre o jogador e o bando que nasce (a punição por ficar parado não passa daqui). */
-        private const val DISTANCIA_SEGURA = 6
-        /** O grupo do fluxo, e a distância no circuito, em passos, a que ele nasce. */
-        private const val FLUXO = 3
-        private const val FLUXO_MIN = 40
-        private const val FLUXO_MAX = 56
-        /** Com tantos bichos vivos ou menos, o bando conta como caído e o próximo encontro pode nascer. */
+        /** Nada nasce no semicírculo de trás a menos disto (células) do jogador. */
+        internal const val LONGE_DE_TRAS = 14.0
+        /** O grupo que nasce de trás (o terceiro, só no HARD), os pontos sorteados por grupo e o arco, em radianos, à frente onde os outros nascem (dentro do campo da tela, `atan(Render.PLANO)` = 0,64). */
+        private const val ATRAS = 2
+        private const val TENTATIVAS = 40
+        /** O raio, em linha reta, do sorteio de onde o bando nasce (o mesmo nas três dificuldades; o caminho até o ponto pode custar até 1,5 vez o máximo) e a largura do sorteio. */
+        private const val LONGE_DO_BANDO = 14
+        private const val LARGURA_DO_RAIO = 2
+        /** O custo de caminho (décimos de célula: 240 = 24 células de chão) até onde o campo do jogador vai: cobre o raio de nascer. */
+        internal const val LIMITE_DO_CAMINHO = 240
+        private const val ARCO_DA_FRENTE = 0.6
+        /** O ponto escondido (nenhum à vista) só vale com caminho de até 1,2 vez a distância reta: o bando sai da cobertura à frente, não dá a volta por fora da tela (D1). */
+        private const val CAMINHO_ESCONDIDO = 1.2
+        /** Bicho a menos disto (células) do jogador está na luta; mais longe, não (o bando seguinte não espera quem fica para trás). */
+        internal const val PERTO_DO_BANDO = 12.0
+        /** Segundos que o bando espera cair para poucos antes de o seguinte nascer (para recarregar e pegar o loot), e quando o jogador está perto do altar (para dar tempo de pegá-lo). */
+        internal const val RESPIRO = 1.5
+        internal const val ESPERA_COM_ALTAR = 8.0
+        /** Quem morre volta a um mapa quieto: nenhum bando nasce nestes segundos (senão a morte vira laço: volta, o bando chega, morre). */
+        internal const val CALMA_AO_VOLTAR = 7.0
+        /** O jogador a menos disto (células) do altar: só então a espera é a [ESPERA_COM_ALTAR] (quem caça longe dele não fica sem bicho). */
+        internal const val ALTAR_PERTO = 15.0
+        /** Com tantos bichos na luta ou menos, o bando conta como caído e o próximo encontro pode nascer. */
         private const val POUCOS_BICHOS = 2
-        /** Segundos além do respiro que o jogo espera o bando cair antes de mandar o encontro seguinte mesmo assim. */
-        private const val ESPERA_MAXIMA = 25.0
+        /** Segundos que o jogo espera o bando cair antes de mandar o encontro seguinte mesmo assim. */
+        private const val ESPERA_MAXIMA = 30.0
+        private const val GIRO_RAPIDO = 1.0
         /** O teto de bichos vivos: nenhum encontro o passa (a `RegraDaCidade` também conta com ele). */
         internal const val MAX_VIVOS = 16
         private val VIZINHA_X = intArrayOf(1, -1, 0, 0)

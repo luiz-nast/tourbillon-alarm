@@ -40,8 +40,8 @@ internal class Rota(private val p: Partida) {
     /** A célula é lava ou areia que prende. */
     fun perigosa(cx: Int, cy: Int) = m.celula(cx, cy).let { it.danoPorSegundo > 0 || it.prende }
 
-    /** Refaz o campo para a célula (cx, cy), se ela ou o mapa mudaram desde a última vez. */
-    fun ate(cx: Int, cy: Int) {
+    /** Refaz o campo para a célula (cx, cy), se ela ou o mapa mudaram desde a última vez, só até o custo [limite] (o mesmo em toda chamada de uma `Rota`: fora dele o custo é -1 ou passa do limite). */
+    fun ate(cx: Int, cy: Int, limite: Int = Int.MAX_VALUE) {
         val d = cy * m.largura + cx
         if (d == destino && geracao == p.geracaoDoMapa) return
         destino = d
@@ -56,6 +56,7 @@ internal class Rota(private val p: Partida) {
             val i = (topo and 0xFFFFFFFFL).toInt()
             val c = (topo ushr 32).toInt()
             if (c > custo[i]) continue
+            if (c > limite) break
             val x = i % m.largura
             val y = i / m.largura
             for (k in VIZINHAS.indices) {

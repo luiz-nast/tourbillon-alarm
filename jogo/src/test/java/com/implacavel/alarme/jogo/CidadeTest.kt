@@ -1,6 +1,8 @@
 package com.implacavel.alarme.jogo
 
 import java.util.concurrent.Executors
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -215,13 +217,13 @@ class CidadeTest {
         assertNotEquals(SpritesDeCidade.todas.getValue("torre-acesa").pixels.toList(), SpritesDeCidade.todas.getValue("torre-apagada").pixels.toList())
     }
 
-    /** Um ponto na rua a 6 células de uma janela de prédio com cômodo livre atrás. */
-    private fun seisCelulasDeUmaJanela(): Pair<Double, Double> {
+    /** Um ponto na rua a 6 células de uma janela de prédio com cômodo livre atrás, e o ângulo (rad) de lá para a janela. */
+    private fun seisCelulasDeUmaJanela(): Triple<Double, Double, Double> {
         return (0 until mapa.altura).flatMap { y -> (0 until mapa.largura).map { it to y } }.filter { (jx, jy) -> mapa.celula(jx, jy).janela }.firstNotNullOf { (jx, jy) ->
             listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).firstNotNullOfOrNull { (dx, dy) ->
                 val dentro = mapa.celula(jx - dx, jy - dy)
                 val fora = mapa.celula(jx + 6 * dx, jy + 6 * dy)
-                if (dentro.teto != null && dentro.passavel && dentro.objeto == null && fora.teto == null && (1..6).all { mapa.celula(jx + it * dx, jy + it * dy).let { c -> c.passavel && c.objeto == null } }) (jx + 6 * dx + 0.5) to (jy + 6 * dy + 0.5) else null
+                if (dentro.teto != null && dentro.passavel && dentro.objeto == null && fora.teto == null && (1..6).all { mapa.celula(jx + it * dx, jy + it * dy).let { c -> c.passavel && c.objeto == null } }) Triple(jx + 6 * dx + 0.5, jy + 6 * dy + 0.5, atan2(-dy.toDouble(), -dx.toDouble())) else null
             }
         }
     }
@@ -250,12 +252,24 @@ class CidadeTest {
         assertTrue("o Cuspidor não atirou pela janela: ${p.bichos.map { "${it.tipo.id} ${it.x} ${it.y} ${it.fase} vida ${it.vida}" }} atirador ${atirador.x},${atirador.y} jog ${p.jogador.x},${p.jogador.y} janela $quebradas ${p.projeteis.size}", p.jogador.vida < vida)
     }
 
+    /** Nada nasce atrás e perto: de costas para a janela a 6 células nenhuma vidraça quebra e nenhum Cuspidor atira de lá; de frente para ela, a emboscada vem. */
+    @Test fun deCostasParaAJanelaNaoHaEmboscada() {
+        val (x, y, aJanela) = seisCelulasDeUmaJanela()
+        for ((angulo, quebra) in listOf(aJanela to true, aJanela + PI to false)) {
+            val p = partida()
+            p.bichosDoTema = listOf(RASTEJO)
+            p.em(x, y); p.jogador.vida = 1e9; p.jogador.angulo = angulo
+            repeat((60.0 / dt).toInt()) { p.bichos.clear(); p.passo(dt, Entrada()) }
+            assertEquals("olhando a ${angulo / PI} PI", quebra, p.vidroQuebrado.any { it })
+        }
+    }
+
     @Test fun comOTetoDeBichosCheioNaoHaEmboscada() {
         val p = partida()
         val (x, y) = seisCelulasDeUmaJanela()
         p.em(x, y); p.jogador.vida = 1e9
         repeat((60.0 / dt).toInt()) {
-            while (p.bichos.size < 16) p.bichos += Bicho(RASTEJO, 1.5, 1.5)
+            while (p.bichos.size < 16) p.bichos += Bicho(RASTEJO, x + 1, y) // perto: o bicho longe e fora da vista some
             p.passo(dt, Entrada())
         }
         assertTrue(p.bichos.none { it.tipo.id == "cuspidor" })

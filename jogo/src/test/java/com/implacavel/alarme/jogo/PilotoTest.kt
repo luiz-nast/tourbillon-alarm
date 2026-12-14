@@ -108,10 +108,11 @@ class PilotoTest {
         assertEquals(PISTOLA.id, p.jogador.arma.id)
     }
 
+    /** A semente 1 sorteia, em cada altar, uma carta sem custo (em 1 de 12 sementes as duas cartas custam e ele fica com a primeira). */
     @Test fun pegaOsAltaresEEscolheAMelhoriaSemCusto() {
-        val p = Partida(Mapa.carregar("exemplo"), 10, Dificuldade.EASY, 1)
+        val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.EASY, 1)
         val piloto = Piloto()
-        repeat(30 * 240) { if (p.mortes < 10) p.passo(dt, piloto.entrada(p)) }
+        repeat(30 * 240) { if (p.mortes < 40) p.passo(dt, piloto.entrada(p)) } // os altares vêm aos 10, 14 e 28 mortes: duas armas e uma melhoria (o seguinte, aos 42)
         assertTrue("sem arma nova: ${p.jogador.armas.map { it.id }}", p.jogador.armas.size >= 3)
         assertTrue("sem melhoria", p.jogador.melhorias.isNotEmpty())
         assertTrue("escolheu uma carta com custo", p.jogador.melhorias.all { it.custo == null })
@@ -179,5 +180,25 @@ class PilotoTest {
         val piloto = Piloto()
         repeat(30 * 3) { p.passo(dt, piloto.entrada(p)) }
         assertTrue("a bolha explodiu em cima dele: ${p.jogador.vida}", p.jogador.vida > 90.0)
+    }
+
+    /** O quanto o piloto vira com um Rastejo a 4 células, `lado` (1 esquerda, -1 direita) a 90 graus do olhar: fora do campo da tela, só o humano que apanhou o vê. */
+    private fun virar(piloto: Piloto, lado: Double, apanhou: Boolean, idade: Double = Render.SURGIR): Double {
+        val p = Partida(Mapa.carregar("grande"), 70, Dificuldade.EASY, 1)
+        p.jogador.angulo = 0.0
+        val b = Bicho(RASTEJO, p.jogador.x, p.jogador.y + 4 * lado).also { it.idade = idade; p.bichos += it }
+        assertTrue("sem linha livre até o bicho", p.linhaLivre(p.jogador.x, p.jogador.y, b.x, b.y))
+        piloto.entrada(p)
+        if (apanhou) p.jogador.vida -= 5
+        repeat(7) { p.passo(dt, Entrada()) }
+        return piloto.entrada(p).virar
+    }
+
+    @Test fun oHumanoSoVeOQueEstaNaTelaEViraAoApanhar() {
+        assertEquals("o piloto comum vira para o bicho ao lado", 0.4, virar(Piloto(), 1.0, false), 1e-9)
+        assertEquals("o humano não vê o bicho a 90 graus", virar(Piloto(humano = true), 1.0, false), virar(Piloto(humano = true), -1.0, false), 1e-9)
+        assertEquals("apanhou: vira para a esquerda", 0.4, virar(Piloto(humano = true), 1.0, true), 1e-9)
+        assertEquals("apanhou: vira para a direita", -0.4, virar(Piloto(humano = true), -1.0, true), 1e-9)
+        assertEquals("o humano não vê o recém-nascido, quase transparente", 0.0, virar(Piloto(humano = true), 1.0, true, idade = 0.0), 1e-9)
     }
 }

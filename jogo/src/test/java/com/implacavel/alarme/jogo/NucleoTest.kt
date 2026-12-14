@@ -1,6 +1,7 @@
 package com.implacavel.alarme.jogo
 
 import java.io.File
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -79,9 +80,23 @@ class NucleoTest {
         repeat(3) { p.passo(dt, Entrada()) }
         assertEquals(50, p.mortes)
         assertNull(p.altar) // 14, 28 e 42 já passaram; o próximo é o de 56
+        assertEquals("a partida retomada leva as armas dos altares passados (os de índice 0 e 2)", 3, p.jogador.armas.size)
         val chefe = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 63)
         chefe.passo(dt, Entrada())
         assertTrue(chefe.bichos.any { it.tipo === chefe.tema.chefe })
+    }
+
+    /** O chefe nasce pelo centro do grupo (perto de quem joga, não no marco) e, se o jogador morre com ele vivo, volta depois da calma. */
+    @Test fun oChefeNasceNaFrenteEVoltaDepoisDeMorrer() {
+        val p = Partida(Mapa.carregar("exemplo"), 70, Dificuldade.NORMAL, 1, mortesIniciais = 63)
+        p.passo(dt, Entrada())
+        val chefe = p.bichos.single { it.tipo === p.tema.chefe }
+        assertTrue("nasce a menos de 20 células do jogador", hypot(chefe.x - p.jogador.x, chefe.y - p.jogador.y) < 20.0)
+        p.jogador.vida = 0.0
+        repeat((Partida.TEMPO_VOLTA / dt).toInt() + 5) { p.passo(dt, Entrada()) }
+        assertTrue("o renascer apagou o chefe", p.bichos.none { it.tipo === p.tema.chefe })
+        repeat(((Partida.CALMA_AO_VOLTAR + 1) / dt).toInt()) { p.passo(dt, Entrada()) }
+        assertTrue("passada a calma o chefe volta", p.bichos.any { it.tipo === p.tema.chefe })
     }
 
     @Test fun bichoQueAtiraFereOJogadorEMaisNinguem() {

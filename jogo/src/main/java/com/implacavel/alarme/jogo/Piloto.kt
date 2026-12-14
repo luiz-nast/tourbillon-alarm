@@ -17,9 +17,14 @@ import kotlin.random.Random
  * - pega a vida e a munição que ficaram um pouco fora do ímã;
  * - com [dirige], entra no veículo parado perto quando o bando é grande, atropela e sai quando ele está para explodir ou a luta acaba;
  * - se não sai do lugar, dá um passo de lado e refaz o caminho: nunca fica preso em porta nem em móvel.
+ * - o [andarilho] larga a trilha por trechos e anda à toa pelo mapa, como o dono caçando bicho;
+ * - o [humano] só vê o campo da tela (`atan(Render.PLANO)`) e o bicho que o [Render] já mostra pela metade (idade de [Render.SURGIR] / 2): escolhe alvo só dentro dele e, ao apanhar, vira para o bicho mais perto, de onde vier.
+ * - a [bussola] é um humano que só segue a bússola da tela ([Partida.destino]: o altar, senão o próximo lugar), sem a trilha nem o rumo do circuito.
+ * - o [lento] (com o humano andarilho) anda a [VELOCIDADE_DO_LENTO] da velocidade e gira pela metade: o dono às 4h, mais lento que o robô.
  * Um piloto por partida: guarda o campo de caminhos e o tempo das suas decisões.
  */
-class Piloto(var dirige: Boolean = true, semente: Long = 1) {
+class Piloto(var dirige: Boolean = true, semente: Long = 1, private val andarilho: Boolean = false, humano: Boolean = false, private val bussola: Boolean = false, private val lento: Boolean = false) {
+    private val humano = humano || bussola
     private val acaso = Random(semente)
     private var rota: Rota? = null
     private var alvoNaTrilha = -1
@@ -39,6 +44,10 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
     private var fuga = 0.0 to 0.0
     private var tremida = 0.0
     private var lutaDesde = -1.0
+    private var vagando = true
+    private var trechoAte = acaso.nextDouble(60.0, 90.0)
+    private var vagarPara: Ponto? = null
+    private var vidaVista = Double.MAX_VALUE
 
     fun entrada(p: Partida): Entrada {
         if (p.voltandoEm > 0) { alvoNaTrilha = -1; return Entrada() }
@@ -49,7 +58,9 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         // Uma pessoa não reage a cada quadro: o alvo e a fuga são reavaliados a cada REACAO s (e na hora, se o alvo morreu).
         if (p.tempo - decididoEm >= REACAO || alvoVisto?.let { it.vida <= 0 } == true) {
             decididoEm = p.tempo
-            alvoVisto = p.bichos.filter { !it.oculto && hypot(it.x - j.x, it.y - j.y) < VISTA && p.linhaLivre(j.x, j.y, it.x, it.y) }
+            val apanhou = j.vida < vidaVista
+            vidaVista = j.vida
+            alvoVisto = p.bichos.filter { !it.oculto && hypot(it.x - j.x, it.y - j.y) < minOf(VISTA, (4 + 0.93 * (Render.ALCANCE - 4)) * p.visibilidade) && p.linhaLivre(j.x, j.y, it.x, it.y) && (!humano || it.idade >= Render.SURGIR / 2 && (apanhou || abs(diferenca(atan2(it.y - j.y, it.x - j.x), j.angulo)) < Medidor.CAMPO_DA_TELA)) }
                 .minByOrNull { hypot(it.x - j.x, it.y - j.y) * if (it.tipo === BOLHA) 0.6 else 1.0 }
             fuga = fuga(p)
             tremida = acaso.nextDouble(-TREMIDA, TREMIDA)
@@ -73,11 +84,12 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         val erro = diferenca(mira, j.angulo)
         // A mão treme: gira para o alvo mais a tremida, e atira quando a mira de verdade cai em cima dele.
         val rumoDaMira = if (alvo != null) erro + tremida else erro
+        val ritmo = if (lento) VELOCIDADE_DO_LENTO else 1.0
         val tolerancia = alvo?.let { maxOf(0.05, atan(it.raio / hypot(it.x - j.x, it.y - j.y).coerceAtLeast(0.5))) } ?: 0.0
         return Entrada(
-            andarX = -livre.first * sin(j.angulo) + livre.second * cos(j.angulo),
-            andarY = livre.first * cos(j.angulo) + livre.second * sin(j.angulo),
-            virar = (rumoDaMira * 4).coerceIn(-GIRO_DO_PILOTO, GIRO_DO_PILOTO),
+            andarX = (-livre.first * sin(j.angulo) + livre.second * cos(j.angulo)) * ritmo,
+            andarY = (livre.first * cos(j.angulo) + livre.second * sin(j.angulo)) * ritmo,
+            virar = (rumoDaMira * 4).coerceIn(-GIRO_DO_PILOTO, GIRO_DO_PILOTO) * if (lento) 0.5 else 1.0,
             atirar = alvo != null && abs(erro) < tolerancia,
         )
     }
@@ -100,6 +112,8 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
             p.itens.filter { (it.tipo == TipoDeItem.VIDA && queroVida || it.tipo == TipoDeItem.MUNICAO) && !perigosa(p, it.x, it.y) && hypot(it.x - j.x, it.y - j.y).let { d -> d > j.ima && d < LONGE_PARA_O_ITEM } }
                 .minByOrNull { hypot(it.x - j.x, it.y - j.y) }?.let { return Ponto(it.x, it.y) }
         }
+        if (bussola) p.destino?.let { return Ponto(it.x, it.y) }
+        if (andarilho) vagar(p)?.let { return it }
         val trilha = p.mapa.trilha
         // O alvo anda só para a frente: ao chegar perto dele, o próximo, ADIANTE células adiante (o índice mais perto do jogador não serve, a trilha reta passa por cima de lava e a volta fica ao lado da ida).
         if (alvoNaTrilha >= 0) {
@@ -111,6 +125,24 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         var passos = 0
         while (passos++ < trilha.size && perigosa(p, trilha[alvoNaTrilha].x, trilha[alvoNaTrilha].y)) alvoNaTrilha = (alvoNaTrilha + 1).mod(trilha.size)
         return trilha[alvoNaTrilha]
+    }
+
+    /** O andarilho começa vagando e alterna o vagar (60 a 90 s) e a trilha (15 a 30 s): vaga de ponto em ponto, sorteados a 15 a 30 células e com caminho até eles. Nulo na trilha. */
+    private fun vagar(p: Partida): Ponto? {
+        if (p.tempo > trechoAte) {
+            vagando = !vagando
+            trechoAte = p.tempo + if (vagando) acaso.nextDouble(60.0, 90.0) else acaso.nextDouble(15.0, 30.0)
+            alvoNaTrilha = -1
+            vagarPara = null
+        }
+        if (!vagando) return null
+        val j = p.jogador
+        if (vagarPara?.let { hypot(it.x - j.x, it.y - j.y) < CHEGOU } != false) {
+            val rota = rota!!
+            vagarPara = (1..20).map { val a = acaso.nextDouble(2 * PI); val r = acaso.nextDouble(15.0, 30.0); Ponto(j.x + cos(a) * r, j.y + sin(a) * r) }
+                .firstOrNull { p.noMapa(it.x, it.y) && p.cabe(it.x, it.y) && !perigosa(p, it.x, it.y) && run { rota.ate(it.x.toInt(), it.y.toInt()); rota.custoEm(j.x.toInt(), j.y.toInt()) >= 0 } }
+        }
+        return vagarPara
     }
 
     /** O item que caiu na lava ou na areia que prende não vale o caminho. */
@@ -241,6 +273,7 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1) {
         const val TROCA_MINIMA = 1.0
         const val LARGURA_DO_PASSO = 0.3
         const val GIRO_DO_PILOTO = 0.4
+        const val VELOCIDADE_DO_LENTO = 0.6
         const val REACAO = 0.2
         /** Quanto uma pessoa leva para ver o aviso do golpe (ou o projétil saindo) e começar a se mexer. */
         const val VER_O_AVISO = 0.45

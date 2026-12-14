@@ -212,6 +212,15 @@ class BichosTest {
         assertEquals(2, c.vida)
     }
 
+    @Test fun comOJogadorAndandoOEstouroDaBolhaContaSoOVizinho() {
+        val p = arena()
+        p.andarUmPouco()
+        p.poe(BOLHA, 1.5)
+        p.poe(RASTEJO, 2.6, 0.5)
+        p.rodar(BOLHA.aviso + 0.3)
+        assertEquals("a Bolha que estoura sozinha não conta, o vizinho sim", 1, p.mortes)
+    }
+
     @Test fun bolhaExplodeEmAreaEFereVizinhoEOJogador() {
         val p = arena()
         val bolha = p.poe(BOLHA, 1.5)
@@ -225,7 +234,7 @@ class BichosTest {
         assertFalse(bolha in p.bichos)
         assertFalse("o vizinho devia morrer na explosão", vizinho in p.bichos)
         assertTrue(longe in p.bichos)
-        assertEquals(1, p.mortes) // só o vizinho: a Bolha que estoura sozinha não conta
+        assertEquals("parado, o estouro do ambiente não fecha a etapa (D6)", 0, p.mortes)
         // Morta a tiro, estoura também, e leva quem está em volta.
         val q = arena()
         q.jogador.angulo = 0.0
@@ -289,6 +298,18 @@ class BichosTest {
         assertTrue(chefe in p.bichos)
     }
 
+    /** Os Rastejos que o chefe chama nascem colados nele: se ele flanqueia por trás do jogador, a menos de 14 células, não vêm. */
+    @Test fun osRastejosDoChefeNaoNascemAtrasEPerto() {
+        for ((dx, chamou) in listOf(-8.0 to false, 8.0 to true)) {
+            val p = arena().also { it.jogador.vida = 1e9; it.jogador.angulo = 0.0 }
+            val chefe = p.poe(CHEFE_DO_EXEMPLO, dx).also { it.golpes = 2 }
+            var t = 0.0
+            while (chefe.golpes < 3 && t < 40.0) { p.passo(dt, Entrada()); p.projeteis.clear(); t += dt }
+            assertTrue("o chefe não golpeou", chefe.golpes >= 3)
+            assertEquals("chefe a $dx células", chamou, p.bichos.any { it.tipo === RASTEJO && hypot(it.x - chefe.x, it.y - chefe.y) < 2.0 })
+        }
+    }
+
     @Test fun chefeTemPeleSemMudarARegra() {
         val outra = Chefe("chefe-teste")
         assertEquals(CHEFE_DO_EXEMPLO.vida, outra.vida)
@@ -296,7 +317,7 @@ class BichosTest {
     }
 
     @Test fun eliteTemDobroDeVidaAuraEDoDeLoot() {
-        val p = arena()
+        val p = arena().apply { andarUmPouco() }
         p.jogador.armas += Arma("pistola", "Teste", dano = 1, intervalo = 0.2, municao = 10)
         p.jogador.arma = p.jogador.armas.last()
         val comum = p.poe(RASTEJO, 5.0)
@@ -329,7 +350,7 @@ class BichosTest {
     }
 
     @Test fun bichoMortoCaiPorUmSegundoEDepoisSome() {
-        val p = arena()
+        val p = arena().apply { andarUmPouco() }
         val b = p.poe(RASTEJO, 4.0)
         b.levar(2, p)
         assertFalse(b in p.bichos)

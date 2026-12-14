@@ -69,7 +69,7 @@ internal fun cenaPesada(interior: Boolean): Pair<Partida, List<Pair<Double, Doub
         val x = cx + (sorteio() - 0.5) * 36
         val y = cy + (sorteio() - 0.5) * 36
         if (m.celula(x.toInt(), y.toInt()).parede != null) continue
-        if (bichos < 40) { p.bichos += Bicho(RASTEJO, x, y); bichos++ } else { p.objetos += ObjetoVivo(BARRIL, x, y); objetos++ }
+        if (bichos < 40) { p.bichos += Bicho(RASTEJO, x, y).apply { idade = 1.5 }; bichos++ } else { p.objetos += ObjetoVivo(BARRIL, x, y); objetos++ }
     }
     return p to listOf(cx to cy, 8.0 + 8 to 8.0 + 6) // rua e dentro da casa do canto
 }
@@ -189,8 +189,20 @@ class RenderTest {
         val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
         assertTrue("a cena tem de passar do corte", p.objetos.size > Render.MAX_SPRITES)
         val vazio = quadro(p, 30.0, 0.5, PI / 2)
-        p.bichos += Bicho(RASTEJO, 30.0, 4.0)
+        p.bichos += Bicho(RASTEJO, 30.0, 4.0).apply { idade = 1.5 }
         assertTrue("o bicho tem de aparecer", diferentes(vazio, quadro(p, 30.0, 0.5, PI / 2)) > 30)
+    }
+
+    /** O bando nasce na tela, longe: o recém-nascido é transparente na idade 0 (o quadro é o do campo vazio), se firma em 1,5 s e dali em diante o bicho é o mesmo. */
+    @Test fun oBichoRecemNascidoSurgeDoFundo() {
+        val p = Partida(sala(".: piso=grama", "..........", "..........", ".........."), 10, Dificuldade.NORMAL, 1)
+        val vazio = quadro(p, 1.5, 1.5, 0.0)
+        val b = Bicho(RASTEJO, 7.5, 1.5).also { p.bichos += it }
+        val quadros = listOf(0.0, 0.75, 1.5, 3.0).map { idade -> b.idade = idade; quadro(p, 1.5, 1.5, 0.0) }
+        assertEquals("na idade 0 o bicho some no fundo, sem silhueta nem sombra", 0, diferentes(vazio, quadros[0]))
+        assertTrue("o recém-nascido tem de diferir do crescido", diferentes(quadros[0], quadros[2]) > 30)
+        assertTrue("no meio do caminho ainda é outro quadro", diferentes(quadros[1], quadros[2]) > 30 && diferentes(quadros[1], quadros[0]) > 30)
+        assertEquals("passado o tempo de surgir o bicho não muda mais", 0, diferentes(quadros[2], quadros[3]))
     }
 
     @Test fun janelaDeixaVerOBichoAtrasETingeODeAzul() {
@@ -199,7 +211,7 @@ class RenderTest {
         val com = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
         val aberta = Partida(sala(".: piso=grama\nW: piso=grama", *grade), 10, Dificuldade.NORMAL, 1)
         val vazio = quadro(com, 3.5, 4.2, -PI / 2)
-        com.bichos += Bicho(RASTEJO, 3.5, 0.7)
+        com.bichos += Bicho(RASTEJO, 3.5, 0.7).apply { idade = 1.5 }
         val comBicho = quadro(com, 3.5, 4.2, -PI / 2)
         assertTrue("o bicho atrás do vidro tem de aparecer", diferentes(vazio, comBicho) > 30)
         // O vidro sobre a grama (logo abaixo do horizonte) é mais azul que a grama a céu aberto
@@ -225,7 +237,7 @@ class RenderTest {
         for (obstaculo in listOf("D: piso=terra parede=porta porta", "D: piso=terra parede=tijolo quebravel")) {
             val p = Partida(sala(".: piso=terra\n#: parede=pedra\n$obstaculo", "###########", "#..D......#", "###########"), 10, Dificuldade.NORMAL, 1)
             val vazio = quadro(p, 1.5, 1.5, 0.0)
-            p.bichos += Bicho(RASTEJO, 6.5, 1.5)
+            p.bichos += Bicho(RASTEJO, 6.5, 1.5).apply { idade = 1.5 }
             assertEquals("fechada esconde: $obstaculo", 0, diferentes(vazio, quadro(p, 1.5, 1.5, 0.0)))
             p.abertura[1 * 11 + 3] = 1f
             val aberta = quadro(p, 1.5, 1.5, 0.0)
@@ -291,7 +303,7 @@ class RenderTest {
             return IntArray(W * 600).also { Render(NoChamador()).renderizar(it, W, 600, p) }
         }
         val sem = alto()
-        p.bichos += Bicho(p.tema.chefe, 1.5 + 0.64, 1.5 + 0.77)
+        p.bichos += Bicho(p.tema.chefe, 1.5 + 0.64, 1.5 + 0.77).apply { idade = 1.5 }
         val com = alto()
         val pe = 300 + (0.5 * (W / 1.5) / 0.64).toInt()
         var escurecidos = 0
@@ -334,7 +346,7 @@ class RenderTest {
         val grade = arrayOf(".......", ".......", "...W...", "...m...", ".......", ".......", ".......")
         val p = Partida(sala(legenda, *grade), 10, Dificuldade.NORMAL, 1)
         val vazio = quadro(p, 2.9, 6.2, -PI / 2)
-        p.bichos += Bicho(p.tema.chefe, 3.5, 0.7) // alto (2,0): sairia por cima da mureta, sobre o tijolo acima do vidro
+        p.bichos += Bicho(p.tema.chefe, 3.5, 0.7).apply { idade = 1.5 } // alto (2,0): sairia por cima da mureta, sobre o tijolo acima do vidro
         val com = quadro(p, 2.9, 6.2, -PI / 2)
         assertTrue("a verga não leva sprite", iguaisNaBanda(vazio, com, 205, 265, 12, 44))
     }
@@ -394,11 +406,11 @@ class RenderTest {
 
     @Test fun bichoAtrasDeMuretaEParedeBaixaNaoVazaPelaFaceDaParedeComTorreNoMapa() {
         // a torre de 2 no canto: nenhuma parede de 1,5 fecha o raio, e a mureta de 0,5 é mais baixa que a parede atrás dela
-        assertEquals(0, vazamento("T##########", "0.5") { Bicho(RASTEJO, 8.5, 1.5) })
+        assertEquals(0, vazamento("T##########", "0.5") { Bicho(RASTEJO, 8.5, 1.5).apply { idade = 1.5 } })
     }
 
     @Test fun chefeAtrasDaParedeQueFechaComMuroBaixoNaFrenteNaoVazaPelaFaceDoMuro() {
-        assertEquals(0, vazamento("###########", "1") { Bicho(it.tema.chefe, 8.5, 1.5) })
+        assertEquals(0, vazamento("###########", "1") { Bicho(it.tema.chefe, 8.5, 1.5).apply { idade = 1.5 } })
     }
 
     /** De dentro de uma sala com teto, o que é alto atrás da parede (palmeira, poste, farol, o chefe) não pinta o forro acima do topo dela. */
@@ -413,7 +425,7 @@ class RenderTest {
             assertArrayEquals("$id mexeu no quadro", sem, quadro(p, 3.5, 1.5, PI / 2))
             p.objetos.removeAt(antes)
         }
-        p.bichos += Bicho(p.tema.chefe, 3.5, 5.5)
+        p.bichos += Bicho(p.tema.chefe, 3.5, 5.5).apply { idade = 1.5 }
         assertArrayEquals("o chefe mexeu no quadro", sem, quadro(p, 3.5, 1.5, PI / 2))
     }
 

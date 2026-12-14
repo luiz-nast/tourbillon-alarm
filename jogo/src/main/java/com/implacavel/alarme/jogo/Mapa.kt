@@ -51,6 +51,7 @@ class Mapa private constructor(
     val nascer: Ponto,
     /** Para onde o jogador olha ao nascer, em radianos (0 = leste); no arquivo, `olhar: <graus>` (opcional). */
     val olhar: Double,
+    /** O marco do mapa, célula livre (no arquivo, `marco:`); o chefe não nasce mais aí: a [Partida] o põe pelo centro do grupo, à frente de quem joga. */
     val marco: Ponto,
     val circuito: List<Ponto>,
     val lugares: List<Lugar>,

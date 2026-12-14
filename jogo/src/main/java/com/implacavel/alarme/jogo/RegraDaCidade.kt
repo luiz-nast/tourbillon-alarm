@@ -8,7 +8,7 @@ import kotlin.math.hypot
  * - **luz de casa:** sob teto as luzes estão acesas ([claridade] 1); na rua, à noite, a vista encurta ([RUA]) e só volta ao normal
  *   debaixo de um poste ou de um semáforo, a menos de [ALCANCE_DA_LUZ] células;
  * - **janela com atirador:** de [INTERVALO] em [INTERVALO] segundos uma vidraça de um prédio com o cômodo de dentro a 5 a 8 células do jogador, com o
- *   jogador à vista de dentro, se quebra (o estalo avisa) e um Cuspidor atira por ela;
+ *   jogador à vista de dentro e nunca atrás dele (a menos de 14 células), se quebra (o estalo avisa) e um Cuspidor atira por ela;
  * - **farol da torre:** o marco pisca ([PISCA] s), trocando a torre acesa pela apagada.
  * O estado todo vive na instância (uma por partida).
  */
@@ -79,7 +79,7 @@ class RegraDaCidade : RegraDoTema {
         proximaEmboscada = INTERVALO
         val j = p.jogador
         val w = p.mapa.largura
-        val escolhida = janelasDoMapa(p).filter { it.temTiroEm(p, j.x, j.y) }.randomOrNull(p.acaso) ?: return
+        val escolhida = janelasDoMapa(p).filter { it.temTiroEm(p, j.x, j.y) && !p.atrasEPerto(it.dentroX + 0.5, it.dentroY + 0.5) }.randomOrNull(p.acaso) ?: return
         p.vidroQuebrado[escolhida.y * w + escolhida.x] = true
         p.evento(TipoDeEvento.VIDRO, "", escolhida.x + 0.5, escolhida.y + 0.5)
         p.bichos += Bicho(CUSPIDOR, escolhida.dentroX + 0.5, escolhida.dentroY + 0.5, quadros = p.tema.quadrosDe(CUSPIDOR))

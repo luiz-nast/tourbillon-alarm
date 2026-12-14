@@ -28,6 +28,8 @@ class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Doubl
     var anim = 0.0
     /** Tempo vivo: a aura do elite pulsa com ele. */
     var idade = 0.0
+    /** Segundos fora do campo de visão do jogador (zera quando entra): a vaga do bando só tira quem já saiu da tela há um tempo. */
+    var foraDaTela = 0.0
     /** Segundos desde o último dano: o sprite pisca branco enquanto é pequeno. */
     var dor = 99.0
     /** Onde o jogador estava quando o aviso começou: o bote do Espreita cai aí, e quem andou para o lado desvia. */
@@ -257,7 +259,7 @@ class Chefe(pele: String) : TipoDeBicho(pele, vida = 40, velocidade = 1.1, alcan
         for (k in -3..3) atirar(b, p, "rajada", 5.0, rumo + k * LEQUE)
         if (++b.golpes % 3 == 0 && p.bichos.size < MAX_COM_REFORCO) for (lado in listOf(-1, 1)) {
             val x = b.x + lado * 1.4
-            if (!p.bloqueia(x.toInt(), b.y.toInt())) p.bichos += Bicho(RASTEJO, x, b.y, quadros = p.tema.quadrosDe(RASTEJO))
+            if (!p.bloqueia(x.toInt(), b.y.toInt()) && !p.atrasEPerto(x, b.y)) p.bichos += Bicho(RASTEJO, x, b.y, quadros = p.tema.quadrosDe(RASTEJO))
         }
     }
 
