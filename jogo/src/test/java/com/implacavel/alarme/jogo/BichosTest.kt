@@ -103,12 +103,13 @@ class BichosTest {
         repeat(30 * 3000) {
             val antes = p.bichos.size
             p.passo(dt, Entrada())
-            val novos = p.bichos.drop(antes).map { it.tipo }.toSet()
+            val todos = p.bichos.drop(antes).map { it.tipo }.toSet()
+            val novos = todos - BOLHA // a bolha nasce à parte do encontro
             if (novos.isNotEmpty()) {
                 assertTrue("tipos $novos", novos.size <= 2)
                 if (novos.any { it !in vistos }) assertEquals("um tipo novo vem sozinho: $novos", 1, novos.size)
-                vistos += novos
             }
+            vistos += todos
             p.bichos.clear()
         }
         assertEquals(6, vistos.size)

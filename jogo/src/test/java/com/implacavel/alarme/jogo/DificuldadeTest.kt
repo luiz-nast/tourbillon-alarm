@@ -12,16 +12,16 @@ import org.junit.Test
 class DificuldadeTest {
     private val dt = 1.0 / 30
 
-    /** Os instantes (s) em que um encontro nasce, com o jogador parado e os bichos sumindo a cada passo. */
-    private fun encontros(d: Dificuldade, ate: Double, mapa: String = "grande", aCada: (Partida) -> Unit = {}): List<Double> {
+    /** Os instantes (s) em que um encontro nasce, com o jogador parado e os bichos sumindo a cada passo (menos os que [manter] segura), até [maximo] encontros. */
+    private fun encontros(d: Dificuldade, ate: Double, mapa: String = "grande", maximo: Int = Int.MAX_VALUE, manter: (Bicho) -> Boolean = { false }, aCada: (Partida) -> Unit = {}): List<Double> {
         val p = Partida(Mapa.carregar(mapa), 70, d, 1)
         p.jogador.vida = 1e9
         val instantes = mutableListOf<Double>()
         var t = 0.0
-        while (t < ate) {
+        while (t < ate && instantes.size < maximo) {
             val e = p.passo(dt, Entrada())
             if (e.eventos.any { it.tipo == TipoDeEvento.NASCEU_ENCONTRO }) { instantes += t; aCada(p) }
-            p.bichos.clear()
+            p.bichos.removeAll { !manter(it) }
             t += dt
         }
         return instantes
@@ -77,6 +77,33 @@ class DificuldadeTest {
                 }
             }
             assertTrue("$mapa $d: poucos bichos ($todos)", todos > 0)
+        }
+    }
+
+    /** Em 200 encontros por mapa, nenhuma bolha nasce a menos de [Partida.DISTANCIA_DA_BOLHA] células, nem mais de [Partida.MAX_BOLHAS] de uma vez, e só nos temas que a têm (a cidade e a geleira não). */
+    @Test fun aBolhaSoNasceLongeEEmPoucas() {
+        var total = 0
+        for (mapa in listOf("grande", "fornalha", "cidade", "geleira", "deserto", "floresta")) {
+            var n = 0
+            var doMapa = 0
+            encontros(Dificuldade.NORMAL, 3000.0, mapa, 200) { p ->
+                n++
+                val bolhas = p.bichos.filter { it.tipo === BOLHA }
+                total += bolhas.size
+                doMapa += bolhas.size
+                assertTrue("$mapa: ${bolhas.size} bolhas de uma vez", bolhas.size <= Partida.MAX_BOLHAS)
+                for (b in bolhas) assertTrue("$mapa: bolha nasceu a ${hypot(b.x - p.jogador.x, b.y - p.jogador.y)}", hypot(b.x - p.jogador.x, b.y - p.jogador.y) >= Partida.DISTANCIA_DA_BOLHA)
+            }
+            assertTrue("$mapa: só $n encontros", n >= 200)
+            if (mapa == "cidade" || mapa == "geleira") assertEquals("$mapa: o tema não tem Bolha", 0, doMapa)
+        }
+        assertTrue("a bolha nasce às vezes ($total)", total > 0)
+    }
+
+    /** As bolhas que seguem vivas entre um bando e outro contam para o teto de [Partida.MAX_BOLHAS]: ele vale para o total, não por bando. */
+    @Test fun oTetoDeBolhasContaAsQueJaEstaoVivas() {
+        for (mapa in listOf("deserto", "fornalha")) encontros(Dificuldade.NORMAL, 3000.0, mapa, 200, { it.tipo === BOLHA }) { p ->
+            assertTrue("$mapa: ${p.bichos.count { it.tipo === BOLHA }} bolhas vivas", p.bichos.count { it.tipo === BOLHA } <= Partida.MAX_BOLHAS)
         }
     }
 
@@ -320,12 +347,12 @@ class DificuldadeTest {
         assertTrue(Dificuldade.EASY.autoFire && !n.autoFire && !h.autoFire)
     }
 
-    /** Nenhum golpe (nem a explosão do barril) tira mais que o teto de vida cheia, e um golpe não destrói o buggy nem o carro. */
+    /** Nenhum golpe (nem a explosão do barril) tira mais que o teto de vida cheia (e golpes no mesmo instante não somam além dele), e um golpe não destrói o buggy nem o carro. */
     @Test fun umGolpeNaoDerrubaDeVidaCheiaNemDestroiUmVeiculo() {
         for (d in Dificuldade.entries) {
             val p = Partida(Mapa.carregar("deserto"), 70, d, 1)
-            p.ferir(1000.0)
-            assertTrue("$d: um golpe deixou o piloto com ${p.jogador.vida}", p.jogador.vida >= 40)
+            repeat(5) { p.ferir(1000.0) }
+            assertTrue("$d: um golpe deixou o piloto com ${p.jogador.vida}", p.jogador.vida >= 60)
             val v = p.veiculos.first()
             p.jogador.x = v.x; p.jogador.y = v.y
             p.passo(dt, Entrada(dirigir = true))
@@ -333,6 +360,46 @@ class DificuldadeTest {
             p.ferir(1000.0)
             assertTrue("$d: um golpe destruiu o veículo (${p.dirigindo?.vida})", p.dirigindo != null && p.dirigindo!!.vida >= antes - 60)
         }
+    }
+
+    /** Com a vida acima de um quarto, nenhum golpe mata (sobra 1); abaixo disso ele pode. */
+    @Test fun aVidaBaixaTemOAvisoAntesDeCair() {
+        val p = Partida(Mapa.carregar("deserto"), 70, Dificuldade.HARD, 1)
+        p.jogador.vida = 30.0
+        p.ferir(1000.0)
+        assertTrue("morreu de vida 30", p.jogador.vida >= 1.0)
+        repeat(90) { p.passo(dt, Entrada()) } // passou o aviso e a graça
+        p.jogador.vida = 20.0
+        p.ferir(1000.0)
+        assertTrue("sobreviveu abaixo do aviso", p.jogador.vida <= 0.0)
+    }
+
+    /** O golpe ou a lava que põe o jogador na vida baixa, ou o golpe que o segura no piso, dá uma graça sem dano: da vida cheia a zero leva no mínimo 2,5 s, com golpe a cada quadro ou espaçado aos 0, 0,5 e 2,0 s (o pior caso do aviso). */
+    @Test fun daVidaCheiaAZeroLevaDoisSegundosEMeio() {
+        for (d in Dificuldade.entries) for (espacado in listOf(false, true)) {
+            val p = Partida(Mapa.carregar("deserto"), 70, d, 1)
+            repeat(30) { p.passo(dt, Entrada()) } // a janela do teto já abriu
+            var t = 0.0
+            var quadro = 0
+            while (t < 60) {
+                if (!espacado || quadro == 0 || quadro == 15 || quadro >= 60) p.ferir(1000.0)
+                quadro++
+                if (p.jogador.vida <= 0.0) break
+                p.passo(dt, Entrada())
+                t += dt
+            }
+            assertTrue("$d espaçado=$espacado: da vida cheia a zero em $t s", t in 2.5..60.0)
+        }
+    }
+
+    /** Golpes no mesmo quadro não derrubam quem estava acima de [VIDA_BAIXA]: o piso de 1 ou a graça seguram. */
+    @Test fun doisGolpesSeguidosNaoDerrubamQuemEstavaBem() {
+        val p = Partida(Mapa.carregar("deserto"), 70, Dificuldade.NORMAL, 1)
+        p.jogador.vida = 35.0
+        p.ferir(7.0)
+        p.ferir(10.0)
+        p.ferir(40.0)
+        assertTrue("dois golpes no mesmo quadro derrubaram (${p.jogador.vida})", p.jogador.vida >= 1.0)
     }
 
     /** O encontro forçado com o bando ainda de pé nunca passa do teto de bichos vivos. */

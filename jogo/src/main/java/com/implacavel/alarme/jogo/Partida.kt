@@ -580,11 +580,32 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
 
     /** Dano a quem recebe: a vida é decimal para a lava gastar aos poucos; o evento só sai de golpes inteiros. */
     fun ferir(dano: Double) {
-        val levado = minOf(dano * dificuldade.dano, GOLPE_MAXIMO) // nenhum golpe (nem o barril) derruba de vida cheia nem destrói um veículo inteiro
+        if (dirigindo == null && tempo < gracaAte) return // a graça: nenhum dano, nem a lava
+        val golpe = dano >= 1
+        val bruto = dano * dificuldade.dano * if (dirigindo == null) 1 + jogador.extra(VULNERAVEL) else 1.0
+        val levado = if (golpe) limitar(bruto) else bruto
         if (dirigindo != null) return avariar(levado) // os bichos atacam o veículo, não o jogador dentro
-        jogador.vida -= levado * (1 + jogador.extra(VULNERAVEL))
-        dor = maxOf(dor, if (dano >= 1) minOf(1.0, 0.45 + dano / 40) else DOR_DA_LAVA)
-        if (dano >= 1) evento(TipoDeEvento.DANO)
+        val baixa = VIDA_BAIXA * jogador.vidaMax
+        val bem = jogador.vida > baixa
+        jogador.vida -= levado
+        if (bem) bemEm = tempo
+        val seguro = golpe && tempo - bemEm < AVISO && jogador.vida < 1.0 // quem estava bem há pouco sobra vivo: o aviso antes de cair
+        if (seguro) jogador.vida = 1.0
+        if (seguro || bem && jogador.vida < baixa) gracaAte = tempo + GRACA // o golpe ou a lava que o põe na vida baixa, ou o golpe que o segura no piso, ganha a graça: um respiro sem dano
+        dor = maxOf(dor, if (golpe) minOf(1.0, 0.45 + dano / 40) else DOR_DA_LAVA)
+        if (golpe) evento(TipoDeEvento.DANO)
+    }
+
+    private var golpeDesde = -JANELA_DO_GOLPE
+    /** O último instante em que um golpe ou a lava pegou o jogador acima de [VIDA_BAIXA]: até [AVISO] s depois ninguém cai a zero. */
+    private var bemEm = -AVISO
+    private var gracaAte = 0.0
+    private var golpeSoma = 0.0
+
+    /** Os golpes (e explosões) da mesma [JANELA_DO_GOLPE] dividem o teto de [GOLPE_MAXIMO] da vida máxima: dois no mesmo instante não somam além dele. */
+    private fun limitar(golpe: Double): Double {
+        if (tempo - golpeDesde > JANELA_DO_GOLPE) { golpeDesde = tempo; golpeSoma = 0.0 }
+        return golpe.coerceAtMost(GOLPE_MAXIMO * jogador.vidaMax - golpeSoma).also { golpeSoma += it }
     }
 
     private fun morrer() {
@@ -910,13 +931,19 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         val primeiro = if (dificuldade == Dificuldade.HARD) PRIMEIRO_BANDO_DO_HARD else PRIMEIRO_BANDO
         val cheio = sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
         val tamanho = if (primeiroEncontro) PRIMEIRO_BANDO else primeiro + ((cheio - primeiro) * minOf(1.0, desdeAVolta / RAMPA)).toInt()
+        var bolhas = bichos.count { it.tipo === BOLHA }
         val novos = (0 until minOf(tamanho, MAX_VIVOS - bichos.size)).map { i ->
             val centro = centros[i % centros.size]
             val aVista = visivel(centro.x, centro.y) // o centro à vista (campo aberto) leva o grupo à vista, espalhado: escondido, todo ponto à vista é recusado
             // longe de barril: um bando colado nele cai todo numa explosão em cadeia; nenhum bicho do espalhado nasce atrás e perto, nem perto demais, nem à vista se o centro está escondido
-            val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { noMapa(it.x, it.y) && !bloqueia(it.x.toInt(), it.y.toInt()) && !atrasEPerto(it.x, it.y) && !pertoDemais(it.x, it.y) && (aVista || !visivel(it.x, it.y)) && caminhoAte(it.x, it.y) >= 0 }
-            val ponto = pontos.firstOrNull { p -> quebraveis.none { it.tipo is Explosivo && hypot(it.x - p.x, it.y - p.y) < LONGE_DO_BARRIL } } ?: pontos.firstOrNull() ?: return // nenhum ponto passa nos filtros: o bando espera o quadro seguinte, não cai no centro
-            val tipo = tipos.random(sorteio)
+            val ok = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { noMapa(it.x, it.y) && !bloqueia(it.x.toInt(), it.y.toInt()) && !atrasEPerto(it.x, it.y) && !pertoDemais(it.x, it.y) && (aVista || !visivel(it.x, it.y)) && caminhoAte(it.x, it.y) >= 0 }
+            val longeDoBarril = { p: Ponto -> quebraveis.none { it.tipo is Explosivo && hypot(it.x - p.x, it.y - p.y) < LONGE_DO_BARRIL } }
+            // a bolha mata de uma vez e fica fora dos tipos do encontro: poucas, raras e só de longe; sem vaga, sem sorte ou sem ponto longe, nasce o bicho do encontro
+            val pontoDaBolha = ok.firstOrNull { hypot(it.x - jogador.x, it.y - jogador.y) >= DISTANCIA_DA_BOLHA && longeDoBarril(it) }
+            val bolha = BOLHA in bichosDoTema && bolhas < MAX_BOLHAS && pontoDaBolha != null && sorteio.nextDouble() < CHANCE_DA_BOLHA
+            val tipo = if (bolha) BOLHA else tipos.random(sorteio)
+            if (bolha) bolhas++
+            val ponto = (if (bolha) pontoDaBolha else ok.firstOrNull(longeDoBarril) ?: ok.firstOrNull()) ?: return // nenhum ponto passa nos filtros: o bando espera o quadro seguinte, não cai no centro
             Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
         }
         rarefeito = 0.0
@@ -957,9 +984,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Quantas células (x, y) está adiante do jogador, no rumo do olhar (negativo, atrás). */
     private fun adiante(x: Double, y: Double) = (x - jogador.x) * cos(jogador.angulo) + (y - jogador.y) * sin(jogador.angulo)
 
-    /** Os tipos de um encontro: no máximo dois, e um tipo que o jogador ainda não viu vem sozinho. */
+    /** Os tipos de um encontro: no máximo dois, e um tipo que o jogador ainda não viu vem sozinho (a bolha não entra: nasce à parte, ver [MAX_BOLHAS]). */
     private fun sortearTipos(): List<TipoDeBicho> {
-        val dois = bichosDoTema.shuffled(sorteio).take(MAX_TIPOS_POR_ENCONTRO)
+        val dois = (bichosDoTema - BOLHA).shuffled(sorteio).take(MAX_TIPOS_POR_ENCONTRO)
         val novo = dois.firstOrNull { it !in vistos }
         return if (novo != null) listOf(novo) else dois
     }
@@ -1043,8 +1070,14 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val ALCANCE_DO_TOQUE = 0.9
         private const val ATRASO_DA_EXPLOSAO = 0.12
         private const val DISTANCIA_DO_ALTAR = 12
-        /** O mais que um golpe tira, já com a dificuldade (a vida cheia é 100 e o buggy tem 100). */
-        private const val GOLPE_MAXIMO = 60.0
+        /** O mais que os golpes de uma [JANELA_DO_GOLPE] tiram, já com a dificuldade, em fração da vida máxima (o buggy tem 100, como a vida cheia). */
+        private const val GOLPE_MAXIMO = 0.4
+        private const val JANELA_DO_GOLPE = 0.5
+        /** Quanto tempo depois de estar bem o piso de 1 de vida segura o jogador, e a graça (s sem dano) que o golpe ou a lava da vida baixa, ou o piso, dá: da vida cheia a zero, no mínimo [AVISO] + [GRACA] s. */
+        private const val AVISO = 2.0
+        private const val GRACA = 1.2
+        /** Abaixo disso (fração da vida máxima) a vida já avisa: o golpe pode derrubar. */
+        private const val VIDA_BAIXA = 0.25
         private const val COLETA = 0.4
         private const val VOO_DO_ITEM = 8.0
         /** O teto de itens soltos no chão (vida e munição que ninguém pegou): o mais antigo sai primeiro. */
@@ -1067,6 +1100,10 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         internal const val LONGE_DE_TRAS = 14.0
         /** Nada nasce a menos disto (células) do jogador, em qualquer direção (o espalhado do bando chega a 12,5 do centro: o piso não muda o fluxo normal, só fecha o resto). */
         internal const val PISO_DE_NASCER = 10.0
+        /** A bolha vive no máximo [MAX_BOLHAS] por vez, nasce com [CHANCE_DA_BOLHA] de chance quando sorteada, e só a [DISTANCIA_DA_BOLHA] células ou mais do jogador (mais que o piso dos outros: fica entre os pontos mais longes do bando; o raio do bando, 14 a 16, não chega a 20 sem mexer onde o bando nasce). */
+        internal const val MAX_BOLHAS = 2
+        private const val CHANCE_DA_BOLHA = 0.1
+        internal const val DISTANCIA_DA_BOLHA = 17.0
         /** O grupo que nasce de trás (o terceiro, só no HARD), os pontos sorteados por grupo e o arco, em radianos, à frente onde os outros nascem (dentro do campo da tela, `atan(Render.PLANO)` = 0,64). */
         private const val ATRAS = 2
         private const val TENTATIVAS = 40
