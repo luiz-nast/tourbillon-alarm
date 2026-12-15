@@ -66,6 +66,20 @@ class DificuldadeTest {
         }
     }
 
+    /** Nenhum bicho de bando nasce a menos de [Partida.PISO_DE_NASCER] células do jogador, em direção alguma, em mapa algum (a emboscada da cidade e os reforços do chefe ficam fora: decisão do dono). */
+    @Test fun nadaNasceAMenosDoPisoEmDirecaoAlguma() {
+        for (mapa in listOf("grande", "fornalha", "cidade", "geleira", "deserto", "floresta")) for (d in Dificuldade.entries) {
+            var todos = 0
+            encontros(d, 120.0, mapa) { p ->
+                for (b in p.bichos) {
+                    todos++
+                    assertTrue("$mapa $d: bicho nasceu a ${hypot(b.x - p.jogador.x, b.y - p.jogador.y)}", !p.pertoDemais(b.x, b.y))
+                }
+            }
+            assertTrue("$mapa $d: poucos bichos ($todos)", todos > 0)
+        }
+    }
+
     /** O bando nasce com caminho até o jogador (-1 é sem caminho ou além do [Partida.LIMITE_DO_CAMINHO]: longe demais), e nunca colado nele. */
     @Test fun oBandoNasceNaDistanciaCertaComCaminho() {
         for (d in Dificuldade.entries) {

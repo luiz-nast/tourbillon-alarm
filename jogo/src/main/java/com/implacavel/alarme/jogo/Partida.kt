@@ -860,6 +860,9 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** (x, y) fica no semicírculo de trás do jogador, a menos de [LONGE_DE_TRAS] células: onde um bicho nascer assusta e não deixa ver o bando chegar. */
     internal fun atrasEPerto(x: Double, y: Double) = hypot(x - jogador.x, y - jogador.y) < LONGE_DE_TRAS && adiante(x, y) < 0
 
+    /** (x, y) fica a menos de [PISO_DE_NASCER] células do jogador, em qualquer direção: nenhum bicho nasce aí. */
+    internal fun pertoDemais(x: Double, y: Double) = hypot(x - jogador.x, y - jogador.y) < PISO_DE_NASCER
+
     /** Acha na trilha o ponto mais perto do jogador, a até [janela] pontos do atual (a trilha é um anel). */
     private fun achar(janela: Int) {
         val t = mapa.trilha
@@ -902,23 +905,25 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         if (!hora || calma > 0 || girando && desdeOBando < ESPERA_MAXIMA || bichos.size >= MAX_VIVOS) return
         val centros = (0 until dificuldade.grupos).mapNotNull { centroDoGrupo(it) }
         if (centros.isEmpty()) return // nenhum ponto com caminho que não seja atrás e perto: o bando espera o quadro seguinte
-        rarefeito = 0.0
-        desdeOBando = 0.0
         val tipos = sortearTipos()
         // O primeiro encontro é um aquecimento (a partida não acaba numa cadeia de barris nem num atropelo); nenhum passa do teto de bichos vivos.
-        val cheio = sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
         val primeiro = if (dificuldade == Dificuldade.HARD) PRIMEIRO_BANDO_DO_HARD else PRIMEIRO_BANDO
+        val cheio = sorteio.nextInt(dificuldade.minEncontro, dificuldade.maxEncontro + 1)
         val tamanho = if (primeiroEncontro) PRIMEIRO_BANDO else primeiro + ((cheio - primeiro) * minOf(1.0, desdeAVolta / RAMPA)).toInt()
-        primeiroEncontro = false
-        repeat(minOf(tamanho, MAX_VIVOS - bichos.size)) { i ->
+        val novos = (0 until minOf(tamanho, MAX_VIVOS - bichos.size)).map { i ->
             val centro = centros[i % centros.size]
             val aVista = visivel(centro.x, centro.y) // o centro à vista (campo aberto) leva o grupo à vista, espalhado: escondido, todo ponto à vista é recusado
-            // longe de barril: um bando colado nele cai todo numa explosão em cadeia; nenhum bicho do espalhado nasce atrás e perto, nem à vista se o centro está escondido
-            val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { noMapa(it.x, it.y) && !bloqueia(it.x.toInt(), it.y.toInt()) && !atrasEPerto(it.x, it.y) && (aVista || !visivel(it.x, it.y)) && caminhoAte(it.x, it.y) >= 0 }
-            val ponto = pontos.firstOrNull { p -> quebraveis.none { it.tipo is Explosivo && hypot(it.x - p.x, it.y - p.y) < LONGE_DO_BARRIL } } ?: pontos.firstOrNull() ?: centro
+            // longe de barril: um bando colado nele cai todo numa explosão em cadeia; nenhum bicho do espalhado nasce atrás e perto, nem perto demais, nem à vista se o centro está escondido
+            val pontos = (1..10).map { Ponto(centro.x + sorteio.nextDouble(-1.5, 1.5), centro.y + sorteio.nextDouble(-1.5, 1.5)) }.filter { noMapa(it.x, it.y) && !bloqueia(it.x.toInt(), it.y.toInt()) && !atrasEPerto(it.x, it.y) && !pertoDemais(it.x, it.y) && (aVista || !visivel(it.x, it.y)) && caminhoAte(it.x, it.y) >= 0 }
+            val ponto = pontos.firstOrNull { p -> quebraveis.none { it.tipo is Explosivo && hypot(it.x - p.x, it.y - p.y) < LONGE_DO_BARRIL } } ?: pontos.firstOrNull() ?: return // nenhum ponto passa nos filtros: o bando espera o quadro seguinte, não cai no centro
             val tipo = tipos.random(sorteio)
-            bichos += Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
+            Bicho(tipo, ponto.x, ponto.y, sorteio.nextDouble() < chanceDeElite(dificuldade), tema.quadrosDe(tipo))
         }
+        rarefeito = 0.0
+        desdeOBando = 0.0
+        primeiroEncontro = false
+        bichos += novos
+        vistos += tipos
         evento(TipoDeEvento.NASCEU_ENCONTRO, "", centros[0].x, centros[0].y)
     }
 
@@ -956,7 +961,7 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     private fun sortearTipos(): List<TipoDeBicho> {
         val dois = bichosDoTema.shuffled(sorteio).take(MAX_TIPOS_POR_ENCONTRO)
         val novo = dois.firstOrNull { it !in vistos }
-        return (if (novo != null) listOf(novo) else dois).also { vistos += it }
+        return if (novo != null) listOf(novo) else dois
     }
 
     private fun nascerChefe() {
@@ -1060,6 +1065,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
         private const val LONGE_DO_BARRIL = 4.5
         /** Nada nasce no semicírculo de trás a menos disto (células) do jogador. */
         internal const val LONGE_DE_TRAS = 14.0
+        /** Nada nasce a menos disto (células) do jogador, em qualquer direção (o espalhado do bando chega a 12,5 do centro: o piso não muda o fluxo normal, só fecha o resto). */
+        internal const val PISO_DE_NASCER = 10.0
         /** O grupo que nasce de trás (o terceiro, só no HARD), os pontos sorteados por grupo e o arco, em radianos, à frente onde os outros nascem (dentro do campo da tela, `atan(Render.PLANO)` = 0,64). */
         private const val ATRAS = 2
         private const val TENTATIVAS = 40
