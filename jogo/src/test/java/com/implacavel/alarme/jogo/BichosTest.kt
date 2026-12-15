@@ -101,6 +101,7 @@ class BichosTest {
         p.bichosDoTema = listOf(RASTEJO, LIGEIRO, CUSPIDOR, CASCO, BOLHA, ESPREITA)
         val vistos = mutableSetOf<TipoDeBicho>()
         repeat(30 * 3000) {
+            if (it % 150 == 0) p.andarUmTrecho() // andando: parado, o bando seguinte não nasce
             val antes = p.bichos.size
             p.passo(dt, Entrada())
             val todos = p.bichos.drop(antes).map { it.tipo }.toSet()
@@ -339,6 +340,7 @@ class BichosTest {
             var total = 0
             var elites = 0
             repeat(30 * 4000) {
+                if (it % 150 == 0) p.andarUmTrecho() // andando: parado, o bando seguinte não nasce
                 val antes = p.bichos.size
                 p.passo(dt, Entrada())
                 p.bichos.drop(antes).forEach { total++; if (it.elite) elites++ }

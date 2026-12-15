@@ -38,6 +38,8 @@ class Bicho(val tipo: TipoDeBicho, override var x: Double, override var y: Doubl
     var golpes = 0
     /** Não desenhar: o Espreita na moita. */
     var oculto = false
+    /** A região do mapa de onde o bicho nasceu (-1: nasceu fora do bando); ela só fica limpa sem bicho vivo dela. */
+    var regiao = -1
 
     // O flanco: o lado de chegada (índice de [Flanco.LADOS], -1 ainda não escolheu, [Flanco.DIRETO] vem em linha), o ângulo dele no
     // mundo, quantos segundos ainda pode contornar, o ponto de passagem atual e quando reavaliá-lo.

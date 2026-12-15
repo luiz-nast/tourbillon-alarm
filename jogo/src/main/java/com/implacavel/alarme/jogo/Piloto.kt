@@ -28,6 +28,14 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1, private val andarilh
     private val acaso = Random(semente)
     private var rota: Rota? = null
     private var alvoNaTrilha = -1
+    /**
+     * O destino que o piloto da bússola segue: só troca ao chegar nele ou quando há altar (o `progresso` da partida salta entre dois ramos da trilha que passam perto e a bússola pisca entre dois lugares: quem a segue ficava indo e voltando).
+     * Se em [DESISTE] s não chega mais perto (dá voltas num anel de paredes), segue a trilha por esse tempo: sem bicho para puxá-lo (o bando só nasce com 12 células andadas), ele ficava ali para sempre.
+     */
+    private var alvoDaBussola: Ponto? = null
+    private var maisPerto = 0.0
+    private var chegouMaisPertoEm = 0.0
+    private var desistiAte = 0.0
     private var proximaTroca = 0.0
     private var marcaX = 0.0
     private var marcaY = 0.0
@@ -112,7 +120,16 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1, private val andarilh
             p.itens.filter { (it.tipo == TipoDeItem.VIDA && queroVida || it.tipo == TipoDeItem.MUNICAO) && !perigosa(p, it.x, it.y) && hypot(it.x - j.x, it.y - j.y).let { d -> d > j.ima && d < LONGE_PARA_O_ITEM } }
                 .minByOrNull { hypot(it.x - j.x, it.y - j.y) }?.let { return Ponto(it.x, it.y) }
         }
-        if (bussola) p.destino?.let { return Ponto(it.x, it.y) }
+        if (bussola && p.tempo >= desistiAte) {
+            p.destino?.let { d -> if (d.altar || alvoDaBussola.let { it == null || hypot(it.x - j.x, it.y - j.y) < CHEGOU }) { alvoDaBussola = Ponto(d.x, d.y); maisPerto = Double.MAX_VALUE } }
+            alvoDaBussola?.let {
+                val d = hypot(it.x - j.x, it.y - j.y)
+                if (d < maisPerto - CHEGOU) { maisPerto = d; chegouMaisPertoEm = p.tempo }
+                if (p.tempo - chegouMaisPertoEm < DESISTE) return it
+                desistiAte = p.tempo + DESISTE
+                alvoDaBussola = null
+            }
+        }
         if (andarilho) vagar(p)?.let { return it }
         val trilha = p.mapa.trilha
         // O alvo anda só para a frente: ao chegar perto dele, o próximo, ADIANTE células adiante (o índice mais perto do jogador não serve, a trilha reta passa por cima de lava e a volta fica ao lado da ida).
@@ -259,6 +276,7 @@ class Piloto(var dirige: Boolean = true, semente: Long = 1, private val andarilh
         /** Pontos da trilha à frente que ele mira, e quantos antes dele a mira troca. */
         const val ADIANTE = 12
         const val CHEGOU = 3.0
+        const val DESISTE = 20.0
         const val LONGE_DO_ALVO = 45.0
         const val LONGE_PARA_O_VEICULO = 10.0
         const val BANDO_PARA_DIRIGIR = 4

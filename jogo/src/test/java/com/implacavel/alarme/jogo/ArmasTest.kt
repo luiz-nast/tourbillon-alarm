@@ -1,5 +1,7 @@
 package com.implacavel.alarme.jogo
 
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,6 +13,15 @@ import org.junit.Test
 
 /** Vai e volta 1,1 célula quatro vezes: o [DetectorDeMovimento] vê o jogador andando (o auto-fire do EASY só vale assim) e ele acaba onde estava. */
 internal fun Partida.andarUmPouco() = repeat(4) { jogador.x += 1.1; passo(1.0 / 30, Entrada()); jogador.x -= 1.1; passo(1.0 / 30, Entrada()) }
+
+/** Leva o jogador a um ponto da trilha a mais de [Partida.ANDADA] células de onde está, olhando o rumo dela: o detector o vê andando por 10 s e o bando seguinte pode nascer (parado, ele não nasce). */
+internal fun Partida.andarUmTrecho() {
+    val t = mapa.trilha
+    val i = t.indices.minBy { hypot(t[it].x - jogador.x, t[it].y - jogador.y) }
+    val k = (1..t.size).first { hypot(t[(i + it) % t.size].x - jogador.x, t[(i + it) % t.size].y - jogador.y) > Partida.ANDADA + 1 }
+    val (a, b) = t[(i + k) % t.size] to t[(i + k + 1) % t.size]
+    jogador.x = a.x; jogador.y = a.y; jogador.angulo = atan2(b.y - a.y, b.x - a.x)
+}
 
 /** O jeito de atirar de cada arma, a munição, a troca e a ordem dos altares. */
 class ArmasTest {

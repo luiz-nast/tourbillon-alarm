@@ -20,8 +20,8 @@ const val LIMIAR_OLHO_ABERTO_CAMERA = 0.475f
 /** Estimativa da duração: uma frase dita leva isto. */
 const val MS_POR_FRASE = 15_000L
 
-/** Estimativa da duração: um inimigo morto no jogo leva isto (o humano simulado no NORMAL, que só vê o bicho a meio surgir, fecha as 250 mortes em 5,5 min na média dos mapas, 1,3 s por morte; o piloto lento, 5,4 min; o dono, mais devagar, pode levar o dobro). */
-const val MS_POR_MORTE = 1_300L
+/** Estimativa da duração: um inimigo morto no jogo leva isto (o humano simulado no NORMAL, que só vê o bicho a meio surgir, fecha as 250 mortes em 6,1 min na média dos mapas, 1,5 s por morte, com o andar obrigatório entre bandos; o humano andarilho, 6,9 min; o piloto lento, 9,7 min; o dono, mais devagar, pode levar o dobro). */
+const val MS_POR_MORTE = 1_500L
 
 private const val CAMERA_TESTE_MS = 30_000L
 private const val FRASES_TESTE = 2L

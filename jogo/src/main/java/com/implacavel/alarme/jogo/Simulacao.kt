@@ -17,6 +17,7 @@ import kotlin.math.sin
  * [contatos] são os bichos que chegaram a menos de [CONTATO] células do jogador, [contatosSemVer] os que nunca estiveram na tela antes (o dono não os viu chegar; a Espreita escondida na moita não conta como vista) e [contatosPorTras] os que chegaram a mais de 90 graus do olhar e [surpresasPorTras] os dois ao mesmo tempo: a queixa do dono, o bicho que ele nunca viu e que chega atrás dos ombros.
  * [vazioNaTela] (0 a 1) é a parte do tempo, depois do primeiro bando (com altar no mapa ou não), sem bicho na tela nem a menos de [PERTO] células, e [maiorVazioNaTela] o maior trecho seguido assim: o que o dono vê, não o raio de 12.
  * [empilhados] são os bichos de bando que nasceram a menos de [EMPILHADO] célula de outro que já estava lá (um sprite só na tela), e [mortesEmSerie] as mortes a menos de [EM_SERIE] s depois de a calma de voltar acabar (volta, o bando chega, morre).
+ * [regioesLimpas] são as regiões cujo bando o jogador derrubou (a que volta a encher, por a etapa ter de fechar, conta de novo) e [esperaMedia] a duração média dos trechos de [Partida.RESPIRO] s ou mais sem bicho na tela nem a 3 células (os menores são o bicho que sai e volta no meio da luta; o tempo que o jogador anda até achar monstro).
  * Só o piloto [Piloto.humano] (que vê a tela e vira ao apanhar) dá valor a [contatosSemVer], [contatosPorTras] e [vazioNaTela]: o piloto que vê em volta esconde o bicho que o dono não vê.
  */
 data class Metricas(
@@ -47,12 +48,14 @@ data class Metricas(
     val sobrepostos: Int,
     val empilhados: Int,
     val mortesEmSerie: Int,
+    val regioesLimpas: Int,
+    val esperaMedia: Double,
 ) {
     override fun toString() = "tempo até $meta: ${ate?.let { "%.1f s".format(it) } ?: "não chegou"}, mortes do jogador $mortesDoJogador, " +
         "andando ${"%.0f".format(andando * 100)}%, maior parado ${"%.1f".format(maiorParado)} s, abates por arma $abatidosPorArma, bichos presos $presos, " +
         "vazio ${"%.0f".format(vazio * 100)}%, maior vazio ${"%.1f".format(maiorVazio)} s, $bandos bandos, maior vão sem bando ${"%.0f".format(maiorVaoSemBando)} s, " +
         "nascem a ${"%.0f".format(distanciasDeNascer.minOrNull() ?: 0.0)} células no mínimo, $nascidosAtrasEPerto atrás e perto, $nascidosNaTela na tela, " +
-        "altar no mapa ${"%.0f".format(comAltar * 100)}% ($altares pegos), fora da trilha ${"%.0f".format(fora * 100)}%, $contatosSemVer de $contatos contatos sem ver o bicho na tela ($contatosPorTras por trás, $surpresasPorTras sem ver e por trás), sem nada na tela ${"%.0f".format(vazioNaTela * 100)}% (maior ${"%.1f".format(maiorVazioNaTela)} s), $sobrepostos bandos nasceram com 5 ou mais do anterior vivos, $empilhados nasceram empilhados, $mortesEmSerie mortes em série"
+        "altar no mapa ${"%.0f".format(comAltar * 100)}% ($altares pegos), fora da trilha ${"%.0f".format(fora * 100)}%, $contatosSemVer de $contatos contatos sem ver o bicho na tela ($contatosPorTras por trás, $surpresasPorTras sem ver e por trás), sem nada na tela ${"%.0f".format(vazioNaTela * 100)}% (maior ${"%.1f".format(maiorVazioNaTela)} s), $sobrepostos bandos nasceram com 5 ou mais do anterior vivos, $empilhados nasceram empilhados, $mortesEmSerie mortes em série, $regioesLimpas regiões limpas, espera média ${"%.1f".format(esperaMedia)} s"
 }
 
 /** Acumula as [Metricas] de [p], passo a passo (a simulação e a tela usam o mesmo). */
@@ -92,6 +95,8 @@ class Medidor(private val p: Partida) {
     private var sobrepostos = 0
     private var empilhados = 0
     private var mortesEmSerie = 0
+    private var esperas = 0
+    private var somaDasEsperas = 0.0
     private var desdeAVolta = Double.MAX_VALUE
     private val vistos = HashSet<Bicho>()
     private val tocaram = HashSet<Bicho>()
@@ -114,7 +119,7 @@ class Medidor(private val p: Partida) {
             medidoTotal += dt
             val sozinho = p.bichos.none { hypot(it.x - p.jogador.x, it.y - p.jogador.y) < Partida.PERTO_DO_BANDO }
             val nada = p.bichos.none { hypot(it.x - p.jogador.x, it.y - p.jogador.y) < PERTO || !it.oculto && hypot(it.x - p.jogador.x, it.y - p.jogador.y) < Render.ALCANCE * p.visibilidade && p.visivel(it.x, it.y, CAMPO_DA_TELA) }
-            if (nada) { semNada += dt; seguidoSemNada += dt; maiorSemNada = maxOf(maiorSemNada, seguidoSemNada) } else seguidoSemNada = 0.0
+            if (nada) { semNada += dt; seguidoSemNada += dt; maiorSemNada = maxOf(maiorSemNada, seguidoSemNada) } else { if (seguidoSemNada >= Partida.RESPIRO) { esperas++; somaDasEsperas += seguidoSemNada }; seguidoSemNada = 0.0 }
             if (p.altar == null) {
                 medido += dt
                 if (sozinho) { vazio += dt; seguido += dt; maiorVazio = maxOf(maiorVazio, seguido) } else seguido = 0.0
@@ -149,7 +154,7 @@ class Medidor(private val p: Partida) {
         if (hypot(b.x - p.jogador.x, b.y - p.jogador.y) < LONGE_DA_TELA && p.visivel(b.x, b.y, CAMPO_DA_TELA)) naTela++
     }
 
-    fun resultado() = Metricas(p.meta, ate, tempo, p.mortesDoJogador, if (tempo > 0) andando / tempo else 0.0, maiorParado, p.abatidos.toMap(), presos.size, if (medido > 0) vazio / medido else 0.0, maiorVazio, bandos, maxOf(maiorVao, (ate ?: tempo) - ultimoBando), distancias, atrasEPerto, naTela, if (depoisDoBando > 0) comAltar / depoisDoBando else 0.0, altares, if (depoisDoBando > 0) fora / depoisDoBando else 0.0, contatos, contatosSemVer, contatosPorTras, surpresasPorTras, if (medidoTotal > 0) semNada / medidoTotal else 0.0, maiorSemNada, sobrepostos, empilhados, mortesEmSerie)
+    fun resultado() = Metricas(p.meta, ate, tempo, p.mortesDoJogador, if (tempo > 0) andando / tempo else 0.0, maiorParado, p.abatidos.toMap(), presos.size, if (medido > 0) vazio / medido else 0.0, maiorVazio, bandos, maxOf(maiorVao, (ate ?: tempo) - ultimoBando), distancias, atrasEPerto, naTela, if (depoisDoBando > 0) comAltar / depoisDoBando else 0.0, altares, if (depoisDoBando > 0) fora / depoisDoBando else 0.0, contatos, contatosSemVer, contatosPorTras, surpresasPorTras, if (medidoTotal > 0) semNada / medidoTotal else 0.0, maiorSemNada, sobrepostos, empilhados, mortesEmSerie, p.regioesLimpas, if (esperas > 0) somaDasEsperas / esperas else 0.0)
 
     companion object {
         private const val JANELA_PRESO = 60.0
@@ -169,17 +174,17 @@ class Medidor(private val p: Partida) {
     }
 }
 
-/** Joga uma [Partida] inteira com o [Piloto] (ou o [andarilho], o [humano], a [bussola] ou o [lento]), a 30 passos por segundo e sem desenhar, até a meta ou o [limite] em segundos ([pararNaMeta] falso segue até o limite, para ver bichos presos). A [semente] sorteia a partida e o piloto. */
+/** Joga uma [Partida] inteira com o [Piloto] (ou o [andarilho], o [humano], a [bussola] ou o [lento], ou nenhum, se [parado]), a 30 passos por segundo e sem desenhar, até a meta ou o [limite] em segundos ([pararNaMeta] falso segue até o limite, para ver bichos presos). A [semente] sorteia a partida e o piloto. */
 object Simulacao {
     const val PASSO = 1.0 / 30
 
-    fun rodar(mapa: Mapa, meta: Int, dificuldade: Dificuldade, semente: Long = 1, limite: Double = 900.0, pararNaMeta: Boolean = true, andarilho: Boolean = false, humano: Boolean = false, bussola: Boolean = false, lento: Boolean = false): Metricas {
+    fun rodar(mapa: Mapa, meta: Int, dificuldade: Dificuldade, semente: Long = 1, limite: Double = 900.0, pararNaMeta: Boolean = true, andarilho: Boolean = false, humano: Boolean = false, bussola: Boolean = false, lento: Boolean = false, parado: Boolean = false): Metricas {
         val partida = Partida(mapa, meta, dificuldade, semente)
         val piloto = Piloto(semente = semente, andarilho = andarilho, humano = humano, bussola = bussola, lento = lento)
         val medidor = Medidor(partida)
         var tempo = 0.0
         while (tempo < limite && (!pararNaMeta || partida.mortes < meta)) {
-            medidor.passo(PASSO, partida.passo(PASSO, piloto.entrada(partida)))
+            medidor.passo(PASSO, partida.passo(PASSO, if (parado) Entrada() else piloto.entrada(partida)))
             tempo += PASSO
         }
         return medidor.resultado()
