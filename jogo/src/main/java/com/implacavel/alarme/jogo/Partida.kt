@@ -203,6 +203,8 @@ class Partida(val mapa: Mapa, val meta: Int, var dificuldade: Dificuldade, semen
     /** Para onde a bússola aponta agora. */
     private val bussola = Bussola(this)
     val destino: Destino? get() = bussola.destino()
+    /** O próximo lugar do circuito, mesmo com altar no mapa (o [destino] é o altar). */
+    val lugarSeguinte: Destino? get() = bussola.lugar()
 
     private var anterior: Arma? = null
     private val sorteio = Random(semente)

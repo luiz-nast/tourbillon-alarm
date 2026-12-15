@@ -16,12 +16,17 @@ class Bussola(private val p: Partida) {
     private var doAltar: Destino? = null
     private val dosLugares = arrayOfNulls<Destino>(p.mapa.lugares.size)
 
-    /** O altar, se há um; senão o primeiro lugar à frente no circuito, sem contar aquele em que o jogador está. Sem nenhum dos dois, `null`. */
+    /** O altar, se há um; senão o [lugar]. Sem nenhum dos dois, `null`. */
     fun destino(): Destino? {
         p.altar?.let {
             if (it !== altarVisto) { altarVisto = it; doAltar = Destino("Altar", it.x, it.y, true) }
             return doAltar
         }
+        return lugar()
+    }
+
+    /** O primeiro lugar à frente no circuito, sem contar aquele em que o jogador está; `null` sem nenhum. */
+    fun lugar(): Destino? {
         val n = p.mapa.trilha.size
         var i = -1
         var menor = Int.MAX_VALUE

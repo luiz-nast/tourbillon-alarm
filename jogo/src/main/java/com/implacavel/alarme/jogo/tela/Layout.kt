@@ -33,18 +33,16 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
     val dificuldade = Ret(w - margemD - 112 * dp, topo + 12 * dp, w - margemD, topo + 60 * dp)
     val vida = Ret(dificuldade.e - 28 * dp - 120 * dp, topo + 10 * dp, dificuldade.e - 28 * dp, topo + 62 * dp)
 
-    /** A fita da bússola: sempre no eixo da mira (w/2, o rumo dela), mais estreita quando as pastilhas das mortes e da vida (16 dp de borda, 12 dp de vão) apertam. */
-    val bussola: Ret = run {
-        val livreE = margemE + (150 + 16 + 12 + 4) * dp
-        val livreD = vida.e - (16 + 12 + 4) * dp
-        val larg = minOf(220 * dp, 2 * minOf(w / 2 - livreE, livreD - w / 2)).coerceAtLeast(0f)
-        Ret(w / 2 - larg / 2, topo + 10 * dp, w / 2 + larg / 2, topo + 62 * dp)
-    }
-
     /** O tiro da direita (o polegar), o da esquerda (a mão que anda) e a área de toque dos dois. */
     val tiroD = Circulo(w - seguraD - 96 * dp, h - 96 * dp, 32 * dp)
     val tiroE = Circulo(seguraE + 72 * dp, maxOf(h * 0.32f, faixa.b + 52 * dp), 32 * dp)
     val alcanceDoTiro = 52 * dp
+
+    /** O minimapa: a pastilha de [LARGURA_DO_MINIMAPA] x [ALTURA_DO_MINIMAPA] dp, 8 dp abaixo da pastilha das mortes e à direita do tiro da esquerda (fora do alcance do toque, longe da mira e do direcional); o mapa em cima e o destino no rodapé dela. */
+    val minimapa = Ret(tiroE.x + alcanceDoTiro + 8 * dp, topo + 72 * dp, tiroE.x + alcanceDoTiro + (8 + LARGURA_DO_MINIMAPA) * dp, topo + (72 + ALTURA_DO_MINIMAPA) * dp)
+
+    /** A largura máxima do banner do nome do lugar, no centro: a 16 dp do minimapa dos dois lados. */
+    val larguraDoNome = w - 2 * (minimapa.d + 16 * dp)
 
     /** A marca do arrastar que vira: só uma dica até o primeiro toque, acima da arma na mão (que ocupa o canto de baixo) e abaixo da faixa. */
     val virar = Circulo(tiroD.x - 84 * dp, tiroD.y - 160 * dp, 28 * dp)
@@ -81,5 +79,7 @@ class Layout(val w: Float, val h: Float, val dp: Float, val seguraE: Float = 0f,
         /** Uma arma fica na mão, as outras vão para a fileira. */
         const val ARMAS_NA_FILEIRA = 7
         const val NA_LINHA_DO_ICONE = 3
+        const val LARGURA_DO_MINIMAPA = 96
+        const val ALTURA_DO_MINIMAPA = 112
     }
 }

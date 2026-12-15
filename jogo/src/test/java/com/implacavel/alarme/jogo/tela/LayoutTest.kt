@@ -34,9 +34,7 @@ class LayoutTest {
                 assertTrue("alvo $i fora da tela", r.t >= 0 && r.b <= l.h)
             }
             assertTrue(l.margemE >= l.seguraE + 24 * l.dp - 0.01f && l.margemD >= l.seguraD + 24 * l.dp - 0.01f)
-            assertTrue("a bússola cabe entre as mortes e a vida", l.bussola.e >= l.margemE + 150 * l.dp && l.bussola.d <= l.vida.e)
-            assertEquals("a bússola está no eixo da mira", l.w / 2, l.bussola.cx, 0.01f)
-            assertTrue("12 dp entre a pastilha da bússola e a da vida", l.bussola.d + 4 * l.dp + 12 * l.dp <= l.vida.e - 16 * l.dp + 0.01f)
+            assertTrue("o minimapa fica dentro da área segura e abaixo da faixa", l.minimapa.e >= l.seguraE && l.minimapa.t >= l.faixa.b)
         }
     }
 
@@ -47,6 +45,19 @@ class LayoutTest {
             val peças = mapOf("tiroD" to tiro, "tiroE" to tiroE, "icone" to l.icone, "dirigir" to l.dirigir.ret, "dificuldade" to l.dificuldade, "virar" to l.virar.ret)
             for ((a, ra) in peças) for ((b, rb) in peças) if (a < b) assertFalse("$a cruza $b", ra.cruza(rb))
             for ((i, f) in l.fileira.withIndex()) for ((nome, r) in peças) if (nome != "dirigir" && nome != "virar") assertFalse("fileira $i cruza $nome", f.cruza(r))
+        }
+    }
+
+    /** O minimapa é só desenho: não cobre nenhum controle (nem o alcance do toque do tiro), a mira, o direcional em repouso, a dica de virar nem a fileira. */
+    @Test fun minimapaNaoCobreControlesNemAMira() {
+        for (l in telas) {
+            val mira = Ret(l.w / 2 - 32 * l.dp, l.h / 2 - 32 * l.dp, l.w / 2 + 32 * l.dp, l.h / 2 + 32 * l.dp)
+            val outros = mapOf("mira" to mira, "tiroD" to Circulo(l.tiroD.x, l.tiroD.y, l.alcanceDoTiro).ret, "tiroE" to Circulo(l.tiroE.x, l.tiroE.y, l.alcanceDoTiro).ret,
+                "direcional" to l.direcional.ret, "icone" to l.icone, "dirigir" to l.dirigir.ret, "virar" to l.virar.ret, "dificuldade" to l.dificuldade) + l.fileira.withIndex().associate { "fileira ${it.index}" to it.value }
+            for ((nome, r) in outros) assertFalse("o minimapa cruza $nome", l.minimapa.cruza(r))
+            assertEquals("o minimapa fica 8 dp abaixo da pastilha das mortes", l.topo + 72 * l.dp, l.minimapa.t, 0.5f)
+            assertTrue("o minimapa fica a menos de 8 dp do direcional", l.minimapa.b + 8 * l.dp <= l.direcional.y - l.direcional.r)
+            assertTrue("o banner do lugar chega a menos de 16 dp do minimapa", l.w / 2 - l.larguraDoNome / 2 >= l.minimapa.d + 16 * l.dp - 0.01f)
         }
     }
 

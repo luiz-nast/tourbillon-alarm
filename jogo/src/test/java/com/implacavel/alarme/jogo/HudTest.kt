@@ -15,7 +15,7 @@ class HudTest {
     private fun partida(d: Dificuldade = Dificuldade.NORMAL) = Partida(Mapa.carregar("exemplo"), 100, d, 1)
     private val arma2 = Arma("teste", "Test", dano = 1, intervalo = 0.2)
 
-    @Test fun bussolaApontaParaOProximoLugarDoCircuito() {
+    @Test fun destinoApontaParaOProximoLugarDoCircuito() {
         val p = partida()
         assertEquals("Old Square", p.destino?.nome) // nasce em (4,4): o primeiro à frente
         p.jogador.x = 20.5 // dentro da Old Square: o próximo é o East Gate, não ela mesma
@@ -30,7 +30,7 @@ class HudTest {
         assertEquals("South Yard", p.destino?.nome)
     }
 
-    @Test fun bussolaPrefereOAltarEVoltaAoLugar() {
+    @Test fun destinoPrefereOAltarEVoltaAoLugar() {
         val p = Partida(Mapa.carregar("exemplo"), 5, Dificuldade.NORMAL, 1).apply { andarUmPouco() }
         p.bichos += Bicho(RASTEJO, 30.5, 20.5).also { it.levar(99, p) } // a 1ª morte (20% de 5) faz nascer o altar
         p.passo(dt, Entrada())
@@ -48,7 +48,7 @@ class HudTest {
         assertSame(volta, p.destino)
     }
 
-    @Test fun bussolaSemLugaresNemAltarNaoApontaNada() {
+    @Test fun destinoSemLugaresNemAltarNaoApontaNada() {
         val texto = this::class.java.getResourceAsStream("/mapas/exemplo.txt")!!.bufferedReader().readText().lines().filter { !it.startsWith("lugar:") }.joinToString("\n")
         assertNull(Partida(Mapa.ler(texto), 100, Dificuldade.NORMAL, 1).destino)
     }

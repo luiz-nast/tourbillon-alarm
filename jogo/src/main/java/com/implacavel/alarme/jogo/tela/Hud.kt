@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
@@ -17,7 +19,9 @@ import com.implacavel.alarme.jogo.Combo
 import com.implacavel.alarme.jogo.Destino
 import com.implacavel.alarme.jogo.Dificuldade
 import com.implacavel.alarme.jogo.Estado
+import com.implacavel.alarme.jogo.Fase
 import com.implacavel.alarme.jogo.MELHORIAS_GERAIS
+import com.implacavel.alarme.jogo.Mapa
 import com.implacavel.alarme.jogo.Melhoria
 import com.implacavel.alarme.jogo.Partida
 import com.implacavel.alarme.jogo.R
@@ -71,15 +75,21 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     private val t700 = textoDePeso(700)
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
     private val suave = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+    private val chao = Paint(Paint.FILTER_BITMAP_FLAG) // o relevo gira com o jogador: o filtro só suaviza o giro
+    private val filtroDaCheia = PorterDuffColorFilter(CoresDoHud.CONTORNO, PorterDuff.Mode.SRC_IN)
+    private val filtroDaLimpa = PorterDuffColorFilter(CoresDoHud.com(CoresDoHud.TRILHO, 0.6f), PorterDuff.Mode.SRC_IN)
     private val caminho = Path()
     private val retf = RectF()
     private val icones = HashMap<String, Bitmap?>()
     private val retDoIcone = RectF()
+    private val retDoMapa = Rect()
     private val numeros = Array(1000) { it.toString() }
     private val nomesDaDificuldade = Dificuldade.entries.map { it.name.lowercase().replaceFirstChar(Char::titlecase) }
     private val textoDasMortes = TextoEmCache()
     private val textoDoDestino = TextoEmCache()
     private val textoDoRetorno = TextoEmCache()
+    private val textoDoRumo = TextoEmCache()
+    private val textoDoNome = TextoEmCache()
     private var cartasDe: List<Melhoria>? = null
     private var layoutDasCartas: Layout? = null
     private var cartasProntas = emptyList<CartaPronta>()
@@ -87,7 +97,14 @@ class Hud(ctx: Context, private val etapa: String? = null) {
     private var marcaDeAcerto = 0.0
     private var naMira = false
     private var destino: Destino? = null
+    private var proximo: Destino? = null
+    /** O relevo do [relevoDe]: [PX_DO_RELEVO] pixels por célula, o chão claro e a parede vazada; feito uma vez por mapa. */
+    private var relevo: Bitmap? = null
+    private var relevoDe: Mapa? = null
     private var lugarVisto: String? = null
+    private var destinoVisto: Destino? = null
+    /** Segundos que faltam do nome do destino novo no rodapé do minimapa: [TEMPO_DO_NOME] cheio, depois o fade. */
+    private var tempoDoRumo = 0.0
     private var nomeDoLugar = ""
     private var tempoDoNome = 0.0
     private var tempoDoMapa = TEMPO_DO_NOME + FADE_DO_NOME // o nome do mapa ao abrir a partida: TEMPO_DO_NOME s cheio, depois o fade
@@ -112,6 +129,9 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         }
         naMira = p.bichoNaMira
         destino = p.destino
+        if (tempoDoMapa <= 0 && tempoDoNome <= 0) tempoDoRumo -= dt // um nome de lugar por vez: o do destino espera o do mapa e o do lugar
+        if (destino !== destinoVisto) { destinoVisto = destino; tempoDoRumo = TEMPO_DO_NOME + FADE_DO_NOME }
+        proximo = p.lugarSeguinte
         // Só o lugar diferente do último mostrado ganha o nome: quem oscila na borda do raio não o vê de novo a cada passo
         val lugar = p.lugar?.nome
         if (lugar != null && lugar != lugarVisto) {
@@ -139,6 +159,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         if (escolha != null) altar(c, l, escolha, p.jogador.arma.nome)
         else {
             nomeDoLugar(c, l, p.mapa.nome)
+            minimapa(c, l, p)
             controles(c, l, p, e, toque)
             if (toque.fileiraAberta) fileira(c, l, p, outras)
         }
@@ -198,7 +219,7 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         c.drawRoundRect(x, y + 8 * l.dp, x + largura, y + 11 * l.dp, 2 * l.dp, 2 * l.dp, tinta)
     }
 
-    // ---- a faixa: mortes, bússola, vida, dificuldade
+    // ---- a faixa: mortes, vida, dificuldade
 
     private fun faixa(c: Canvas, l: Layout, p: Partida, e: Estado) {
         val dp = l.dp
@@ -211,8 +232,6 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         pastilha(c, dp, l.margemE - 16 * dp, l.topo + 8 * dp, l.margemE + larguraDoTexto + 16 * dp, l.topo + 64 * dp)
         escrever(c, rotuloDasMortes, l.margemE, l.topo + 27 * dp, 14f, t400, CoresDoHud.APAGADO, dp = dp)
         escrever(c, mortes, l.margemE, l.topo + 53 * dp, 22f, t500, CoresDoHud.TEXTO, dp = dp)
-        if (destino != null) pastilha(c, dp, l.bussola.e - 4 * dp, l.topo + 8 * dp, l.bussola.d + 4 * dp, l.topo + 64 * dp)
-        bussola(c, l, p)
         val v = l.vida
         pastilha(c, dp, v.e - 16 * dp, l.topo + 8 * dp, v.d + 16 * dp, l.topo + 64 * dp)
         // Dentro do veículo quem apanha é ele: a pastilha passa a mostrar a vida dele
@@ -246,44 +265,172 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         c.drawRoundRect(retf, raio, raio, tinta)
     }
 
-    /** A fita: marcas a cada 15 graus em volta do rumo do jogador (a do meio é o rumo) e um losango no destino; embaixo, o nome e a distância. */
-    private fun bussola(c: Canvas, l: Layout, p: Partida) {
-        val d = destino ?: return
+    /**
+     * O minimapa, com o rumo do jogador em cima, numa janela de [JANELA_DO_MAPA] células em volta dele: o chão do relevo em [CoresDoHud.CONTORNO] nas regiões ainda cheias (a figura) e em [CoresDoHud.TRILHO] a 60% nas limpas (o fundo apagado),
+     * os bichos a até [RAIO_DOS_PONTOS] células, o altar (vazado) e o próximo lugar (cheio, afastado do altar se estão juntos), e o jogador (a seta fixa para cima) por cima de tudo; os alvos presos à borda, esmaecidos, se a janela não os alcança.
+     * Sem nenhuma região cheia na janela, uma ponta [CoresDoHud.ALERTA] na borda aponta a mais perto. No rodapé da pastilha, o glifo do destino e a distância; ao mudar o lugar, o nome (com reticências) no lugar da distância por [TEMPO_DO_NOME] s.
+     */
+    private fun minimapa(c: Canvas, l: Layout, p: Partida) {
         val dp = l.dp
-        val b = l.bussola
-        val erro = erroAte(p, d.x, d.y)
-        val metade = b.larg / 2
-        tinta.style = Paint.Style.STROKE
-        tinta.strokeWidth = 2 * dp
-        tinta.strokeCap = Paint.Cap.ROUND
-        for (k in -6..6) {
-            val x = b.cx + k * (PI / 12).toFloat() / (PI / 2).toFloat() * metade
-            tinta.color = if (k == 0) CoresDoHud.TEXTO else CoresDoHud.com(CoresDoHud.APAGADO, 0.7f)
-            c.drawLine(x, l.topo + 22 * dp - (if (k == 0) 5 else 0) * dp, x, l.topo + 30 * dp, tinta)
+        val m = l.minimapa
+        val mapa = p.mapa
+        pastilha(c, dp, m.e, m.t, m.d, m.b)
+        val lado = m.larg - 12 * dp
+        val cx = m.cx
+        val cy = m.t + 6 * dp + lado / 2 // a moldura é de 6 dp em volta do mapa; o rodapé fica sob ele
+        val esc = lado / JANELA_DO_MAPA
+        if (relevoDe !== mapa) { // cada célula, PX_DO_RELEVO por PX_DO_RELEVO: as bordas seguem nítidas ao ampliar e girar
+            relevoDe = mapa
+            val larg = mapa.largura * PX_DO_RELEVO
+            relevo = Bitmap.createBitmap(IntArray(larg * mapa.altura * PX_DO_RELEVO) { if (mapa.celula(it % larg / PX_DO_RELEVO, it / larg / PX_DO_RELEVO).andavel) 0xFFFFFFFF.toInt() else 0 }, larg, mapa.altura * PX_DO_RELEVO, Bitmap.Config.ARGB_8888)
         }
-        tinta.strokeCap = Paint.Cap.BUTT
-        val r = if (d.altar) 9 * dp else 7 * dp
-        val x = (b.cx + (erro / (PI / 2)).coerceIn(-1.0, 1.0).toFloat() * metade).coerceAtLeast(b.e + r).coerceAtMost(b.d - r) // na escala das marcas; trava dentro da fita, sem vazar da pastilha (num quadro em retrato a fita tem largura 0: coerceIn lançaria)
-        losango(c, x, l.topo + 20 * dp, r, d.altar)
-        val metros = hypot(d.x - p.jogador.x, d.y - p.jogador.y).toInt()
-        val cabe = b.larg + 8 * dp - 16 * dp // a pastilha, com 8 dp de borda (o nome comprido de um lugar, como "Bandstand Square", cabe inteiro)
-        val texto = textoDoDestino.obter((d.nome.hashCode() * 31 + cabe.toInt()).toLong() shl 32 or metros.toLong()) { // um nome comprido se corta; a distância fica inteira (a chave leva o espaço: o 1º quadro em retrato não deixa o nome cortado no cache)
-            t500.textSize = 12 * dp
-            val fim = "  $metros m"
-            TextUtils.ellipsize(d.nome, t500, cabe - t500.measureText(fim), TextUtils.TruncateAt.END).toString() + fim
+        val jx = p.jogador.x
+        val jy = p.jogador.y
+        val giro = -(p.jogador.angulo + PI / 2) // o rumo do jogador vira o de cima
+        val cg = cos(giro).toFloat()
+        val sg = sin(giro).toFloat()
+        // em pixels: o jogador no centro e o rumo dele em cima
+        fun sx(x: Double, y: Double) = cx + ((x - jx) * cg - (y - jy) * sg).toFloat() * esc
+        fun sy(x: Double, y: Double) = cy + ((x - jx) * sg + (y - jy) * cg).toFloat() * esc
+        caminho.rewind()
+        caminho.addRoundRect(cx - lado / 2, cy - lado / 2, cx + lado / 2, cy + lado / 2, 6 * dp, 6 * dp, Path.Direction.CW) // o raio 12 da pastilha menos a moldura de 6 dp
+        c.save()
+        c.clipPath(caminho)
+        tinta.style = Paint.Style.FILL
+        tinta.color = CoresDoHud.HUD
+        c.drawRect(cx - lado / 2, cy - lado / 2, cx + lado / 2, cy + lado / 2, tinta)
+        c.translate(cx, cy)
+        c.rotate(Math.toDegrees(giro).toFloat())
+        c.scale(esc, esc)
+        c.translate(-jx.toFloat(), -jy.toFloat())
+        val r = Partida.REGIAO
+        val linhas = p.cargas.size / p.colunas
+        val ry0 = ((jy.toInt() - ALCANCE_DO_MAPA) / r).coerceAtLeast(0)
+        val ry1 = ((jy.toInt() + ALCANCE_DO_MAPA) / r).coerceAtMost(linhas - 1)
+        val rx0 = ((jx.toInt() - ALCANCE_DO_MAPA) / r).coerceAtLeast(0)
+        val rx1 = ((jx.toInt() + ALCANCE_DO_MAPA) / r).coerceAtMost(p.colunas - 1)
+        var vista = false // alguma região cheia aparece na janela?
+        // o relevo é uma máscara branca: cada região o pinta da sua cor (a cheia clara, a limpa apagada), a parede fica o fundo
+        for (ry in ry0..ry1) for (rx in rx0..rx1) {
+            val cheia = p.cheia(ry * p.colunas + rx)
+            retDoMapa.set(rx * r * PX_DO_RELEVO, ry * r * PX_DO_RELEVO, minOf((rx + 1) * r, mapa.largura) * PX_DO_RELEVO, minOf((ry + 1) * r, mapa.altura) * PX_DO_RELEVO)
+            retDoIcone.set(rx * r.toFloat(), ry * r.toFloat(), minOf((rx + 1) * r, mapa.largura).toFloat(), minOf((ry + 1) * r, mapa.altura).toFloat())
+            chao.colorFilter = if (cheia) filtroDaCheia else filtroDaLimpa
+            c.drawBitmap(relevo!!, retDoMapa, retDoIcone, chao)
+            if (cheia && !vista) vista = abs(sx((rx + 0.5) * r, (ry + 0.5) * r) - cx) <= lado / 2 + r / 2 * esc && abs(sy((rx + 0.5) * r, (ry + 0.5) * r) - cy) <= lado / 2 + r / 2 * esc
         }
-        t500.textSize = 14 * dp
-        val tam = maxOf(12f, 14f * minOf(1f, cabe / t500.measureText(texto))) // e encolhe até 12 sp (o menor do design)
-        escrever(c, texto, b.cx, l.topo + 53 * dp, tam, t500, CoresDoHud.TEXTO, Paint.Align.CENTER, dp = dp)
+        c.restore()
+        c.save()
+        c.clipPath(caminho)
+        val folga = lado / 2 - 7 * dp
+        if (!vista) { // nenhuma cheia na janela: a ponta na borda diz para que lado a mais perto fica
+            var ox = 0f
+            var oy = 0f
+            var perto = Float.MAX_VALUE
+            for (g in p.cargas.indices) if (p.cheia(g)) {
+                val x = sx((g % p.colunas + 0.5) * r, (g / p.colunas + 0.5) * r) - cx
+                val y = sy((g % p.colunas + 0.5) * r, (g / p.colunas + 0.5) * r) - cy
+                if (hypot(x, y) < perto) { perto = hypot(x, y); ox = x; oy = y }
+            }
+            if (perto < Float.MAX_VALUE) {
+                val k = folga / maxOf(abs(ox), abs(oy))
+                val ux = ox / perto
+                val uy = oy / perto
+                val bx = cx + ox * k
+                val by = cy + oy * k
+                caminho.rewind()
+                caminho.moveTo(bx + ux * 5 * dp, by + uy * 5 * dp)
+                caminho.lineTo(bx - ux * 3 * dp - uy * 4.5f * dp, by - uy * 3 * dp + ux * 4.5f * dp)
+                caminho.lineTo(bx - ux * 3 * dp + uy * 4.5f * dp, by - uy * 3 * dp - ux * 4.5f * dp)
+                caminho.close()
+                contornar(c, CoresDoHud.ALERTA, dp)
+            }
+        }
+        tinta.style = Paint.Style.FILL // os bichos por baixo dos alvos e da seta: o que importa é o rumo
+        for (miolo in 0..1) { // os contornos de todos antes dos miolos: os pontos que se tocam viram uma mancha só (um bando), não uma pilha de moedas
+            tinta.color = if (miolo == 0) CoresDoHud.HUD else CoresDoHud.ALERTA
+            for (b in p.bichos) if (!b.oculto && b.fase != Fase.MORRENDO && hypot(b.x - jx, b.y - jy) <= RAIO_DOS_PONTOS) c.drawCircle(sx(b.x, b.y), sy(b.x, b.y), (3.5f - miolo) * dp, tinta)
+        }
+        marcaX = Float.POSITIVE_INFINITY
+        destino?.takeIf { it.altar }?.let { marca(c, sx(it.x, it.y), sy(it.x, it.y), cx, cy, folga, true, dp) }
+        if (destino?.altar != true) proximo?.let { marca(c, sx(it.x, it.y), sy(it.x, it.y), cx, cy, folga, false, dp) } // com o altar de destino, só ele é alvo cheio
+        caminho.rewind()
+        for (k in 0..2) {
+            val u = (-PI / 2 + PONTAS_DO_JOGADOR[k]).toFloat()
+            val raio = (if (k == 0) 8 else 5) * dp
+            if (k == 0) caminho.moveTo(cx + cos(u) * raio, cy + sin(u) * raio) else caminho.lineTo(cx + cos(u) * raio, cy + sin(u) * raio)
+        }
+        caminho.close()
+        contornar(c, CoresDoHud.TEXTO, dp)
+        c.restore()
+        destino?.let { d ->
+            val base = m.b - 5 * dp
+            val m0 = hypot(d.x - jx, d.y - jy).toInt()
+            val metros = textoDoDestino.obter(m0.toLong()) { "$m0 m" }
+            val e = m.e + 6 * dp
+            val r = (if (d.altar) 6 else 5) * dp
+            val x = e + 2 * r + 6 * dp
+            val alfa = if (d.altar) 0f else (tempoDoRumo / FADE_DO_NOME).toFloat().coerceIn(0f, 1f) // o nome do lugar novo ocupa o lugar da distância e some, e então a distância volta
+            t500.textSize = 16 * dp
+            t400.textSize = 14 * dp
+            if (alfa == 0f) {
+                losango(c, e + r, base - 5 * dp, r, d.altar, CoresDoHud.TEXTO, dp)
+                escrever(c, metros, x, base, 16f, t500, CoresDoHud.TEXTO, dp = dp)
+            } else escrever(c, textoDoRumo.obter(d.nome.hashCode().toLong()) { TextUtils.ellipsize(d.nome, t400, m.d - 6 * dp - e, TextUtils.TruncateAt.END).toString() }, e, base, 14f, t400, CoresDoHud.com(CoresDoHud.APAGADO, alfa), dp = dp) // o nome ocupa o lugar do glifo e da distância
+            if (d.altar && x + t500.measureText(metros) + 4 * dp + t400.measureText(d.nome) <= m.d - 6 * dp) escrever(c, d.nome, m.d - 6 * dp, base, 14f, t400, CoresDoHud.APAGADO, Paint.Align.RIGHT, dp = dp)
+        }
     }
 
-    /** Losango cheio (o lugar) ou vazado (o altar), de meia diagonal [r]. */
-    private fun losango(c: Canvas, x: Float, y: Float, r: Float, vazado: Boolean) {
+    /** Preenche o [caminho] em [cor] com o contorno escuro de 2 passes (a seta do jogador, a ponta da região): lê em qualquer fundo. */
+    private fun contornar(c: Canvas, cor: Int, dp: Float) {
+        tinta.style = Paint.Style.FILL_AND_STROKE
+        tinta.strokeJoin = Paint.Join.ROUND
+        for (passe in 0..1) {
+            tinta.color = if (passe == 0) CoresDoHud.HUD else cor
+            tinta.strokeWidth = (if (passe == 0) 4 else 1) * dp
+            c.drawPath(caminho, tinta)
+        }
+        tinta.strokeJoin = Paint.Join.MITER
+    }
+
+    /** Onde a última marca ficou: a seguinte se afasta dela [SEPARACAO_DAS_MARCAS] dp se está mais perto (o lugar no mesmo rumo do altar não vira um símbolo só). */
+    private var marcaX = 0f
+    private var marcaY = 0f
+
+    /** O losango do altar (vazado, 6 dp de meia diagonal) ou do lugar (cheio, 5 dp) em ([x], [y]): a [PISO_DA_MARCA] dp do centro no mínimo, no mesmo rumo, para não se embolar com a ponta da seta; se a janela não o alcança, fica preso à borda (a [folga] do centro) e esmaecido. */
+    private fun marca(c: Canvas, x: Float, y: Float, cx: Float, cy: Float, folga: Float, altar: Boolean, dp: Float) {
+        var dx = x - cx
+        var dy = y - cy
+        var d = hypot(dx, dy)
+        if (d == 0f) { dy = -1f; d = 1f }
+        val k = if (d < PISO_DA_MARCA * dp) PISO_DA_MARCA * dp / d else 1f
+        var px = cx + dx * k
+        var py = cy + dy * k
+        val junto = hypot(px - marcaX, py - marcaY)
+        if (junto < SEPARACAO_DAS_MARCAS * dp) { // para fora do outro, ou no rumo do centro se caíram no mesmo ponto
+            val a = SEPARACAO_DAS_MARCAS * dp - junto
+            px += (if (junto > 1f) (px - marcaX) / junto else dx / d) * a
+            py += (if (junto > 1f) (py - marcaY) / junto else dy / d) * a
+        }
+        val longe = maxOf(abs(px - cx), abs(py - cy))
+        val preso = longe > folga
+        val ajuste = if (preso) folga / longe else 1f // preso à borda pelo raio, como a ponta da região: o rumo não vira o do canto
+        marcaX = cx + (px - cx) * ajuste
+        marcaY = cy + (py - cy) * ajuste
+        losango(c, marcaX, marcaY, (if (altar) 6 else 5) * dp, altar, CoresDoHud.com(CoresDoHud.TEXTO, if (preso) 0.7f else 1f), dp)
+    }
+
+    /** Losango cheio (o lugar) ou vazado (o altar), de meia diagonal [r] e da [cor], com o contorno escuro de 4 dp (o traço do vazado é o de 2 dp da dificuldade). */
+    private fun losango(c: Canvas, x: Float, y: Float, r: Float, vazado: Boolean, cor: Int, dp: Float) {
         caminho.rewind()
         caminho.moveTo(x, y - r); caminho.lineTo(x + r, y); caminho.lineTo(x, y + r); caminho.lineTo(x - r, y); caminho.close()
-        tinta.color = CoresDoHud.TEXTO
+        tinta.style = Paint.Style.STROKE
+        tinta.strokeWidth = 4 * dp
+        tinta.color = CoresDoHud.HUD
+        c.drawPath(caminho, tinta)
         tinta.style = if (vazado) Paint.Style.STROKE else Paint.Style.FILL
-        tinta.strokeWidth = 2.5f * (r / 9)
+        tinta.strokeWidth = 2 * dp
+        tinta.color = cor
         c.drawPath(caminho, tinta)
     }
 
@@ -325,14 +472,18 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         val alfa = (tempo / FADE_DO_NOME).toFloat().coerceIn(0f, 1f)
         val titulo = if (noMapa) mapa else nomeDoLugar
         val y = l.faixa.b + 44 * dp
+        val cabe = l.larguraDoNome - 32 * dp // o texto, sem o preenchimento de 16 dp de cada lado
         t500.textSize = 28 * dp
-        val meia = t500.measureText(titulo) / 2 + 16 * dp
+        val tamanho = if (t500.measureText(titulo) <= cabe) 28f else 22f // o nome comprido desce um degrau e, se ainda não cabe, ganha reticências
+        t500.textSize = tamanho * dp
+        val texto = if (t500.measureText(titulo) <= cabe) titulo else textoDoNome.obter(titulo.hashCode() * 31L + cabe.toInt()) { TextUtils.ellipsize(titulo, t500, cabe, TextUtils.TruncateAt.END).toString() }
+        val meia = t500.measureText(texto) / 2 + 16 * dp
         tinta.style = Paint.Style.FILL
         tinta.color = CoresDoHud.com(FUNDO_DA_PASTILHA, alfa * (FUNDO_DA_PASTILHA ushr 24) / 255f)
         retf.set(l.w / 2 - meia, y - (if (noMapa) 28 else 40) * dp, l.w / 2 + meia, y + 20 * dp)
         c.drawRoundRect(retf, 12 * dp, 12 * dp, tinta)
         if (!noMapa) escrever(c, "Now entering", l.w / 2, y - 20 * dp, 14f, t500, CoresDoHud.com(CoresDoHud.APAGADO, alfa), Paint.Align.CENTER, dp = dp)
-        escrever(c, titulo, l.w / 2, y + (if (noMapa) 6 else 10) * dp, 28f, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp)
+        escrever(c, texto, l.w / 2, y + (if (noMapa) 6 else 10) * dp, tamanho, t500, CoresDoHud.com(CoresDoHud.TEXTO, alfa), Paint.Align.CENTER, dp = dp)
     }
 
     // ---- os controles
@@ -582,6 +733,17 @@ class Hud(ctx: Context, private val etapa: String? = null) {
         val DX = intArrayOf(1, -1, 0, 0)
         val DY = intArrayOf(0, 0, 1, -1)
         val RAIOS_DO_VOLANTE = doubleArrayOf(PI, 0.0, PI / 2)
+        /** O minimapa: as células de lado da janela, o raio (em células) dos bichos que viram ponto, o chão do relevo e as pontas da seta do jogador (a de frente, as de trás). */
+        const val JANELA_DO_MAPA = 36
+        const val RAIO_DOS_PONTOS = 14.0
+        /** Quantas células o relevo vai além do jogador: a meia diagonal da janela, para o mapa girado não mostrar canto vazio. */
+        const val ALCANCE_DO_MAPA = 26
+        /** Os pixels do relevo por célula (o mapa cresce 2,3x na tela: com 3, a borda da parede fica firme) e a distância mínima (dp) entre o altar e o lugar no mapa. */
+        const val PX_DO_RELEVO = 3
+        const val SEPARACAO_DAS_MARCAS = 14
+        /** A menor distância (dp) do losango ao centro do mapa: a ponta da seta do jogador chega a 8. */
+        const val PISO_DA_MARCA = 18
+        val PONTAS_DO_JOGADOR = doubleArrayOf(0.0, 2.5, -2.5)
         const val TEMPO_DO_NOME = 2.0
         const val FADE_DO_NOME = 1.5
         /** Meio campo de visão do render (atan 0,75): fora dele o destino ganha a seta na borda. */
