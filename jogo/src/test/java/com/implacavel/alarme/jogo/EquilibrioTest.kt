@@ -188,6 +188,16 @@ class EquilibrioTest {
         exigirOuPular("tela vazia com 250", fora)
     }
 
+    /** Parado, sem tocar em nada, o mapa fica quieto: em 5 min, nos cinco mapas e nas três dificuldades, só nasce o bando do aquecimento (andando, o jogador acha monstro em até 25 s: [aTelaNaoFicaVaziaPorMuito]). */
+    @Test fun oPilotoParadoNaoAchaMonstro() {
+        for (id in Mapa.ids) for (d in Dificuldade.entries) assertEquals("$id $d: nasceu bando com o jogador parado", 1, Simulacao.rodar(Mapa.carregar(id), 250, d, limite = 300.0, parado = true).bandos)
+    }
+
+    /** O andarilho explora: em toda partida de 70 do EASY e do NORMAL ele limpa ao menos 6 regiões (a meta pede 6 bandos de 12; 7 a 19 hoje). */
+    @Test fun oAndarilhoLimpaRegioes() {
+        for (d in listOf(Dificuldade.EASY, Dificuldade.NORMAL)) for (id in Mapa.ids) assertTrue("$d $id: o andarilho limpou ${porChave(d).getValue("$id $ANDARILHO").map { it.regioesLimpas }} regiões (mínimo 6)", porChave(d).getValue("$id $ANDARILHO").all { it.regioesLimpas >= 6 })
+    }
+
     /** O bando não nasce à vista do nada: nascidos na tela a menos de 12 células (o D1 proíbe a 8 a 10), por minuto, com os que veem a tela, no EASY e no NORMAL, não passam de 0,5 (hoje 0; a `main` media 2,2 a 2,6 a menos de 14). O anel de nascer, de 14 a 16 células, fica na tela, e o Render faz o recém-nascido surgir do fundo em 1,5 s. */
     @Test fun oBandoNaoNasceAVistaDoNada() {
         for (piloto in quemVeATela) for (d in listOf(Dificuldade.EASY, Dificuldade.NORMAL)) {
